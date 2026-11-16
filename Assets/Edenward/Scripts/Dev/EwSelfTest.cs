@@ -1,0 +1,310 @@
+// Edenward - self-test for the core code, run inside Udon.
+//
+// Put this on any object in a test scene. It runs one second after the scene starts
+// and again whenever a player interacts with the object. Results go to the Unity
+// console (or the VRChat log) and to the optional text field.
+//
+// The expected values come from Tools/ew_reference.py, which checks the hash
+// against the published SipHash vectors. A failure here means Udon computed
+// something differently from that reference.
+
+using UdonSharp;
+using UnityEngine;
+using VRC.SDKBase;
+
+[UdonBehaviourSyncMode(BehaviourSyncMode.None)]
+public class EwSelfTest : UdonSharpBehaviour
+{
+    public UnityEngine.UI.Text output;
+    [Tooltip("How many seals to time. Each one hashes a 1,660-byte character record.")]
+    public int timingRuns = 5;
+
+    private int passed;
+    private int failed;
+    private string report;
+
+    void Start()
+    {
+        SendCustomEventDelayedSeconds(nameof(_Run), 1f);
+    }
+
+    public override void Interact()
+    {
+        _Run();
+    }
+
+    public void _Run()
+    {
+        passed = 0;
+        failed = 0;
+        report = "";
+
+        _TestBytes();
+        _TestHash();
+        _TestXp();
+        _TestGeometry();
+        _TestSave();
+
+        string summary = "[Edenward self-test] " + passed + " passed, " + failed + " failed";
+        string timing = _TimeSeal();
+
+        if (failed == 0) Debug.Log(summary + ". " + timing);
+        else Debug.LogError(summary + ". " + timing + "\n" + report);
+
+        if (output != null)
+        {
+            output.text = summary + "\n" + timing + "\n" + report;
+        }
+    }
+
+    private void _Check(string name, bool ok)
+    {
+        if (ok)
+        {
+            passed = passed + 1;
+        }
+        else
+        {
+            failed = failed + 1;
+            report = report + "FAILED: " + name + "\n";
+        }
+    }
+
+    // ---------------------------------------------------------------------
+
+    private void _TestBytes()
+    {
+        byte[] b = new byte[16];
+
+        EwBytes.PutU8(b, 0, 0xA5);
+        _Check("bytes u8", EwBytes.GetU8(b, 0) == 0xA5);
+
+        EwBytes.PutU16(b, 1, 0xBEEF);
+        _Check("bytes u16", EwBytes.GetU16(b, 1) == 0xBEEF);
+
+        EwBytes.PutU24(b, 3, 0xABCDEF);
+        _Check("bytes u24", EwBytes.GetU24(b, 3) == 0xABCDEF);
+
+        EwBytes.PutI32(b, 6, -123456789);
+        _Check("bytes i32", EwBytes.GetI32(b, 6) == -123456789);
+
+        EwBytes.PutU32(b, 10, 0xDEADBEEFu);
+        _Check("bytes u32", EwBytes.GetU32(b, 10) == 0xDEADBEEFu);
+
+        _Check("bytes layout", EwBytes.ToHex(b, 0, 14) == "a5efbeefcdabeb32a4f8efbeadde");
+
+        byte[] bits = new byte[4];
+        EwBytes.SetBit(bits, 0, 9, true);
+        _Check("bit set", EwBytes.GetBit(bits, 0, 9) && !EwBytes.GetBit(bits, 0, 8) && !EwBytes.GetBit(bits, 0, 10));
+        EwBytes.SetBit(bits, 0, 9, false);
+        _Check("bit clear", !EwBytes.GetBit(bits, 0, 9) && EwBytes.GetU8(bits, 1) == 0);
+
+        EwBytes.SetBits(bits, 0, 15, 3, 5);
+        _Check("bits across a byte edge", EwBytes.GetBits(bits, 0, 15, 3) == 5 && EwBytes.GetBits(bits, 0, 12, 3) == 0 && EwBytes.GetBits(bits, 0, 18, 3) == 0);
+    }
+
+    // ---------------------------------------------------------------------
+
+    private string _HashOf(int length)
+    {
+        byte[] message = new byte[length];
+        for (int i = 0; i < length; i++)
+        {
+            message[i] = (byte)(i & 0xFF);
+        }
+        byte[] tag = new byte[16];
+        // the key of the published vectors: bytes 00 to 0f
+        EwSipHash.Hash128(message, 0, length, 0x0706050403020100UL, 0x0f0e0d0c0b0a0908UL, tag, 0);
+        return EwBytes.ToHex(tag, 0, 16);
+    }
+
+    private void _TestHash()
+    {
+        _Check("hash, empty message", _HashOf(0) == "a3817f04ba25a8e66df67214c7550293");
+        _Check("hash, 1 byte", _HashOf(1) == "da87c1d86b99af44347659119b22fc45");
+        _Check("hash, 7 bytes", _HashOf(7) == "a1f1ebbed8dbc153c0b84aa61ff08239");
+        _Check("hash, 8 bytes", _HashOf(8) == "3b62a9ba6258f5610f83e264f31497b4");
+        _Check("hash, 15 bytes", _HashOf(15) == "5493e99933b0a8117e08ec0f97cfc3d9");
+        _Check("hash, 16 bytes", _HashOf(16) == "6ee2a4ca67b054bbfd3315bf85230577");
+        _Check("hash, 63 bytes", _HashOf(63) == "5150d1772f50834a503e069a973fbd7c");
+        _Check("hash, 64 bytes", _HashOf(64) == "1eaf077dc0d4cd3f8cad4d383658a74b");
+        _Check("hash, 1644 bytes", _HashOf(1644) == "b19f40d34bd654cbf886d1bbd49f324e");
+
+        // the same 1644 bytes in pieces, the way EwSaveStore spreads the work over frames
+        int length = 1644;
+        byte[] message = new byte[length];
+        for (int i = 0; i < length; i++)
+        {
+            message[i] = (byte)(i & 0xFF);
+        }
+        ulong[] st = EwSipHash.Begin(0x0706050403020100UL, 0x0f0e0d0c0b0a0908UL);
+        int pos = 0;
+        while (length - pos >= 8)
+        {
+            int blocks = (length - pos) / 8;
+            if (blocks > 48) blocks = 48;
+            EwSipHash.Blocks(st, message, pos, blocks);
+            pos = pos + blocks * 8;
+        }
+        byte[] tag = new byte[16];
+        EwSipHash.Finish(st, message, pos, length - pos, length, tag, 0);
+        _Check("hash, in pieces", EwBytes.ToHex(tag, 0, 16) == "b19f40d34bd654cbf886d1bbd49f324e");
+    }
+
+    // ---------------------------------------------------------------------
+
+    private void _TestXp()
+    {
+        _Check("xp level 1", EwXp.XpForLevel(1) == 500);
+        _Check("xp level 2", EwXp.XpForLevel(2) == 900);
+        _Check("xp level 9", EwXp.XpForLevel(9) == 6500);
+        _Check("xp level 10", EwXp.XpForLevel(10) == 8400);
+        _Check("xp level 19", EwXp.XpForLevel(19) == 13800);
+        _Check("xp level 20", EwXp.XpForLevel(20) == 18720);
+        _Check("xp level 29", EwXp.XpForLevel(29) == 25740);
+        _Check("xp at the cap", EwXp.XpForLevel(30) == 0);
+
+        int minutes = 0;
+        int total = 0;
+        for (int level = 1; level < 30; level++)
+        {
+            minutes = minutes + EwXp.MinutesForLevel(level);
+            total = total + EwXp.XpForLevel(level);
+            if (level == 9) _Check("4.5 hours to level 10", minutes == 270 && total == 27300);
+            if (level == 19) _Check("14.5 hours to level 20", minutes == 870 && total == 138300);
+        }
+        _Check("27.5 hours to level 30", minutes == 1650 && total == 360600);
+
+        _Check("story step at level 1", EwXp.XpForSource(EwXp.SRC_STORY_STEP, 1) == 250);
+        _Check("standard enemy at level 1", EwXp.XpForSource(EwXp.SRC_STANDARD_ENEMY, 1) == 5);
+        _Check("expedition at level 7", EwXp.XpForSource(EwXp.SRC_EXPEDITION, 7) == 1320);
+
+        int lv = 1;
+        int xp = 0;
+        int gained = EwXp.AddXp(ref lv, ref xp, 1500, 10);
+        _Check("level up twice", gained == 2 && lv == 3 && xp == 100);
+
+        lv = 9;
+        xp = 6000;
+        gained = EwXp.AddXp(ref lv, ref xp, 99999, 10);
+        _Check("stop at the release cap", gained == 1 && lv == 10 && xp == 0);
+
+        _Check("rested after 8 hours", EwXp.RestedAfterAway(0, 480) == 50);
+        _Check("rested cap", EwXp.RestedAfterAway(1400, 100000) == 1500);
+
+        int pool = 100;                                  // 10% of level 1 = 50 experience
+        int withBonus = EwXp.ApplyRested(30, 1, ref pool);
+        _Check("rested doubles a kill", withBonus == 60 && pool == 40);
+        withBonus = EwXp.ApplyRested(30, 1, ref pool);   // only 20 experience left in the pool
+        _Check("rested runs out", withBonus == 50 && pool == 0);
+    }
+
+    // ---------------------------------------------------------------------
+
+    private void _TestGeometry()
+    {
+        Vector3 o = Vector3.zero;
+
+        _Check("circle edge", EwGeo.InCircle(new Vector3(3f, 0f, 4f), o, 5f));
+        _Check("circle outside", !EwGeo.InCircle(new Vector3(3f, 0f, 4.1f), o, 5f));
+        _Check("circle ignores height", EwGeo.InCircle(new Vector3(1f, 30f, 1f), o, 5f));
+
+        _Check("ring hole", !EwGeo.InRing(new Vector3(0f, 0f, 2.9f), o, 3f, 6f));
+        _Check("ring band", EwGeo.InRing(new Vector3(0f, 0f, 4f), o, 3f, 6f));
+        _Check("ring outside", !EwGeo.InRing(new Vector3(0f, 0f, 6.1f), o, 3f, 6f));
+
+        _Check("cone centre", EwGeo.InCone(new Vector3(0f, 0f, 5f), o, 0f, 10f, 90f));
+        _Check("cone inside edge", EwGeo.InCone(new Vector3(4f, 0f, 5f), o, 0f, 10f, 90f));
+        _Check("cone outside edge", !EwGeo.InCone(new Vector3(6f, 0f, 5f), o, 0f, 10f, 90f));
+        _Check("cone behind", !EwGeo.InCone(new Vector3(0f, 0f, -1f), o, 0f, 10f, 90f));
+        _Check("cone turned inside", EwGeo.InCone(new Vector3(5f, 0f, 1f), o, 90f, 10f, 60f));
+        _Check("cone turned outside", !EwGeo.InCone(new Vector3(5f, 0f, 4f), o, 90f, 10f, 60f));
+        _Check("cone too far", !EwGeo.InCone(new Vector3(0f, 0f, 10.5f), o, 0f, 10f, 90f));
+
+        _Check("rect inside", EwGeo.InRect(new Vector3(0.9f, 0f, 4f), o, 0f, 8f, 2f));
+        _Check("rect beside", !EwGeo.InRect(new Vector3(1.1f, 0f, 4f), o, 0f, 8f, 2f));
+        _Check("rect behind", !EwGeo.InRect(new Vector3(0f, 0f, -0.1f), o, 0f, 8f, 2f));
+        _Check("rect turned inside", EwGeo.InRect(new Vector3(4f, 0f, 0.9f), o, 90f, 8f, 2f));
+        _Check("rect turned beside", !EwGeo.InRect(new Vector3(4f, 0f, 1.2f), o, 90f, 8f, 2f));
+        _Check("rect diagonal inside", EwGeo.InRect(new Vector3(3f, 0f, 3f), o, 45f, 8f, 2f));
+        _Check("rect diagonal past the end", !EwGeo.InRect(new Vector3(6f, 0f, 6f), o, 45f, 8f, 2f));
+
+        _Check("shape id with padding", EwGeo.Contains(EwGeo.SHAPE_CIRCLE, new Vector3(0f, 0f, 5.2f), o, 0f, 5f, 0f, 0.3f));
+        _Check("fill half way", Mathf.Abs(EwGeo.Fill(11f, 10f, 2f) - 0.5f) < 0.001f);
+    }
+
+    // ---------------------------------------------------------------------
+
+    private void _TestSave()
+    {
+        _Check("character record size", EwSave.C_SEAL + EwSave.SEAL_SIZE == EwSave.CHAR_SIZE);
+        _Check("account record size", EwSave.A_SEAL + EwSave.SEAL_SIZE == EwSave.ACCT_SIZE);
+
+        byte[] c = EwSave.NewRecord(EwSave.KIND_CHARACTER);
+        _Check("new character structure", EwSave.CheckStructure(c, EwSave.KIND_CHARACTER) == EwSave.ST_OK);
+        _Check("wrong kind refused", EwSave.CheckStructure(c, EwSave.KIND_ACCOUNT) != EwSave.ST_OK);
+
+        EwSave.SetCharInUse(c, true);
+        EwSave.SetOrigin(c, EwSave.ORIGIN_FORGEBORN);
+        EwSave.SetFaction(c, EwSave.FactionOfOrigin(EwSave.ORIGIN_FORGEBORN));
+        EwSave.SetActiveClass(c, EwSave.CLASS_VANGUARD);
+        EwSave.SetClassLevel(c, EwSave.CLASS_VANGUARD, 7);
+        EwSave.SetClassXp(c, EwSave.CLASS_VANGUARD, 1234);
+        EwSave.SetActionSlot(c, EwSave.CLASS_VANGUARD, 7, 16);
+        EwSave.SetAbilityTier(c, EwSave.CLASS_VANGUARD, 5, 4);
+        EwSave.SetAbilityTier(c, EwSave.CLASS_VANGUARD, 15, 2);
+        EwSave.SetGridPoints(c, EwSave.CLASS_VANGUARD, 2, 4);
+        EwSave.SetRestedPool(c, 750);
+
+        bool readBack = EwSave.CharInUse(c)
+            && EwSave.Faction(c) == EwSave.FACTION_ASHCLOAK
+            && EwSave.Origin(c) == EwSave.ORIGIN_FORGEBORN
+            && EwSave.ActiveClass(c) == EwSave.CLASS_VANGUARD
+            && EwSave.ClassLevel(c, EwSave.CLASS_VANGUARD) == 7
+            && EwSave.ClassXp(c, EwSave.CLASS_VANGUARD) == 1234
+            && EwSave.ActionSlot(c, EwSave.CLASS_VANGUARD, 7) == 16
+            && EwSave.AbilityTier(c, EwSave.CLASS_VANGUARD, 5) == 4
+            && EwSave.AbilityTier(c, EwSave.CLASS_VANGUARD, 4) == 0
+            && EwSave.AbilityTier(c, EwSave.CLASS_VANGUARD, 15) == 2
+            && EwSave.GridPoints(c, EwSave.CLASS_VANGUARD, 2) == 4
+            && EwSave.RestedPool(c) == 750
+            && EwSave.ClassLevel(c, EwSave.CLASS_GUNSLINGER) == 0;
+        _Check("character fields read back", readBack);
+        _Check("character is plausible", EwSave.CharPlausible(c));
+
+        EwSave.Stamp(c, 1u, 1794800000u);
+        EwSave.SealNow(c);
+        _Check("seal matches", EwSave.SealMatchesNow(c));
+
+        int probe = EwSave.C_CLASSES + EwSave.CLASS_SIZE;   // the Vanguard's level byte
+        EwBytes.PutU8(c, probe, 30);
+        _Check("an edit breaks the seal", !EwSave.SealMatchesNow(c));
+        EwBytes.PutU8(c, probe, 7);
+        _Check("undoing the edit restores it", EwSave.SealMatchesNow(c));
+
+        EwSave.SetClassLevel(c, EwSave.CLASS_VANGUARD, 31);
+        _Check("level past the cap is implausible", !EwSave.CharPlausible(c));
+        EwSave.SetClassLevel(c, EwSave.CLASS_VANGUARD, 3);
+        _Check("more tier points than levels is implausible", !EwSave.CharPlausible(c));
+
+        byte[] a = EwSave.NewRecord(EwSave.KIND_ACCOUNT);
+        EwSave.SetTutorialPlayed(a, true);
+        EwSave.SealNow(a);
+        _Check("account record", a.Length == 1024 && EwSave.TutorialPlayed(a) && EwSave.SealMatchesNow(a));
+    }
+
+    // ---------------------------------------------------------------------
+
+    private string _TimeSeal()
+    {
+        if (timingRuns < 1) timingRuns = 1;
+        byte[] c = EwSave.NewRecord(EwSave.KIND_CHARACTER);
+        float t0 = Time.realtimeSinceStartup;
+        for (int i = 0; i < timingRuns; i++)
+        {
+            EwSave.SealNow(c);
+        }
+        float ms = (Time.realtimeSinceStartup - t0) * 1000f / timingRuns;
+        return "One seal of a character record took " + ms.ToString("F2") + " ms in this client.";
+    }
+}
