@@ -1,0 +1,48 @@
+# Unity: folders it rebuilds by itself
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# Keep the .meta file of every asset that is kept
+!/[Aa]ssets/**/*.meta
+
+# Editors
+.vs/
+.vscode/
+.idea/
+*.csproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+
+# Builds and packages
+*.apk
+*.aab
+*.unitypackage
+*.app
+crashlytics-build.properties
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Python, for the reference scripts in Tools
+__pycache__/
+*.pyc
