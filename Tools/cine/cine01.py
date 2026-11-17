@@ -3,11 +3,17 @@
 Every spoken line is the owner's screenplay, first draft, word for word. The
 sets are simple shapes that stand in for art that does not exist yet. Change a
 number here, run render.py to look at it, then run bake.py to carry it to Unity.
+
+The animated prologue that opens the timeline lives in prologue.py. The cuts,
+which say which parts of the timeline a version of the cinematic plays, are
+listed in build() at the end of this file.
 """
 import math
 import random
 
 from cinelib import Scene, still, push, pan, dolly, track, lerp3
+import prologue as prologue01
+from prologue import NARRATOR, set_pages, prologue
 
 L_GROUND, L_OVER, L_DECAL, L_TERRAIN, L_TDECAL, L_OBJ = 1, 1.5, 2, 2.5, 2.7, 3
 
@@ -22,11 +28,14 @@ WHITE = (255, 255, 255)
 BLACK = (0, 0, 0)
 
 OUTLAW, ASH, MACHINE, ARCHIVE = (160, 172, 255), (255, 128, 128), (255, 176, 84), (190, 202, 208)
+BRIDGE = ('F1a', 'F1b', 'F1c')           # shots that exist only to carry the prologue into the battle
 
 
 def speaker_colour(name):
     if name.startswith('ARCHIVAL'):
         return ARCHIVE
+    if name.startswith('NARRATOR'):
+        return NARRATOR
     if name.startswith('WARDEN'):
         return MACHINE
     if 'ROOK' in name or name.startswith('OUTLAW'):
@@ -89,6 +98,7 @@ def materials(S):
     m('shadow', (20, 20, 24), True)
     m('smoke', (62, 62, 66), True)
     m('steel', (176, 180, 188))
+    prologue01.materials(S)          # flat colours for the hand-drawn prologue
 
 
 # ---- building blocks ----------------------------------------------------------
@@ -637,6 +647,27 @@ def set_battle(S, R):
             n = S.sph('smoke', (x, y, z), (rng.uniform(14, 19), rng.uniform(7, 10), rng.uniform(14, 19)), 'smoke')
             S.hide(n)
             R['smoke'].append(n)
+        # for the three bridge shots that follow the prologue: all of it is hidden outside them,
+        # so the original cuts look as they did before
+        R['guns'] = []
+        for z in (-34, -6, 22):
+            with S.group('artillery', (72, 0, z), (0, -90, 0)) as g:
+                S.box('carriage', (0, 0.8, 0), (2.2, 1.2, 3.2), 'plate')
+                S.box('barrel', (0, 2.2, 2.4), (0.7, 0.7, 5.0), 'hulla', rot=(-24, 0, 0))
+                S.box('shield', (0, 1.9, 1.0), (2.6, 1.8, 0.2), 'crimson')
+                figure(S, 'gunner', (1.9, 0, -0.6), 'hulla', 0)
+                figure(S, 'gunner', (-1.9, 0, -1.2), 'hulla', 0)
+            S.hide(g)
+            fl = S.sph('gunflash', (66.6, 3.5, z), 3.6, 'boom')
+            S.hide(fl)
+            R['guns'].append((g, fl))
+        R['runners'] = []
+        for i in range(6):
+            n = figure(S, 'runner', (-31.5 - 0.9 * (i % 3), 0, 74.5 + 2.4 * i), 'indigo' if i % 2 else 'hullo', -90)
+            S.hide(n)
+            R['runners'].append(n)
+        R['bridgeblast'] = S.sph('bridgeblast', (-26.5, 1.6, 81), 8, 'boom')
+        S.hide(R['bridgeblast'])
 
 
 def set_after(S, R):
@@ -663,8 +694,11 @@ def timeline(S, R):
     for arm in (W[2]['armL'], W[2]['armR']):
         S.nodes[arm].rot = (-168.0, 0.0, 0.0)          # this one unfolds on camera
 
+    prologue(S, R)
+
     # ================= A: six lights =================
     t = S.begin('A1', 'void', 'Black. Six small lights come on, one by one.', SPACE)
+    S.fade(t, BLACK, 0.0)
     S.note('SOUND: a faint mechanical ticking', 6.0, at=t + 1.2)
     S.wait(2.4)
     for i, n in enumerate(L):
@@ -929,7 +963,7 @@ def timeline(S, R):
     S.end(still((-1.5, 2.25, 8.4), (60, 3, -56)), fov=30)
 
     # ================= F: the battlefield =================
-    t = S.begin('F0', 'battle', 'Cut to black.', SKY_BATTLE)
+    t = S.begin('E10', 'battle', 'Cut to black.', SKY_BATTLE)
     S.fade(t - 0.02, BLACK, 0.0)
     S.fade(t, BLACK, 1.0)
     S.note('SOUND: a single metallic impact', 1.6, at=t + 0.5)
@@ -941,11 +975,41 @@ def timeline(S, R):
     S.fade(t, WHITE, 0.95)
     S.fade(t + 0.5, WHITE, 0.0)
     S.pop(R['opener'], t, 0.2, 0.3, 0.9)
-    S.note('MUSIC: erupts into a full orchestral battle theme', 4.0, at=t + 0.2)
+    S.note('MUSIC: erupts into a full orchestral battle theme', 1.6, at=t + 0.2)      # carried on over F2, below
     S.wait(1.8)
     S.end(still((-40, 4, -40), (-20, 4, -8)), fov=45, shake=0.35)
 
+    # ---- the bridge: three beats from the prologue's last page. They play only in cuts that hold the prologue.
+    t = S.begin('F1a', 'battle', 'Ashcloak artillery thunders across the valley.', SKY_BATTLE)
+    for i, (gun, fl) in enumerate(R['guns']):
+        S.appear(gun, t - 0.02, 0.02)
+        S.pop(fl, t + 0.35 + i * 0.65, 0.08, 0.1, 0.3)
+        S.vanish(gun, t + 2.6, 0.02)
+    S.note('SOUND: the guns fire one after another', 2.2, at=t + 0.2)
+    S.wait(2.6)
+    S.end(track((56, 2.6, -53), (71, 3.0, -12), (58, 3.0, -50), (71, 3.0, -8)), fov=44, shake=0.12)
+
+    t = S.begin('F1b', 'battle', 'Outlaw soldiers scramble for cover.', SKY_BATTLE)
+    for i, rn in enumerate(R['runners']):
+        p = S.nodes[rn].pos
+        S.appear(rn, t - 0.02, 0.02)
+        S.move(rn, t + 0.15 + 0.1 * (i % 3), t + 1.9 + 0.1 * (i % 3), pos=(-46.4, 0, p[2] + (i % 3 - 1) * 1.2), ease='in')
+        S.key(rn, t + 2.2 + 0.1 * (i % 3), scl=(1, 0.62, 1), ease='out')          # they duck at the foot of the ridge
+        S.vanish(rn, t + 2.6, 0.02)
+    S.pop(R['bridgeblast'], t + 0.5, 0.12, 0.2, 0.6)
+    S.wait(2.6)
+    S.end(track((-24, 2.8, 94), (-40, 1.4, 80), (-27, 2.4, 92), (-44, 1.4, 79)), fov=46, shake=0.1)
+
+    gd = R['gardeners'][1]
+    t = S.begin('F1c', 'battle', 'At the valley\'s edge, a Warden slowly turns its head toward both armies.', SKY_BATTLE)
+    S.move(gd['head'], t + 0.3, t + 1.3, rot=(0, 34, 0))
+    S.key(gd['head'], t + 2.5, rot=(0, -34, 0))
+    S.key(gd['head'], t + 3.3, rot=(0, 0, 0))
+    S.wait(3.4)
+    S.end(push((0.4, 3.4, 197.6), (4, 3.05, 204), 0.06), fov=38)
+
     t = S.begin('F2', 'battle', 'The camera sweeps a vast scarred valley, split by jagged ground and ruins.', SKY_BATTLE)
+    S.note('MUSIC: erupts into a full orchestral battle theme', 2.4, at=t)
     S.wait(7.5)
     S.end(track((-150, 34, -150), (-20, 0, -20), (40, 46, -170), (10, 0, 0)), fov=50)
 
@@ -1336,9 +1400,15 @@ def build():
     S = Scene('Cutscene 01: The Last Garden')
     R = {}
     materials(S)
-    for make in (set_void, set_orbit, set_valley, set_sky, set_camp, set_bastion, set_battle, set_after):
+    for make in (set_pages, set_void, set_orbit, set_valley, set_sky, set_camp, set_bastion, set_battle, set_after):
         make(S, R)
     timeline(S, R)
+    S.cuts = [
+        ('Prologue, then the battle', lambda sh: sh.sid[0] in 'PFGHIJKL'),
+        ('Prologue, then the whole original', lambda sh: True),
+        ('The original alone', lambda sh: sh.sid[0] != 'P' and sh.sid not in BRIDGE),
+        ("The original's short cut", lambda sh: sh.sid[0] != 'P' and sh.sid not in BRIDGE and sh.core),
+    ]
     return S
 
 
@@ -1347,7 +1417,8 @@ if __name__ == '__main__':
     print('%s: %d shots, %.1f s (%d:%02d), %d lines, %d nodes, %d moving, %d materials' % (
         S.title, len(S.shots), S.length, int(S.length) // 60, int(S.length) % 60, len(S.lines), len(S.nodes),
         sum(1 for n in S.nodes if n.keys), len(S.mats)))
-    core = sum(s.dur for s in S.shots if s.core)
-    print('core shots only: %.1f s (%d:%02d)' % (core, int(core) // 60, int(core) % 60))
+    for i, (name, keep) in enumerate(S.cuts):
+        d = sum(b - a for a, b in S.cut_ranges(keep))
+        print('cut %d: %-36s %6.1f s (%d:%02d)' % (i, name, d, int(d) // 60, int(d) % 60))
     for s in S.shots:
         print('%-4s %6.1f %5.1f %s%s' % (s.sid, s.t0, s.dur, '' if s.core else '(extended) ', s.slate))

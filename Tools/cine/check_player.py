@@ -2,9 +2,10 @@
 
 EwCinePlayer.cs cannot be run outside Unity, so this is a line-by-line Python copy
 of its playback code, working on the same baked arrays. It plays the cinematic
-frame by frame, as the full cut, as the short cut and from a late start, and
+frame by frame, in every cut, at several frame rates and from late starts, and
 compares what the copy would show with the reference evaluation in cinelib.py:
-every moving object, the camera, the fade and each caption.
+every moving object, the camera, the fade and each caption. It also checks that
+each cut shows exactly the shots it should, for exactly its length.
 
   python3 check_player.py
 """
@@ -37,34 +38,44 @@ class Player:
                 self.key_rot.append(k[2])
                 self.key_scl.append(k[3])
                 self.key_ease.append(k[4])
-        self.short_ranges = []
-        for sh in S.shots:
-            if not sh.core:
-                continue
-            if self.short_ranges and abs(self.short_ranges[-1] - sh.t0) < 1e-6:
-                self.short_ranges[-1] = sh.t0 + sh.dur
-            else:
-                self.short_ranges += [sh.t0, sh.t0 + sh.dur]
+        self.cut_ranges, self.cut_range_start, self.cut_range_count, self.cut_length = [], [], [], []
+        for name, keep in S.cuts:
+            rs = S.cut_ranges(keep)
+            self.cut_range_start.append(len(self.cut_ranges) // 2)
+            self.cut_range_count.append(len(rs))
+            self.cut_length.append(sum(b - a for a, b in rs))
+            for a, b in rs:
+                self.cut_ranges += [a, b]
         self.length = S.length
         self.applied = [None] * len(tracks)      # what each Transform currently holds
         self.playing = False
 
-    def play(self, short_cut, start_at):
+    def chosen_cut(self, cut):
+        if cut < 0 or cut >= len(self.cut_range_count):
+            return 0
+        return cut
+
+    def play(self, cut, start_at):
         S = self.S
-        self.short_cut = short_cut
-        self.clock = max(0.0, start_at)
+        self.cut_ix = self.chosen_cut(cut)
+        self.range_first = self.cut_range_start[self.cut_ix]
+        self.range_count = self.cut_range_count[self.cut_ix]
+        want = max(0.0, start_at)
         self.range_ix = 0
-        if short_cut:
-            ranges = len(self.short_ranges) // 2
-            while self.range_ix < ranges and self.clock >= self.short_ranges[self.range_ix * 2 + 1]:
-                self.range_ix += 1
-            if self.range_ix >= ranges:
-                self.range_ix = 0
-                self.clock = self.short_ranges[0]
-            elif self.clock < self.short_ranges[self.range_ix * 2]:
-                self.clock = self.short_ranges[self.range_ix * 2]
-        elif self.clock >= self.length:
-            self.clock = 0.0
+        self.played_before = 0.0
+        self.clock = self.cut_ranges[self.range_first * 2]
+        while self.range_ix < self.range_count:
+            range_start = self.cut_ranges[(self.range_first + self.range_ix) * 2]
+            span = self.cut_ranges[(self.range_first + self.range_ix) * 2 + 1] - range_start
+            if want < self.played_before + span:
+                self.clock = range_start + (want - self.played_before)
+                break
+            self.played_before += span
+            self.range_ix += 1
+        if self.range_ix >= self.range_count:
+            self.range_ix = 0
+            self.played_before = 0.0
+            self.clock = self.cut_ranges[self.range_first * 2]
         self.track_state = [0] * len(self.tracks)
         self.track_cursor = list(self.track_key_start)
         self.shot_ix = -1
@@ -77,17 +88,15 @@ class Player:
         if not self.playing:
             return
         self.clock += min(dt, 0.25)
-        if self.short_cut:
-            ranges = len(self.short_ranges) // 2
-            while self.range_ix < ranges and self.clock >= self.short_ranges[self.range_ix * 2 + 1]:
-                over = self.clock - self.short_ranges[self.range_ix * 2 + 1]
-                self.range_ix += 1
-                if self.range_ix < ranges:
-                    self.clock = self.short_ranges[self.range_ix * 2] + over
-            if self.range_ix >= ranges:
-                self.playing = False
-                return
-        elif self.clock >= self.length:
+        while self.range_ix < self.range_count and self.clock >= self.cut_ranges[(self.range_first + self.range_ix) * 2 + 1]:
+            range_start = self.cut_ranges[(self.range_first + self.range_ix) * 2]
+            range_end = self.cut_ranges[(self.range_first + self.range_ix) * 2 + 1]
+            over = self.clock - range_end
+            self.played_before += range_end - range_start
+            self.range_ix += 1
+            if self.range_ix < self.range_count:
+                self.clock = self.cut_ranges[(self.range_first + self.range_ix) * 2] + over
+        if self.range_ix >= self.range_count:
             self.playing = False
             return
         self.evaluate()
@@ -105,7 +114,8 @@ class Player:
         look = [sh.cam[1][i] + (sh.cam[3][i] - sh.cam[1][i]) * u for i in range(3)]
         if sh.shake > 0:
             a = sh.shake
-            pos = [pos[0] + a * math.sin(t * 37.0), pos[1] + a * math.sin(t * 29.0 + 1.3), pos[2] + a * 0.5 * math.sin(t * 23.0 + 2.1)]
+            ts = t - sh.t0
+            pos = [pos[0] + a * math.sin(ts * 37.0), pos[1] + a * math.sin(ts * 29.0 + 1.3), pos[2] + a * 0.5 * math.sin(ts * 23.0 + 2.1)]
         self.cam = (tuple(pos), tuple(look), sh.fov[0] + (sh.fov[1] - sh.fov[0]) * u)
 
         k0 = self.set_track_start[self.active_set]
@@ -153,6 +163,8 @@ class Player:
         self.card_ix, self.card = self.cue(S.cards, self.card_ix, t)
         self.line_ix, self.line = self.cue(S.lines, self.line_ix, t)
         self.note_ix, self.note = self.cue(S.notes, self.note_ix, t)
+        # the slate's clock: time within the cut
+        self.played = self.played_before + (t - self.cut_ranges[(self.range_first + self.range_ix) * 2])
 
     @staticmethod
     def cue(cues, ix, t):
@@ -165,15 +177,25 @@ def close(a, b, tol=1e-6):
     return all(abs(x - y) <= tol for x, y in zip(a, b))
 
 
-def run(S, label, short_cut, start_at, fps):
+def run(S, label, cut, start_at, fps):
     p = Player(S)
-    p.play(short_cut, start_at)
+    p.play(cut, start_at)
+    name, keep = S.cuts[p.cut_ix]
+    allowed = set(sh.sid for sh in S.shots if keep(sh))
+    begun = max(0.0, start_at)
+    if begun >= p.cut_length[p.cut_ix]:
+        begun = 0.0                      # a start past the end of the cut begins at the beginning
     frames = bad = 0
-    shown = 0.0
+    seen = set()
     while p.playing:
         t = p.clock
         frames += 1
-        shown += 1.0 / fps
+        sid = S.shots[p.shot_ix].sid
+        seen.add(sid)
+        if sid not in allowed or S.shot_at(t)[1].sid != sid:
+            bad += 1
+            if bad < 5:
+                print('   shot', sid, 'shown at', round(t, 3), 'in cut', p.cut_ix)
         k0 = p.set_track_start[p.active_set]
         for k in range(k0, k0 + p.set_track_count[p.active_set]):
             want = p.tracks[k].local_at(t)
@@ -192,8 +214,21 @@ def run(S, label, short_cut, start_at, fps):
             want = Scene.cue_at(cues, t)
             if (want is None) != (got < 0) or (want is not None and cues[got] is not want):
                 bad += 1
+        # the time within the cut must run on evenly: start offset plus the frames shown so far
+        if abs(p.played - (begun + (frames - 1) / fps)) > 1e-6 * frames + 1e-6:
+            bad += 1
+            if bad < 5:
+                print('   cut time', p.played, 'after', frames, 'frames')
         p.update(1.0 / fps)
-    print('%-34s %6d frames, %5.1f s on screen, %d differences' % (label, frames, shown, bad))
+    shown = frames / fps
+    whole = p.cut_length[p.cut_ix] - begun
+    if abs(shown - whole) > 1.5 / fps:
+        bad += 1
+        print('   length %.3f s shown, %.3f s expected' % (shown, whole))
+    if begun <= 0 and fps >= 20 and seen != allowed:
+        bad += 1
+        print('   shots never shown:', sorted(allowed - seen))
+    print('%-46s %6d frames, %6.1f s on screen, %d differences' % (label, frames, shown, bad))
     return bad
 
 
@@ -202,14 +237,16 @@ def main():
     for name, cues in (('lines', S.lines), ('notes', S.notes), ('cards', S.cards)):
         for a, b in zip(cues[:-1], cues[1:]):
             assert a[0] + a[1] <= b[0] + 1e-6, '%s overlap at %.2f' % (name, b[0])
+    for a, b in zip(S.fades[:-1], S.fades[1:]):
+        assert a[0] <= b[0], 'fade keys out of order at %.2f' % b[0]
     bad = 0
-    bad += run(S, 'full cut, 30 frames a second', False, 0.0, 30)
-    bad += run(S, 'full cut, 90 frames a second', False, 0.0, 90)
-    bad += run(S, 'full cut, 11 frames a second', False, 0.0, 11)
-    bad += run(S, 'short cut, 30 frames a second', True, 0.0, 30)
-    bad += run(S, 'short cut, 7 frames a second', True, 0.0, 7)
-    bad += run(S, 'full cut from 5:00', False, 300.0, 30)
-    bad += run(S, 'short cut from 5:00', True, 300.0, 30)
+    for cut, (name, keep) in enumerate(S.cuts):
+        for fps in (30, 90, 11):
+            bad += run(S, 'cut %d, %d frames a second' % (cut, fps), cut, 0.0, fps)
+        bad += run(S, 'cut %d from 2:05' % cut, cut, 125.0, 30)
+        bad += run(S, 'cut %d from 4:40' % cut, cut, 280.0, 45)
+    bad += run(S, 'a cut number that does not exist', 9, 0.0, 30)
+    bad += run(S, 'cut 3 started past its end', 3, 4000.0, 30)
     print('all the same' if bad == 0 else 'DIFFERENCES FOUND: %d' % bad)
     return 1 if bad else 0
 

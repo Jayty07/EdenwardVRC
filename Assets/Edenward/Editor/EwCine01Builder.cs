@@ -18,11 +18,16 @@ using UnityEngine.UI;
 ///     Stage                        the hidden set, 500 m below, switched off until play
 ///       Camera
 ///       Sets/[set]/...
+///
+/// Most objects are Unity's own cube, sphere, cylinder and capsule. Words that stand in a
+/// set, such as a sign or a stamp in the animated prologue, are 3D text. Unity draws 3D
+/// text over everything else in the picture, and the shot list is written with that in mind.
 /// </summary>
 public static class EwCine01Builder
 {
     private const string RootName = "EwCine01";
     private const string Folder = "Assets/Edenward/Generated/Cine01";
+    private const int WordsFontSize = 96;          // large, so the lettering stays sharp close to the camera
 
     [MenuItem("Edenward/Build opening cinematic prototype")]
     public static void Build()
@@ -55,8 +60,11 @@ public static class EwCine01Builder
         pedestal.transform.localPosition = new Vector3(0f, 0.6f, 0f);
         pedestal.transform.localScale = new Vector3(0.7f, 1.2f, 0.7f);
 
-        BuildScreen(root.transform, picture);
-        int objects = BuildStage(root.transform, mats, picture);
+        Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        if (font == null) font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+
+        BuildScreen(root.transform, picture, font);
+        int objects = BuildStage(root.transform, mats, picture, font);
 
         root.transform.SetPositionAndRotation(at, facing);
 
@@ -135,7 +143,7 @@ public static class EwCine01Builder
     }
 
     // ---- the hidden set ------------------------------------------------------
-    private static int BuildStage(Transform root, Material[] mats, RenderTexture picture)
+    private static int BuildStage(Transform root, Material[] mats, RenderTexture picture, Font font)
     {
         GameObject stage = new GameObject("Stage");
         stage.transform.SetParent(root, false);
@@ -170,6 +178,11 @@ public static class EwCine01Builder
         int[] prim = EwCine01Build.NodePrim();
         int[] mat = EwCine01Build.NodeMat();
         float[] trs = EwCine01Build.NodeTrs();
+        int[] textNode = EwCine01Build.TextNode();
+        string[] textWords = EwCine01Build.TextWords();
+        Color[] textColour = EwCine01Build.TextColour();
+        float[] textHeight = EwCine01Build.TextHeight();
+        int nextText = 0;                              // the words are listed in the order of the objects
         PrimitiveType[] kinds = { PrimitiveType.Cube, PrimitiveType.Sphere, PrimitiveType.Cylinder, PrimitiveType.Capsule };
         Transform[] made = new Transform[names.Length];
         for (int i = 0; i < names.Length; i++)
@@ -180,6 +193,20 @@ public static class EwCine01Builder
             {
                 go = new GameObject(names[i]);
                 go.transform.SetParent(under, false);
+            }
+            else if (prim[i] == 4)
+            {
+                go = new GameObject(names[i]);
+                go.transform.SetParent(under, false);
+                if (nextText < textNode.Length && textNode[nextText] == i)
+                {
+                    Words(go, font, textWords[nextText], textColour[nextText], textHeight[nextText]);
+                    nextText++;
+                }
+                else
+                {
+                    Debug.LogWarning("[Edenward] No words are listed for " + names[i] + ". Bake again with Tools/cine/bake.py.");
+                }
             }
             else
             {
@@ -213,8 +240,33 @@ public static class EwCine01Builder
         return go;
     }
 
+    /// <summary>
+    /// Words standing in a set. The lettering is height metres tall, measured as the font's em:
+    /// a 3D text is one tenth of a metre tall for each point of font size, times its character size.
+    /// </summary>
+    private static void Words(GameObject go, Font font, string words, Color colour, float height)
+    {
+        TextMesh text = go.AddComponent<TextMesh>();
+        MeshRenderer r = go.GetComponent<MeshRenderer>();
+        if (r == null) r = go.AddComponent<MeshRenderer>();
+        text.font = font;
+        text.fontSize = WordsFontSize;
+        text.fontStyle = FontStyle.Bold;
+        text.characterSize = height * 10f / WordsFontSize;
+        text.anchor = TextAnchor.MiddleCenter;
+        text.alignment = TextAlignment.Center;
+        text.color = colour;
+        text.richText = false;
+        text.text = words;
+        if (font != null) r.sharedMaterial = font.material;
+        r.shadowCastingMode = ShadowCastingMode.Off;
+        r.receiveShadows = false;
+        r.lightProbeUsage = LightProbeUsage.Off;
+        r.reflectionProbeUsage = ReflectionProbeUsage.Off;
+    }
+
     // ---- the cutscene screen ---------------------------------------------------
-    private static void BuildScreen(Transform root, RenderTexture picture)
+    private static void BuildScreen(Transform root, RenderTexture picture, Font font)
     {
         GameObject screen = new GameObject("Screen", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
         screen.transform.SetParent(root, false);
@@ -225,9 +277,6 @@ public static class EwCine01Builder
         canvasRect.sizeDelta = new Vector2(1600f, 900f);
         canvasRect.localScale = new Vector3(0.0025f, 0.0025f, 0.0025f);      // 4 m by 2.25 m
         canvasRect.localPosition = new Vector3(0f, 1.9f, 3.4f);
-
-        Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        if (font == null) font = Resources.GetBuiltinResource<Font>("Arial.ttf");
 
         RectTransform pic = Rect("Picture", canvasRect, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
         RawImage raw = pic.gameObject.AddComponent<RawImage>();
@@ -247,7 +296,7 @@ public static class EwCine01Builder
             TextAnchor.MiddleCenter, new Color(0.9f, 0.9f, 0.9f), "Opening cinematic, blockout. Use the pedestal to play.");
         Label("Speaker", canvasRect, font, bottom, bottom, bottom, new Vector2(0f, 158f), new Vector2(1400f, 44f), 30, FontStyle.Bold,
             TextAnchor.MiddleCenter, Color.white, "");
-        Label("Line", canvasRect, font, bottom, bottom, bottom, new Vector2(0f, 36f), new Vector2(1380f, 120f), 44, FontStyle.Normal,
+        Label("Line", canvasRect, font, bottom, bottom, bottom, new Vector2(0f, 30f), new Vector2(1460f, 126f), 40, FontStyle.Normal,
             TextAnchor.UpperCenter, Color.white, "");
         Label("Note", canvasRect, font, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(34f, -28f),
             new Vector2(900f, 44f), 28, FontStyle.Italic, TextAnchor.UpperLeft, new Color(0.92f, 0.88f, 0.74f), "");

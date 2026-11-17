@@ -2,6 +2,7 @@
 
 - **Drop 1, 15 November 2026.** The foundation the design document puts first: the save layer, the core maths, an in-world self-test and the cutscene station test.
 - **Drop 2, 16 November 2026.** A first prototype of the opening cinematic, Cutscene 01 of Episode 0: the whole screenplay as a blockout that plays on a cutscene screen. See Test 4.
+- **Drop 3, 16 November 2026.** The animated prologue, "A Brief History of Terrible Decisions", at the start of the cinematic, and a choice of cuts in the player. See Test 4.
 
 **Status: not yet compiled.** I have no Unity or C# compiler where I work. The algorithms are checked against Python references (`Tools/ew_reference.py`, `Tools/cine/check_player.py`), and the C# is reviewed by hand and by a lint for UdonSharp's limits. The first import may still show compile errors. Send me the Console text and I will fix them.
 
@@ -80,29 +81,43 @@ After each run the script reports whether the view rode the animated head or sta
 
 ## Test 4: the opening cinematic prototype
 
-Cutscene 01 of your screenplay, The Last Garden, as a blockout: every scene staged with simple shapes, every spoken line as a subtitle, sound and music as written notes. It plays the way section 13 of the design document describes a screen cinematic. A live camera films a hidden set, and the picture shows on a screen in front of the player, who stays free to move.
+Cutscene 01 of your screenplay, The Last Garden, as a blockout: every scene staged with simple shapes, every spoken line as a subtitle, sound and music as written notes. It opens with your animated prologue, "A Brief History of Terrible Decisions", staged as flat cut-out shapes on a parchment wall. It plays the way section 13 of the design document describes a screen cinematic. A live camera films a hidden set, and the picture shows on a screen in front of the player, who stays free to move.
+
+All the shots sit on one timeline, and the player plays a cut of it:
+
+| Cut | What it plays | Length |
+| --- | --- | --- |
+| 0 | The prologue, then the battle. The prologue's last page cuts straight to the battlefield, so this cut leaves out the six lights, the descent to Feronia, the fleets, Rook's camp and Voss's bastion | 5 minutes 50 seconds |
+| 1 | The prologue, then the whole original | 9 minutes 31 seconds |
+| 2 | The original alone, as in drop 2 | 7 minutes 23 seconds |
+| 3 | The original's short cut, as in drop 2 | 4 minutes 54 seconds |
+
+Cut 0 is the one the component starts with. Which cut the game should use is your decision: see the questions below.
 
 1. Open a test scene that has the VRCWorld prefab, as any VRChat scene does, so that ClientSim gives you a player to walk and click with. Unity's default Directional Light is enough: the blockout is lit by the scene's own sun and ambient light.
-2. Choose **Edenward > Build opening cinematic prototype**. It makes one object, `EwCine01`, at the origin: a pedestal, a screen 4 m wide, and a stage 500 m below that stays switched off until the cinematic plays. The stage holds 1,640 objects in eight sets. The 53 materials and the render texture go to `Assets/Edenward/Generated/Cine01`.
-3. Press Play and interact with the pedestal. The screen moves in front of you and the cinematic plays for 7 minutes 23 seconds. Interact with the pedestal again to skip. To watch without walking up to it, tick Play On Start on the component first.
-4. Try it with Build & Test, on desktop and in a headset.
+2. Choose **Edenward > Build opening cinematic prototype**. It makes one object, `EwCine01`, at the origin: a pedestal, a screen 4 m wide, and a stage 500 m below that stays switched off until the cinematic plays. The stage holds 3,916 objects in nine sets. The 80 materials and the render texture go to `Assets/Edenward/Generated/Cine01`. If the scene already has `EwCine01` from drop 2, the menu item offers to replace it: accept, because the old objects do not match the new shot list.
+3. Press Play and interact with the pedestal. The screen names the cut that is chosen, then moves in front of you and plays it. Interact with the pedestal again to skip. To watch without walking up to it, tick Play On Start on the component first.
+4. Leave Play, set Cut to 1 on the component, and watch that one too.
+5. Try it with Build & Test, on desktop and in a headset.
 
 The `EwCinePlayer` component on `EwCine01` has these settings:
 
 | Setting | What it does |
 | --- | --- |
-| Short Cut | Plays only the shots marked as core: 4 minutes 54 seconds. For comparing lengths |
-| Start At | Starts this many seconds into the full cut, to check a late shot quickly |
+| Cut | Which cut to play, from 0 to 3, as in the table above |
+| Start At | Starts this many seconds into the chosen cut, to check a late shot quickly |
 | Play On Start | Starts by itself one second after the world loads |
 | Place In Front, Screen Distance | Moves the screen in front of the player when the cinematic starts |
-| Show Slate | Shows the shot number, the time and what the shot is meant to show |
-| Show Notes | Shows the sound and music notes that stand in for audio |
+| Show Slate | Shows the shot number, the time within the cut and what the shot is meant to show |
+| Show Notes | Shows the notes at the top left: sound and music cues, transitions, and the prologue's page headings |
 | Listeners | Behaviours that receive `_OnCinematicEnd` when it ends or is skipped |
 
 Please tell me:
 
 - any Console errors, as text;
+- which cut the game should use: 0, 1, or something between them, such as the prologue followed by Rook's camp and Voss's bastion;
 - whether the picture and the words show on the screen, and whether the subtitles are readable in the headset;
+- whether the prologue's signs and stamps read correctly. They are 3D text in Unity's built-in font, so their size can differ a little from the preview video;
 - the frame rate while it plays, on the laptop and on the Index PC. The live camera is a second render;
 - whether the screen's size and distance feel right in VR.
 
@@ -110,7 +125,7 @@ If Unity reports that `EwCine01Builder` cannot find `AddUdonSharpComponent`, the
 
 ### Changing the cinematic
 
-The shot list is not edited in Unity. It lives in `Tools/cine/cine01.py`: the sets, a camera move for each of the 87 shots, the movement, the subtitles and the notes. `Tools/cine/shotlist.md` is the same list to read.
+The shot list is not edited in Unity. It lives in `Tools/cine/cine01.py` and, for the prologue, `Tools/cine/prologue.py`: the sets, a camera move for each of the 128 shots, the movement, the subtitles, the notes and the cuts. `Tools/cine/shotlist.md` is the same list to read, and `Tools/cine/README.md` explains how the prologue's flat pictures are made.
 
 ```
 cd Tools/cine
@@ -124,8 +139,9 @@ Then build the prototype again from the menu. The tools need Python 3 with numpy
 
 ### What the prototype leaves out
 
-- **Sound.** There is no audio yet. The notes on the screen mark where the screenplay calls for it.
+- **Sound.** There is no audio yet. The notes on the screen mark where the screenplay calls for it. The prologue's narrator is subtitles only.
 - **Art and acting.** People are blocks and capsules, and nothing is animated beyond sliding, turning and growing.
+- **The prologue's drawing.** Your script asks for hand-drawn ink animation. The blockout shows where each gag sits and how long it has, with cut-out shapes. The Ashcloak insignia in it is a stand-in, because the faction crests are not drawn yet.
 - **The save.** The design has the save record which cutscenes a player has seen. The player does not write that flag yet.
 - **Finding the screen.** The arrow that points to the screen, and the setting that moves the screen beside the speaker, are not built.
 

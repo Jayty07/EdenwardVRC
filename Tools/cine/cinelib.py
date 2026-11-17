@@ -15,7 +15,7 @@ degrees applied in Unity's order (Z, then X, then Y), vertical field of view.
 import bisect
 
 EASE = {'lin': 0, 'in': 1, 'out': 2, 'io': 3}
-PRIMS = ('cube', 'sphere', 'cyl', 'capsule')
+PRIMS = ('cube', 'sphere', 'cyl', 'capsule', 'text')
 
 
 def ease(code, u):
@@ -48,13 +48,16 @@ def add3(a, b):
 
 
 class Node:
-    __slots__ = ('ix', 'name', 'set', 'parent', 'prim', 'pos', 'rot', 'scl', 'mat', 'layer', 'detail', 'keys')
+    __slots__ = ('ix', 'name', 'set', 'parent', 'prim', 'pos', 'rot', 'scl', 'mat', 'layer', 'detail', 'keys',
+                 'text', 'rgb', 'height', '_times')
 
     def __init__(self, ix, name, set_ix, parent, prim, pos, rot, scl, mat, layer, detail):
         self.ix, self.name, self.set, self.parent, self.prim = ix, name, set_ix, parent, prim
         self.pos, self.rot, self.scl = v3(pos), v3(rot), v3(scl)
         self.mat, self.layer, self.detail = mat, layer, detail
         self.keys = []  # (time, pos, rot, scl, ease code)
+        self.text, self.rgb, self.height = None, None, 0.0   # only for words drawn in the set
+        self._times = None                                   # the key times, kept for quick look-up
 
     def local_at(self, t):
         """Local position, rotation and scale at time t."""
@@ -65,7 +68,10 @@ class Node:
             return k[0][1], k[0][2], k[0][3]
         if t >= k[-1][0]:
             return k[-1][1], k[-1][2], k[-1][3]
-        i = bisect.bisect_right([x[0] for x in k], t) - 1
+        times = self._times
+        if times is None or len(times) != len(k):
+            times = self._times = [x[0] for x in k]
+        i = bisect.bisect_right(times, t) - 1
         a, b = k[i], k[i + 1]
         span = b[0] - a[0]
         u = ease(b[4], (t - a[0]) / span) if span > 1e-9 else 1.0
@@ -100,6 +106,8 @@ class Scene:
         self.notes = []      # (t, dur, text)
         self.cards = []      # (t, dur, title, sub)
         self.fades = [(0.0, (0, 0, 0), 0.0)]  # (t, rgb, alpha), linear between keys
+        self.cuts = []       # (name, function that says whether a shot is in the cut)
+        self.flat_sets = set()   # sets made of flat art on a wall, filmed head-on
         self.now = 0.0
         self._set = -1
         self._parent = -1
@@ -168,6 +176,13 @@ class Scene:
     def cap(self, name, pos, diam, height, mat, rot=(0, 0, 0), layer=3):
         # Unity's capsule is 1 across and 2 tall.
         return self._node(name, 'capsule', pos, rot, (diam, height * 0.5, diam), mat, layer, 0)
+
+    def label(self, name, pos, text, height, rgb, rot=(0, 0, 0), layer=3):
+        """Words standing in the set, such as a sign or a stamp. They face -Z, toward a camera looking along +Z."""
+        ix = self._node(name, 'text', pos, rot, 1.0, None, layer, 0)
+        n = self.nodes[ix]
+        n.text, n.rgb, n.height = text, tuple(int(c) for c in rgb), float(height)
+        return ix
 
     def path(self, ix):
         """Path of a node under the Sets object, as Transform.Find wants it."""
@@ -244,13 +259,17 @@ class Scene:
         self.now += d
         return self.now
 
-    def say(self, speaker, text, rate=2.7, gap=0.35, dur=None, advance=True):
-        """A spoken line. Its length comes from its word count. Returns its end time."""
+    def say(self, speaker, text, rate=2.7, gap=0.35, dur=None, advance=True, at=None):
+        """A spoken line. Its length comes from its word count. Returns its end time.
+
+        With at, the line is placed at that time and the cursor stays where it is.
+        """
         words = len(text.split())
         d = dur if dur is not None else max(1.3, 0.45 + words / rate)
-        self.lines.append((self.now, d, speaker, text))
-        end = self.now + d
-        if advance:
+        t = self.now if at is None else float(at)
+        self.lines.append((t, d, speaker, text))
+        end = t + d
+        if advance and at is None:
             self.now = end + gap
         return end
 
@@ -280,6 +299,18 @@ class Scene:
     def length(self):
         return self.shots[-1].t0 + self.shots[-1].dur
 
+    def cut_ranges(self, keep):
+        """The parts of the timeline a cut plays, as [start, end] pairs."""
+        ranges = []
+        for sh in self.shots:
+            if not keep(sh):
+                continue
+            if ranges and abs(ranges[-1][1] - sh.t0) < 1e-6:
+                ranges[-1][1] = sh.t0 + sh.dur
+            else:
+                ranges.append([sh.t0, sh.t0 + sh.dur])
+        return ranges
+
     def shot_at(self, t):
         starts = [s.t0 for s in self.shots]
         i = max(0, min(len(self.shots) - 1, bisect.bisect_right(starts, t) - 1))
@@ -293,7 +324,7 @@ class Scene:
         look = lerp3(sh.cam[1], sh.cam[3], u)
         fov = sh.fov[0] + (sh.fov[1] - sh.fov[0]) * u
         if sh.shake > 0.0:
-            pos = add3(pos, shake_offset(t, sh.shake))
+            pos = add3(pos, shake_offset(t - sh.t0, sh.shake))     # counted from the shot's start, so a shot looks the same wherever it sits
         return pos, look, fov
 
     def fade_at(self, t):
@@ -319,7 +350,7 @@ class Scene:
 
 
 def shake_offset(t, amp):
-    """Camera shake. The Unity player uses the same three sines."""
+    """Camera shake at t seconds into a shot. The Unity player uses the same three sines."""
     import math
     return (amp * math.sin(t * 37.0), amp * math.sin(t * 29.0 + 1.3), amp * 0.5 * math.sin(t * 23.0 + 2.1))
 

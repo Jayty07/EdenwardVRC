@@ -10,8 +10,9 @@ using VRC.Udon;
 /// cutscene screen in front of the player, who stays free to move.
 ///
 /// It plays for the local player only and syncs nothing. Everything it shows is a
-/// function of one clock, so it can start anywhere and can skip ranges of time, which
-/// is how the short cut works.
+/// function of one clock on one timeline, so it can start anywhere and can skip ranges
+/// of time. A cut is a list of the ranges to play: that is how the same shots serve the
+/// prologue followed by the battle, the whole original, and the original's short cut.
 ///
 /// The shot list comes from EwCine01Data, which Tools/cine/bake.py writes. The objects
 /// it drives are built by the menu item Edenward > Build opening cinematic prototype,
@@ -25,9 +26,9 @@ using VRC.Udon;
 public class EwCinePlayer : UdonSharpBehaviour
 {
     [Header("Playback")]
-    [Tooltip("Play only the shots marked as core. A shorter cut, to compare lengths.")]
-    public bool shortCut = false;
-    [Tooltip("Start this many seconds into the full cut. For checking a late shot quickly.")]
+    [Tooltip("Which cut to play, counting from 0. 0: the prologue, then the battle. 1: the prologue, then the whole original. 2: the original alone. 3: the original's short cut. The idle screen names the cut that is chosen.")]
+    public int cut = 0;
+    [Tooltip("Start this many seconds into the chosen cut. For checking a late shot quickly.")]
     public float startAt = 0f;
     [Tooltip("Start by itself one second after the world loads.")]
     public bool playOnStart = false;
@@ -37,9 +38,9 @@ public class EwCinePlayer : UdonSharpBehaviour
     public bool placeInFront = true;
     [Tooltip("How far in front of the player the screen is placed, in metres.")]
     public float screenDistance = 3.4f;
-    [Tooltip("Show the shot number, the time and what the shot is meant to show.")]
+    [Tooltip("Show the shot number, the time within the cut and what the shot is meant to show.")]
     public bool showSlate = true;
-    [Tooltip("Show the sound and music notes, which stand in for audio.")]
+    [Tooltip("Show the notes at the top left: sound and music cues, transitions and page headings.")]
     public bool showNotes = true;
 
     [Header("When it ends")]
@@ -74,7 +75,11 @@ public class EwCinePlayer : UdonSharpBehaviour
     private float[] shotFov;
     private Vector3[] shotCam;
     private Color[] shotSky;
-    private float[] shortRanges;
+    private string[] cutName;
+    private float[] cutLength;
+    private int[] cutRangeStart;
+    private int[] cutRangeCount;
+    private float[] cutRanges;
     private int[] setTrackStart;
     private int[] setTrackCount;
     private int[] trackKeyStart;
@@ -104,8 +109,12 @@ public class EwCinePlayer : UdonSharpBehaviour
     // ---- playback state ----
     private bool ready;
     private bool playing;
-    private float clock;          // seconds on the full cut
-    private int rangeIx;          // which kept range of the short cut we are in
+    private float clock;          // seconds on the timeline
+    private int cutIx;            // the cut being played
+    private int rangeFirst;       // the cut's first pair in cutRanges
+    private int rangeCount;       // how many pairs the cut has
+    private int rangeIx;          // which of the cut's ranges we are in
+    private float playedBefore;   // seconds of the cut that lie in the ranges already played
     private int shotIx;
     private int activeSet;
     private int[] trackState;     // 0 moving or unknown, 1 resting on its first key, 2 resting on its last
@@ -192,8 +201,10 @@ public class EwCinePlayer : UdonSharpBehaviour
         activeSet = -1;
         ready = true;
         ShowIdle();
-        Debug.Log("[EwCine] Ready. " + shotStart.Length.ToString() + " shots, " + Clock(length) + " full, "
-            + Clock(EwCine01Data.ShortLength) + " short, " + paths.Length.ToString() + " moving objects.");
+        int chosen = ChosenCut();
+        Debug.Log("[EwCine] Ready. " + shotStart.Length.ToString() + " shots on a timeline of " + Clock(length) + ", "
+            + cutName.Length.ToString() + " cuts, " + paths.Length.ToString() + " moving objects. Chosen: cut " + chosen.ToString()
+            + ", " + cutName[chosen] + ", " + Clock(cutLength[chosen]) + ".");
         if (playOnStart)
         {
             SendCustomEventDelayedSeconds("_Play", 1.0f);
@@ -227,7 +238,11 @@ public class EwCinePlayer : UdonSharpBehaviour
         shotFov = EwCine01Data.ShotFov();
         shotCam = EwCine01Data.ShotCam();
         shotSky = EwCine01Data.ShotSky();
-        shortRanges = EwCine01Data.ShortRanges();
+        cutName = EwCine01Data.CutName();
+        cutLength = EwCine01Data.CutLength();
+        cutRangeStart = EwCine01Data.CutRangeStart();
+        cutRangeCount = EwCine01Data.CutRangeCount();
+        cutRanges = EwCine01Data.CutRanges();
         setTrackStart = EwCine01Data.SetTrackStart();
         setTrackCount = EwCine01Data.SetTrackCount();
         trackKeyStart = EwCine01Data.TrackKeyStart();
@@ -268,31 +283,46 @@ public class EwCinePlayer : UdonSharpBehaviour
         }
     }
 
+    /// <summary>The cut that will play: the cut setting, or cut 0 when the setting names no cut.</summary>
+    private int ChosenCut()
+    {
+        if (cut < 0 || cut >= cutRangeCount.Length) return 0;
+        return cut;
+    }
+
     /// <summary>Starts the cinematic for the local player.</summary>
     public void _Play()
     {
         if (!ready || playing) return;
 
-        clock = startAt;
-        if (clock < 0f) clock = 0f;
+        cutIx = ChosenCut();
+        rangeFirst = cutRangeStart[cutIx];
+        rangeCount = cutRangeCount[cutIx];
+
+        // startAt counts seconds of the cut, so walk the cut's ranges to find the place on the timeline
+        float want = startAt;
+        if (want < 0f) want = 0f;
         rangeIx = 0;
-        if (shortCut)
+        playedBefore = 0f;
+        clock = cutRanges[rangeFirst * 2];
+        while (rangeIx < rangeCount)
         {
-            int ranges = shortRanges.Length / 2;
-            while (rangeIx < ranges && clock >= shortRanges[rangeIx * 2 + 1]) rangeIx++;
-            if (rangeIx >= ranges)
+            float rangeStart = cutRanges[(rangeFirst + rangeIx) * 2];
+            float span = cutRanges[(rangeFirst + rangeIx) * 2 + 1] - rangeStart;
+            if (want < playedBefore + span)
             {
-                rangeIx = 0;
-                clock = shortRanges[0];
+                clock = rangeStart + (want - playedBefore);
+                break;
             }
-            else if (clock < shortRanges[rangeIx * 2])
-            {
-                clock = shortRanges[rangeIx * 2];
-            }
+            playedBefore += span;
+            rangeIx++;
         }
-        else if (clock >= length)
+        if (rangeIx >= rangeCount)
         {
-            clock = 0f;
+            // startAt lies past the end of the cut: begin at the beginning
+            rangeIx = 0;
+            playedBefore = 0f;
+            clock = cutRanges[rangeFirst * 2];
         }
 
         for (int k = 0; k < trackState.Length; k++)
@@ -344,9 +374,11 @@ public class EwCinePlayer : UdonSharpBehaviour
 
     private void ShowIdle()
     {
+        int chosen = ChosenCut();
         fadeImage.color = new Color(0f, 0f, 0f, 1f);
         cardText.text = "EDENWARD";
-        cardSubText.text = "Opening cinematic, blockout. Use the pedestal to play.";
+        cardSubText.text = "Opening cinematic, blockout. Cut " + chosen.ToString() + ": " + cutName[chosen] + ", " + Clock(cutLength[chosen])
+            + ". Use the pedestal to play.";
         speakerText.text = "";
         lineText.text = "";
         noteText.text = "";
@@ -376,22 +408,17 @@ public class EwCinePlayer : UdonSharpBehaviour
         if (dt > 0.25f) dt = 0.25f;                   // a hitch does not swallow a shot
         clock += dt;
 
-        if (shortCut)
+        // at the end of a range, carry on from the start of the cut's next range
+        while (rangeIx < rangeCount && clock >= cutRanges[(rangeFirst + rangeIx) * 2 + 1])
         {
-            int ranges = shortRanges.Length / 2;
-            while (rangeIx < ranges && clock >= shortRanges[rangeIx * 2 + 1])
-            {
-                float over = clock - shortRanges[rangeIx * 2 + 1];
-                rangeIx++;
-                if (rangeIx < ranges) clock = shortRanges[rangeIx * 2] + over;
-            }
-            if (rangeIx >= ranges)
-            {
-                Finish();
-                return;
-            }
+            float rangeStart = cutRanges[(rangeFirst + rangeIx) * 2];
+            float rangeEnd = cutRanges[(rangeFirst + rangeIx) * 2 + 1];
+            float over = clock - rangeEnd;
+            playedBefore += rangeEnd - rangeStart;
+            rangeIx++;
+            if (rangeIx < rangeCount) clock = cutRanges[(rangeFirst + rangeIx) * 2] + over;
         }
-        else if (clock >= length)
+        if (rangeIx >= rangeCount)
         {
             Finish();
             return;
@@ -431,7 +458,9 @@ public class EwCinePlayer : UdonSharpBehaviour
         float amp = shotShake[i];
         if (amp > 0f)
         {
-            pos = pos + new Vector3(amp * Mathf.Sin(t * 37f), amp * Mathf.Sin(t * 29f + 1.3f), amp * 0.5f * Mathf.Sin(t * 23f + 2.1f));
+            // counted from the shot's start, so a shot shakes the same way wherever it sits on the timeline
+            float ts = t - shotStart[i];
+            pos = pos + new Vector3(amp * Mathf.Sin(ts * 37f), amp * Mathf.Sin(ts * 29f + 1.3f), amp * 0.5f * Mathf.Sin(ts * 23f + 2.1f));
         }
         camT.localPosition = pos;
         camT.localRotation = Quaternion.LookRotation(look - pos, Vector3.up);
@@ -548,14 +577,15 @@ public class EwCinePlayer : UdonSharpBehaviour
             noteText.text = note < 0 ? "" : noteWords[note];
         }
 
-        // ---- the slate ----
-        int second = Mathf.FloorToInt(t);
+        // ---- the slate: the shot, and the time within the cut ----
+        float played = playedBefore + (t - cutRanges[(rangeFirst + rangeIx) * 2]);
+        int second = Mathf.FloorToInt(played);
         if (second != shownSecond)
         {
             shownSecond = second;
             if (showSlate)
             {
-                slateText.text = shotName[i] + "   " + Clock(t) + " / " + Clock(length) + "\n" + shotSlate[i];
+                slateText.text = shotName[i] + "   " + Clock(played) + " / " + Clock(cutLength[cutIx]) + "\n" + shotSlate[i];
             }
             else
             {

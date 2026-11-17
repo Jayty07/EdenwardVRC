@@ -8,6 +8,7 @@ be checked, and a preview video made, without opening Unity.
   python3 render.py frame 123.4 out.png      one frame at a time in seconds
   python3 render.py seq A,B outdir           one mp4 per sequence letter
   python3 render.py concat outdir out.mp4    join the sequence files
+  python3 render.py concat outdir out.mp4 0  join only the sequences of cut 0
   python3 render.py bench                    time a few frames
 
 Needs numpy, Pillow and, for video, ffmpeg.
@@ -76,7 +77,7 @@ def mesh_capsule(n=8):
 
 
 MESH = {'cube': mesh_cube(), 'sphere': mesh_sphere(), 'cyl': mesh_cyl(), 'capsule': mesh_capsule()}
-MESH_HI = {1: mesh_sphere(28, 14)}
+MESH_HI = {1: mesh_sphere(28, 14), 2: mesh_sphere(28, 2)}     # 2: for spheres squashed flat into discs
 
 
 def rot3(r):
@@ -126,6 +127,7 @@ class SetCache:
             if n.keys or n.parent in self.moving:
                 self.moving.add(n.ix)
         self.world = {}
+        self.labels = []     # words that never move: (node, world matrix)
         sv, sc, sl, sn = [], [], [], []
         for n in self.nodes:
             if n.ix in self.moving:
@@ -134,7 +136,9 @@ class SetCache:
             if n.parent >= 0:
                 m = self.world[n.parent] @ m
             self.world[n.ix] = m
-            if n.prim:
+            if n.prim == 'text':
+                self.labels.append((n, m))
+            elif n.prim:
                 v, nn = world_faces(self._mesh(n), m)
                 name, rgb, unlit = scene.mats[n.mat]
                 sv.append(v)
@@ -155,6 +159,7 @@ class SetCache:
 
     def faces(self, t):
         vs, cs, ls, ns = [self.sv], [self.sc], [self.sl], [self.sn]
+        labels = list(self.labels)
         world = {}
         for n in self.movers:
             p, r, s = n.local_at(t)
@@ -171,14 +176,16 @@ class SetCache:
             if parent is not None:
                 m = parent @ m
             world[n.ix] = m
-            if n.prim:
+            if n.prim == 'text':
+                labels.append((n, m))
+            elif n.prim:
                 v, nn = world_faces(self._mesh(n), m)
                 name, rgb, unlit = self.scene.mats[n.mat]
                 vs.append(v)
                 ns.append(nn)
                 cs.append(shade(nn, rgb, unlit))
                 ls.append(np.full(len(v), n.layer))
-        return np.concatenate(vs), np.concatenate(cs), np.concatenate(ls), np.concatenate(ns)
+        return np.concatenate(vs), np.concatenate(cs), np.concatenate(ls), np.concatenate(ns), labels
 
 
 def clip_near(q):
@@ -219,7 +226,7 @@ class Renderer:
         _, sh = s.shot_at(t)
         if sh.set not in self.sets:
             self.sets[sh.set] = SetCache(s, sh.set)
-        v, c, layer, n = self.sets[sh.set].faces(t)
+        v, c, layer, n, labels = self.sets[sh.set].faces(t)
         pos, look, fov = s.camera_at(t)
         pos, look = np.array(pos), np.array(look)
         f = look - pos
@@ -230,7 +237,10 @@ class Renderer:
         basis = np.stack([r, u, f], axis=1)
         sw, shh = self.w * self.ss, self.h * self.ss
         img = Image.new('RGB', (sw, shh), sh.bg)
+        fy = 1.0 / math.tan(math.radians(fov) * 0.5)
+        fx = fy * self.h / self.w
         if len(v) == 0:
+            self.words(img, labels, pos, basis, fx, fy)
             return img
         centre = v.mean(axis=1)
         vv = (v - pos) @ basis                       # view space
@@ -238,29 +248,63 @@ class Renderer:
         zmin, zmax = zc.min(axis=1), zc.max(axis=1)
         # drop faces that point away from the camera or sit behind it
         keep = (zmax > NEAR) & (np.einsum('ij,ij->i', n, centre - pos) < 0.0)
-        fy = 1.0 / math.tan(math.radians(fov) * 0.5)
-        fx = fy * self.h / self.w
         draw = ImageDraw.Draw(img)
-        order = np.argsort(layer * 1e7 - vv[:, :, 2].mean(axis=1), kind='stable')
+        if s.sets[sh.set] in s.flat_sets:
+            depth = centre[:, 2]             # flat art on a wall: nearer the wall is drawn first, as a depth buffer would have it
+        else:
+            depth = vv[:, :, 2].mean(axis=1)
+        order = np.argsort(layer * 1e7 - depth, kind='stable')
         cint = np.rint(c).astype(np.int32)
+        # project everything at once, then walk only the faces that reach the screen
+        zsafe = np.where(zc > 1e-6, zc, 1e-6)
+        sx = (vv[:, :, 0] / zsafe * fx * 0.5 + 0.5) * sw
+        sy = (0.5 - vv[:, :, 1] / zsafe * fy * 0.5) * shh
+        cut = zmin < NEAR
+        seen = (sx.max(axis=1) >= 0) & (sx.min(axis=1) <= sw) & (sy.max(axis=1) >= 0) & (sy.min(axis=1) <= shh)
+        order = order[(keep & (cut | seen))[order]]
         for i in order:
-            if not keep[i]:
-                continue
-            q = vv[i]
-            if zmin[i] < NEAR:
-                pts = clip_near(list(q))
+            if cut[i]:
+                pts = clip_near(list(vv[i]))
                 if len(pts) < 3:
                     continue
                 q = np.array(pts)
-            x = (q[:, 0] / q[:, 2] * fx * 0.5 + 0.5) * sw
-            y = (0.5 - q[:, 1] / q[:, 2] * fy * 0.5) * shh
-            if x.max() < 0 or x.min() > sw or y.max() < 0 or y.min() > shh:
-                continue
+                x = (q[:, 0] / q[:, 2] * fx * 0.5 + 0.5) * sw
+                y = (0.5 - q[:, 1] / q[:, 2] * fy * 0.5) * shh
+                if x.max() < 0 or x.min() > sw or y.max() < 0 or y.min() > shh:
+                    continue
+            else:
+                x, y = sx[i], sy[i]
             xy = np.empty(len(x) * 2)
             xy[0::2], xy[1::2] = x, y
             col = cint[i]
             draw.polygon(xy.tolist(), fill=(int(col[0]), int(col[1]), int(col[2])))
+        self.words(img, labels, pos, basis, fx, fy)
         return img
+
+    def words(self, img, labels, pos, basis, fx, fy):
+        """Signs and stamps. Unity's 3D text draws over everything, so these go on last."""
+        sw, shh = img.size
+        for n, m in labels:
+            p = (m[:3, 3] - pos) @ basis
+            if p[2] <= NEAR:
+                continue
+            scale = float(np.linalg.norm(m[:3, 0]))
+            px = int(round(n.height * scale / p[2] * fy * 0.5 * shh / 2.0)) * 2
+            if px < 6:
+                continue
+            x = (p[0] / p[2] * fx * 0.5 + 0.5) * sw
+            y = (0.5 - p[1] / p[2] * fy * 0.5) * shh
+            font = self.font('SemiBold', min(px, 600))
+            roll = math.degrees(math.atan2(m[1, 0], m[0, 0]))
+            if abs(roll) < 1.0:
+                ImageDraw.Draw(img).text((x, y), n.text, font=font, fill=n.rgb, anchor='mm')
+                continue
+            box = font.getbbox(n.text)
+            tw, th = box[2] - box[0] + 8, box[3] - box[1] + 8
+            tile = Image.new('RGBA', (tw, th), (0, 0, 0, 0))
+            ImageDraw.Draw(tile).text((tw / 2, th / 2), n.text, font=font, fill=n.rgb + (255,), anchor='mm')
+            tile = tile.rotate(roll, expand=True, resample=Image.BICUBIC)
+            img.paste(tile, (int(x - tile.size[0] / 2), int(y - tile.size[1] / 2)), tile)
 
     def frame(self, t, slate=True):
         s = self.s
@@ -294,7 +338,7 @@ class Renderer:
                    anchor='la', stroke_width=int(2 * k), stroke_fill=(0, 0, 0))
         if slate:
             i, sh = s.shot_at(t)
-            head = '%s   %s / %s' % (sh.sid, clock(t), clock(s.length))
+            head = sh.sid                 # no time here: the same frames serve every cut
             d.text((self.w - 28 * k, 26 * k), head, font=self.font('SemiBold', int(20 * k)), fill=(255, 255, 255),
                    anchor='ra', stroke_width=int(2 * k), stroke_fill=(0, 0, 0))
             d.text((self.w - 28 * k, 54 * k), sh.slate, font=self.font('Regular', int(18 * k)), fill=(215, 215, 215),
@@ -361,7 +405,7 @@ def cmd_seq(scene, letters, outdir):
     r = Renderer(scene)
     for k in letters:
         t0, t1 = seqs[k]
-        f0, f1 = int(round(t0 * FPS)), int(round(t1 * FPS))
+        f0, f1 = int(math.ceil(t0 * FPS - 1e-6)), int(math.ceil(t1 * FPS - 1e-6))     # frames with t0 <= time < t1
         tmp, final = os.path.join(outdir, 'tmp_%s.mp4' % k), os.path.join(outdir, 'seq_%s.mp4' % k)
         p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
                               '-s', '%dx%d' % (W, H), '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-crf', '20',
@@ -376,8 +420,18 @@ def cmd_seq(scene, letters, outdir):
         print('seq %s: %d frames in %.0f s' % (k, f1 - f0, time.time() - start), flush=True)
 
 
-def cmd_concat(scene, outdir, out):
-    letters = sorted(sequences(scene), key=lambda k: sequences(scene)[k][0])
+def cmd_concat(scene, outdir, out, cut=None):
+    """Join sequence files. With a cut number, join only that cut's sequences."""
+    seqs = sequences(scene)
+    letters = sorted(seqs, key=lambda k: seqs[k][0])
+    if cut is not None:
+        name, keep = scene.cuts[cut]
+        kept = [sh for sh in scene.shots if keep(sh)]
+        whole = set(sh.sid[0] for sh in kept)
+        for sh in scene.shots:
+            if sh.sid[0] in whole and not keep(sh):
+                raise SystemExit('cut %d (%s) drops single shots, so it cannot be joined from whole sequences' % (cut, name))
+        letters = [k for k in letters if k in whole]
     lst = os.path.join(outdir, 'list.txt')
     with open(lst, 'w') as fh:
         for k in letters:
@@ -385,7 +439,7 @@ def cmd_concat(scene, outdir, out):
     tmp = out[:-4] + '.tmp.mp4'
     subprocess.check_call(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', tmp])
     os.replace(tmp, out)
-    print('joined %d sequences -> %s' % (len(letters), out))
+    print('joined %s -> %s' % (' '.join(letters), out))
 
 
 def main(argv):
@@ -398,7 +452,7 @@ def main(argv):
     elif cmd == 'seq':
         cmd_seq(scene, argv[2].split(','), argv[3])
     elif cmd == 'concat':
-        cmd_concat(scene, argv[2], argv[3])
+        cmd_concat(scene, argv[2], argv[3], int(argv[4]) if len(argv) > 4 else None)
     else:
         r = Renderer(scene)
         for sh in scene.shots[::7]:
