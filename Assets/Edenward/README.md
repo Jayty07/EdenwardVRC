@@ -82,9 +82,9 @@ After each run the script reports whether the view rode the animated head or sta
 
 Cutscene 01 of your screenplay, The Last Garden, as a blockout: every scene staged with simple shapes, every spoken line as a subtitle, sound and music as written notes. It plays the way section 13 of the design document describes a screen cinematic. A live camera films a hidden set, and the picture shows on a screen in front of the player, who stays free to move.
 
-1. Open a test scene. Unity's default Directional Light is enough: the blockout is lit by the scene's own sun and ambient light.
+1. Open a test scene that has the VRCWorld prefab, as any VRChat scene does, so that ClientSim gives you a player to walk and click with. Unity's default Directional Light is enough: the blockout is lit by the scene's own sun and ambient light.
 2. Choose **Edenward > Build opening cinematic prototype**. It makes one object, `EwCine01`, at the origin: a pedestal, a screen 4 m wide, and a stage 500 m below that stays switched off until the cinematic plays. The stage holds 1,640 objects in eight sets. The 53 materials and the render texture go to `Assets/Edenward/Generated/Cine01`.
-3. Press Play and interact with the pedestal. The screen moves in front of you and the cinematic plays for 7 minutes 23 seconds. Interact with the pedestal again to skip.
+3. Press Play and interact with the pedestal. The screen moves in front of you and the cinematic plays for 7 minutes 23 seconds. Interact with the pedestal again to skip. To watch without walking up to it, tick Play On Start on the component first.
 4. Try it with Build & Test, on desktop and in a headset.
 
 The `EwCinePlayer` component on `EwCine01` has these settings:
