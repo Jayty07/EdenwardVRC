@@ -7,7 +7,7 @@ Edenward is a co-op action RPG built as one PC-only VRChat world, with UdonSharp
 | Path | What it holds |
 | --- | --- |
 | `Assets/Edenward/` | The game's own code and, later, its art. `Assets/Edenward/README.md` describes the code and its tests. |
-| `Tools/` | Reference scripts that the in-world tests are checked against. They are not part of the Unity project. |
+| `Tools/` | Reference scripts that the in-world tests are checked against, and `Tools/cine`, which holds the opening cinematic's shot list, its preview renderer and the bake to Unity. None of it is part of the Unity project. |
 | `Packages/`, `ProjectSettings/` | The Unity project's own files, once the project is added. |
 
 ## Putting the Unity project here
@@ -23,4 +23,4 @@ The `.gitignore` here keeps Unity's rebuilt folders out of the repository.
 
 ## How code arrives
 
-Code comes in numbered drops, each as a pull request with its tests listed in `Assets/Edenward/README.md`. The code is written without a Unity compiler, so the first import of a drop is its first compile. Console errors, copied as text, are the fastest way to get a fix.
+Code comes in numbered drops, pushed straight to `main`, each with its tests listed in `Assets/Edenward/README.md`. The code is written without a Unity compiler, so the first import of a drop is its first compile. Console errors, copied as text, are the fastest way to get a fix.

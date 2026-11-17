@@ -1,8 +1,9 @@
-# Edenward code, drop 1
+# Edenward code
 
-15 November 2026. The foundation the design document puts first: the save layer, the core maths, an in-world self-test and the cutscene station test.
+- **Drop 1, 15 November 2026.** The foundation the design document puts first: the save layer, the core maths, an in-world self-test and the cutscene station test.
+- **Drop 2, 16 November 2026.** A first prototype of the opening cinematic, Cutscene 01 of Episode 0: the whole screenplay as a blockout that plays on a cutscene screen. See Test 4.
 
-**Status: not yet compiled.** I have no Unity or C# compiler where I work. The algorithms are checked against a Python reference (`Tools/ew_reference.py`), and the C# is reviewed by hand and by a lint for UdonSharp's limits. The first import may still show compile errors. Send me the Console text and I will fix them.
+**Status: not yet compiled.** I have no Unity or C# compiler where I work. The algorithms are checked against Python references (`Tools/ew_reference.py`, `Tools/cine/check_player.py`), and the C# is reviewed by hand and by a lint for UdonSharp's limits. The first import may still show compile errors. Send me the Console text and I will fix them.
 
 ## What is in it
 
@@ -17,8 +18,13 @@
 | `Scripts/Dev/EwSelfTest.cs` | Runs 73 checks inside Udon and times one seal |
 | `Scripts/Dev/EwSaveDevPoke.cs` | A throwaway object that adds experience, to test saving |
 | `Scripts/Cutscene/EwCutsceneStationTest.cs` | The milestone 1 test of the dance-world station method |
+| `Scripts/Cutscene/EwCinePlayer.cs` | Plays a blockout cinematic on the cutscene screen, with a live camera on a hidden set |
+| `Scripts/Cutscene/EwCine01Data.cs` | The baked shot list of Cutscene 01. Generated: do not edit by hand |
+| `Editor/EwCine01Builder.cs` | The menu item that builds the cinematic prototype in the open scene |
+| `Editor/EwCine01Build.cs` | The blockout sets as lists. Generated: do not edit by hand |
+| `Editor/EwProgramAssets.cs` | The menu item that creates missing Udon program assets |
 
-The first five are static helper classes and need no setup. The last four are behaviours that go on objects.
+`EwBytes`, `EwSipHash`, `EwXp`, `EwGeo`, `EwSave` and `EwCine01Data` are static helper classes and need no setup. `EwSaveStore`, `EwSelfTest`, `EwSaveDevPoke`, `EwCutsceneStationTest` and `EwCinePlayer` are behaviours that go on objects. The `Editor` scripts only run in the Unity editor.
 
 ## Requirements
 
@@ -29,7 +35,7 @@ The first five are static helper classes and need no setup. The last four are be
 
 1. Put the Unity project at the root of this repository, as the repository's own README describes, and pull the latest `main`. The code is then already under `Assets/Edenward`.
 2. Wait for Unity and UdonSharp to compile. Copy any red Console errors to me as text.
-3. If UdonSharp reports that a behaviour script has no program asset, make one: right-click the script's folder, choose Create > VRChat > Udon > Udon C# Program Asset, and set its Source Script to the script.
+3. Choose **Edenward > Create missing Udon program assets** in Unity's menu bar. UdonSharp needs one program asset beside every behaviour script, and scripts from this repository arrive without them. If the menu item does not appear or fails, make each one by hand: right-click the script's folder, choose Create > VRChat > Udon > Udon C# Program Asset, and set its Source Script to the script.
 
 Each test below can show its result in the world. Add a world-space Canvas with a legacy UI Text (GameObject > UI > Legacy > Text) and drag the Text into the script's Output field. Without it, results go to the Console and the VRChat log.
 
@@ -71,6 +77,57 @@ This is the milestone 1 test from section 13. It needs Build & Test, because the
 The tracking-control behaviour belongs to the Avatars SDK. If Add Behaviour does not list it in a world project, add the VRChat SDK - Avatars package to the project in the Creator Companion. I could not confirm that step from here, so tell me if the Companion refuses.
 
 After each run the script reports whether the view rode the animated head or stayed with your own, how low the head and the view went, and whether tracking came back one second after the exit. Please send me those reports with a note of which avatar each was.
+
+## Test 4: the opening cinematic prototype
+
+Cutscene 01 of your screenplay, The Last Garden, as a blockout: every scene staged with simple shapes, every spoken line as a subtitle, sound and music as written notes. It plays the way section 13 of the design document describes a screen cinematic. A live camera films a hidden set, and the picture shows on a screen in front of the player, who stays free to move.
+
+1. Open a test scene. Unity's default Directional Light is enough: the blockout is lit by the scene's own sun and ambient light.
+2. Choose **Edenward > Build opening cinematic prototype**. It makes one object, `EwCine01`, at the origin: a pedestal, a screen 4 m wide, and a stage 500 m below that stays switched off until the cinematic plays. The stage holds 1,640 objects in eight sets. The 53 materials and the render texture go to `Assets/Edenward/Generated/Cine01`.
+3. Press Play and interact with the pedestal. The screen moves in front of you and the cinematic plays for 7 minutes 23 seconds. Interact with the pedestal again to skip.
+4. Try it with Build & Test, on desktop and in a headset.
+
+The `EwCinePlayer` component on `EwCine01` has these settings:
+
+| Setting | What it does |
+| --- | --- |
+| Short Cut | Plays only the shots marked as core: 4 minutes 54 seconds. For comparing lengths |
+| Start At | Starts this many seconds into the full cut, to check a late shot quickly |
+| Play On Start | Starts by itself one second after the world loads |
+| Place In Front, Screen Distance | Moves the screen in front of the player when the cinematic starts |
+| Show Slate | Shows the shot number, the time and what the shot is meant to show |
+| Show Notes | Shows the sound and music notes that stand in for audio |
+| Listeners | Behaviours that receive `_OnCinematicEnd` when it ends or is skipped |
+
+Please tell me:
+
+- any Console errors, as text;
+- whether the picture and the words show on the screen, and whether the subtitles are readable in the headset;
+- the frame rate while it plays, on the laptop and on the Index PC. The live camera is a second render;
+- whether the screen's size and distance feel right in VR.
+
+If Unity reports that `EwCine01Builder` cannot find `AddUdonSharpComponent`, the builder still makes everything else once that line is removed. Add the `EwCinePlayer` component to `EwCine01` by hand in that case.
+
+### Changing the cinematic
+
+The shot list is not edited in Unity. It lives in `Tools/cine/cine01.py`: the sets, a camera move for each of the 87 shots, the movement, the subtitles and the notes. `Tools/cine/shotlist.md` is the same list to read.
+
+```
+cd Tools/cine
+python3 render.py sheet sheet.png     # two frames per shot, to check framing
+python3 render.py frame 123.4 f.png   # one frame at a time in seconds
+python3 bake.py                       # write the C# that Unity reads
+python3 check_player.py               # check the player's logic against the reference
+```
+
+Then build the prototype again from the menu. The tools need Python 3 with numpy and Pillow, and ffmpeg for video. I can make these changes for you: say which shot and what should change.
+
+### What the prototype leaves out
+
+- **Sound.** There is no audio yet. The notes on the screen mark where the screenplay calls for it.
+- **Art and acting.** People are blocks and capsules, and nothing is animated beyond sliding, turning and growing.
+- **The save.** The design has the save record which cutscenes a player has seen. The player does not write that flag yet.
+- **Finding the screen.** The arrow that points to the screen, and the setting that moves the screen beside the speaker, are not built.
 
 ## The save layout
 
