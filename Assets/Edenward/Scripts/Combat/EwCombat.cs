@@ -46,6 +46,7 @@ public class EwCombat : UdonSharpBehaviour
     public Text meterText;
     [Tooltip("The drawn display: bars, the action bar with icons, and floating combat text. Without it the words above carry everything.")]
     public EwHud ui;
+    [HideInInspector] public bool uiOpen;      // the tablet is open: the triggers and the mouse buttons point at it and do not fire
 
     [Header("The test character: a level 6 Gunslinger in on-level Rare gear")]
     public int level = 6;
@@ -393,8 +394,8 @@ public class EwCombat : UdonSharpBehaviour
     // =====================================================================================
     private void ReadDesktop()
     {
-        Button(0, Input.GetMouseButton(0));
-        Button(1, Input.GetMouseButton(1));
+        Button(0, !uiOpen && Input.GetMouseButton(0));
+        Button(1, !uiOpen && Input.GetMouseButton(1));
         Button(BtnHotbar, Input.GetKey(hotbarKey1));
         Button(BtnHotbar + 1, Input.GetKey(hotbarKey2));
         Button(BtnHotbar + 2, Input.GetKey(hotbarKey3));
@@ -419,6 +420,24 @@ public class EwCombat : UdonSharpBehaviour
     public bool _MainArmIsRight()
     {
         return rightHanded;
+    }
+
+    /// <summary>Whether a fight is running. The tablet locks the action set while one is.</summary>
+    public bool _InFight()
+    {
+        return inFight;
+    }
+
+    /// <summary>Puts an ability, or nothing, in one of the ten places: 0 to 4 on the main arm, 5 to 9 on the off arm.</summary>
+    public void _SetPlace(int index, int ab)
+    {
+        if (wheels == null || index < 0 || index >= wheels.Length) return;
+        if (ab < 0 || ab >= EwAbilityTable.COUNT) ab = 0;
+        wheels[index] = ab;
+        if (!ready) return;
+        int arm = index / WheelSize;
+        CloseWheel(arm, false);
+        Disarm(arm);
     }
 
     /// <summary>
@@ -451,6 +470,7 @@ public class EwCombat : UdonSharpBehaviour
     public override void InputUse(bool value, UdonInputEventArgs args)
     {
         if (!ready || !inVR) return;
+        if (uiOpen && value) return;
         bool right = args.handType == HandType.RIGHT;
         int arm = (right == rightHanded) ? 0 : 1;
         if (value) Press(arm); else Release(arm);

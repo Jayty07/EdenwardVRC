@@ -8,6 +8,7 @@
 - **Drop 6, 17 November 2026.** The first slice of the proving ground: telegraphs in the PlayStation-era style, projected onto uneven ground, the ability table, the Gunslinger against training dummies, and the personal combat meter. See Test 5.
 - **Drop 7, 17 November 2026.** Abilities on both arms: a wheel of five on each arm in VR and a hotbar of ten on desktop, with the weapon attack on an arm that has nothing picked. Thirteen of the Gunslinger's twenty wheel abilities are in the table. See Test 5.
 - **Drop 8, 18 November 2026.** The drawn combat display from the interface design: health and Charge bars, dash charges, the action bar with an icon for each ability, the hold bar, floating combat text in Edenward Strike, and a health bar on each dummy in its stance colour. The three Edenward typefaces and the icons are now in the project. See "The drawn display" under Test 5. The owner ran it on desktop the same day: the display fits the screen and the combat numbers are a good size.
+- **Drop 10, 18 November 2026.** The tablet, first slice: it opens with I, and the Abilities, Character and Settings pages work. See "The tablet" under Test 5. Not yet compiled in Unity.
 - **Drop 9, 18 November 2026.** The VR wheels, drawn at the hand, and a badge over the hand for the picked ability. See "The drawn display" under Test 5. Not yet compiled in Unity or tried in VR.
 
 **Status.** The cinematic and its black room, drops 2 to 4, ran in the owner's project on 17 November 2026. Everything newer is not yet compiled: I have no Unity or C# compiler where I work. The algorithms are checked against Python references (`Tools/ew_reference.py`, `Tools/cine/check_player.py`), and the C# is reviewed by hand and by a lint for UdonSharp's limits. A new drop's first import may still show compile errors. Send me the Console text and I will fix them.
@@ -271,6 +272,20 @@ Drop 8 replaces the line of words with the parts from the design canvas. Build t
 Please report from VR: whether the wheel appears at the hand and is readable; whether the dot and the slot that grows match where the hand moved; whether the ring is too big or too small for a comfortable reach; and whether the badge over the hand gets in the way of aiming.
 
 Please report: whether the Console shows errors for `EwHud`; whether the typefaces show (words in plain Arial mean the fonts did not import); whether the icons are sharp or blurry; whether the floating numbers are a readable size at 5 m and at 25 m; and a screenshot of the display on desktop.
+
+### The tablet
+
+Drop 10 adds the game's menu. Build the proving ground again from the Edenward menu to get it.
+
+- **Opening it.** On desktop press **I**. It opens 1.35 m in front of you and stays there, so you look across it with the mouse and click with the reticle. Press I again, press CLOSE, or walk 3 m away to put it down. **P** opens it on Abilities, **M** on the map and **L** on the quests. A post with a gold top, beside the main arm switch, opens it too; that post stands in for the VR gesture.
+- **While it is open** the mouse buttons and the VR triggers do not fire, because they are clicking the tablet. The keys 1 to 0, Shift and R still work.
+- **Abilities page.** The thirteen Gunslinger wheel abilities are listed on the left, and the ten places of the two arms are on the right, with their keys and wheel directions. Click an ability and then a place to put it there. If the ability was already in another place, the two swap. Click a place first to pick up what it holds, then another place to move it. TAKE OFF empties the picked ability's place. The panel under the list shows the picked ability's Charge cost, cooldown and hold or cast time. During a fight the page says the action set is locked, and nothing changes until the fight ends.
+- **Character page.** The test character's numbers, read from the combat manager.
+- **Settings page.** Four settings that work now: main arm, photosensitivity mode, the combat meter, and floating combat text. Click the cream button to change one.
+- **Saved.** The loadout and the four settings are saved with VRChat's player data and come back on your next visit. In the editor's play mode the save lasts only as long as ClientSim keeps it.
+- **The other five pages** say what they will hold and NOT BUILT YET.
+
+Please report: whether I opens the tablet and the reticle can click its buttons; whether the page tabs switch pages; whether moving an ability changes what its key does and what the action bar shows; whether a setting changes what it says it does; whether the words are a readable size; and any red Console errors as text.
 
 ### What this slice leaves out
 

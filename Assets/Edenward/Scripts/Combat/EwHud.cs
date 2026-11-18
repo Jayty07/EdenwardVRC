@@ -76,6 +76,8 @@ public class EwHud : UdonSharpBehaviour
     public Text[] takenTexts;
     [Tooltip("Photosensitivity mode: a critical hit does not pop.")]
     public bool photosensitive;
+    [Tooltip("The setting for floating combat text. Off, no numbers are shown.")]
+    public bool showNumbers = true;
 
     // slot states, as the combat manager names them
     public const int Ready = 0;
@@ -354,7 +356,7 @@ public class EwHud : UdonSharpBehaviour
     /// <summary>Damage you took. It starts by the health bar and moves down.</summary>
     public void _Taken(float amount)
     {
-        if (!ready || takenRoots == null || takenRoots.Length == 0) return;
+        if (!ready || !showNumbers || takenRoots == null || takenRoots.Length == 0) return;
         int i = nextTaken;
         nextTaken = (nextTaken + 1) % takenRoots.Length;
         if (takenRoots[i] == null || takenTexts[i] == null) return;
@@ -368,7 +370,7 @@ public class EwHud : UdonSharpBehaviour
 
     private void Spawn(Vector3 at, string words, Color colour, float size, float side, bool crit)
     {
-        if (!ready || numberRoots == null || numberRoots.Length == 0) return;
+        if (!ready || !showNumbers || numberRoots == null || numberRoots.Length == 0) return;
         int i = nextNumber;
         nextNumber = (nextNumber + 1) % numberRoots.Length;
         if (numberRoots[i] == null || numberTexts[i] == null) return;

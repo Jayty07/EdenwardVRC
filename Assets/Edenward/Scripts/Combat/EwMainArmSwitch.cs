@@ -52,6 +52,12 @@ public class EwMainArmSwitch : UdonSharpBehaviour
         Show();
     }
 
+    /// <summary>The tablet changed the main arm: say so here too.</summary>
+    public void _Refresh()
+    {
+        Show();
+    }
+
     private void Show()
     {
         if (label == null) return;

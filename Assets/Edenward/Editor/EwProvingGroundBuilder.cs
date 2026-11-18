@@ -26,7 +26,7 @@ using UnityEngine.UI;
 /// other layers, and the dummies' bodies are put on the Walkthrough layer, so a telegraph is
 /// never painted onto a body.
 /// </summary>
-public static class EwProvingGroundBuilder
+public static partial class EwProvingGroundBuilder
 {
     private const string RootName = "EwProvingGround";
     private const string Folder = "Assets/Edenward/Generated/ProvingGround";
@@ -187,6 +187,10 @@ public static class EwProvingGroundBuilder
         guns[0] = Gun(gunRoot.transform, "Revolver_Main", metal, trim, wood, flashMaterial, out flashes[0], out drums[0]);
         guns[1] = Gun(gunRoot.transform, "Revolver_Off", metal, trim, wood, flashMaterial, out flashes[1], out drums[1]);
 
+        TabletParts tabletParts = new TabletParts();
+        GameObject tabletObject = BuildTablet(root.transform, font, tabletParts);
+        GameObject tabletPost = TabletPost(root.transform);
+
         root.transform.SetPositionAndRotation(at, facing);
 
         // ---- the scripts ----
@@ -312,6 +316,10 @@ public static class EwProvingGroundBuilder
             mainArm.label = switchWords;
             mainArm.plate = switchPlate;
             EditorUtility.SetDirty(mainArm);
+
+            // the tablet, with a script on every button
+            Transform meterPanel = hud.transform.Find("Right");
+            WireTablet(tabletObject, tabletPost, tabletParts, combat, ui, telegraphs, mainArm, meterPanel != null ? meterPanel.gameObject : null);
         }
         catch (System.Exception e)
         {
