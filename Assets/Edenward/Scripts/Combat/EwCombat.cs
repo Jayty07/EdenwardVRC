@@ -47,6 +47,8 @@ public class EwCombat : UdonSharpBehaviour
     [Tooltip("The drawn display: bars, the action bar with icons, and floating combat text. Without it the words above carry everything.")]
     public EwHud ui;
     [HideInInspector] public bool uiOpen;      // the tablet is open: the triggers and the mouse buttons point at it and do not fire
+    [Tooltip("Each ability's tier, 0 to 4, by its number in the ability table. The tablet sets these.")]
+    public int[] tiers;
 
     [Header("The test character: a level 6 Gunslinger in on-level Rare gear")]
     public int level = 6;
@@ -182,6 +184,7 @@ public class EwCombat : UdonSharpBehaviour
     private int[] wheelPick;          // the place the hand is over, -1 for none
     private float signatureAt = -10f;
     private float lastJumpAt = -10f;
+    private bool doubleJumped;        // the double jump is spent until the player lands
 
     // ---- a held shot ----
     private bool holding;
@@ -205,6 +208,12 @@ public class EwCombat : UdonSharpBehaviour
     private float[] castSide;                  // which way its floating numbers drift
     private float armSide = 1f;                // the side of the arm that is starting a cast
     private float hitSide = 1f;                // the side of the hit being resolved
+    private float resolveScale = 1f;           // a share of the usual hit, for an echo or a tier's last pulse
+    private bool resolveEcho;                  // an echo builds no Charge
+    private float[] castHeld;                  // per cast: how far its shot was held, 0 to 1
+    private float[] castScale;                 // per cast: a share of the usual hit
+    private int[] abGroup;
+    private const int GroupUtility = 3;        // the ability table's group for utility abilities
     private const float HudDistance = 0.8f;    // desktop: how far ahead of the camera the display is held
     private float viewTan = 0.577f;            // desktop: the tangent of half the camera's field of view
     private float viewAspect = 1.778f;         // desktop: the screen's width over its height
@@ -255,6 +264,8 @@ public class EwCombat : UdonSharpBehaviour
         abGain = EwAbilityTable.Gain();
         abGainFull = EwAbilityTable.GainFull();
         abPower = EwAbilityTable.Power();
+        abGroup = EwAbilityTable.Group();
+        if (tiers == null || tiers.Length != EwAbilityTable.COUNT) tiers = new int[EwAbilityTable.COUNT];
         abPowerFull = EwAbilityTable.PowerFull();
         abPulses = EwAbilityTable.Pulses();
         abPulseGap = EwAbilityTable.PulseGap();
@@ -330,6 +341,8 @@ public class EwCombat : UdonSharpBehaviour
         castHeals = new bool[MaxCasts];
         castHand = new int[MaxCasts];
         castSide = new float[MaxCasts];
+        castHeld = new float[MaxCasts];
+        castScale = new float[MaxCasts];
         castOrigin = new Vector3[MaxCasts];
         castYaw = new float[MaxCasts];
 
@@ -438,6 +451,75 @@ public class EwCombat : UdonSharpBehaviour
         return inFight;
     }
 
+    // ---- tiers (design document, section 9, "Tier upgrades") ----
+
+    /// <summary>Sets an ability's tier, 0 to 4.</summary>
+    public void _SetTier(int ab, int tier)
+    {
+        if (tiers == null || ab <= 0 || ab >= tiers.Length) return;
+        tiers[ab] = Mathf.Clamp(tier, 0, 4);
+    }
+
+    private int TierOf(int ab)
+    {
+        if (tiers == null || ab <= 0 || ab >= tiers.Length) return 0;
+        return tiers[ab];
+    }
+
+    /// <summary>Tiers 1 and 3 each add 10% to an ability's damage or healing; a utility ability gets a shorter cooldown instead.</summary>
+    private float TierPower(int ab)
+    {
+        if (ab <= 0 || abGroup[ab] == GroupUtility) return 1f;
+        int t = TierOf(ab);
+        return 1f + (t >= 1 ? 0.1f : 0f) + (t >= 3 ? 0.1f : 0f);
+    }
+
+    /// <summary>An ability's cooldown after Tempo, and after tiers 1 and 3 for a utility ability, which each cut it by 10%.</summary>
+    private float CooldownOf(int ab)
+    {
+        float seconds = EwCombatMath.Cooldown(abCooldown[ab], tempo);
+        if (abGroup[ab] != GroupUtility) return seconds;
+        int t = TierOf(ab);
+        return seconds * (1f - (t >= 1 ? 0.1f : 0f) - (t >= 3 ? 0.1f : 0f));
+    }
+
+    /// <summary>
+    /// A second landing of an ability, a moment after the first: Line Shot's echo at tier 4 and
+    /// Scatter Shot's second cone at tier 4. It shows its own telegraph, lands for a share of the
+    /// usual hit and builds no Charge. False when no cast or telegraph is free.
+    /// </summary>
+    private bool Echo(int ab, Vector3 at, float yaw, float delay, float held, float share, bool follows, int hand, float side)
+    {
+        int c = -1;
+        for (int i = 0; i < MaxCasts; i++)
+        {
+            if (!castUsed[i])
+            {
+                c = i;
+                break;
+            }
+        }
+        if (c < 0) return false;
+        int t = telegraphs._Show(EwTelegraphs.SOURCE_OWN, abShape[ab], at, yaw, abA[ab], abB[ab]);
+        if (t < 0) return false;
+        telegraphs._Timed(t, delay, 0f);
+        castUsed[c] = true;
+        castAbility[c] = ab;
+        castTelegraph[c] = t;
+        castLandAt[c] = now + delay;
+        castPulsesLeft[c] = 1;
+        castLanded[c] = false;
+        castFollows[c] = follows;
+        castHeals[c] = false;
+        castHand[c] = hand;
+        castSide[c] = side;
+        castOrigin[c] = at;
+        castYaw[c] = yaw;
+        castHeld[c] = held;
+        castScale[c] = -share;            // a negative share marks an echo
+        return true;
+    }
+
     /// <summary>Puts an ability, or nothing, in one of the ten places: 0 to 4 on the main arm, 5 to 9 on the off arm.</summary>
     public void _SetPlace(int index, int ab)
     {
@@ -510,20 +592,42 @@ public class EwCombat : UdonSharpBehaviour
     }
 
     /// <summary>VR: two quick presses of jump are the mobility ability.</summary>
+    /// <summary>
+    /// Jump. On the ground it is VRChat's own jump. In the air it is a double jump, once a jump,
+    /// which uses a dash charge. In VR a second press sooner than DOUBLE_JUMP_TAP after the first
+    /// is the Quickstep instead, as before; on desktop the Quickstep stays on its own key.
+    /// </summary>
     public override void InputJump(bool value, UdonInputEventArgs args)
     {
-        if (!ready || !inVR || !value) return;
+        if (!ready || !value) return;
         float t = Time.time;
-        if (t - lastJumpAt < 0.35f)
+        if (inVR && t - lastJumpAt < EwTuning.DOUBLE_JUMP_TAP)
         {
             lastJumpAt = -10f;
             Press(BtnMobility);
             Release(BtnMobility);
+            return;
         }
-        else
+        lastJumpAt = t;
+        if (!me.IsPlayerGrounded()) DoubleJump();
+    }
+
+    /// <summary>A second jump in the air: once until the player lands, and it uses one dash charge.</summary>
+    private void DoubleJump()
+    {
+        if (downed || doubleJumped) return;
+        if (dashCharges < 1f)
         {
-            lastJumpAt = t;
+            Say("No dash charge for a double jump");
+            return;
         }
+        float up = me.GetJumpImpulse() * EwTuning.DOUBLE_JUMP;
+        if (up <= 0f) return;
+        dashCharges -= 1f;
+        doubleJumped = true;
+        lastJumpAt = -10f;
+        Vector3 velocity = me.GetVelocity();
+        me.SetVelocity(new Vector3(velocity.x, up, velocity.z));
     }
 
     private void Signature()
@@ -838,6 +942,8 @@ public class EwCombat : UdonSharpBehaviour
             if (charge < 0f) charge = 0f;
         }
 
+        if (doubleJumped && me.IsPlayerGrounded()) doubleJumped = false;
+
         if (dashCharges < EwTuning.DASH_CHARGES)
         {
             dashCharges += dt / EwTuning.DASH_RECHARGE;
@@ -917,7 +1023,7 @@ public class EwCombat : UdonSharpBehaviour
         if (!overdrive) return;
         overdrive = false;
         int ab = EwAbilityTable.OVERDRIVE;
-        readyAt[ab] = now + EwCombatMath.Cooldown(abCooldown[ab], tempo);      // its cooldown starts when it ends
+        readyAt[ab] = now + CooldownOf(ab);      // its cooldown starts when it ends
         Say("Overdrive ends");
     }
 
@@ -934,7 +1040,7 @@ public class EwCombat : UdonSharpBehaviour
             Say("No dash charge");
             return false;
         }
-        readyAt[ab] = now + EwCombatMath.Cooldown(abCooldown[ab], tempo);
+        readyAt[ab] = now + CooldownOf(ab);
         Vector3 start = Feet();
         Vector3 velocity = me.GetVelocity();
         Vector3 direction = new Vector3(velocity.x, 0f, velocity.z);
@@ -955,10 +1061,24 @@ public class EwCombat : UdonSharpBehaviour
     }
 
     /// <summary>An enemy's telegraph has landed on the player.</summary>
+    /// <summary>Field Dressing, tier 2: allies inside it take 10% less damage. True when the player stands in a landed one.</summary>
+    private bool InsideDressing()
+    {
+        int ab = EwAbilityTable.FIELD_DRESSING;
+        if (TierOf(ab) < 2) return false;
+        for (int c = 0; c < MaxCasts; c++)
+        {
+            if (!castUsed[c] || !castLanded[c] || castAbility[c] != ab) continue;
+            if (EwGeo.Contains(abShape[ab], Feet(), castOrigin[c], castYaw[c], abA[ab], abB[ab], EwTuning.BODY_RADIUS)) return true;
+        }
+        return false;
+    }
+
     private void TakeHit(float raw, int attackerLevel, string attacker)
     {
         if (downed) return;
         float dealt = EwCombatMath.AfterArmor(raw, armor, attackerLevel);
+        if (InsideDressing()) dealt *= 0.9f;
         InCombat();
         fightTaken += dealt;
         fightBlocked += raw - dealt;
@@ -1099,7 +1219,7 @@ public class EwCombat : UdonSharpBehaviour
             holdTelegraph = -1;
             return;
         }
-        readyAt[holdAbility] = Time.time + EwCombatMath.Cooldown(abCooldown[holdAbility], tempo);
+        readyAt[holdAbility] = Time.time + CooldownOf(holdAbility);
         float heldFor = Mathf.Clamp01((Time.time - holdStart) / HoldSeconds(holdAbility));
         Vector3 at = Feet();
         float yaw = AimYaw(HandOfArm(holdArm));
@@ -1111,6 +1231,11 @@ public class EwCombat : UdonSharpBehaviour
         if (heldFor >= 0.5f) Burst(holdAbility, at, yaw, holdHeals);      // only a shot charged at least half way lands with a burst
         hitSide = SideOfArm(holdArm);
         Resolve(holdAbility, at, yaw, heldFor, holdHeals);
+        // Line Shot, tier 4: a full hold fires an echo along the same line 0.5 s later for half damage
+        if (holdAbility == EwAbilityTable.LINE_SHOT && TierOf(holdAbility) >= 4 && heldFor >= 0.999f && !holdHeals)
+        {
+            Echo(holdAbility, at, yaw, 0.5f, 1f, 0.5f, false, HandOfArm(holdArm), hitSide);
+        }
     }
 
     private void CancelHold()
@@ -1164,7 +1289,7 @@ public class EwCombat : UdonSharpBehaviour
         telegraphs._Timed(t, abCast[ab], stay);
 
         charge -= abCost[ab];
-        readyAt[ab] = now + EwCombatMath.Cooldown(abCooldown[ab], tempo);
+        readyAt[ab] = now + CooldownOf(ab);
         castUsed[c] = true;
         castAbility[c] = ab;
         castTelegraph[c] = t;
@@ -1177,6 +1302,13 @@ public class EwCombat : UdonSharpBehaviour
         castSide[c] = armSide;
         castOrigin[c] = at;
         castYaw[c] = yaw;
+        castHeld[c] = 0f;
+        castScale[c] = 1f;
+        // Scatter Shot, tier 4: a second cone 0.3 s later while Overdrive is on
+        if (ab == EwAbilityTable.SCATTER_SHOT && TierOf(ab) >= 4 && overdrive)
+        {
+            Echo(ab, at, yaw, abCast[ab] + 0.3f, 0f, 1f, !placed, hand, armSide);
+        }
         return true;
     }
 
@@ -1199,10 +1331,27 @@ public class EwCombat : UdonSharpBehaviour
             castLanded[c] = true;
             Burst(ab, castOrigin[c], castYaw[c], castHeals[c]);
             hitSide = castSide[c];
-            Resolve(ab, castOrigin[c], castYaw[c], 0f, castHeals[c]);
+            resolveEcho = castScale[c] < 0f;
+            resolveScale = resolveEcho ? -castScale[c] : castScale[c];
+            // Barrage, tier 4: the last pulse hits for 9 shots
+            if (ab == EwAbilityTable.BARRAGE && TierOf(ab) >= 4 && castPulsesLeft[c] == 1 && abPower[ab] > 0f) resolveScale = 9f / abPower[ab];
+            Resolve(ab, castOrigin[c], castYaw[c], castHeld[c], castHeals[c]);
+            resolveScale = 1f;
+            resolveEcho = false;
             castPulsesLeft[c] = castPulsesLeft[c] - 1;
             if (castPulsesLeft[c] > 0) castLandAt[c] = castLandAt[c] + abPulseGap[ab];
-            else castUsed[c] = false;
+            else
+            {
+                castUsed[c] = false;
+                // Field Dressing, tier 4: it ends with a burst that heals 3 shots
+                if (ab == EwAbilityTable.FIELD_DRESSING && TierOf(ab) >= 4 && abPower[ab] > 0f)
+                {
+                    resolveScale = 3f / abPower[ab];
+                    Burst(ab, castOrigin[c], castYaw[c], true);
+                    Resolve(ab, castOrigin[c], castYaw[c], 0f, true);
+                    resolveScale = 1f;
+                }
+            }
         }
     }
 
@@ -1214,10 +1363,15 @@ public class EwCombat : UdonSharpBehaviour
     {
         int mode = abHits[ab];
         if (mode == EwAbilityTable.HITS_NONE || dummies == null) return 0;
+        // Line Shot, tier 2: it pierces every enemy in the line
+        if (ab == EwAbilityTable.LINE_SHOT && TierOf(ab) >= 2 && !heals) mode = EwAbilityTable.HITS_ALL;
         int shape = abShape[ab];
         float a = abA[ab];
         float b = abB[ab];
         float size = EwCombatMath.HitSize(weaponDamage, power, EwCombatMath.Held(abPower[ab], abPowerFull[ab], heldFor));
+        // tiers 1 and 3; a mending shot takes Mending Rounds' tiers
+        int tiered = (heals && mending && (abFlags[ab] & EwAbilityTable.FLAG_MEND) != 0) ? EwAbilityTable.MENDING_ROUNDS : ab;
+        size *= TierPower(tiered) * resolveScale;
         bool interrupts = (abFlags[ab] & EwAbilityTable.FLAG_INTERRUPT) != 0;
         int reached = 0;
 
@@ -1284,7 +1438,7 @@ public class EwCombat : UdonSharpBehaviour
             }
         }
 
-        if (reached > 0)
+        if (reached > 0 && !resolveEcho)
         {
             float gain = EwCombatMath.Held(abGain[ab], abGainFull[ab], heldFor);
             if (gain > 0f) AddCharge(gain);
@@ -1312,6 +1466,12 @@ public class EwCombat : UdonSharpBehaviour
             else Say("Cast broken: " + d.title + " is Exposed");
             if (ui != null && result == 1) ui._Word(d.transform.position, "ARMOR -1", false);
             if (ui != null && result == 2) ui._Word(d.transform.position, "EXPOSED!", true);
+            if (result == 2 && ab == EwAbilityTable.JOLT_ROUND)
+            {
+                // Jolt Round, tier 2: breaking a cast returns 30 Charge; tier 4: it also resets the cooldown
+                if (TierOf(ab) >= 2) AddCharge(30f);
+                if (TierOf(ab) >= 4) readyAt[ab] = now;
+            }
         }
     }
 
@@ -1493,7 +1653,7 @@ public class EwCombat : UdonSharpBehaviour
         {
             fedState = EwHud.Cooling;
             fedSeconds = readyAt[ab] - now;
-            float total = EwCombatMath.Cooldown(abCooldown[ab], tempo);
+            float total = CooldownOf(ab);
             fedFraction = total > 0f ? fedSeconds / total : 0f;
         }
         else if (charge < abCost[ab])

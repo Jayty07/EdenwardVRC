@@ -26,6 +26,12 @@ public static partial class EwProvingGroundBuilder
         public Image[] rowFrames = new Image[EwAbilityPage.COUNT], rowShadows = new Image[EwAbilityPage.COUNT], rowHoles = new Image[EwAbilityPage.COUNT];
         public Transform[] rowLifts = new Transform[EwAbilityPage.COUNT], placeLifts = new Transform[10];
         public Image[] placeShadows = new Image[10];
+        public Image[] tierFrames = new Image[EwAbilityPage.COUNT * 4], tierBacks = new Image[EwAbilityPage.COUNT * 4];
+        public Text[] tierNumbers = new Text[EwAbilityPage.COUNT * 4];
+        public Image[] buyFrames = new Image[EwAbilityPage.COUNT], buyBacks = new Image[EwAbilityPage.COUNT];
+        public Text[] buyTexts = new Text[EwAbilityPage.COUNT];
+        public Image pointsFrame, pointsBack;
+        public Text pointsText, cardNext, classText;
         public GameObject[] rowKeyChips = new GameObject[EwAbilityPage.COUNT];
         public Text[] rowKeyTexts = new Text[EwAbilityPage.COUNT];
         public Sprite[] rowIcons = new Sprite[EwAbilityPage.COUNT];
@@ -256,17 +262,18 @@ public static partial class EwProvingGroundBuilder
         string[] tableNames = EwAbilityTable.Name();
         int[] tableSlots = EwAbilityTable.Slot();
 
-        // along the top: the class, a word on tiers, and what each colour means
-        float chipX = 508f;
-        string[] chips = { "GUNSLINGER", "TIERS COME WITH LEVELS" };
-        for (int i = 0; i < chips.Length; i++)
-        {
-            float w = 30f + chips[i].Length * 12.5f;
-            Image chip = Box("Chip" + i, page, white, chipX, 50f, w, 44f, Ink3);
-            Box("Back", chip.transform, white, 2f, 2f, w - 4f, 40f, Ink);
-            Plain("Text", chip.transform, font, 0f, 0f, w, 46f, 22, TextAnchor.MiddleCenter, i == 0 ? Cream : Mute).text = chips[i];
-            chipX += w + 10f;
-        }
+        // along the top: the class and level, the tier points left, the button that resets tiers, and what each colour means
+        Image classChip = Box("ClassChip", page, white, 508f, 50f, 240f, 44f, Ink3);
+        Box("Back", classChip.transform, white, 2f, 2f, 236f, 40f, Ink);
+        tp.classText = Plain("Text", classChip.transform, font, 0f, 0f, 240f, 46f, 22, TextAnchor.MiddleCenter, Cream);
+        tp.classText.text = "GUNSLINGER";
+        tp.pointsFrame = Box("PointsChip", page, white, 758f, 50f, 300f, 44f, Ink3);
+        tp.pointsBack = Box("Back", tp.pointsFrame.transform, white, 2f, 2f, 296f, 40f, Ink);
+        tp.pointsText = Plain("Text", tp.pointsFrame.transform, font, 0f, 0f, 300f, 46f, 22, TextAnchor.MiddleCenter, Mute);
+        Image reset = Box("ResetTiers", page, white, 1068f, 50f, 172f, 44f, Ink3);
+        Box("Back", reset.transform, white, 2f, 2f, 168f, 40f, Ink);
+        Plain("Text", reset.transform, font, 0f, 0f, 172f, 46f, 20, TextAnchor.MiddleCenter, Cream).text = "RESET TIERS";
+        Hot(tp, reset, EwTablet.KindReset, 0, true);
         string[] legend = { "DAMAGE", "HEALING", "PROTECTION", "CONTROL", "CHARGE", "MOVEMENT" };
         string[] legendKey = { "line_shot", "suture_spray", "kevlar_mist", "jolt_round", "hot_reload", "quickstep" };
         float legendX = 248f;
@@ -323,17 +330,23 @@ public static partial class EwProvingGroundBuilder
             }
             for (int k = 0; k < 4; k++)
             {
-                bool owned = built && k == 0;
-                Image tier = Box("Tier" + (k + 1), r, white, 255f + k * 27f, 26f, 24f, 24f, owned ? Cream : Ink3);
-                Box("Back", tier.transform, white, 2f, 2f, 20f, 20f, owned ? Cream : (built ? Ink2 : InkDeep));
-                Plain("Number", tier.transform, font, 0f, 0f, 24f, 26f, 15, TextAnchor.MiddleCenter, owned ? Ink : Mute).text = (k + 1).ToString();
+                Image tier = Box("Tier" + (k + 1), r, white, 255f + k * 27f, 26f, 24f, 24f, Ink3);
+                tp.tierBacks[i * 4 + k] = Box("Back", tier.transform, white, 2f, 2f, 20f, 20f, built ? Ink2 : InkDeep);
+                tp.tierNumbers[i * 4 + k] = Plain("Number", tier.transform, font, 0f, 0f, 24f, 26f, 15, TextAnchor.MiddleCenter, Mute);
+                tp.tierNumbers[i * 4 + k].text = (k + 1).ToString();
+                tp.tierFrames[i * 4 + k] = tier;
             }
-            // the button that buys the next tier: drawn, and waiting for tiers
+            // the button that buys the next tier, gold while a point can be spent on it
             Image buy = Box("Buy", r, white, 372f, 16f, 44f, 44f, Ink3);
-            Box("Back", buy.transform, white, 2f, 2f, 40f, 40f, built ? Ink2 : InkDeep);
-            Plain("Plus", buy.transform, font, 0f, 0f, 44f, 46f, 30, TextAnchor.MiddleCenter, new Color(0.725f, 0.69f, 0.635f, 0.45f)).text = "+";
+            tp.buyBacks[i] = Box("Back", buy.transform, white, 2f, 2f, 40f, 40f, built ? Ink2 : InkDeep);
+            tp.buyTexts[i] = Plain("Plus", buy.transform, font, 0f, 0f, 44f, 46f, 30, TextAnchor.MiddleCenter, new Color(0.725f, 0.69f, 0.635f, 0.45f));
+            tp.buyTexts[i].text = "+";
+            tp.buyFrames[i] = buy;
 
             Hot(tp, hole, EwTablet.KindRow, i, false);
+            // the buy button's own spot, made after the row's so it lies over it and wins
+            Image buyHit = Box("BuyHit", hole.rectTransform, white, 372f, 16f, 44f, 44f, Clear);
+            Hot(tp, buyHit, EwTablet.KindBuy, i, false);
             tp.rowFrames[i] = frame;
             tp.rowLifts[i] = lift;
             tp.rowShadows[i] = shadow;
@@ -593,9 +606,9 @@ public static partial class EwProvingGroundBuilder
         tp.cardCharge = values[1];
         tp.cardShape = values[2];
         tp.cardTier = values[3];
-        Text note = Plain("Note", card, body, 14f, 450f, 328f, 44f, 15, TextAnchor.UpperLeft, Mute);
-        note.horizontalOverflow = HorizontalWrapMode.Wrap;
-        note.text = "Tiers 1 and 3 raise its numbers. Tiers 2 and 4 change how it works.";
+        tp.cardNext = Plain("Next", card, body, 14f, 448f, 328f, 56f, 15, TextAnchor.UpperLeft, ChargeGold);
+        tp.cardNext.horizontalOverflow = HorizontalWrapMode.Wrap;
+        tp.cardNext.lineSpacing = 1.05f;
         tp.card = card.gameObject;
     }
 
@@ -722,6 +735,17 @@ public static partial class EwProvingGroundBuilder
         tablet.rowLifts = tp.rowLifts;
         tablet.rowShadows = tp.rowShadows;
         tablet.rowHoles = tp.rowHoles;
+        tablet.tierFrames = tp.tierFrames;
+        tablet.tierBacks = tp.tierBacks;
+        tablet.tierNumbers = tp.tierNumbers;
+        tablet.buyFrames = tp.buyFrames;
+        tablet.buyBacks = tp.buyBacks;
+        tablet.buyTexts = tp.buyTexts;
+        tablet.pointsFrame = tp.pointsFrame;
+        tablet.pointsBack = tp.pointsBack;
+        tablet.pointsText = tp.pointsText;
+        tablet.cardNext = tp.cardNext;
+        tablet.classText = tp.classText;
         tablet.placeLifts = tp.placeLifts;
         tablet.placeShadows = tp.placeShadows;
         tablet.dragRow = tp.dragRow;

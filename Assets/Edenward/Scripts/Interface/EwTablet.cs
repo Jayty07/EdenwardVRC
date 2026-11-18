@@ -59,6 +59,19 @@ public class EwTablet : UdonSharpBehaviour
     public Image[] rowShadows;
     [Tooltip("What stays behind where a row was, while the row is carried.")]
     public Image[] rowHoles;
+    [Tooltip("Four tier boxes for each row, row by row: the edge, the inside and the number.")]
+    public Image[] tierFrames;
+    public Image[] tierBacks;
+    public Text[] tierNumbers;
+    [Tooltip("Each row's button that buys its next tier.")]
+    public Image[] buyFrames;
+    public Image[] buyBacks;
+    public Text[] buyTexts;
+    [Tooltip("The chip at the top of the page that says how many tier points are left.")]
+    public Image pointsFrame;
+    public Image pointsBack;
+    public Text pointsText;
+    public Text classText;
     public GameObject[] rowKeyChips;
     public Text[] rowKeyTexts;
     public Sprite[] rowIcons;
@@ -96,6 +109,8 @@ public class EwTablet : UdonSharpBehaviour
     public Text cardCharge;
     public Text cardShape;
     public Text cardTier;
+    [Tooltip("The line at the foot of the card: what the next tier does.")]
+    public Text cardNext;
     [Tooltip("Six placeholder clips: line, cone, circle round the player, placed circle, ring, no shape.")]
     public GameObject[] clipRoots;
     public Image[] clipOutlines;
@@ -138,6 +153,8 @@ public class EwTablet : UdonSharpBehaviour
     public const int KindClose = 6;
     public const int KindHand = 7;
     public const int KindDisc = 8;
+    public const int KindBuy = 9;
+    public const int KindReset = 10;
 
     public const int PageCharacter = 0;
     public const int PageAbilities = 1;
@@ -146,13 +163,14 @@ public class EwTablet : UdonSharpBehaviour
     public const int PageSettings = 7;
 
     /// <summary>Raised whenever the builder has to make the tablet differently.</summary>
-    public const int Version = 4;
+    public const int Version = 5;
 
     private const string KeyMainArm = "ew_main_arm_right";
     private const string KeyPhoto = "ew_photosensitive";
     private const string KeyMeterHidden = "ew_meter_hidden";
     private const string KeyNumbersOff = "ew_numbers_off";
     private const string KeyPlace = "ew_pg_place_";     // the proving ground's loadout, one number for each place
+    private const string KeyTier = "ew_pg_tier_";       // the proving ground's tiers, one number for each ability, by its key
 
     private VRCPlayerApi me;
     private bool inVR;
@@ -196,6 +214,12 @@ public class EwTablet : UdonSharpBehaviour
     private string[] rowShape;
     private int[] rowLevel;
     private int[] rowClip;
+    private int[] rowTier;                // each row's tier, 0 to 4
+    private string[] rowKey;
+    private string[] rowTier2;
+    private string[] rowTier4;
+    private int[] rowTierBuilt;
+    private int[] rowGroup;
     private int clipShown = -1;
 
     private string[] names;
@@ -235,6 +259,12 @@ public class EwTablet : UdonSharpBehaviour
         rowShape = EwAbilityPage.Shape();
         rowLevel = EwAbilityPage.Level();
         rowClip = EwAbilityPage.Clip();
+        rowKey = EwAbilityPage.Key();
+        rowTier2 = EwAbilityPage.Tier2();
+        rowTier4 = EwAbilityPage.Tier4();
+        rowTierBuilt = EwAbilityPage.TierBuilt();
+        rowGroup = EwAbilityPage.Group();
+        rowTier = new int[rows];
         rowScale = new float[rows];
         for (int row = 0; row < rows; row++) rowScale[row] = 1f;
         placeScale = new float[10];
@@ -596,7 +626,7 @@ public class EwTablet : UdonSharpBehaviour
             for (int row = 0; row < rows && row < rowLifts.Length; row++)
             {
                 bool up = rowAbility[row] > 0 && !carrying
-                    && ((hoverKind == KindRow && hoverValue == row) || (pressed && pressKind == KindRow && pressValue == row));
+                    && (((hoverKind == KindRow || hoverKind == KindBuy) && hoverValue == row) || (pressed && pressKind == KindRow && pressValue == row));
                 float target = up ? 1.04f : 1f;
                 if (Mathf.Abs(rowScale[row] - target) < 0.0005f) continue;
                 rowScale[row] = Mathf.Lerp(rowScale[row], target, k);
@@ -667,6 +697,8 @@ public class EwTablet : UdonSharpBehaviour
             if (kind == KindTab) ShowPage(value);
             else if (kind == KindClose) Close();
             else if (kind == KindSetting) SettingClicked(value);
+            else if (kind == KindBuy) BuyTier(value);
+            else if (kind == KindReset) ResetTiers();
         }
         if (open) Refresh();
     }
@@ -733,8 +765,35 @@ public class EwTablet : UdonSharpBehaviour
         int pickAb = pick >= 0 ? rowAbility[pick] : 0;
         int pickPlace = PlaceOf(pickAb);
 
+        int left = PointsLeft();
+        if (classText != null) classText.text = "GUNSLINGER, LEVEL " + combat.level.ToString();
+        if (pointsText != null)
+        {
+            pointsText.text = left.ToString() + (left == 1 ? " TIER POINT TO SPEND" : " TIER POINTS TO SPEND");
+            pointsText.color = left > 0 ? ink : mute;
+            if (pointsFrame != null) pointsFrame.color = left > 0 ? gold : ink3;
+            if (pointsBack != null) pointsBack.color = left > 0 ? gold : ink;
+        }
         for (int row = 0; row < rows; row++)
         {
+            bool built = rowAbility[row] > 0;
+            bool canBuy = CanBuy(row);
+            for (int n = 1; n <= 4; n++)
+            {
+                int i = row * 4 + n - 1;
+                if (tierFrames == null || i >= tierFrames.Length || tierFrames[i] == null) continue;
+                bool bought = n <= rowTier[row];
+                bool upNext = n == rowTier[row] + 1 && canBuy;
+                tierFrames[i].color = bought ? cream : (upNext ? gold : ink3);
+                tierBacks[i].color = bought ? cream : (built ? new Color(0.173f, 0.153f, 0.192f, 1f) : inkDeep);
+                tierNumbers[i].color = bought ? ink : (upNext ? gold : mute);
+            }
+            if (buyFrames != null && row < buyFrames.Length && buyFrames[row] != null)
+            {
+                buyFrames[row].color = canBuy ? gold : ink3;
+                buyBacks[row].color = canBuy ? gold : (built ? new Color(0.173f, 0.153f, 0.192f, 1f) : inkDeep);
+                buyTexts[row].color = canBuy ? ink : new Color(0.725f, 0.69f, 0.635f, 0.45f);
+            }
             int where = PlaceOf(rowAbility[row]);
             if (rowFrames != null && row < rowFrames.Length && rowFrames[row] != null) rowFrames[row].color = row == pick ? cream : ink3;
             if (rowKeyChips != null && row < rowKeyChips.Length && rowKeyChips[row] != null)
@@ -823,6 +882,70 @@ public class EwTablet : UdonSharpBehaviour
         }
     }
 
+    // ---- tiers (design document, section 9) --------------------------------------------------
+
+    /// <summary>One tier point for each level. What is not spent is left to spend.</summary>
+    private int PointsLeft()
+    {
+        int spent = 0;
+        for (int row = 0; row < rows; row++) spent += rowTier[row];
+        int level = combat != null ? combat.level : 0;
+        return level - spent;
+    }
+
+    private bool CanBuy(int row)
+    {
+        return row >= 0 && row < rows && rowAbility[row] > 0 && rowTier[row] < 4 && PointsLeft() > 0 && !Locked();
+    }
+
+    private void BuyTier(int row)
+    {
+        if (!CanBuy(row)) return;
+        SetRowTier(row, rowTier[row] + 1);
+        ShowCard();
+    }
+
+    /// <summary>Respecs are free out of combat: every tier back to 0 and every point back to spend.</summary>
+    private void ResetTiers()
+    {
+        if (Locked()) return;
+        for (int row = 0; row < rows; row++)
+        {
+            if (rowTier[row] > 0) SetRowTier(row, 0);
+        }
+        ShowCard();
+    }
+
+    private void SetRowTier(int row, int tier)
+    {
+        rowTier[row] = tier;
+        if (combat != null && rowAbility[row] > 0) combat._SetTier(rowAbility[row], tier);
+        PlayerData.SetInt(KeyTier + rowKey[row], tier);
+    }
+
+    /// <summary>The foot of the hover card: what the next tier does, or that all four are bought.</summary>
+    private string NextTierWords(int row)
+    {
+        if (rowAbility[row] <= 0) return "Tiers 1 and 3 raise its numbers. Tiers 2 and 4 change how it works.";
+        int next = rowTier[row] + 1;
+        if (next > 4) return "All four tiers bought.";
+        string words;
+        if (next == 1 || next == 3)
+        {
+            if (rowGroup[row] == 2) words = "10% shorter cooldown.";
+            else if (rowDoes[row] == "HEALING") words = "10% more healing.";
+            else words = "10% more damage.";
+        }
+        else
+        {
+            words = next == 2 ? rowTier2[row] : rowTier4[row];
+            if (words.Length == 0) return "Next, tier " + next.ToString() + ": not designed yet, so it adds nothing for now.";
+            bool built = (rowTierBuilt[row] & (next == 2 ? 1 : 2)) != 0;
+            words = words + "." + (built ? "" : " Not built yet.");
+        }
+        return "Next, tier " + next.ToString() + ": " + words;
+    }
+
     // ---- the hover card ---------------------------------------------------------------------
 
     private void ShowCard()
@@ -833,9 +956,9 @@ public class EwTablet : UdonSharpBehaviour
         Vector3 corner = Vector3.zero;
         if (open && !stale && page == PageAbilities && !carrying && !comparing)
         {
-            if (hoverKind == KindRow && hoverValue >= 0 && hoverValue < rows) row = hoverValue;
+            if ((hoverKind == KindRow || hoverKind == KindBuy) && hoverValue >= 0 && hoverValue < rows) row = hoverValue;
             else if (hoverKind == KindPlace) row = RowAt(hoverValue);
-            if (row >= 0) corner = SpotOf(hoverKind, hoverValue);
+            if (row >= 0) corner = hoverKind == KindPlace ? SpotOf(KindPlace, hoverValue) : SpotOf(KindRow, row);
         }
         bool show = row >= 0;
         if (card.activeSelf != show) card.SetActive(show);
@@ -843,7 +966,7 @@ public class EwTablet : UdonSharpBehaviour
 
         // The card stands to the right of what it describes, or to the left when there is no room,
         // and keeps inside the board. The board is 1600 by 1000, measured here from its middle.
-        float left = corner.x + (hoverKind == KindRow ? 424f : 84f) + 12f;
+        float left = corner.x + (hoverKind == KindPlace ? 84f : 424f) + 12f;
         if (left + 356f > 788f) left = corner.x - 356f - 12f;
         float top = Mathf.Clamp(corner.y + 30f, -500f + 520f, 500f - 12f);
         card.transform.localPosition = new Vector3(left, top, 0f);
@@ -860,7 +983,8 @@ public class EwTablet : UdonSharpBehaviour
         if (cardCooldown != null) cardCooldown.text = rowCooldown[row];
         if (cardCharge != null) cardCharge.text = rowCharge[row];
         if (cardShape != null) cardShape.text = rowShape[row];
-        if (cardTier != null) cardTier.text = rowAbility[row] > 0 ? "1 OF 4" : "NOT IN THE GAME YET";
+        if (cardTier != null) cardTier.text = rowAbility[row] > 0 ? rowTier[row].ToString() + " OF 4" : "NOT IN THE GAME YET";
+        if (cardNext != null) cardNext.text = NextTierWords(row);
 
         int clip = rowClip[row];
         if (clipRoots != null)
@@ -1030,6 +1154,21 @@ public class EwTablet : UdonSharpBehaviour
         if (PlayerData.TryGetBool(player, KeyPhoto, out flag)) SetPhoto(flag);
         if (meterPanel != null && PlayerData.TryGetBool(player, KeyMeterHidden, out flag)) meterPanel.SetActive(!flag);
         if (ui != null && PlayerData.TryGetBool(player, KeyNumbersOff, out flag)) ui.showNumbers = !flag;
+        // tiers: taken only if the saved total fits the points this character has
+        int[] saved = new int[rows];
+        int total = 0;
+        for (int row = 0; row < rows; row++)
+        {
+            int tier;
+            if (rowAbility[row] > 0 && PlayerData.TryGetInt(player, KeyTier + rowKey[row], out tier)) saved[row] = Mathf.Clamp(tier, 0, 4);
+            total += saved[row];
+        }
+        bool fits = combat != null && total <= combat.level;
+        for (int row = 0; row < rows; row++)
+        {
+            rowTier[row] = fits ? saved[row] : 0;
+            if (combat != null && rowAbility[row] > 0) combat._SetTier(rowAbility[row], rowTier[row]);
+        }
         if (combat != null && combat.wheels != null)
         {
             int[] slots = EwAbilityTable.Slot();

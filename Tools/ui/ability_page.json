@@ -11,7 +11,11 @@
   "shapeWords": "LINE, 30 M",
   "desc": "Hold for up to 3 seconds, then let go. 2 to 16 shots to the first enemy on the line.",
   "name": "LINE SHOT",
-  "does": "DAMAGE"
+  "does": "DAMAGE",
+  "tier2": "Pierces every enemy in the line",
+  "tier4": "A full hold fires an echo along the same line 0.5 s later for half damage",
+  "tier2Built": true,
+  "tier4Built": true
  },
  {
   "id": "scatter_shot",
@@ -25,7 +29,11 @@
   "shapeWords": "CONE, 12 M",
   "desc": "A wide blast. 12 shots to every enemy in the cone.",
   "name": "SCATTER SHOT",
-  "does": "DAMAGE"
+  "does": "DAMAGE",
+  "tier2": "Enemies within 3 m are slowed by 30% for 2 s",
+  "tier4": "Fires a second cone 0.3 s later while Overdrive is on",
+  "tier2Built": false,
+  "tier4Built": true
  },
  {
   "id": "barrage",
@@ -39,7 +47,11 @@
   "shapeWords": "CIRCLE, 7 M",
   "desc": "A circle placed up to 25 m away that strikes five times. 5 shots a pulse to every enemy inside.",
   "name": "BARRAGE",
-  "does": "DAMAGE"
+  "does": "DAMAGE",
+  "tier2": "Enemies inside are slowed by 20%",
+  "tier4": "The last pulse hits for 9 shots",
+  "tier2Built": false,
+  "tier4Built": true
  },
  {
   "id": "fan_fire",
@@ -53,7 +65,11 @@
   "shapeWords": "CONE, 14 M",
   "desc": "Three quick fans. 2 shots a fan to every enemy, and each fan builds Charge.",
   "name": "FAN FIRE",
-  "does": "DAMAGE"
+  "does": "DAMAGE",
+  "tier2": "",
+  "tier4": "",
+  "tier2Built": false,
+  "tier4Built": false
  },
  {
   "id": "ricochet_round",
@@ -67,7 +83,11 @@
   "shapeWords": "LINE, 30 M",
   "desc": "6 shots to the first enemy on the line, then 3 shots to two more enemies within 8 m.",
   "name": "RICOCHET ROUND",
-  "does": "DAMAGE"
+  "does": "DAMAGE",
+  "tier2": "",
+  "tier4": "",
+  "tier2Built": false,
+  "tier4Built": false
  },
  {
   "id": "burning_round",
@@ -81,7 +101,11 @@
   "shapeWords": "LINE, 30 M",
   "desc": "2 shots to the first enemy on the line, then 12 more over 8 seconds.",
   "name": "BURNING ROUND",
-  "does": "DAMAGE"
+  "does": "DAMAGE",
+  "tier2": "",
+  "tier4": "",
+  "tier2Built": false,
+  "tier4Built": false
  },
  {
   "id": "deadeye",
@@ -95,7 +119,11 @@
   "shapeWords": "LINE, 32 M",
   "desc": "A slow, heavy shot. 24 shots, and half as much again to an enemy below 30% health.",
   "name": "DEADEYE",
-  "does": "DAMAGE"
+  "does": "DAMAGE",
+  "tier2": "",
+  "tier4": "",
+  "tier2Built": false,
+  "tier4Built": false
  },
  {
   "id": "bullet_storm",
@@ -109,7 +137,11 @@
   "shapeWords": "CIRCLE, 12 M",
   "desc": "Six pulses around the spot where it is fired. 5 shots a pulse to every enemy inside.",
   "name": "BULLET STORM",
-  "does": "DAMAGE"
+  "does": "DAMAGE",
+  "tier2": "",
+  "tier4": "",
+  "tier2Built": false,
+  "tier4Built": false
  },
  {
   "id": "mending_rounds",
@@ -123,7 +155,11 @@
   "shapeWords": "NONE",
   "desc": "Switches the weapon attack to healing shots, and back again.",
   "name": "MENDING ROUNDS",
-  "does": "HEALING"
+  "does": "HEALING",
+  "tier2": "Quick Draw heals also leave 0.25 shots a second for 4 s",
+  "tier4": "A full-hold mending Line Shot revives a downed ally, once every 60 s",
+  "tier2Built": false,
+  "tier4Built": false
  },
  {
   "id": "field_dressing",
@@ -137,7 +173,11 @@
   "shapeWords": "CIRCLE, 7 M",
   "desc": "A circle placed up to 20 m away. It heals allies inside for 1.5 shots a second, for 8 seconds.",
   "name": "FIELD DRESSING",
-  "does": "HEALING"
+  "does": "HEALING",
+  "tier2": "Allies inside take 10% less damage",
+  "tier4": "Ends with a burst that heals 3 shots",
+  "tier2Built": true,
+  "tier4Built": true
  },
  {
   "id": "adrenal_round",
@@ -151,7 +191,11 @@
   "shapeWords": "LINE, 30 M",
   "desc": "Heals the first ally on the line for 12 shots and clears a slow or a root.",
   "name": "ADRENAL ROUND",
-  "does": "HEALING"
+  "does": "HEALING",
+  "tier2": "",
+  "tier4": "",
+  "tier2Built": false,
+  "tier4Built": false
  },
  {
   "id": "suture_spray",
@@ -165,7 +209,11 @@
   "shapeWords": "CONE, 12 M",
   "desc": "Heals every ally in the cone for 6 shots.",
   "name": "SUTURE SPRAY",
-  "does": "HEALING"
+  "does": "HEALING",
+  "tier2": "",
+  "tier4": "",
+  "tier2Built": false,
+  "tier4Built": false
  },
  {
   "id": "slow_drip",
@@ -179,7 +227,11 @@
   "shapeWords": "LINE, 30 M",
   "desc": "Each ally on the line regains 12 shots over 10 seconds.",
   "name": "SLOW DRIP",
-  "does": "HEALING"
+  "does": "HEALING",
+  "tier2": "",
+  "tier4": "",
+  "tier2Built": false,
+  "tier4Built": false
  },
  {
   "id": "kevlar_mist",
@@ -193,7 +245,11 @@
   "shapeWords": "CIRCLE, 7 M",
   "desc": "A circle placed up to 20 m away. Allies inside take 20% less damage for 6 seconds.",
   "name": "KEVLAR MIST",
-  "does": "PROTECTION"
+  "does": "PROTECTION",
+  "tier2": "",
+  "tier4": "",
+  "tier2Built": false,
+  "tier4Built": false
  },
  {
   "id": "second_wind",
@@ -207,7 +263,11 @@
   "shapeWords": "CIRCLE, 14 M",
   "desc": "Heals every ally around you for 16 shots and revives one downed ally.",
   "name": "SECOND WIND",
-  "does": "HEALING"
+  "does": "HEALING",
+  "tier2": "",
+  "tier4": "",
+  "tier2Built": false,
+  "tier4Built": false
  },
  {
   "id": "jolt_round",
@@ -221,7 +281,11 @@
   "shapeWords": "LINE, 25 M",
   "desc": "Interrupts the first enemy on the line and deals 6 shots.",
   "name": "JOLT ROUND",
-  "does": "CONTROL"
+  "does": "CONTROL",
+  "tier2": "Breaking a cast returns 30 Charge",
+  "tier4": "Breaking a cast resets the cooldown",
+  "tier2Built": true,
+  "tier4Built": true
  },
  {
   "id": "smoke_shell",
@@ -235,7 +299,11 @@
   "shapeWords": "CIRCLE, 6 M",
   "desc": "Smoke at your feet for 6 seconds. You take 30% less damage while you stand in it.",
   "name": "SMOKE SHELL",
-  "does": "PROTECTION"
+  "does": "PROTECTION",
+  "tier2": "",
+  "tier4": "",
+  "tier2Built": false,
+  "tier4Built": false
  },
  {
   "id": "perimeter",
@@ -249,7 +317,11 @@
   "shapeWords": "RING, 5 TO 10 M",
   "desc": "A ring around you for 8 seconds. Enemies inside it are slowed by 40%.",
   "name": "PERIMETER",
-  "does": "CONTROL"
+  "does": "CONTROL",
+  "tier2": "Also deals 0.5 shots a second to enemies in the band",
+  "tier4": "Roots each enemy for 1.5 s the first time it enters",
+  "tier2Built": false,
+  "tier4Built": false
  },
  {
   "id": "bounty_mark",
@@ -263,7 +335,11 @@
   "shapeWords": "LINE, 30 M",
   "desc": "Marks the first enemy on the line. The party deals 10% more damage to it for 10 seconds.",
   "name": "BOUNTY MARK",
-  "does": "CONTROL"
+  "does": "CONTROL",
+  "tier2": "",
+  "tier4": "",
+  "tier2Built": false,
+  "tier4Built": false
  },
  {
   "id": "hot_reload",
@@ -277,6 +353,10 @@
   "shapeWords": "NONE",
   "desc": "Gives 40 Charge at once.",
   "name": "HOT RELOAD",
-  "does": "CHARGE"
+  "does": "CHARGE",
+  "tier2": "",
+  "tier4": "",
+  "tier2Built": false,
+  "tier4Built": false
  }
 ]

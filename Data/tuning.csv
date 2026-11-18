@@ -12,6 +12,8 @@ QUICKSTEP_DISTANCE,6,Metres a Quickstep carries the player
 QUICKSTEP_BONUS,10,Charge gained when a Quickstep carries the player out of an enemy telegraph
 DASH_CHARGES,2,Dash charges a player holds
 DASH_RECHARGE,6,Seconds for one dash charge to return
+DOUBLE_JUMP,1,A double jump's upward speed as a share of the world's jump impulse. It uses one dash charge
+DOUBLE_JUMP_TAP,0.35,VR: a second jump press sooner than this many seconds after the first is a Quickstep; a later one in the air is a double jump
 EXPOSED_SECONDS,4,How long an enemy stays Exposed after its cast is broken
 EXPOSED_BONUS,0.5,Extra damage an Exposed enemy takes: 0.5 is 50% more
 CRIT_BONUS,0.5,Extra damage of a critical hit: 0.5 is 50% more. A starting value

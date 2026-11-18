@@ -30,6 +30,10 @@ public static class EwTuning
     public const float DASH_CHARGES = 2f;
     // Seconds for one dash charge to return
     public const float DASH_RECHARGE = 6f;
+    // A double jump's upward speed as a share of the world's jump impulse. It uses one dash charge
+    public const float DOUBLE_JUMP = 1f;
+    // VR: a second jump press sooner than this many seconds after the first is a Quickstep; a later one in the air is a double jump
+    public const float DOUBLE_JUMP_TAP = 0.35f;
     // How long an enemy stays Exposed after its cast is broken
     public const float EXPOSED_SECONDS = 4f;
     // Extra damage an Exposed enemy takes: 0.5 is 50% more

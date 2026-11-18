@@ -54,6 +54,10 @@ if __name__ == '__main__':
         method('string', 'Cooldown', 'Its cooldown, in words.', strings(r['cd'] for r in rows)),
         method('string', 'Charge', 'What it costs or builds, in words.', strings(r['charge'] for r in rows)),
         method('string', 'Shape', 'Its telegraph, in words.', strings(r['shapeWords'] for r in rows)),
+        method('string', 'Tier2', 'What tier 2 does, from the design document; empty when it is not designed yet.', strings(r['tier2'] for r in rows)),
+        method('string', 'Tier4', 'What tier 4 does, from the design document; empty when it is not designed yet.', strings(r['tier4'] for r in rows)),
+        method('int', 'TierBuilt', 'Which of tiers 2 and 4 the game does now: 1 for tier 2, 2 for tier 4, 3 for both.',
+               numbers((1 if r['tier2Built'] else 0) + (2 if r['tier4Built'] else 0) for r in rows)),
         method('int', 'Clip', "The hover card's placeholder clip: 0 line, 1 cone, 2 circle round the player, 3 placed circle, 4 ring, 5 no shape.",
                numbers(variant(r['shape'], r['where']) for r in rows)),
     ]

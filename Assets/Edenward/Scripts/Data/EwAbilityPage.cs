@@ -250,6 +250,71 @@ public static class EwAbilityPage
         };
     }
 
+    /// <summary>What tier 2 does, from the design document; empty when it is not designed yet.</summary>
+    public static string[] Tier2()
+    {
+        return new string[]
+        {
+            "Pierces every enemy in the line",
+            "Enemies within 3 m are slowed by 30% for 2 s",
+            "Enemies inside are slowed by 20%",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Quick Draw heals also leave 0.25 shots a second for 4 s",
+            "Allies inside take 10% less damage",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Breaking a cast returns 30 Charge",
+            "",
+            "Also deals 0.5 shots a second to enemies in the band",
+            "",
+            ""
+        };
+    }
+
+    /// <summary>What tier 4 does, from the design document; empty when it is not designed yet.</summary>
+    public static string[] Tier4()
+    {
+        return new string[]
+        {
+            "A full hold fires an echo along the same line 0.5 s later for half damage",
+            "Fires a second cone 0.3 s later while Overdrive is on",
+            "The last pulse hits for 9 shots",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "A full-hold mending Line Shot revives a downed ally, once every 60 s",
+            "Ends with a burst that heals 3 shots",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Breaking a cast resets the cooldown",
+            "",
+            "Roots each enemy for 1.5 s the first time it enters",
+            "",
+            ""
+        };
+    }
+
+    /// <summary>Which of tiers 2 and 4 the game does now: 1 for tier 2, 2 for tier 4, 3 for both.</summary>
+    public static int[] TierBuilt()
+    {
+        return new int[]
+        {
+            3, 2, 2, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0
+        };
+    }
+
     /// <summary>The hover card's placeholder clip: 0 line, 1 cone, 2 circle round the player, 3 placed circle, 4 ring, 5 no shape.</summary>
     public static int[] Clip()
     {
