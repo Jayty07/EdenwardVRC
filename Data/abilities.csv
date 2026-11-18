@@ -2,19 +2,19 @@ id,key,name,class,slot,group,level,shape,a,b,range,cast,hold,repeat,cooldown,cos
 0,none,None,none,none,none,0,none,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,none,,Row 0 means no ability
 1,quick_draw,Quick Draw,gunslinger,weapon,none,1,rect,25,0.6,0,0,0,0.5,0,0,3,3,1,1,0,0,0,first,mend,The weapon's own attack on each arm: no cooldown. 2 shots a second while held. 1 shot to the first enemy in the line
 2,line_shot,Line Shot,gunslinger,wheel,assault,1,rect,30,1.2,0,0,3,0,5,0,4,20,2,16,0,0,0,first,mend,The heavy shot. Hold up to 3 s and fire on release. 2 shots on a tap rising to 16 at a full hold. 5 s cooldown from the shot
-3,quickstep,Quickstep,gunslinger,mobility,none,1,none,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,none,dash,A 6 m blink that uses one dash charge. 1 s between blinks
-4,scatter_shot,Scatter Shot,gunslinger,wheel,assault,2,cone,8,60,0,0.4,0,0,6,20,0,0,6,6,0,0,0,all,,6 shots to every enemy in the cone
-5,mending_rounds,Mending Rounds,gunslinger,wheel,support,3,none,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,none,toggle,Both primaries heal allies and stop damaging enemies. 1 s between swaps
-6,jolt_round,Jolt Round,gunslinger,wheel,utility,4,rect,20,1,0,0.2,0,0,12,0,0,0,3,3,0,0,0,first,interrupt,An interrupt that also deals 3 shots
-7,overdrive,Overdrive,gunslinger,signature,none,5,none,0,0,0,0,0,0,30,30,0,0,0,0,0,0,0,none,toggle,Needs 30 Charge and drains 12 a second. The cooldown starts when it ends
-8,barrage,Barrage,gunslinger,wheel,assault,6,circle,5,0,25,1,0,0,15,30,0,0,3,3,5,0.5,0,all,,Placed up to 25 m away. 5 pulses over 2.5 s of 3 shots each
-9,field_dressing,Field Dressing,gunslinger,wheel,support,8,circle,5,0,20,0.5,0,0,20,25,0,0,0.75,0.75,8,1,8,all,heal,Placed up to 20 m away. Heals allies inside for 0.75 shots a second for 8 s
-10,perimeter,Perimeter,gunslinger,wheel,utility,10,ring,4,7,0,0.6,0,0,18,15,0,0,0,0,0,0,8,none,slow,A band around the player that slows enemies by 40% for 8 s. The slow is not built yet
+3,quickstep,Quickstep,gunslinger,mobility,none,1,none,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,none,dash,A 6 m blink that uses one dash charge. 2 s between blinks
+4,scatter_shot,Scatter Shot,gunslinger,wheel,assault,2,cone,12,70,0,0.4,0,0,10,20,0,0,12,12,0,0,0,all,,12 shots to every enemy in a wide cone
+5,mending_rounds,Mending Rounds,gunslinger,wheel,support,3,none,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,none,toggle,Both arms' weapon attack heals allies and stops damaging enemies. 3 s between swaps
+6,jolt_round,Jolt Round,gunslinger,wheel,utility,4,rect,25,2,0,0.2,0,0,16,0,0,0,6,6,0,0,0,first,interrupt,An interrupt that also deals 6 shots
+7,overdrive,Overdrive,gunslinger,signature,none,5,none,0,0,0,0,0,0,45,30,0,0,0,0,0,0,0,none,toggle,Needs 30 Charge and drains 12 a second. The cooldown starts when it ends
+8,barrage,Barrage,gunslinger,wheel,assault,6,circle,7,0,25,1,0,0,24,30,0,0,5,5,5,0.5,0,all,,Placed up to 25 m away. 5 pulses over 2.5 s of 5 shots each
+9,field_dressing,Field Dressing,gunslinger,wheel,support,8,circle,7,0,20,0.5,0,0,30,25,0,0,1.5,1.5,8,1,8,all,heal,Placed up to 20 m away. Heals allies inside for 1.5 shots a second for 8 s
+10,perimeter,Perimeter,gunslinger,wheel,utility,10,ring,5,10,0,0.6,0,0,25,15,0,0,0,0,0,0,8,none,slow,A band around the player that slows enemies by 40% for 8 s. The slow is not built yet
 11,dummy_sweep,Sweep,enemy,enemy,none,1,cone,7,90,0,2.5,0,0,8,0,0,0,1.5,1.5,0,0,0,all,,The sparring dummy's cone. Power is in shots at the dummy's own level
 12,dummy_slam,Slam,enemy,enemy,none,1,circle,4,0,0,2,0,0,8,0,0,0,2,2,0,0,0,all,,The sparring dummy's circle around itself
-13,fan_fire,Fan Fire,gunslinger,wheel,assault,7,cone,10,40,0,0.2,0,0,8,0,5,5,0.8,0.8,3,0.2,0,all,,A builder. Three quick fans of 0.8 shots that each give 5 Charge when they hit
-14,deadeye,Deadeye,gunslinger,wheel,assault,22,rect,35,0.6,0,1,0,0,20,30,0,0,10,10,0,0,0,first,,A finisher. A long narrow line of 10 shots after a 1 s aim. Its bonus against low health is not built yet
-15,bullet_storm,Bullet Storm,gunslinger,wheel,assault,28,circle,8,0,0,0.5,0,0,60,0,0,0,2,2,6,0.5,0,all,,The big cooldown. Six pulses of 2 shots over 2.5 s to every enemy within 8 m of where it was fired
-16,suture_spray,Suture Spray,gunslinger,wheel,support,14,cone,8,60,0,0.4,0,0,8,20,0,0,3,3,0,0,0,all,heal,A cone that heals every ally in it for 3 shots
-17,adrenal_round,Adrenal Round,gunslinger,wheel,support,11,rect,25,1,0,0.3,0,0,10,20,0,0,6,6,0,0,0,all,heal,A heavy mending shot of 6 shots along a line. Clearing a slow or root is not built yet
-18,second_wind,Second Wind,gunslinger,wheel,support,30,circle,10,0,0,1,0,0,120,0,0,0,8,8,0,0,0,all,heal,The big heal. 8 shots to every ally within 10 m. Reviving a downed ally is not built yet
+13,fan_fire,Fan Fire,gunslinger,wheel,assault,7,cone,14,50,0,0.2,0,0,12,0,7,7,2,2,3,0.2,0,all,,A builder. Three quick fans of 2 shots that each give 7 Charge when they hit
+14,deadeye,Deadeye,gunslinger,wheel,assault,22,rect,32,2,0,1,0,0,30,30,0,0,24,24,0,0,0,first,,A finisher. A long line of 24 shots after a 1 s aim. Its bonus against low health is not built yet
+15,bullet_storm,Bullet Storm,gunslinger,wheel,assault,28,circle,12,0,0,0.5,0,0,90,0,0,0,5,5,6,0.5,0,all,,The big cooldown. Six pulses of 5 shots over 2.5 s to every enemy within 12 m of where it was fired
+16,suture_spray,Suture Spray,gunslinger,wheel,support,14,cone,12,70,0,0.4,0,0,12,20,0,0,6,6,0,0,0,all,heal,A wide cone that heals every ally in it for 6 shots
+17,adrenal_round,Adrenal Round,gunslinger,wheel,support,11,rect,30,2,0,0.3,0,0,15,20,0,0,12,12,0,0,0,all,heal,A heavy mending shot of 12 shots along a line. Clearing a slow or root is not built yet
+18,second_wind,Second Wind,gunslinger,wheel,support,30,circle,14,0,0,1,0,0,150,0,0,0,16,16,0,0,0,all,heal,The big heal. 16 shots to every ally within 14 m. Reviving a downed ally is not built yet

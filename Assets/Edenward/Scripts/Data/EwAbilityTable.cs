@@ -115,8 +115,8 @@ public static class EwAbilityTable
     {
         return new float[]
         {
-            0f, 25f, 30f, 0f, 8f, 0f, 20f, 0f, 5f, 5f, 4f, 7f,
-            4f, 10f, 35f, 8f, 8f, 25f, 10f
+            0f, 25f, 30f, 0f, 12f, 0f, 25f, 0f, 7f, 7f, 5f, 7f,
+            4f, 14f, 32f, 12f, 12f, 30f, 14f
         };
     }
 
@@ -125,8 +125,8 @@ public static class EwAbilityTable
     {
         return new float[]
         {
-            0f, 0.6f, 1.2f, 0f, 60f, 0f, 1f, 0f, 0f, 0f, 7f, 90f,
-            0f, 40f, 0.6f, 0f, 60f, 1f, 0f
+            0f, 0.6f, 1.2f, 0f, 70f, 0f, 2f, 0f, 0f, 0f, 10f, 90f,
+            0f, 50f, 2f, 0f, 70f, 2f, 0f
         };
     }
 
@@ -175,8 +175,8 @@ public static class EwAbilityTable
     {
         return new float[]
         {
-            0f, 0f, 5f, 1f, 6f, 1f, 12f, 30f, 15f, 20f, 18f, 8f,
-            8f, 8f, 20f, 60f, 8f, 10f, 120f
+            0f, 0f, 5f, 2f, 10f, 3f, 16f, 45f, 24f, 30f, 25f, 8f,
+            8f, 12f, 30f, 90f, 12f, 15f, 150f
         };
     }
 
@@ -196,7 +196,7 @@ public static class EwAbilityTable
         return new float[]
         {
             0f, 3f, 4f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
-            0f, 5f, 0f, 0f, 0f, 0f, 0f
+            0f, 7f, 0f, 0f, 0f, 0f, 0f
         };
     }
 
@@ -206,7 +206,7 @@ public static class EwAbilityTable
         return new float[]
         {
             0f, 3f, 20f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
-            0f, 5f, 0f, 0f, 0f, 0f, 0f
+            0f, 7f, 0f, 0f, 0f, 0f, 0f
         };
     }
 
@@ -215,8 +215,8 @@ public static class EwAbilityTable
     {
         return new float[]
         {
-            0f, 1f, 2f, 0f, 6f, 0f, 3f, 0f, 3f, 0.75f, 0f, 1.5f,
-            2f, 0.8f, 10f, 2f, 3f, 6f, 8f
+            0f, 1f, 2f, 0f, 12f, 0f, 6f, 0f, 5f, 1.5f, 0f, 1.5f,
+            2f, 2f, 24f, 5f, 6f, 12f, 16f
         };
     }
 
@@ -225,8 +225,8 @@ public static class EwAbilityTable
     {
         return new float[]
         {
-            0f, 1f, 16f, 0f, 6f, 0f, 3f, 0f, 3f, 0.75f, 0f, 1.5f,
-            2f, 0.8f, 10f, 2f, 3f, 6f, 8f
+            0f, 1f, 16f, 0f, 12f, 0f, 6f, 0f, 5f, 1.5f, 0f, 1.5f,
+            2f, 2f, 24f, 5f, 6f, 12f, 16f
         };
     }
 

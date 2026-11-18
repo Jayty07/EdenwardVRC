@@ -19,5 +19,7 @@ COMBAT_TIMEOUT,5,Seconds without dealing or taking damage before combat ends. A 
 HEALTH_REGEN,0.1,Share of full health regained each second out of combat. A starting value
 DOWNED_SECONDS,3,Proving ground only: seconds before a downed player stands up again
 BODY_RADIUS,0.3,Metres added around a player or a target in hit tests
-TELEGRAPH_FLASH,0.16,Seconds a telegraph's flash lasts when it lands
+TELEGRAPH_FLASH,0.22,Seconds a telegraph's flash lasts when it lands
+IMPACT_BURST,1.15,When an ability lands a second flash bursts out around it. This is its size as a multiple of the ability's own shape: 0 switches it off
+IMPACT_KICK,2,How hard a pistol kicks when it fires an ability as a multiple of a weapon attack's kick
 TELEGRAPH_CLEAR,0.3,Seconds a telegraph takes to clear

@@ -45,7 +45,11 @@ public static class EwTuning
     // Metres added around a player or a target in hit tests
     public const float BODY_RADIUS = 0.3f;
     // Seconds a telegraph's flash lasts when it lands
-    public const float TELEGRAPH_FLASH = 0.16f;
+    public const float TELEGRAPH_FLASH = 0.22f;
+    // When an ability lands a second flash bursts out around it. This is its size as a multiple of the ability's own shape: 0 switches it off
+    public const float IMPACT_BURST = 1.15f;
+    // How hard a pistol kicks when it fires an ability as a multiple of a weapon attack's kick
+    public const float IMPACT_KICK = 2f;
     // Seconds a telegraph takes to clear
     public const float TELEGRAPH_CLEAR = 0.3f;
 }

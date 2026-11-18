@@ -41,6 +41,8 @@ public class EwDummy : UdonSharpBehaviour
     public int attack = 0;
     [Tooltip("The words above it: a UI Text on a small world-space canvas. Udon cannot write to a 3D TextMesh.")]
     public Text plate;
+    [Tooltip("Its body, which squashes for a moment when it is hit. The harder the hit, the deeper.")]
+    public Transform body;
 
     // ---- state the combat manager reads ----
     [HideInInspector] public float health;
@@ -61,12 +63,15 @@ public class EwDummy : UdonSharpBehaviour
     private float noteUntil;
     private float plateAt;
     private Transform plateRoot;      // the plate's canvas, which turns to face the player
+    private Vector3 bodyScale;        // the body's size at rest
+    private float jolt;               // 1 for the hardest hit, falling to 0
 
     private void Start()
     {
         health = maxHealth;
         pipsLeft = armorPips;
         nextAttack = Time.time + 4f;
+        if (body != null) bodyScale = body.localScale;
         if (plate != null)
         {
             plateRoot = plate.transform.parent;
@@ -81,6 +86,9 @@ public class EwDummy : UdonSharpBehaviour
         float dealt = EwCombatMath.AfterArmor(amount, armor, attackerLevel);
         if (Time.time < exposedUntil) dealt *= 1f + EwTuning.EXPOSED_BONUS;
         taken += dealt;
+        // a weapon attack makes it twitch, and a heavy ability flattens it
+        float weight = Mathf.Clamp(dealt / 400f, 0.12f, 1f);
+        if (weight > jolt) jolt = weight;
         lastHit = dealt;
         lastCrit = crit;
         lastHitAt = Time.time;
@@ -165,6 +173,12 @@ public class EwDummy : UdonSharpBehaviour
             ShowPlate();
         }
         FacePlayer();
+        if (body != null && jolt > 0f)
+        {
+            jolt -= Time.deltaTime * 5f;
+            if (jolt < 0f) jolt = 0f;
+            body.localScale = new Vector3(bodyScale.x * (1f + 0.35f * jolt), bodyScale.y * (1f - 0.3f * jolt), bodyScale.z * (1f + 0.35f * jolt));
+        }
     }
 
     /// <summary>Turns the plate about the upright axis so the local player reads it from any side.</summary>

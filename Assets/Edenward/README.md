@@ -184,21 +184,22 @@ Abilities are on both arms. Each arm has a wheel of five abilities, and an arm w
 - **In VR:** hold an arm's grip to open its wheel, move the hand from where the grip closed toward a place, and let go to pick that ability. Its telegraph then shows along that arm's aim. Pull that arm's trigger to use it, once; the arm then goes back to Quick Draw. Letting go in the middle puts the arm back on Quick Draw without using anything. The display names what each grip's wheel holds and marks what the hand is over.
 - **On desktop:** the ten places are a hotbar on the keys 1 to 0, used at once at the reticle. Odd keys are the main arm's places and even keys the off arm's. The mouse buttons are the two arms' weapon attacks.
 - **Placeholder revolvers:** two revolvers made of blocks, 28 cm long, with a long barrel, a cylinder of six chambers and a wooden grip. In VR each sits in its hand and points where that arm aims. On desktop the two sit at the lower corners of the view. A revolver kicks back, flashes at the muzzle and turns its cylinder one chamber when it fires. They need the proving ground built again from the Edenward menu. `Vr Gun Offset` and `Desktop Gun Offset` on the `Combat` object move them.
+- **Impact:** when an ability lands, a second flash bursts out around its shape, the revolver kicks twice as hard with a bigger muzzle flash, and a dummy squashes for a moment, deeper for a heavier hit. The dummies' squash needs the proving ground built again.
 - **Both pistols:** holding both triggers, or both mouse buttons, fires Quick Draw from both pistols, 4 shots a second. The two take turns on one shared beat, so the shots are evenly spaced whichever trigger you pressed first. An arm that is charging Line Shot stops firing until the shot is away.
 
 | Wheel place | Main arm | Key | Off arm | Key |
 | --- | --- | --- | --- | --- |
-| Up | Scatter Shot: a cone of 6 shots, 20 Charge, 6 s | 1 | Line Shot: hold up to 3 s, 2 to 16 shots, 5 s from the shot | 2 |
-| Right | Barrage: a placed circle, 5 pulses of 3 shots, 30 Charge, 15 s | 3 | Jolt Round: an interrupt, 3 shots, 12 s | 4 |
-| Left | Fan Fire: three quick fans that build 15 Charge, 8 s | 5 | Mending Rounds: the weapon attack heals, 1 s between swaps | 6 |
-| Down right | Deadeye: a long line of 10 shots after a 1 s aim, 30 Charge, 20 s | 7 | Field Dressing: a placed heal for 8 s, 25 Charge, 20 s | 8 |
-| Down left | Bullet Storm: six pulses of 2 shots around the spot, 60 s | 9 | Suture Spray: a cone that heals 3 shots, 20 Charge, 8 s | 0 |
+| Up | Scatter Shot: a wide cone of 12 shots, 12 m, 20 Charge, 10 s | 1 | Line Shot: hold up to 3 s, 2 to 16 shots, 5 s from the shot | 2 |
+| Right | Barrage: a placed circle of 7 m, 5 pulses of 5 shots, 30 Charge, 24 s | 3 | Jolt Round: an interrupt, 6 shots, 16 s | 4 |
+| Left | Fan Fire: three fans of 2 shots that build 21 Charge, 14 m, 12 s | 5 | Mending Rounds: the weapon attack heals, 3 s between swaps | 6 |
+| Down right | Deadeye: a 32 m line of 24 shots after a 1 s aim, 30 Charge, 30 s | 7 | Field Dressing: a placed heal of 7 m for 8 s, 25 Charge, 30 s | 8 |
+| Down left | Bullet Storm: six pulses of 5 shots within 12 m of the spot, 90 s | 9 | Suture Spray: a wide cone that heals 6 shots, 20 Charge, 12 s | 0 |
 
 | Other input | Ability | Desktop | VR |
 | --- | --- | --- | --- |
 | Weapon attack | Quick Draw: 2 shots a second from each arm while held. No cooldown | Left and right mouse buttons | The two triggers, with nothing picked |
-| Mobility | Quickstep: a 6 m blink, uses a dash charge, 1 s cooldown | Left Shift | Press jump twice |
-| Signature | Overdrive: needs 30 Charge, drains 12 a second, 30 s cooldown from when it ends | R | Close both grips together |
+| Mobility | Quickstep: a 6 m blink, uses a dash charge, 2 s cooldown | Left Shift | Press jump twice |
+| Signature | Overdrive: needs 30 Charge, drains 12 a second, 45 s cooldown from when it ends | R | Close both grips together |
 
 The wheels are full here whatever level each ability unlocks at, so that all ten places can be tried. `Wheels`, `Slots Per Arm`, `Weapon Attack`, `Mobility` and `Signature` on the `Combat` object set what is where, by the row numbers of `Data/abilities.csv`.
 
@@ -213,7 +214,7 @@ The six dummies:
 | Sparring dummy on the hills | The same cone, on rolling ground |
 | Sparring dummy on the slope | The same circle, half-way up the 45 degree slope |
 
-The display shows health, Charge, dash charges and the action set with cooldowns along the bottom, messages in the middle, and the combat meter on the right: damage, healing and damage taken for the current fight and the last one, with a line for each ability. A fight ends after 5 seconds without dealing or taking damage. Every ability has a cooldown except the weapon attack, and Tempo shortens each of them. On paper a full damage rotation is about 9 shots a second, which is about 265 damage a second with this test character. A full Line Shot is about 440 damage: `python3 Tools/data/sim_gunslinger.py` shows the working.
+The display shows health, Charge, dash charges and the action set with cooldowns along the bottom, messages in the middle, and the combat meter on the right: damage, healing and damage taken for the current fight and the last one, with a line for each ability. A fight ends after 5 seconds without dealing or taking damage. Every ability has a cooldown except the weapon attack, and Tempo shortens each of them. On paper a full damage rotation is about 10 shots a second, which is about 295 damage a second with this test character, and the wheel abilities bring 44% of it. A full Line Shot is about 440 damage and a Deadeye about 660: `python3 Tools/data/sim_gunslinger.py` shows the working.
 
 ### The telegraphs
 
@@ -242,7 +243,7 @@ Please tell me:
 - in VR: whether each wheel picks the place you meant, which places are hard to reach, and whether the left hand's wheel should be mirrored. This is the test the design depends on;
 - whether picking and then pulling the trigger feels right, or whether letting go of the grip should fire at once;
 - whether Left Shift and R clash with VRChat's own keys on desktop. The keys are fields on the `Combat` object;
-- how the fight feels: whether the wheel abilities now hit hard enough to be worth their cooldowns, and whether Overdrive about every 36 seconds is right.
+- how the fight feels: whether the abilities now land with enough weight for their longer cooldowns, and whether Overdrive about every 50 seconds is right.
 
 ### What this slice leaves out
 

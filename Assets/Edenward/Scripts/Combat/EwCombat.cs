@@ -474,7 +474,7 @@ public class EwCombat : UdonSharpBehaviour
             int picked = armed[button];
             if (picked > 0 && Use(picked, button, button))
             {
-                if (abHold[picked] <= 0f) Fired(button);
+                if (abHold[picked] <= 0f) FiredHard(button);
                 Disarm(button);
                 nextShot[button] = now + 0.25f;       // a short breath before the weapon attack takes over
             }
@@ -496,7 +496,7 @@ public class EwCombat : UdonSharpBehaviour
         int place = key / 2;
         if (place >= slotsPerArm) return;
         int chosen = wheels[arm * WheelSize + place];
-        if (Use(chosen, arm, button) && chosen > 0 && abHold[chosen] <= 0f && abShape[chosen] >= 0) Fired(arm);
+        if (Use(chosen, arm, button) && chosen > 0 && abHold[chosen] <= 0f && abShape[chosen] >= 0) FiredHard(arm);
     }
 
     private void Release(int button)
@@ -1022,7 +1022,8 @@ public class EwCombat : UdonSharpBehaviour
         telegraphs._Land(holdTelegraph);
         holdTelegraph = -1;
         nextShot[holdArm] = Time.time + 0.25f;
-        Fired(holdArm);
+        FiredHard(holdArm);
+        if (heldFor >= 0.5f) Burst(holdAbility, at, yaw, holdHeals);      // only a shot charged at least half way lands with a burst
         Resolve(holdAbility, at, yaw, heldFor, holdHeals);
     }
 
@@ -1109,6 +1110,7 @@ public class EwCombat : UdonSharpBehaviour
 
             if (castLanded[c]) telegraphs._Pulse(castTelegraph[c]);
             castLanded[c] = true;
+            Burst(ab, castOrigin[c], castYaw[c], castHeals[c]);
             Resolve(ab, castOrigin[c], castYaw[c], 0f, castHeals[c]);
             castPulsesLeft[c] = castPulsesLeft[c] - 1;
             if (castPulsesLeft[c] > 0) castLandAt[c] = castLandAt[c] + abPulseGap[ab];
@@ -1439,6 +1441,37 @@ public class EwCombat : UdonSharpBehaviour
         drumTurn[arm] += 60f;         // a revolver's cylinder has six chambers
     }
 
+    /// <summary>An ability leaves the pistol: a harder kick and a bigger flash than a weapon attack's.</summary>
+    private void FiredHard(int arm)
+    {
+        kick[arm] = EwTuning.IMPACT_KICK;
+        drumTurn[arm] += 60f;
+    }
+
+    /// <summary>
+    /// An ability lands: a second flash bursts out around its shape and clears at once, so the
+    /// landing has weight. It is a telegraph like any other, a little larger than the ability's own.
+    /// </summary>
+    private void Burst(int ab, Vector3 at, float yaw, bool heals)
+    {
+        float grow = EwTuning.IMPACT_BURST;
+        if (grow <= 0f) return;
+        int shape = abShape[ab];
+        if (shape < 0) return;
+        float a = abA[ab];
+        float b = abB[ab];
+        if (shape == EwGeo.SHAPE_CIRCLE) a *= grow;
+        else if (shape == EwGeo.SHAPE_CONE) a *= grow;                       // longer, the same angle
+        else if (shape == EwGeo.SHAPE_RECT) b *= grow + 0.5f;                // wider, the same length
+        else
+        {
+            a /= grow;
+            b *= grow;
+        }
+        int t = telegraphs._Show(heals ? EwTelegraphs.SOURCE_HEAL : EwTelegraphs.SOURCE_OWN, shape, at, yaw, a, b);
+        if (t >= 0) telegraphs._Land(t);
+    }
+
     private void PlaceGuns(Vector3 headPosition, Quaternion headRotation)
     {
         if (guns == null || guns.Length < Arms) return;
@@ -1465,7 +1498,7 @@ public class EwCombat : UdonSharpBehaviour
                 rotation = headRotation;
                 position = headPosition + headRotation * new Vector3(desktopGunOffset.x * side, desktopGunOffset.y, desktopGunOffset.z);
             }
-            gun.SetPositionAndRotation(position - (rotation * Vector3.forward) * (0.03f * k), rotation * Quaternion.Euler(-7f * k, 0f, 0f));
+            gun.SetPositionAndRotation(position - (rotation * Vector3.forward) * (0.03f * k), rotation * Quaternion.Euler(-8f * k, 0f, 0f));
 
             if (drums != null && drums.Length > arm && drums[arm] != null)
             {
@@ -1480,8 +1513,8 @@ public class EwCombat : UdonSharpBehaviour
 
             if (flashes != null && flashes.Length > arm && flashes[arm] != null)
             {
-                float flash = k > 0.5f ? (k - 0.5f) * 2f : 0f;
-                flashes[arm].localScale = new Vector3(0.09f * flash, 0.09f * flash, 0.09f * flash);
+                float flash = k > 0.5f ? k - 0.5f : 0f;
+                flashes[arm].localScale = new Vector3(0.16f * flash, 0.16f * flash, 0.16f * flash);
             }
         }
     }

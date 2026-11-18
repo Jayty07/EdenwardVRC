@@ -206,6 +206,7 @@ public static class EwProvingGroundBuilder
                 EwDummy d = dummyObjects[i].AddUdonSharpComponent<EwDummy>();
                 d.title = dummyObjects[i].name;
                 d.plate = dummyObjects[i].GetComponentInChildren<Text>(true);
+                d.body = dummyObjects[i].transform.Find("Body");
                 dummies[i] = d;
             }
             dummies[1].attack = EwAbilityTable.DUMMY_SWEEP;
