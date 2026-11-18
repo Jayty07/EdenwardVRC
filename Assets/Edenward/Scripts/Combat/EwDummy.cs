@@ -45,6 +45,10 @@ public class EwDummy : UdonSharpBehaviour
     public int attack = 0;
     [Tooltip("Phases a boss's bar is marked in. The plate says which phase it is in.")]
     public int phases = 1;
+    [Tooltip("A stand-in party or raid member only: the line under its name on the party frames, such as its class and level.")]
+    public string classLine = "";
+    [Tooltip("A stand-in party or raid member only: its faction, for the crest on its frame. 0 Outlaws, 1 Ashcloak.")]
+    public int faction = 0;
     [Tooltip("A raid boss only (rank 5): the display, which shows its bar at the top of the screen while the player is near.")]
     public EwHud raidHud;
     [Tooltip("A raid boss only: within this many metres, or while it fights, its bar is on the screen.")]

@@ -85,6 +85,28 @@ public class EwHud : UdonSharpBehaviour
     public Image[] raidPips;
     public Text raidPercent;
 
+    [Header("Party frames: one for each other member of the party, on the left edge")]
+    [Tooltip("The party frames' own group, shown while there is a party, and in edit mode.")]
+    public GameObject partyRoot;
+    public GameObject[] partyFrames;
+    public Image[] partyCrests;
+    public Text[] partyNames;
+    public Text[] partyClasses;
+    public Image[] partyHealth;
+    public Image[] partyShield;
+    [Tooltip("The other members of the party. In the proving ground, friendly dummies stand in for them until parties are synced.")]
+    public EwDummy[] partyMembers;
+
+    [Header("Raid frames: a small cell for each other member of the raid, under the party frames")]
+    [Tooltip("The raid grid's own group, shown in a raid encounter, and in edit mode.")]
+    public GameObject raidGridRoot;
+    public Image[] raidCells;
+    public Image[] raidCellTracks;
+    [Tooltip("The raid's other members. In the proving ground, recruit dummies by the raid boss stand in for them.")]
+    public EwDummy[] raidMembers;
+    [Tooltip("The two crests, Outlaws then Ashcloak.")]
+    public Sprite[] crests;
+
     [Header("Floating combat text")]
     [Tooltip("The pool of numbers in the world: each is a small canvas with one Text.")]
     public Transform[] numberRoots;
@@ -127,6 +149,7 @@ public class EwHud : UdonSharpBehaviour
     private bool hidden;
     private bool raidNear;            // a raid boss is near and has told the display so
     private bool editPreview;         // edit mode shows the raid bar so it can be placed
+    private float framesAt;
 
     private Color cream;
     private Color ink;
@@ -201,9 +224,65 @@ public class EwHud : UdonSharpBehaviour
 
     private void ShowRaid()
     {
-        if (raidRoot == null) return;
         bool on = raidNear || editPreview;
-        if (raidRoot.activeSelf != on) raidRoot.SetActive(on);
+        if (raidRoot != null && raidRoot.activeSelf != on) raidRoot.SetActive(on);
+        // the raid grid shows in a raid encounter: in the proving ground, near the raid boss
+        if (raidGridRoot != null && raidGridRoot.activeSelf != on) raidGridRoot.SetActive(on);
+    }
+
+    // ---- party and raid frames --------------------------------------------------------------
+
+    /// <summary>Ten times a second: each member's frame or cell from its health. Health shows green above 70%, gold above 35%, red below and grey when down.</summary>
+    private void ShowFrames()
+    {
+        bool any = false;
+        if (partyFrames != null)
+        {
+            for (int i = 0; i < partyFrames.Length; i++)
+            {
+                EwDummy m = partyMembers != null && i < partyMembers.Length ? partyMembers[i] : null;
+                bool has = m != null;
+                if (partyFrames[i] != null && partyFrames[i].activeSelf != has) partyFrames[i].SetActive(has);
+                if (!has) continue;
+                any = true;
+                float share = m.maxHealth > 0f ? Mathf.Clamp01(m.health / m.maxHealth) : 1f;
+                if (partyNames != null && partyNames[i] != null) partyNames[i].text = m.title.ToUpper();
+                if (partyClasses != null && partyClasses[i] != null) partyClasses[i].text = m.classLine;
+                if (partyCrests != null && partyCrests[i] != null && crests != null && crests.Length >= 2) partyCrests[i].sprite = crests[m.faction == 1 ? 1 : 0];
+                if (partyHealth != null && partyHealth[i] != null)
+                {
+                    partyHealth[i].fillAmount = share;
+                    partyHealth[i].color = share > 0f ? new Color(0.455f, 0.878f, 0.541f, 1f) : mute;
+                }
+                // no shields in the game yet, so the shield bar stays empty
+                if (partyShield != null && partyShield[i] != null) partyShield[i].fillAmount = 0f;
+            }
+        }
+        if (partyRoot != null)
+        {
+            bool on = any || editPreview;
+            if (partyRoot.activeSelf != on) partyRoot.SetActive(on);
+        }
+        if (raidCells == null || raidGridRoot == null || !raidGridRoot.activeSelf) return;
+        for (int i = 0; i < raidCells.Length; i++)
+        {
+            if (raidCells[i] == null) continue;
+            EwDummy m = raidMembers != null && i < raidMembers.Length ? raidMembers[i] : null;
+            if (m == null)
+            {
+                // an open place in the raid
+                raidCells[i].fillAmount = 0f;
+                if (raidCellTracks != null && raidCellTracks[i] != null) raidCellTracks[i].color = new Color(0.082f, 0.071f, 0.09f, 0.5f);
+                continue;
+            }
+            float share = m.maxHealth > 0f ? Mathf.Clamp01(m.health / m.maxHealth) : 1f;
+            raidCells[i].fillAmount = share > 0f ? share : 1f;
+            if (share <= 0f) raidCells[i].color = mute;
+            else if (share > 0.7f) raidCells[i].color = new Color(0.455f, 0.878f, 0.541f, 1f);
+            else if (share > 0.35f) raidCells[i].color = gold;
+            else raidCells[i].color = red;
+            if (raidCellTracks != null && raidCellTracks[i] != null) raidCellTracks[i].color = new Color(0.082f, 0.071f, 0.09f, 1f);
+        }
     }
 
     /// <summary>Every frame from the raid boss: its health, the last hit behind it, its colour and its cast.</summary>
@@ -501,6 +580,11 @@ public class EwHud : UdonSharpBehaviour
     {
         if (!ready) return;
         float now = Time.time;
+        if (now >= framesAt)
+        {
+            framesAt = now + 0.1f;
+            ShowFrames();
+        }
         VRCPlayerApi player = Networking.LocalPlayer;
         bool seen = Utilities.IsValid(player);
         Vector3 head = seen ? player.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position : Vector3.zero;

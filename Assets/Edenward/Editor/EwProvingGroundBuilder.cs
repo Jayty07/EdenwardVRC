@@ -148,7 +148,7 @@ public static partial class EwProvingGroundBuilder
         Material foe = Flat("Dummy_Foe", new Color(0.55f, 0.5f, 0.48f));
         Material friend = Flat("Dummy_Friend", new Color(0.46f, 0.6f, 0.5f));
         Material wary = Flat("Dummy_Neutral", new Color(0.62f, 0.58f, 0.36f));
-        GameObject[] dummyObjects = new GameObject[10];
+        GameObject[] dummyObjects = new GameObject[28];
         dummyObjects[0] = Dummy(dummyRoot.transform, font, wary, "Training dummy", -4f, 8f);
         dummyObjects[1] = Dummy(dummyRoot.transform, font, foe, "Sparring dummy", -12f, 12f);
         dummyObjects[2] = Dummy(dummyRoot.transform, font, foe, "Armoured dummy", -20f, 4f);
@@ -159,6 +159,15 @@ public static partial class EwProvingGroundBuilder
         dummyObjects[7] = Dummy(dummyRoot.transform, font, wary, "Champion dummy", -18f, 20f);
         dummyObjects[8] = Dummy(dummyRoot.transform, font, wary, "Boss dummy", -26f, 12f);
         dummyObjects[9] = Dummy(dummyRoot.transform, font, wary, "Raid boss dummy", -18f, -26f);
+        // three more allies, who with the Wounded ally stand in for a party until parties are synced
+        dummyObjects[10] = Dummy(dummyRoot.transform, font, friend, "Vanguard ally", -12f, -4f);
+        dummyObjects[11] = Dummy(dummyRoot.transform, font, friend, "Mender ally", -16f, -1f);
+        dummyObjects[12] = Dummy(dummyRoot.transform, font, friend, "Gunslinger ally", -6f, -6f);
+        // fifteen recruits by the raid boss, who stand in for the rest of a raid
+        for (int r = 0; r < 15; r++)
+        {
+            dummyObjects[13 + r] = Dummy(dummyRoot.transform, font, friend, "Recruit " + (r + 1), -10f + (r % 5) * 3f, -24f + (r / 5) * 3f);
+        }
         // the raid boss stands two and a half times as tall as the rest
         foreach (string part in new[] { "Body", "Foot" })
         {
@@ -289,6 +298,30 @@ public static partial class EwProvingGroundBuilder
             dummies[9].phases = 4;
             dummies[9].radius = 1.5f;
             dummies[9].raidRange = 25f;                         // its bar comes on the screen within 25 m, or while it fights
+            // the party: each ally loses health at its own pace down to 40%, so the frames move and there is healing to do
+            dummies[3].classLine = "GUNSLINGER 6";
+            string[] lines = { "VANGUARD 6", "MENDER 6", "GUNSLINGER 5" };
+            float[] bleeds = { 0.02f, 0.035f, 0.012f };
+            float[] healths = { 700f, 500f, 450f };
+            for (int i = 0; i < 3; i++)
+            {
+                EwDummy ally = dummies[10 + i];
+                ally.disposition = EwDummy.Friendly;
+                ally.maxHealth = healths[i];
+                ally.bleed = bleeds[i];
+                ally.classLine = lines[i];
+                ally.faction = i == 1 ? 1 : 0;
+            }
+            for (int r = 0; r < 15; r++)
+            {
+                EwDummy recruit = dummies[13 + r];
+                recruit.disposition = EwDummy.Friendly;
+                recruit.rank = 0;                               // a minion's small plate, so fifteen plates do not crowd the view
+                recruit.maxHealth = 400f;
+                recruit.bleed = 0.005f + 0.0025f * r;
+                recruit.classLine = "RECRUIT";
+                recruit.faction = r % 3 == 0 ? 1 : 0;
+            }
             dummies[5].attack = EwAbilityTable.DUMMY_SLAM;
             // each plate is built for its dummy's rank
             for (int i = 0; i < dummies.Length; i++) BuildPlate(dummyObjects[i], dummies[i], font);
@@ -327,6 +360,21 @@ public static partial class EwProvingGroundBuilder
             ui.raidPips = parts.raidPips;
             ui.raidPercent = parts.raidPercent;
             ui.raidMark = parts.raidMark;
+            ui.partyRoot = parts.partyRoot;
+            ui.partyFrames = parts.partyFrames;
+            ui.partyCrests = parts.partyCrests;
+            ui.partyNames = parts.partyNames;
+            ui.partyClasses = parts.partyClasses;
+            ui.partyHealth = parts.partyHealth;
+            ui.partyShield = parts.partyShield;
+            ui.raidGridRoot = parts.raidGridRoot;
+            ui.raidCells = parts.raidCells;
+            ui.raidCellTracks = parts.raidCellTracks;
+            ui.crests = new Sprite[] { UiSprite("EwUi_crest_outlaws"), UiSprite("EwUi_crest_ashcloak") };
+            // stand-ins until parties are synced: the four friendly allies are the party, the recruits the rest of the raid
+            ui.partyMembers = new EwDummy[] { dummies[3], dummies[10], dummies[11], dummies[12] };
+            ui.raidMembers = new EwDummy[15];
+            for (int i = 0; i < 15; i++) ui.raidMembers[i] = dummies[13 + i];
             ui.holdRoot = parts.holdRoot;
             ui.actionBar = parts.actionBar;
             ui.canvasRect = parts.canvasRect;
@@ -702,12 +750,18 @@ public static partial class EwProvingGroundBuilder
         public Image[] dashPips = new Image[2];
         public GameObject holdRoot, actionBar;
         // edit mode
-        public RectTransform[] editParts = new RectTransform[6];
-        public Vector2[] editHalf = new Vector2[6];
-        public string[] editNames = new string[6];
-        public GameObject[] editFrames = new GameObject[6];
-        public Image[] editEdges = new Image[24];
-        public Text[] editLabels = new Text[6];
+        public RectTransform[] editParts = new RectTransform[8];
+        public Vector2[] editHalf = new Vector2[8];
+        public string[] editNames = new string[8];
+        public GameObject[] editFrames = new GameObject[8];
+        public Image[] editEdges = new Image[32];
+        public Text[] editLabels = new Text[8];
+        // party and raid frames
+        public GameObject partyRoot, raidGridRoot;
+        public GameObject[] partyFrames = new GameObject[4];
+        public Image[] partyCrests = new Image[4], partyHealth = new Image[4], partyShield = new Image[4];
+        public Text[] partyNames = new Text[4], partyClasses = new Text[4];
+        public Image[] raidCells = new Image[15], raidCellTracks = new Image[15];
         // the raid bar
         public GameObject raidRoot;
         public Text raidName, raidSubtitle, raidCastName, raidPercent;
@@ -867,6 +921,9 @@ public static partial class EwProvingGroundBuilder
         RectTransform messages = Group("Messages", rect, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1920f, 1080f));
         RectTransform right = Group("Right", rect, new Vector2(1f, 0.5f), new Vector2(-28f, 80f), new Vector2(300f, 320f));
         RectTransform raidLayer = Group("RaidBoss", rect, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(1920f, 1080f));
+        RectTransform partyLayer = Group("PartyFrames", rect, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(1920f, 1080f));
+        RectTransform gridLayer = Group("RaidFrames", rect, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(1920f, 1080f));
+        BuildGroupFrames(partyLayer, gridLayer, font, white, lean, parts);
         Transform t = Group("Bottom", rect, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(1920f, 1080f));
         Transform centre = messages;
         BuildRaidBar(raidLayer, font, white, lean, parts);
@@ -939,11 +996,11 @@ public static partial class EwProvingGroundBuilder
         meter.horizontalOverflow = HorizontalWrapMode.Wrap;
 
         // the five parts, each with the box that edit mode outlines and the name on its chip
-        RectTransform[] layers = { v, actionRect, holdLayer, messages, right, raidLayer };
-        string[] names = { "VITALS", "ACTION BAR", "HOLD BAR", "MESSAGES", "COMBAT METER", "RAID BOSS" };
+        RectTransform[] layers = { v, actionRect, holdLayer, messages, right, raidLayer, partyLayer, gridLayer };
+        string[] names = { "VITALS", "ACTION BAR", "HOLD BAR", "MESSAGES", "COMBAT METER", "RAID BOSS", "PARTY FRAMES", "RAID FRAMES" };
         float[,] boxes = { { 390f, 880f, 1150f, 66f }, { 396f, 948f, 1128f, 108f }, { 790f, 668f, 340f, 64f }, { 460f, 730f, 1000f, 90f }, { 0f, 0f, 300f, 320f },
-            { 470f, 90f, 980f, 266f } };
-        for (int i = 0; i < 6; i++)
+            { 470f, 90f, 980f, 266f }, { 20f, 292f, 308f, 296f }, { 20f, 596f, 308f, 100f } };
+        for (int i = 0; i < 8; i++)
         {
             RectTransform layer = layers[i];
             float bx = boxes[i, 0], by = boxes[i, 1], bw = boxes[i, 2], bh = boxes[i, 3];

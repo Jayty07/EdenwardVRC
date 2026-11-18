@@ -272,6 +272,48 @@ public static partial class EwProvingGroundBuilder
         raid.gameObject.SetActive(false);
     }
 
+    /// <summary>
+    /// The party frames on the left edge, as on the canvas: four frames of crest, name, class line,
+    /// shield bar and health bar. Under them, the raid grid: fifteen small cells for the rest of a
+    /// raid, coloured by health, shown in a raid encounter.
+    /// </summary>
+    private static void BuildGroupFrames(RectTransform partyLayer, RectTransform gridLayer, Font font, Sprite white, Sprite lean, HudParts parts)
+    {
+        RectTransform party = Group("Frames", partyLayer, new Vector2(0f, 1f), Vector2.zero, partyLayer.sizeDelta);
+        parts.partyRoot = party.gameObject;
+        Color panel = new Color(0.122f, 0.106f, 0.133f, 0.88f);
+        Color shield = new Color(0.749f, 0.902f, 1f, 1f);
+        for (int i = 0; i < 4; i++)
+        {
+            float y = 300f + i * 72f;
+            RectTransform frame = Group("Frame" + i, party, new Vector2(0f, 1f), Vector2.zero, partyLayer.sizeDelta);
+            Box("Edge", frame, white, 28f, y, 292f, 64f, Ink);
+            Box("Panel", frame, white, 30f, y + 2f, 288f, 60f, panel);
+            parts.partyCrests[i] = Box("Crest", frame, UiSprite("EwUi_crest_outlaws"), 38f, y + 13f, 32f, 38f, Color.white);
+            parts.partyCrests[i].preserveAspect = true;
+            parts.partyNames[i] = Words("Name", frame, font, 80f, y + 6f, 150f, 26f, 21, TextAnchor.MiddleLeft, Cream);
+            parts.partyClasses[i] = Words("Class", frame, font, 190f, y + 9f, 116f, 22f, 15, TextAnchor.MiddleRight, Mute);
+            Box("ShieldTrack", frame, lean, 80f, y + 35f, 226f, 7f, InkDeep);
+            parts.partyShield[i] = Fill(Box("Shield", frame, lean, 80f, y + 35f, 226f, 7f, shield), Image.FillMethod.Horizontal, 0);
+            Box("HealthTrack", frame, lean, 80f, y + 45f, 226f, 12f, InkDeep);
+            parts.partyHealth[i] = Fill(Box("Health", frame, lean, 80f, y + 45f, 226f, 12f, HealthGreen), Image.FillMethod.Horizontal, 0);
+            parts.partyFrames[i] = frame.gameObject;
+        }
+
+        RectTransform grid = Group("Grid", gridLayer, new Vector2(0f, 1f), Vector2.zero, gridLayer.sizeDelta);
+        parts.raidGridRoot = grid.gameObject;
+        Words("Word", grid, font, 28f, 600f, 292f, 20f, 15, TextAnchor.MiddleLeft, Cream).text = "RAID";
+        for (int c = 0; c < 15; c++)
+        {
+            float x = 28f + (c % 5) * 60f;
+            float y = 624f + (c / 5) * 24f;
+            Box("Edge" + c, grid, white, x, y, 52f, 20f, Ink);
+            parts.raidCellTracks[c] = Box("Track" + c, grid, white, x + 2f, y + 2f, 48f, 16f, InkDeep);
+            parts.raidCells[c] = Fill(Box("Cell" + c, grid, white, x + 2f, y + 2f, 48f, 16f, HealthGreen), Image.FillMethod.Horizontal, 0);
+        }
+        grid.gameObject.SetActive(false);
+    }
+
     /// <summary>Moves a part placed by its top left corner to a new top left corner.</summary>
     private static void Place(RectTransform rt, float x, float top)
     {

@@ -151,6 +151,35 @@ def pip():
     return pen.done()
 
 
+INDIGO = (78, 76, 160, 255)
+CANVAS = (222, 208, 176, 255)
+ASH = (107, 110, 120, 255)
+CRIMSON = (179, 38, 46, 255)
+
+
+def bezier(p0, p1, p2, p3, steps=12):
+    out = []
+    for i in range(1, steps + 1):
+        u = i / float(steps)
+        v = 1 - u
+        out.append((v ** 3 * p0[0] + 3 * v * v * u * p1[0] + 3 * v * u * u * p2[0] + u ** 3 * p3[0],
+                    v ** 3 * p0[1] + 3 * v * v * u * p1[1] + 3 * v * u * u * p2[1] + u ** 3 * p3[1]))
+    return out
+
+
+def crest(faction):
+    """A faction's crest frame with an empty middle, as crest() on the canvas: the Outlaws' forked pennant, the Ashcloak's shield."""
+    pen = Pen(40, 48, 0, 0)
+    if faction == 'outlaws':
+        pen.shape([(4, 3), (36, 3), (36, 40), (20, 31), (4, 44)], INDIGO, CANVAS, 3)
+    else:
+        outer = [(4, 4), (36, 4), (36, 24)] + bezier((36, 24), (36, 34), (29, 40), (20, 45)) + bezier((20, 45), (11, 40), (4, 34), (4, 24))
+        pen.shape(outer, ASH, CANVAS, 3)
+        inner = [(9, 9), (31, 9), (31, 24)] + bezier((31, 24), (31, 31), (26, 35), (20, 39)) + bezier((20, 39), (14, 35), (9, 31), (9, 24))
+        pen.line(inner, CRIMSON, 2.5, closed=True)
+    return pen.done()
+
+
 def all_pictures():
     """Every picture, by file name."""
     out = {}
@@ -162,4 +191,6 @@ def all_pictures():
     for kind in ('friendly', 'neutral', 'hostile'):
         out['EwUi_mark_' + kind] = mark(kind)
     out['EwUi_pip'] = pip()
+    out['EwUi_crest_outlaws'] = crest('outlaws')
+    out['EwUi_crest_ashcloak'] = crest('ashcloak')
     return out
