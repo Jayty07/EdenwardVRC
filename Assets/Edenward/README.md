@@ -51,7 +51,7 @@
 
 1. Put the Unity project at the root of this repository, as the repository's own README describes, and pull the latest `main`. The code is then already under `Assets/Edenward`.
 2. Wait for Unity and UdonSharp to compile. Copy any red Console errors to me as text.
-3. Choose **Edenward > Create missing Udon program assets** in Unity's menu bar. UdonSharp needs one program asset beside every behaviour script, and scripts from this repository arrive without them. If the menu item does not appear or fails, make each one by hand: right-click the script's folder, choose Create > VRChat > Udon > Udon C# Program Asset, and set its Source Script to the script.
+3. Choose **Edenward > Create missing Udon program assets** in Unity's menu bar. UdonSharp needs one program asset beside every behaviour script, and scripts from this repository arrive without them. Until a new script has one, UdonSharp reports that its name "does not exist in the current context" in every script that uses it; those errors go away once the asset exists. From 18 November 2026 the project also does this by itself each time Unity loads the scripts, so after a pull the errors should clear without the menu item. If the menu item does not appear or fails, make each one by hand: right-click the script's folder, choose Create > VRChat > Udon > Udon C# Program Asset, and set its Source Script to the script.
 
 Each test below can show its result in the world. Add a world-space Canvas with a legacy UI Text (GameObject > UI > Legacy > Text) and drag the Text into the script's Output field. Without it, results go to the Console and the VRChat log.
 

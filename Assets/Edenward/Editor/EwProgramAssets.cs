@@ -9,8 +9,33 @@ using UnityEngine;
 /// </summary>
 public static class EwProgramAssets
 {
+    /// <summary>
+    /// Runs each time Unity loads the project's scripts, so a script that has just arrived from
+    /// the repository gets its program asset without anyone choosing the menu item. Until a
+    /// script has one, UdonSharp leaves it out and every script that names it fails with
+    /// "The name ... does not exist in the current context".
+    /// </summary>
+    [InitializeOnLoadMethod]
+    private static void OnScriptsLoaded()
+    {
+        EditorApplication.delayCall += CreateMissingQuietly;
+    }
+
+    private static void CreateMissingQuietly()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+        int made = MakeAllMissing();
+        if (made > 0) Debug.Log("[Edenward] Made " + made + " missing Udon program asset(s) and compiled again. Errors above this line that say a name does not exist are from before, and can be cleared.");
+    }
+
     [MenuItem("Edenward/Create missing Udon program assets")]
     public static void CreateMissing()
+    {
+        int made = MakeAllMissing();
+        Debug.Log("[Edenward] Udon program assets: " + made + " created. Every Edenward behaviour now has one.");
+    }
+
+    private static int MakeAllMissing()
     {
         int made = 0;
         foreach (string guid in AssetDatabase.FindAssets("t:MonoScript", new[] { "Assets/Edenward" }))
@@ -28,7 +53,7 @@ public static class EwProgramAssets
             AssetDatabase.Refresh();
             UdonSharpProgramAsset.CompileAllCsPrograms(true);
         }
-        Debug.Log("[Edenward] Udon program assets: " + made + " created. Every Edenward behaviour now has one.");
+        return made;
     }
 
     /// <summary>Makes the program asset for one behaviour type if it has none. True when one was made.</summary>
