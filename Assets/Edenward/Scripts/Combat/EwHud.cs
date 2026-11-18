@@ -32,7 +32,7 @@ public class EwHud : UdonSharpBehaviour
     public Text holdName;
     public Text holdTime;
 
-    [Header("The action bar: 14 slots. 0 and 1 the two weapon attacks, 2 to 11 the hotbar, 12 mobility, 13 signature")]
+    [Header("Slots. 0 and 1 the two weapon attacks, 2 to 11 the hotbar, 12 mobility, 13 signature. 14 to 18 the main arm's wheel, 19 to 23 the off arm's")]
     public Image[] slotFrame;
     public Image[] slotIcon;
     [Tooltip("The shade that drains from the top while an ability is on cooldown.")]
@@ -49,6 +49,23 @@ public class EwHud : UdonSharpBehaviour
     public RectTransform canvasRect;
     [Tooltip("The keyboard's action bar. Hidden in VR, where the wheels on the hands take its place.")]
     public GameObject actionBar;
+
+    [Tooltip("The key chips of the mobility and signature slots. In VR they say JUMP X2 and GRIPS.")]
+    public RectTransform[] vrKeyChips;
+    public Text[] vrKeyTexts;
+
+    [Header("The wheels, in VR")]
+    [Tooltip("One small canvas for each arm, shown where the grip closed.")]
+    public Transform[] wheelRoots;
+    [Tooltip("The dot on each wheel that follows the hand.")]
+    public RectTransform[] wheelCursors;
+    public Text[] wheelLabels;
+    [Tooltip("The ten wheel slots' own rects, five for each arm, so the picked one can grow.")]
+    public RectTransform[] wheelSlotRects;
+    [Tooltip("One badge for each arm: the ability it has picked, floating over the hand.")]
+    public Transform[] armedRoots;
+    public Image[] armedIcons;
+    public float wheelMetresPerPixel = 0.0008f;
 
     [Header("Floating combat text")]
     [Tooltip("The pool of numbers in the world: each is a small canvas with one Text.")]
@@ -161,9 +178,81 @@ public class EwHud : UdonSharpBehaviour
         canvasRect.localScale = new Vector3(scale, scale, scale);
     }
 
+    public const int WheelSlots = 14;      // the first wheel slot's number
+    private const float WheelReach = 175f; // how far the dot may go from the middle, in pixels
+
+    /// <summary>
+    /// In VR the keyboard's twelve slots go, since the wheels take their place. Mobility and
+    /// signature stay, and their chips say how the hands use them.
+    /// </summary>
     public void _SetVR(bool vr)
     {
-        if (actionBar != null) actionBar.SetActive(!vr);
+        if (!vr) return;
+        if (slotFrame != null)
+        {
+            for (int i = 0; i < 12 && i < slotFrame.Length; i++)
+            {
+                if (slotFrame[i] != null) slotFrame[i].gameObject.SetActive(false);
+            }
+        }
+        if (vrKeyTexts != null && vrKeyTexts.Length >= 2 && vrKeyChips != null && vrKeyChips.Length >= 2)
+        {
+            if (vrKeyTexts[0] != null) vrKeyTexts[0].text = "JUMP X2";
+            if (vrKeyTexts[1] != null) vrKeyTexts[1].text = "GRIPS";
+            if (vrKeyChips[0] != null) vrKeyChips[0].sizeDelta = new Vector2(84f, 20f);
+            if (vrKeyChips[1] != null) vrKeyChips[1].sizeDelta = new Vector2(66f, 20f);
+        }
+    }
+
+    /// <summary>
+    /// One arm's wheel. Open, it sits where the grip closed and faces the player; the dot shows
+    /// how far the hand has moved, the slot the hand is over grows, and the label names it.
+    /// Feed the wheel's five slots with _Slot before this, so the picked slot's frame is set last.
+    /// </summary>
+    public void _Wheel(int arm, bool open, Vector3 centre, Quaternion facing, int pick, float handX, float handY, string label)
+    {
+        if (wheelRoots == null || arm < 0 || arm >= wheelRoots.Length) return;
+        Transform root = wheelRoots[arm];
+        if (root == null) return;
+        if (root.gameObject.activeSelf != open) root.gameObject.SetActive(open);
+        if (!open) return;
+        root.SetPositionAndRotation(centre, facing);
+        if (wheelCursors != null && arm < wheelCursors.Length && wheelCursors[arm] != null)
+        {
+            Vector2 moved = new Vector2(handX, handY) / wheelMetresPerPixel;
+            if (moved.magnitude > WheelReach) moved = moved.normalized * WheelReach;
+            wheelCursors[arm].anchoredPosition = new Vector2(210f + moved.x, -210f + moved.y);
+        }
+        if (wheelLabels != null && arm < wheelLabels.Length && wheelLabels[arm] != null) wheelLabels[arm].text = label.ToUpper();
+        if (wheelSlotRects == null) return;
+        for (int place = 0; place < 5; place++)
+        {
+            int i = arm * 5 + place;
+            if (i >= wheelSlotRects.Length || wheelSlotRects[i] == null) continue;
+            float size = place == pick ? 1.3f : 1f;
+            wheelSlotRects[i].localScale = new Vector3(size, size, 1f);
+            if (place == pick && slotFrame != null && WheelSlots + i < slotFrame.Length && slotFrame[WheelSlots + i] != null)
+            {
+                slotFrame[WheelSlots + i].color = cream;
+            }
+        }
+    }
+
+    /// <summary>The badge over a hand that says what the arm has picked. Ability 0 hides it.</summary>
+    public void _Armed(int arm, int ability, Vector3 at, Quaternion facing)
+    {
+        if (armedRoots == null || arm < 0 || arm >= armedRoots.Length) return;
+        Transform root = armedRoots[arm];
+        if (root == null) return;
+        bool has = icons != null && ability > 0 && ability < icons.Length && icons[ability] != null;
+        if (root.gameObject.activeSelf != has) root.gameObject.SetActive(has);
+        if (!has) return;
+        root.SetPositionAndRotation(at, facing);
+        if (armedIcons != null && arm < armedIcons.Length && armedIcons[arm] != null)
+        {
+            armedIcons[arm].sprite = icons[ability];
+            armedIcons[arm].color = iconColours != null && ability < iconColours.Length ? iconColours[ability] : cream;
+        }
     }
 
     public void _Vitals(float health, float maxHealth, float charge, float chargeMax, float dashes)

@@ -164,6 +164,7 @@ public static class EwProvingGroundBuilder
         HudParts parts = new HudParts();
         GameObject hud = BuildHud(root.transform, font, strike, out barText, out statusText, out meterText, parts);
         BuildNumbers(root.transform, strike, parts);
+        BuildWheels(root.transform, font, parts);
 
         GameObject combatObject = new GameObject("Combat");
         combatObject.transform.SetParent(root.transform, false);
@@ -280,6 +281,15 @@ public static class EwProvingGroundBuilder
             ui.slotShade = parts.slotShade;
             ui.slotHold = parts.slotHold;
             ui.slotTime = parts.slotTime;
+            ui.vrKeyChips = parts.vrKeyChips;
+            ui.vrKeyTexts = parts.vrKeyTexts;
+            ui.wheelRoots = parts.wheelRoots;
+            ui.wheelCursors = parts.wheelCursors;
+            ui.wheelSlotRects = parts.wheelSlotRects;
+            ui.wheelLabels = parts.wheelLabels;
+            ui.armedRoots = parts.armedRoots;
+            ui.armedIcons = parts.armedIcons;
+            ui.wheelMetresPerPixel = WheelMetresPerPixel;
             ui.numberRoots = parts.numberRoots;
             ui.numberTexts = parts.numberTexts;
             ui.takenRoots = parts.takenRoots;
@@ -662,14 +672,22 @@ public static class EwProvingGroundBuilder
         public Image[] dashPips = new Image[2];
         public GameObject holdRoot, actionBar;
         public RectTransform canvasRect;
-        public Image[] slotFrame = new Image[14], slotIcon = new Image[14], slotShade = new Image[14], slotHold = new Image[14];
-        public Text[] slotTime = new Text[14];
+        // slots 0 to 13 are the action bar, 14 to 18 the main arm's wheel and 19 to 23 the off arm's
+        public Image[] slotFrame = new Image[24], slotIcon = new Image[24], slotShade = new Image[24], slotHold = new Image[24];
+        public Text[] slotTime = new Text[24];
+        public RectTransform[] vrKeyChips = new RectTransform[2];
+        public Text[] vrKeyTexts = new Text[2];
+        public Transform[] wheelRoots = new Transform[2], armedRoots = new Transform[2];
+        public RectTransform[] wheelCursors = new RectTransform[2], wheelSlotRects = new RectTransform[10];
+        public Text[] wheelLabels = new Text[2];
+        public Image[] armedIcons = new Image[2];
         public Transform[] numberRoots = new Transform[32];
         public Text[] numberTexts = new Text[32];
         public RectTransform[] takenRoots = new RectTransform[4];
         public Text[] takenTexts = new Text[4];
     }
 
+    private const float WheelMetresPerPixel = 0.0008f;
     private static readonly Color Ink = new Color(0.122f, 0.106f, 0.133f, 1f);
     private static readonly Color InkDeep = new Color(0.082f, 0.071f, 0.09f, 1f);
     private static readonly Color Ink2 = new Color(0.173f, 0.153f, 0.192f, 1f);
@@ -829,30 +847,7 @@ public static class EwProvingGroundBuilder
             float size = i == 13 ? 84f : 68f;
             float x = i == 0 ? 404f : i == 1 ? 480f : i == 12 ? 1356f : i == 13 ? 1432f : 576f + (i - 2) * 76f;
             float top = i == 13 ? 962f : (i == 12 || i % 2 == 0) ? 970f : 984f;
-            Image frame = Box("Slot" + i, actionRect, white, x, top, size, size, Ink);
-            Transform s = frame.transform;
-            Box("Back", s, white, 3f, 3f, size - 6f, size - 6f, Ink2);
-            float iconSize = Mathf.Round(size * 0.6f);
-            Image icon = Box("Icon", s, null, (size - iconSize) * 0.5f, (size - iconSize) * 0.5f, iconSize, iconSize, Cream);
-            icon.preserveAspect = true;
-            icon.enabled = false;
-            Image shade = Fill(Box("Shade", s, white, 3f, 3f, size - 6f, size - 6f, new Color(0.082f, 0.071f, 0.09f, 0.72f)), Image.FillMethod.Vertical, 1);
-            shade.enabled = false;
-            Image holdFill = Fill(Box("HoldFill", s, white, 3f, 3f, size - 6f, size - 6f, new Color(0.957f, 0.925f, 0.863f, 0.3f)), Image.FillMethod.Vertical, 0);
-            holdFill.enabled = false;
-            Text time = Words("Time", s, font, 0f, 0f, size, size, Mathf.RoundToInt(size * 0.42f), TextAnchor.MiddleCenter, Cream);
-            float keyWidth = 14f + keys[i].Length * 9f;
-            Image chip = Box("Key", s, white, -3f, -13f, keyWidth, 20f, Cream);
-            Text keyText = Label("KeyText", chip.transform, font, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -1f), new Vector2(keyWidth, 20f), 15, TextAnchor.MiddleCenter);
-            keyText.color = Ink;
-            keyText.text = keys[i];
-            Outline edge = keyText.GetComponent<Outline>();
-            if (edge != null) Object.DestroyImmediate(edge);
-            parts.slotFrame[i] = frame;
-            parts.slotIcon[i] = icon;
-            parts.slotShade[i] = shade;
-            parts.slotHold[i] = holdFill;
-            parts.slotTime[i] = time;
+            Slot(parts, i, actionRect, white, x, top, size, font, keys[i]);
         }
 
         // the bar under the reticle that fills while a shot is held
@@ -886,6 +881,119 @@ public static class EwProvingGroundBuilder
         meter = Words("Meter", right, font, 16f, 14f, 268f, 292f, 18, TextAnchor.UpperLeft, Cream);
         meter.horizontalOverflow = HorizontalWrapMode.Wrap;
         return hud;
+    }
+
+    /// <summary>
+    /// One ability slot: frame, back, icon, the shade that drains on cooldown, the fill that rises
+    /// while held, and the seconds. With a key, a small chip names it. The parts go into the
+    /// arrays that EwHud reads, at this index.
+    /// </summary>
+    private static Image Slot(HudParts parts, int index, Transform parent, Sprite shape, float x, float top, float size, Font font, string key)
+    {
+        Image frame = Box("Slot" + index, parent, shape, x, top, size, size, Ink);
+        Transform s = frame.transform;
+        Box("Back", s, shape, 3f, 3f, size - 6f, size - 6f, Ink2);
+        float iconSize = Mathf.Round(size * 0.6f);
+        Image icon = Box("Icon", s, null, (size - iconSize) * 0.5f, (size - iconSize) * 0.5f, iconSize, iconSize, Cream);
+        icon.preserveAspect = true;
+        icon.enabled = false;
+        Image shade = Fill(Box("Shade", s, shape, 3f, 3f, size - 6f, size - 6f, new Color(0.082f, 0.071f, 0.09f, 0.72f)), Image.FillMethod.Vertical, 1);
+        shade.enabled = false;
+        Image holdFill = Fill(Box("HoldFill", s, shape, 3f, 3f, size - 6f, size - 6f, new Color(0.957f, 0.925f, 0.863f, 0.3f)), Image.FillMethod.Vertical, 0);
+        holdFill.enabled = false;
+        Text time = Words("Time", s, font, 0f, 0f, size, size, Mathf.RoundToInt(size * 0.42f), TextAnchor.MiddleCenter, Cream);
+        if (key != null)
+        {
+            float keyWidth = 14f + key.Length * 9f;
+            Image chip = Box("Key", s, shape, -3f, -13f, keyWidth, 20f, Cream);
+            Text keyText = Label("KeyText", chip.transform, font, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -1f), new Vector2(keyWidth, 20f), 15, TextAnchor.MiddleCenter);
+            keyText.color = Ink;
+            keyText.text = key;
+            Outline edge = keyText.GetComponent<Outline>();
+            if (edge != null) Object.DestroyImmediate(edge);
+            if (index == 12 || index == 13)
+            {
+                // in VR these two say how the hands use them, so EwHud rewrites and widens them
+                parts.vrKeyChips[index - 12] = chip.rectTransform;
+                parts.vrKeyTexts[index - 12] = keyText;
+            }
+        }
+        parts.slotFrame[index] = frame;
+        parts.slotIcon[index] = icon;
+        parts.slotShade[index] = shade;
+        parts.slotHold[index] = holdFill;
+        parts.slotTime[index] = time;
+        return frame;
+    }
+
+    /// <summary>
+    /// The two wheels of VR and the two badges that show what an arm has picked. A wheel is a
+    /// small canvas, 34 cm across, that EwCombat holds where the grip closed: five round slots
+    /// in a ring, a dot that follows the hand, and the name of the place the hand is over.
+    /// Their slots are numbers 14 to 23 of the arrays, five for the main arm and then five
+    /// for the off arm.
+    /// </summary>
+    private static void BuildWheels(Transform root, Font font, HudParts parts)
+    {
+        Sprite disc = UiSprite("EwUi_disc");
+        Sprite quickDraw = UiSprite("EwIcon_quick_draw");
+        GameObject holder = new GameObject("Wheels");
+        holder.transform.SetParent(root, false);
+        float[] degrees = { 0f, 72f, 288f, 144f, 216f };       // up, right, left, down right, down left
+        for (int arm = 0; arm < 2; arm++)
+        {
+            GameObject go = new GameObject("Wheel" + arm, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+            go.transform.SetParent(holder.transform, false);
+            go.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+            go.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 3f;
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.sizeDelta = new Vector2(420f, 480f);
+            rt.pivot = new Vector2(0.5f, 1f - 210f / 480f);      // the ring's middle is the canvas's own origin
+            rt.localScale = new Vector3(WheelMetresPerPixel, WheelMetresPerPixel, WheelMetresPerPixel);
+
+            Box("Ring", rt, disc, 20f, 20f, 380f, 380f, new Color(0.082f, 0.071f, 0.09f, 0.45f));
+            // the middle is as wide as the dead zone of 6 cm: let go inside it for the weapon attack
+            Box("Middle", rt, disc, 135f, 135f, 150f, 150f, new Color(0.173f, 0.153f, 0.192f, 0.9f));
+            Image weapon = Box("Weapon", rt, quickDraw, 188f, 188f, 44f, 44f, new Color(0.725f, 0.69f, 0.635f, 1f));
+            weapon.preserveAspect = true;
+            for (int place = 0; place < 5; place++)
+            {
+                float a = degrees[place] * Mathf.Deg2Rad;
+                float cx = 210f + 140f * Mathf.Sin(a);
+                float cy = 210f - 140f * Mathf.Cos(a);
+                Image frame = Slot(parts, 14 + arm * 5 + place, rt, disc, cx - 42f, cy - 42f, 84f, font, null);
+                // turn about its own middle, so the picked slot can grow in place
+                RectTransform slotRect = frame.rectTransform;
+                slotRect.pivot = new Vector2(0.5f, 0.5f);
+                slotRect.anchoredPosition = new Vector2(cx, -cy);
+                parts.wheelSlotRects[arm * 5 + place] = slotRect;
+            }
+            Image cursor = Box("Cursor", rt, disc, 199f, 199f, 22f, 22f, Cream);
+            cursor.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            cursor.rectTransform.anchoredPosition = new Vector2(210f, -210f);
+            Text label = Words("Label", rt, font, 0f, 420f, 420f, 50f, 34, TextAnchor.MiddleCenter, Cream);
+            parts.wheelRoots[arm] = go.transform;
+            parts.wheelCursors[arm] = cursor.rectTransform;
+            parts.wheelLabels[arm] = label;
+            foreach (Transform child in go.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = BodyLayer;
+            go.SetActive(false);
+
+            GameObject badge = new GameObject("Armed" + arm, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+            badge.transform.SetParent(holder.transform, false);
+            badge.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+            badge.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 3f;
+            RectTransform badgeRect = badge.GetComponent<RectTransform>();
+            badgeRect.sizeDelta = new Vector2(100f, 100f);
+            badgeRect.localScale = new Vector3(WheelMetresPerPixel, WheelMetresPerPixel, WheelMetresPerPixel);
+            Box("Frame", badgeRect, disc, 0f, 0f, 100f, 100f, Cream);
+            Box("Back", badgeRect, disc, 5f, 5f, 90f, 90f, Ink2);
+            Image armedIcon = Box("Icon", badgeRect, null, 22f, 22f, 56f, 56f, Cream);
+            armedIcon.preserveAspect = true;
+            parts.armedRoots[arm] = badge.transform;
+            parts.armedIcons[arm] = armedIcon;
+            foreach (Transform child in badge.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = BodyLayer;
+            badge.SetActive(false);
+        }
     }
 
     /// <summary>

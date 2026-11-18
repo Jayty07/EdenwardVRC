@@ -3,7 +3,7 @@
     python3 Tools/ui/make_ui_art.py
 
 Writes to Assets/Edenward/Art/UI: one white icon for each ability (EwIcon_<key>.png, tinted in the game),
-a leaning bar (EwUi_bar.png) and a plain white square (EwUi_white.png). Needs Pillow.
+a leaning bar (EwUi_bar.png), a plain white square (EwUi_white.png) and a disc (EwUi_disc.png). Needs Pillow.
 icons.json holds each icon as one SVG path on a 24 by 24 grid, drawn with a stroke 2 wide.
 """
 import json
@@ -140,6 +140,15 @@ def bar(w=256, h=32, over=4):
     return white
 
 
+def disc(size=128, over=4):
+    """A filled circle, for the round slots of the VR wheels."""
+    img = Image.new('L', (size * over, size * over), 0)
+    ImageDraw.Draw(img).ellipse([0, 0, size * over - 1, size * over - 1], fill=255)
+    white = Image.new('RGBA', (size, size), (255, 255, 255, 0))
+    white.putalpha(img.resize((size, size), Image.LANCZOS))
+    return white
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     icons = json.load(open(os.path.join(HERE, 'icons.json')))
@@ -147,4 +156,5 @@ if __name__ == '__main__':
         icon(v['d']).save(os.path.join(OUT, 'EwIcon_%s.png' % key))
     bar().save(os.path.join(OUT, 'EwUi_bar.png'))
     Image.new('RGBA', (8, 8), (255, 255, 255, 255)).save(os.path.join(OUT, 'EwUi_white.png'))
-    print('wrote', len(icons), 'icons, the bar and the square to', OUT)
+    disc().save(os.path.join(OUT, 'EwUi_disc.png'))
+    print('wrote', len(icons), 'icons, the bar, the square and the disc to', OUT)

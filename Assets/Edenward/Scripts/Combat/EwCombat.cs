@@ -690,13 +690,13 @@ public class EwCombat : UdonSharpBehaviour
     // =====================================================================================
     // aim
     // =====================================================================================
-    /// <summary>The hand an arm aims with: 0 the view, 1 the right hand, 2 the left hand. On desktop everything aims with the view.</summary>
     /// <summary>Which way an arm's floating numbers drift: the right arm's to the right, the left arm's to the left.</summary>
     private float SideOfArm(int arm)
     {
         return ((arm == 0) == rightHanded) ? 1f : -1f;
     }
 
+    /// <summary>The hand an arm aims with: 0 the view, 1 the right hand, 2 the left hand. On desktop everything aims with the view.</summary>
     private int HandOfArm(int arm)
     {
         if (!inVR) return 0;
@@ -1436,42 +1436,82 @@ public class EwCombat : UdonSharpBehaviour
         return words;
     }
 
-    /// <summary>One slot of the drawn action bar: what it holds and whether it is ready, armed, held, cooling, short of Charge or switched on.</summary>
-    private void FeedSlot(int slot, int ab, bool armedNow)
+    private int fedState;
+    private float fedFraction;
+    private float fedSeconds;
+
+    /// <summary>Whether an ability is ready, armed, held, cooling, short of Charge or switched on. The answer goes to fedState, fedFraction and fedSeconds.</summary>
+    private void StateFor(int ab, bool armedNow)
     {
+        fedState = EwHud.Ready;
+        fedFraction = 0f;
+        fedSeconds = 0f;
         if (ab <= 0 || ab >= abilities)
         {
-            ui._Slot(slot, 0, EwHud.Empty, 0f, 0f);
-            return;
+            fedState = EwHud.Empty;
         }
-        int state = EwHud.Ready;
-        float fraction = 0f;
-        float seconds = 0f;
-        if (holding && holdAbility == ab)
+        else if (holding && holdAbility == ab)
         {
-            state = EwHud.Held;
-            fraction = Mathf.Clamp01((now - holdStart) / HoldSeconds(ab));
+            fedState = EwHud.Held;
+            fedFraction = Mathf.Clamp01((now - holdStart) / HoldSeconds(ab));
         }
         else if ((ab == EwAbilityTable.MENDING_ROUNDS && mending) || (ab == EwAbilityTable.OVERDRIVE && overdrive))
         {
-            state = EwHud.On;
+            fedState = EwHud.On;
         }
         else if (now < readyAt[ab])
         {
-            state = EwHud.Cooling;
-            seconds = readyAt[ab] - now;
+            fedState = EwHud.Cooling;
+            fedSeconds = readyAt[ab] - now;
             float total = EwCombatMath.Cooldown(abCooldown[ab], tempo);
-            fraction = total > 0f ? seconds / total : 0f;
+            fedFraction = total > 0f ? fedSeconds / total : 0f;
         }
         else if (charge < abCost[ab])
         {
-            state = EwHud.NoCharge;
+            fedState = EwHud.NoCharge;
         }
         else if (armedNow)
         {
-            state = EwHud.Armed;
+            fedState = EwHud.Armed;
         }
-        ui._Slot(slot, ab, state, fraction, seconds);
+    }
+
+    /// <summary>One slot of the drawn display: what it holds and the state it is in.</summary>
+    private void FeedSlot(int slot, int ab, bool armedNow)
+    {
+        StateFor(ab, armedNow);
+        ui._Slot(slot, fedState == EwHud.Empty ? 0 : ab, fedState, fedFraction, fedSeconds);
+    }
+
+    /// <summary>
+    /// VR, once a frame after tracking: an open wheel is drawn where its grip closed, facing the
+    /// way the head faces, which is the frame the pick is measured in. A closed wheel leaves a
+    /// badge over the hand when the arm has an ability picked.
+    /// </summary>
+    private void PlaceWheels(Vector3 headPosition, Quaternion headRotation)
+    {
+        Quaternion facing = Quaternion.Euler(0f, headRotation.eulerAngles.y, 0f);
+        for (int arm = 0; arm < Arms; arm++)
+        {
+            if (wheelOpen[arm])
+            {
+                for (int place = 0; place < WheelSize; place++)
+                {
+                    FeedSlot(EwHud.WheelSlots + arm * WheelSize + place, place < slotsPerArm ? wheels[arm * WheelSize + place] : 0, false);
+                }
+                Vector3 moved = HandLocal(arm) - wheelStart[arm];
+                string label = wheelPick[arm] < 0 ? "Weapon attack" : abName[wheels[arm * WheelSize + wheelPick[arm]]];
+                ui._Wheel(arm, true, headPosition + facing * wheelStart[arm], facing, wheelPick[arm], moved.x, moved.y, label);
+                ui._Armed(arm, 0, headPosition, facing);
+            }
+            else
+            {
+                ui._Wheel(arm, false, headPosition, facing, -1, 0f, 0f, "");
+                Vector3 over = AimFrom(HandOfArm(arm)) + new Vector3(0f, 0.1f, 0f);
+                Vector3 away = over - headPosition;
+                ui._Armed(arm, armed[arm], over, away.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(away, Vector3.up) : facing);
+            }
+        }
     }
 
     /// <summary>Tells the drawn display what to show this frame.</summary>
@@ -1499,9 +1539,9 @@ public class EwCombat : UdonSharpBehaviour
     private void ShowHud()
     {
         if (ui != null) FeedUi();
-        if (barText != null && ui != null && !inVR)
+        if (barText != null && ui != null)
         {
-            barText.text = "";          // on desktop the drawn action bar says all of this
+            barText.text = "";          // the drawn action bar and the drawn wheels say all of this
         }
         else if (barText != null)
         {
@@ -1522,8 +1562,9 @@ public class EwCombat : UdonSharpBehaviour
             {
                 words = "DOWNED";
             }
-            else
+            else if (ui == null)
             {
+                // without the drawn display, words say what each wheel is doing
                 for (int arm = 0; arm < Arms; arm++)
                 {
                     string side = (arm == 0 ? "Main arm, " : "Off arm, ") + (((arm == 0) == rightHanded) ? "right: " : "left: ");
@@ -1585,6 +1626,7 @@ public class EwCombat : UdonSharpBehaviour
             return;
         }
         PlaceGuns(head.position, head.rotation);
+        if (ui != null) PlaceWheels(head.position, head.rotation);
         if (hud == null) return;
         // In VR nothing is locked to the head: the display sits in front of the chest and
         // swings round the body, eased, to stay below wherever the player looks.
