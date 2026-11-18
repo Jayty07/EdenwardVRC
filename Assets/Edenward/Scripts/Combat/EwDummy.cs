@@ -1,5 +1,7 @@
 using UdonSharp;
 using UnityEngine;
+using UnityEngine.UI;
+using VRC.SDKBase;
 
 /// <summary>
 /// A training dummy for the proving ground (design document, sections 10, 15 and 19).
@@ -37,8 +39,8 @@ public class EwDummy : UdonSharpBehaviour
     public int armorPips = 0;
     [Tooltip("The row of the ability table it attacks with. 0 for a dummy that does not attack.")]
     public int attack = 0;
-    [Tooltip("The words above it.")]
-    public TextMesh plate;
+    [Tooltip("The words above it: a UI Text on a small world-space canvas. Udon cannot write to a 3D TextMesh.")]
+    public Text plate;
 
     // ---- state the combat manager reads ----
     [HideInInspector] public float health;
@@ -58,12 +60,18 @@ public class EwDummy : UdonSharpBehaviour
     private string note = "";
     private float noteUntil;
     private float plateAt;
+    private Transform plateRoot;      // the plate's canvas, which turns to face the player
 
     private void Start()
     {
         health = maxHealth;
         pipsLeft = armorPips;
         nextAttack = Time.time + 4f;
+        if (plate != null)
+        {
+            plateRoot = plate.transform.parent;
+            if (plateRoot == null) plateRoot = plate.transform;
+        }
         ShowPlate();
     }
 
@@ -156,6 +164,19 @@ public class EwDummy : UdonSharpBehaviour
             plateAt = now + 0.25f;
             ShowPlate();
         }
+        FacePlayer();
+    }
+
+    /// <summary>Turns the plate about the upright axis so the local player reads it from any side.</summary>
+    private void FacePlayer()
+    {
+        if (plateRoot == null) return;
+        VRCPlayerApi player = Networking.LocalPlayer;
+        if (!Utilities.IsValid(player)) return;
+        Vector3 away = plateRoot.position - player.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position;
+        away.y = 0f;
+        // a canvas reads correctly when its forward axis points away from the viewer
+        if (away.sqrMagnitude > 0.01f) plateRoot.rotation = Quaternion.LookRotation(away, Vector3.up);
     }
 
     private void ShowPlate()

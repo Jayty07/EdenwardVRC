@@ -13,7 +13,7 @@ using UnityEngine.UI;
 ///   EwProvingGround
 ///     Ground                 a low-poly field, 64 m by 64 m: flat on the west side, rolling on
 ///                            the east side, and a slope of exactly 45 degrees along the north
-///     Dummies/...            each with EwDummy and a plate of 3D text
+///     Dummies/...            each with EwDummy and a plate of words on a small canvas
 ///     Telegraphs             EwTelegraphs, and under it one object for each Projector
 ///     Hud                    a world-space canvas that EwCombat keeps in front of the player
 ///     Combat                 EwCombat
@@ -191,7 +191,7 @@ public static class EwProvingGroundBuilder
             {
                 EwDummy d = dummyObjects[i].AddUdonSharpComponent<EwDummy>();
                 d.title = dummyObjects[i].name;
-                d.plate = dummyObjects[i].GetComponentInChildren<TextMesh>(true);
+                d.plate = dummyObjects[i].GetComponentInChildren<Text>(true);
                 dummies[i] = d;
             }
             dummies[1].attack = EwAbilityTable.DUMMY_SWEEP;
@@ -382,24 +382,25 @@ public static class EwProvingGroundBuilder
         foot.transform.localPosition = new Vector3(0f, 0.05f, 0f);
         foot.transform.localScale = new Vector3(1.2f, 0.05f, 1.2f);
 
-        GameObject plate = new GameObject("Plate");
+        // The plate is a UI Text on a small world-space canvas, 2.4 m wide, because Udon can write
+        // to a UI Text and cannot write to a 3D TextMesh. Its lowest line sits 2.3 m up and more
+        // lines grow upward. EwDummy turns the canvas to face the player.
+        GameObject plate = new GameObject("Plate", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
         plate.transform.SetParent(go.transform, false);
-        plate.transform.localPosition = new Vector3(0f, 2.9f, 0f);
-        TextMesh text = plate.AddComponent<TextMesh>();
-        MeshRenderer r = plate.GetComponent<MeshRenderer>();
-        if (r == null) r = plate.AddComponent<MeshRenderer>();
-        text.font = font;
-        text.fontSize = 64;
-        text.characterSize = 0.035f;
-        text.anchor = TextAnchor.LowerCenter;
-        text.alignment = TextAlignment.Center;
-        text.color = Color.white;
-        text.richText = false;
-        text.text = name;
-        if (font != null) r.sharedMaterial = font.material;
-        r.shadowCastingMode = ShadowCastingMode.Off;
-        r.receiveShadows = false;
         plate.layer = BodyLayer;
+        Canvas canvas = plate.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.WorldSpace;
+        plate.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 3f;
+        RectTransform plateRect = plate.GetComponent<RectTransform>();
+        plateRect.sizeDelta = new Vector2(600f, 300f);
+        plateRect.pivot = new Vector2(0.5f, 0f);
+        plateRect.localScale = new Vector3(0.004f, 0.004f, 0.004f);
+        plateRect.localPosition = new Vector3(0f, 2.3f, 0f);
+
+        Vector2 bottom = new Vector2(0.5f, 0f);
+        Text words = Label("Words", plateRect, font, bottom, bottom, Vector2.zero, new Vector2(600f, 300f), 40, TextAnchor.LowerCenter);
+        words.gameObject.layer = BodyLayer;
+        words.text = name;
         return go;
     }
 
