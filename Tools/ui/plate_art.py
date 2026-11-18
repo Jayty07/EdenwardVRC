@@ -21,8 +21,8 @@ SUPER = 4          # drawn this much larger, then shrunk, for smooth edges
 
 
 class Pen:
-    def __init__(self, w, h, ox, oy):
-        self.k = OUT * SUPER
+    def __init__(self, w, h, ox, oy, out=OUT):
+        self.k = out * SUPER
         self.ox, self.oy = ox, oy
         self.img = Image.new('RGBA', (int(w * self.k), int(h * self.k)), (0, 0, 0, 0))
         self.d = ImageDraw.Draw(self.img)
@@ -88,33 +88,44 @@ def stripes(pen, x0, x1, y0, y1, step=16):
         x += step
 
 
-def boss(w, phases):
-    """A boss's frame, its fill, and what lies over the fill (the phase marks and the crest's frame): as boss_bar on the canvas."""
-    bh, top = 34, 26
+def boss(w, phases, raid=False, out=OUT):
+    """A boss's frame, its fill, and what lies over the fill (the phase marks and the crest's frame): as boss_bar on the canvas.
+    A raid boss's is larger, with a third pair of horns, a crowned crest, stripes above and below, and two banners."""
+    bh, top = (48, 34) if raid else (34, 26)
+    above = 66 if raid else 26                 # how far the drawing reaches above the frame's own top
+    below = 58 if raid else 30
     x0, x1 = 84, w - 84
     t, b = top, top + bh
     mid = (t + b) / 2.0
-    size = (w + 2 * PAD, 116 + 2 * PAD)
-    oy = 26 + PAD
-    pen = Pen(size[0], size[1], PAD, oy)
-    for k in range(2):
+    size = (w + 2 * PAD, above + top + bh + below + 2 * PAD)
+    oy = above + PAD
+    pen = Pen(size[0], size[1], PAD, oy, out)
+    if raid:
+        for bx in (x0 + 40, x1 - 76):
+            pen.shape([(bx, b + 8), (bx + 36, b + 8), (bx + 36, b + 52), (bx + 18, b + 40), (bx, b + 52)], STRIPE_B, GOLD, 3)
+            pen.fill([(bx + 18, b + 14), (bx + 28, b + 24), (bx + 18, b + 34), (bx + 8, b + 24)], GOLD)
+    for k in range(3 if raid else 2):
         d = 16 * k
         colour, width = (GOLD, 5) if k == 0 else (CREAM, 3)
         pen.line([(x0 - 22 - d, t - 12), (x0 - 52 - d, mid), (x0 - 22 - d, b + 12)], colour, width)
         pen.line([(x1 + 22 + d, t - 12), (x1 + 52 + d, mid), (x1 + 22 + d, b + 12)], colour, width)
     pen.shape([(x0, t - 10), (x1, t - 10), (x1 + 30, mid), (x1, b + 20), (x0, b + 20), (x0 - 30, mid)], INK, GOLD, 4)
     stripes(pen, x0 + 4, x1 - 4, b + 6, b + 16)
+    if raid:
+        stripes(pen, x0 + 4, x1 - 4, t - 8, t - 2, 12)
     pen.line([(x0, t - 15), (x1 + 3, t - 15), (x1 + 38, mid), (x1 + 3, b + 25), (x0 - 3, b + 25), (x0 - 38, mid)], CREAM, 1.5, closed=True)
     track = [(x0, t), (x1, t), (x1 + 14, mid), (x1, b), (x0, b), (x0 - 14, mid)]
     pen.fill(track, INK_DEEP)
-    fill = Pen((x1 + 14) - (x0 - 14), b - t, -(x0 - 14), -t)
+    fill = Pen((x1 + 14) - (x0 - 14), b - t, -(x0 - 14), -t, out)
     fill.fill(track, WHITE)
-    over = Pen(size[0], size[1], PAD, oy)
+    over = Pen(size[0], size[1], PAD, oy, out)
     for i in range(1, phases):
         px = x0 + (x1 - x0) * float(i) / phases
         over.line([(px, t - 8), (px, b + 4)], GOLD, 3)
         over.shape([(px, t - 22), (px + 7, t - 15), (px, t - 8), (px - 7, t - 15)], GOLD, INK, 2)
-    cx, r = w / 2.0, 22
+    cx, r = w / 2.0, (30 if raid else 22)
+    if raid:
+        over.shape([(cx - 22, t - 30), (cx - 22, t - 56), (cx - 11, t - 44), (cx, t - 64), (cx + 11, t - 44), (cx + 22, t - 56), (cx + 22, t - 30)], GOLD, INK, 3)
     over.shape([(cx, t - 8 - r), (cx + r, t - 8), (cx, t - 8 + r), (cx - r, t - 8)], INK, GOLD, 4)
     return pen.done(), fill.done(), over.done()
 
@@ -146,6 +157,8 @@ def all_pictures():
     out['EwPlate_elite'], out['EwPlate_elite_fill'] = framed(360, 60, False, False)
     out['EwPlate_champion'], out['EwPlate_champion_fill'] = framed(440, 76, True, True)
     out['EwPlate_boss'], out['EwPlate_boss_fill'], out['EwPlate_boss_over'] = boss(1000, 3)
+    # the raid boss's, for the top of the screen: drawn at one picture pixel a design pixel, as it is shown smaller than drawn
+    out['EwPlate_raid'], out['EwPlate_raid_fill'], out['EwPlate_raid_over'] = boss(1500, 4, raid=True, out=1)
     for kind in ('friendly', 'neutral', 'hostile'):
         out['EwUi_mark_' + kind] = mark(kind)
     out['EwUi_pip'] = pip()

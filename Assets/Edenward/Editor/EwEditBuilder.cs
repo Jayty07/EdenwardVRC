@@ -21,7 +21,7 @@ public static partial class EwProvingGroundBuilder
         parts.editEdges[index * 4 + 3] = Box("Right", frame, white, x + w - 2f, y, 2f, h, Cream);
         float chipW = 140f + name.Length * 10f;
         // the chip sits above its part, except under the action bar, which would put it on the health bar
-        Image chip = Box("Chip", frame, white, x, index == 1 ? y + h + 2f : y - 28f, chipW, 24f, Cream);
+        Image chip = Box("Chip", frame, white, x, index == 1 || index == 5 ? y + h + 2f : y - 28f, chipW, 24f, Cream);
         parts.editLabels[index] = Plain("Name", chip.transform, font, 8f, 0f, chipW - 12f, 26f, 16, TextAnchor.MiddleLeft, Ink);
         parts.editLabels[index].text = name;
         parts.editFrames[index] = frame.gameObject;
@@ -61,7 +61,9 @@ public static partial class EwProvingGroundBuilder
         EditButton(parts, ui, font, white, 1248f, 14f, 84f, 46f, "SAVE", Ink2, Cream, EwHudEdit.KindSave, 0, out unused);
         EditButton(parts, ui, font, white, 1346f, 14f, 176f, 46f, "RESET LAYOUT", Ink2, Cream, EwHudEdit.KindResetAll, 0, out unused);
         EditButton(parts, ui, font, white, 1786f, 14f, 110f, 46f, "DONE", ChargeGold, Ink, EwHudEdit.KindDone, 0, out unused);
-        Text hint = Words("Hint", ui, font, 40f, 90f, 1400f, 24f, 18, TextAnchor.UpperLeft, Cream);
+        // the hint sits in the bar, so the space under the bar is free for the raid boss's bar
+        Text hint = Plain("Hint", ui, font, 300f, 12f, 640f, 52f, 16, TextAnchor.MiddleLeft, Mute);
+        hint.horizontalOverflow = HorizontalWrapMode.Wrap;
         hint.text = "LOOK AT A PART AND HOLD THE LEFT MOUSE BUTTON TO DRAG IT. CLICK A PART FOR ITS SIZE AND WHETHER IT SHOWS.";
 
         // the part menu, which EwHudEdit stands beside the chosen part; placed by its top left corner
@@ -84,13 +86,14 @@ public static partial class EwProvingGroundBuilder
     }
 
     /// <summary>Adds edit mode's script, on its own object so it runs while its bar is hidden.</summary>
-    private static EwHudEdit WireEdit(Transform root, HudParts parts, EwCombat combat)
+    private static EwHudEdit WireEdit(Transform root, HudParts parts, EwCombat combat, EwHud ui)
     {
         EwProgramAssets.Ensure(typeof(EwHudEdit));
         GameObject go = new GameObject("HudEdit");
         go.transform.SetParent(root, false);
         EwHudEdit edit = go.AddUdonSharpComponent<EwHudEdit>();
         edit.combat = combat;
+        edit.ui = ui;
         edit.canvasRect = parts.canvasRect;
         edit.editUi = parts.editUi;
         edit.editRect = parts.editRect;

@@ -31,7 +31,7 @@ public class EwDummy : UdonSharpBehaviour
     public float armor = 0f;
     [Tooltip("How it treats the player. 0 hostile: it attacks anyone who comes within its notice range, and its plate is red. 1 neutral: it leaves the player alone until it is hit, then fights back until it calms down; its plate is yellow, and red while it fights. 2 friendly: it never attacks, attacks pass through it and heals land on it; its plate is green.")]
     public int disposition = 0;
-    [Tooltip("Its rank, which the plate names: 0 minion, 1 standard, 2 elite, 3 champion, 4 boss.")]
+    [Tooltip("Its rank, which the plate names: 0 minion, 1 standard, 2 elite, 3 champion, 4 boss, 5 raid boss. A raid boss's big bar is at the top of the screen.")]
     public int rank = 1;
     [Tooltip("Hostile only: how close the player has to come, in metres, before it attacks.")]
     public float noticeRange = 25f;
@@ -45,6 +45,10 @@ public class EwDummy : UdonSharpBehaviour
     public int attack = 0;
     [Tooltip("Phases a boss's bar is marked in. The plate says which phase it is in.")]
     public int phases = 1;
+    [Tooltip("A raid boss only (rank 5): the display, which shows its bar at the top of the screen while the player is near.")]
+    public EwHud raidHud;
+    [Tooltip("A raid boss only: within this many metres, or while it fights, its bar is on the screen.")]
+    public float raidRange = 60f;
 
     [Header("The plate, built for its rank by Edenward > Build proving ground")]
     [Tooltip("The plate's canvas, which turns to face the player.")]
@@ -105,6 +109,8 @@ public class EwDummy : UdonSharpBehaviour
     private float noteUntil;
     private float plateAt;
     private float lagShown = 1f;      // the last-hit lag, as a share of health
+    private bool raidNear;            // a raid boss: the player is near, so its bar is on the screen
+    private string attackName = "";
     private Vector3 bodyScale;        // the body's size at rest
     private float jolt;               // 1 for the hardest hit, falling to 0
 
@@ -122,10 +128,11 @@ public class EwDummy : UdonSharpBehaviour
         if (levelText != null) levelText.text = level.ToString();
         if (castName != null)
         {
-            string[] names = EwAbilityTable.Name();
-            castName.text = attack > 0 && attack < names.Length ? names[attack].ToUpper() : "";
             castName.enabled = false;
         }
+        string[] abilityNames = EwAbilityTable.Name();
+        attackName = attack > 0 && attack < abilityNames.Length ? abilityNames[attack].ToUpper() : "";
+        if (castName != null) castName.text = attackName;
         ShowPlate();
     }
 
@@ -300,6 +307,32 @@ public class EwDummy : UdonSharpBehaviour
         }
         if (castName != null && castName.enabled != casting) castName.enabled = casting;
         if (castTrack != null && castTrack.enabled != casting) castTrack.enabled = casting;
+        if (raidHud != null) FeedRaid();
+    }
+
+    /// <summary>
+    /// A raid boss shows its big bar on the screen while the player is within raidRange, or while it
+    /// fights. Every frame it sends its bars; its words go a few times a second, with the plate.
+    /// </summary>
+    private void FeedRaid()
+    {
+        VRCPlayerApi player = Networking.LocalPlayer;
+        bool near = false;
+        if (Utilities.IsValid(player) && maxHealth > 0f)
+        {
+            bool fighting = disposition == Hostile ? false : Time.time < provokedUntil;
+            near = fighting || (player.GetPosition() - transform.position).sqrMagnitude <= raidRange * raidRange;
+        }
+        if (near != raidNear)
+        {
+            raidNear = near;
+            raidHud._RaidShow(near);
+            if (near) ShowPlate();
+        }
+        if (!near) return;
+        float share = Mathf.Clamp01(health / maxHealth);
+        float cast = casting && castSeconds > 0f ? Mathf.Clamp01(1f - (castEnd - Time.time) / castSeconds) : 0f;
+        raidHud._RaidBars(share, lagShown, StanceColour(), casting, cast);
     }
 
     /// <summary>A boss's phase, from its health: the bar is marked in equal parts.</summary>
@@ -332,6 +365,11 @@ public class EwDummy : UdonSharpBehaviour
         }
         if (subtitleText != null) subtitleText.text = "BOSS, PHASE " + Phase().ToString() + " OF " + phases.ToString();
         if (percentText != null) percentText.text = maxHealth > 0f ? Mathf.CeilToInt(Mathf.Clamp01(health / maxHealth) * 100f).ToString() + "%" : "";
+        if (raidHud != null && raidNear)
+        {
+            raidHud._RaidWords(title.ToUpper(), colour, markImage != null ? markImage.sprite : null, "PHASE " + Phase().ToString() + " OF " + phases.ToString(),
+                Mathf.CeilToInt(Mathf.Clamp01(health / maxHealth) * 100f).ToString() + "%", pipsLeft, armorPips, attackName);
+        }
 
         if (plate == null) return;
         string words = "";

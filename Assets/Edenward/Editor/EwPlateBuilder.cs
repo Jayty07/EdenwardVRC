@@ -42,7 +42,9 @@ public static partial class EwProvingGroundBuilder
     {
         Transform old = go.transform.Find("Plate");
         if (old != null) Object.DestroyImmediate(old.gameObject);
-        int rank = Mathf.Clamp(d.rank, 0, 4);
+        // a raid boss's big bar is on the screen, so over its head it wears a standard plate with a RAID BOSS chip
+        bool raidBoss = d.rank >= 5;
+        int rank = raidBoss ? 1 : Mathf.Clamp(d.rank, 0, 4);
         bool boss = rank == 4;
         int nameSize = rank == 0 ? 18 : rank == 1 ? 24 : rank == 2 ? 30 : rank == 3 ? 34 : 48;
         float markSize = rank == 0 ? 14f : rank == 1 ? 19f : rank == 2 ? 22f : rank == 3 ? 24f : 30f;
@@ -84,9 +86,9 @@ public static partial class EwProvingGroundBuilder
         }
         Image rankTag = null;
         float rankW = 0f;
-        if (rank == 2 || rank == 3)
+        if (rank == 2 || rank == 3 || raidBoss)
         {
-            string word = rank == 2 ? "ELITE" : "CHAMPION";
+            string word = raidBoss ? "RAID BOSS" : rank == 2 ? "ELITE" : "CHAMPION";
             rankW = 16f + word.Length * 10f;
             rankTag = Box("RankTag", rect, white, 0f, 0f, rankW, 24f, Ink);
             Box("Back", rankTag.transform, white, 2f, 2f, rankW - 4f, 20f, rank == 2 ? Cream : ChargeGold);
@@ -201,11 +203,73 @@ public static partial class EwProvingGroundBuilder
         rect.pivot = new Vector2(0.5f, 0f);
         rect.localScale = new Vector3(metres, metres, metres);
         // the foot of the plate sits just over the dummy's head
-        float head = boss ? 3.4f : 2.1f;
+        float head = raidBoss ? 5f : boss ? 3.4f : 2.1f;
         rect.localPosition = new Vector3(0f, head, 0f);
         d.plateRoot = rect;
         foreach (Transform child in plate.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = BodyLayer;
         EditorUtility.SetDirty(d);
+    }
+
+    /// <summary>
+    /// A raid boss's bar for the top of the screen, as on the nameplate sheet: the name, a row with the
+    /// mark, a RAID BOSS chip and the phase, the raid frame, then the interrupt armor, the cast and the
+    /// health as a percentage. It is drawn 1600 wide and shown at 60%, and edit mode can move and size it.
+    /// </summary>
+    private static void BuildRaidBar(RectTransform layer, Font font, Sprite white, Sprite lean, HudParts parts)
+    {
+        RectTransform raid = Group("RaidBar", layer, new Vector2(0f, 1f), new Vector2(480f, -96f), new Vector2(1600f, 410f));
+        raid.localScale = new Vector3(0.6f, 0.6f, 1f);
+        parts.raidRoot = raid.gameObject;
+
+        parts.raidName = Words("Name", raid, font, 0f, 0f, 1600f, 80f, 64, TextAnchor.MiddleCenter, HurtRed);
+        parts.raidName.text = "RAID BOSS";
+        // the second row: mark, chip and phase, centred
+        Text probe = Words("Phase", raid, font, 0f, 84f, 10f, 32f, 22, TextAnchor.MiddleLeft, Cream);
+        probe.text = "PHASE 1 OF 4";
+        float phaseW = WidthOf(probe) + 8f;
+        float chipW = 140f;
+        float rowW = 28f + 10f + chipW + 12f + phaseW;
+        float x = (1600f - rowW) * 0.5f;
+        parts.raidMark = Box("Mark", raid, UiSprite("EwUi_mark_hostile"), x, 86f, 28f, 28f, HurtRed);
+        parts.raidMark.preserveAspect = true;
+        x += 38f;
+        Image chip = Box("Chip", raid, white, x, 86f, chipW, 28f, Ink);
+        Box("Back", chip.transform, white, 2f, 2f, chipW - 4f, 24f, ChargeGold);
+        Bare("Word", chip.transform, font, 0f, 0f, chipW, 30f, 18, TextAnchor.MiddleCenter, Ink).text = "RAID BOSS";
+        x += chipW + 12f;
+        probe.rectTransform.sizeDelta = new Vector2(phaseW, 32f);
+        Place(probe.rectTransform, x, 84f);
+        parts.raidSubtitle = probe;
+
+        // the raid frame, with the health tinted by how the boss treats the player
+        Box("Frame", raid, UiSprite("EwPlate_raid"), 38f, 122f, 1524f, 230f, Color.white);
+        Sprite fill = UiSprite("EwPlate_raid_fill");
+        parts.raidLag = Fill(Box("Lag", raid, fill, 120f, 234f, 1360f, 48f, Cream), Image.FillMethod.Horizontal, 0);
+        parts.raidFill = Fill(Box("Health", raid, fill, 120f, 234f, 1360f, 48f, HurtRed), Image.FillMethod.Horizontal, 0);
+        Box("Over", raid, UiSprite("EwPlate_raid_over"), 38f, 122f, 1524f, 230f, Color.white);
+        parts.raidCrest = Box("CrestMiddle", raid, UiSprite("EwUi_pip"), 785f, 211f, 30f, 30f, HurtRed);
+
+        // under the bar: interrupt armor at the left, the cast in the middle, the percentage at the right
+        Text armor = Words("ArmorWord", raid, font, 0f, 356f, 10f, 30f, 20, TextAnchor.MiddleLeft, Cream);
+        armor.text = "INTERRUPT ARMOR";
+        float armorW = WidthOf(armor) + 6f;
+        float pipsW = 4f * 30f;
+        float ax = 470f - armorW - 12f - pipsW;
+        armor.rectTransform.sizeDelta = new Vector2(armorW, 30f);
+        Place(armor.rectTransform, ax, 356f);
+        ax += armorW + 12f;
+        for (int i = 0; i < 4; i++)
+        {
+            parts.raidPips[i] = Box("Pip" + i, raid, UiSprite("EwUi_pip"), ax + i * 30f, 360f, 22f, 22f, Cream);
+        }
+        parts.raidCastTrack = Box("CastTrack", raid, lean, 497f, 357f, 606f, 20f, Ink);
+        parts.raidCastTrack.enabled = false;
+        parts.raidCastFill = Fill(Box("Cast", raid, lean, 500f, 360f, 600f, 14f, CastAmber), Image.FillMethod.Horizontal, 0);
+        parts.raidCastFill.enabled = false;
+        parts.raidCastName = Words("CastName", raid, font, 500f, 378f, 600f, 30f, 22, TextAnchor.MiddleCenter, CastAmber);
+        parts.raidCastName.enabled = false;
+        parts.raidPercent = Words("Percent", raid, font, 1140f, 348f, 240f, 50f, 44, TextAnchor.MiddleLeft, Cream);
+        raid.gameObject.SetActive(false);
     }
 
     /// <summary>Moves a part placed by its top left corner to a new top left corner.</summary>

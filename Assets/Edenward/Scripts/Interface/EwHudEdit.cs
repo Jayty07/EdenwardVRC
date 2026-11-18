@@ -22,6 +22,8 @@ using VRC.SDK3.Persistence;
 public class EwHudEdit : UdonSharpBehaviour
 {
     public EwCombat combat;
+    [Tooltip("The display, which shows the raid bar while edit mode is open so it can be placed.")]
+    public EwHud ui;
     [Tooltip("The display's canvas.")]
     public RectTransform canvasRect;
     [Tooltip("The bar along the top, the hint and the part menu: shown only in edit mode.")]
@@ -150,6 +152,7 @@ public class EwHudEdit : UdonSharpBehaviour
         }
         ShowFrames(true);
         if (editUi != null) editUi.SetActive(true);
+        if (ui != null) ui._EditPreview(true);
         Refresh();
     }
 
@@ -166,6 +169,7 @@ public class EwHudEdit : UdonSharpBehaviour
         if (Utilities.IsValid(me)) me.Immobilize(false);
         ShowFrames(false);
         if (editUi != null) editUi.SetActive(false);
+        if (ui != null) ui._EditPreview(false);
         for (int i = 0; i < parts.Length; i++)
         {
             if (parts[i] != null) parts[i].gameObject.SetActive(!hidden[i]);

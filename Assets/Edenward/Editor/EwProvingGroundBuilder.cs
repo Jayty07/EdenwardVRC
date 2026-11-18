@@ -148,7 +148,7 @@ public static partial class EwProvingGroundBuilder
         Material foe = Flat("Dummy_Foe", new Color(0.55f, 0.5f, 0.48f));
         Material friend = Flat("Dummy_Friend", new Color(0.46f, 0.6f, 0.5f));
         Material wary = Flat("Dummy_Neutral", new Color(0.62f, 0.58f, 0.36f));
-        GameObject[] dummyObjects = new GameObject[9];
+        GameObject[] dummyObjects = new GameObject[10];
         dummyObjects[0] = Dummy(dummyRoot.transform, font, wary, "Training dummy", -4f, 8f);
         dummyObjects[1] = Dummy(dummyRoot.transform, font, foe, "Sparring dummy", -12f, 12f);
         dummyObjects[2] = Dummy(dummyRoot.transform, font, foe, "Armoured dummy", -20f, 4f);
@@ -158,6 +158,14 @@ public static partial class EwProvingGroundBuilder
         dummyObjects[6] = Dummy(dummyRoot.transform, font, wary, "Wary dummy", -4f, 18f);
         dummyObjects[7] = Dummy(dummyRoot.transform, font, wary, "Champion dummy", -18f, 20f);
         dummyObjects[8] = Dummy(dummyRoot.transform, font, wary, "Boss dummy", -26f, 12f);
+        dummyObjects[9] = Dummy(dummyRoot.transform, font, wary, "Raid boss dummy", -18f, -26f);
+        // the raid boss stands two and a half times as tall as the rest
+        foreach (string part in new[] { "Body", "Foot" })
+        {
+            Transform t = dummyObjects[9].transform.Find(part);
+            t.localScale = Vector3.Scale(t.localScale, new Vector3(2.5f, 2.5f, 2.5f));
+            t.localPosition = t.localPosition * 2.5f;
+        }
         // the boss stands 70% taller and wider than the rest
         foreach (string part in new[] { "Body", "Foot" })
         {
@@ -271,6 +279,16 @@ public static partial class EwProvingGroundBuilder
             dummies[8].maxHealth = 9000f;
             dummies[8].phases = 3;
             dummies[8].radius = 1f;
+            dummies[9].disposition = EwDummy.Neutral;           // a raid boss that fights back once hit
+            dummies[9].rank = 5;
+            dummies[9].level = 10;
+            dummies[9].attack = EwAbilityTable.DUMMY_SLAM;
+            dummies[9].armorPips = 3;
+            dummies[9].armor = 24f;
+            dummies[9].maxHealth = 30000f;
+            dummies[9].phases = 4;
+            dummies[9].radius = 1.5f;
+            dummies[9].raidRange = 25f;                         // its bar comes on the screen within 25 m, or while it fights
             dummies[5].attack = EwAbilityTable.DUMMY_SLAM;
             // each plate is built for its dummy's rank
             for (int i = 0; i < dummies.Length; i++) BuildPlate(dummyObjects[i], dummies[i], font);
@@ -297,6 +315,18 @@ public static partial class EwProvingGroundBuilder
             ui.chargeText = parts.chargeText;
             ui.dashPips = parts.dashPips;
             ui.sprintFill = parts.sprintFill;
+            ui.raidRoot = parts.raidRoot;
+            ui.raidName = parts.raidName;
+            ui.raidSubtitle = parts.raidSubtitle;
+            ui.raidFill = parts.raidFill;
+            ui.raidLag = parts.raidLag;
+            ui.raidCrest = parts.raidCrest;
+            ui.raidCastTrack = parts.raidCastTrack;
+            ui.raidCastFill = parts.raidCastFill;
+            ui.raidCastName = parts.raidCastName;
+            ui.raidPips = parts.raidPips;
+            ui.raidPercent = parts.raidPercent;
+            ui.raidMark = parts.raidMark;
             ui.holdRoot = parts.holdRoot;
             ui.actionBar = parts.actionBar;
             ui.canvasRect = parts.canvasRect;
@@ -342,7 +372,10 @@ public static partial class EwProvingGroundBuilder
 
             // the tablet, with a script on every button
             Transform meterPanel = hud.transform.Find("Right");
-            EwHudEdit hudEdit = WireEdit(root.transform, parts, combat);
+            EwHudEdit hudEdit = WireEdit(root.transform, parts, combat, ui);
+            // the raid boss dummy shows its bar on the screen
+            dummies[9].raidHud = ui;
+            EditorUtility.SetDirty(dummies[9]);
             WireTablet(tabletObject, tabletPost, tabletParts, combat, ui, telegraphs, mainArm, meterPanel != null ? meterPanel.gameObject : null, hudEdit);
         }
         catch (System.Exception e)
@@ -669,12 +702,17 @@ public static partial class EwProvingGroundBuilder
         public Image[] dashPips = new Image[2];
         public GameObject holdRoot, actionBar;
         // edit mode
-        public RectTransform[] editParts = new RectTransform[5];
-        public Vector2[] editHalf = new Vector2[5];
-        public string[] editNames = new string[5];
-        public GameObject[] editFrames = new GameObject[5];
-        public Image[] editEdges = new Image[20];
-        public Text[] editLabels = new Text[5];
+        public RectTransform[] editParts = new RectTransform[6];
+        public Vector2[] editHalf = new Vector2[6];
+        public string[] editNames = new string[6];
+        public GameObject[] editFrames = new GameObject[6];
+        public Image[] editEdges = new Image[24];
+        public Text[] editLabels = new Text[6];
+        // the raid bar
+        public GameObject raidRoot;
+        public Text raidName, raidSubtitle, raidCastName, raidPercent;
+        public Image raidFill, raidLag, raidCrest, raidCastTrack, raidCastFill, raidMark;
+        public Image[] raidPips = new Image[4];
         public GameObject editUi, editMenu;
         public RectTransform editRect;
         public System.Collections.Generic.List<RectTransform> editHot = new System.Collections.Generic.List<RectTransform>();
@@ -828,8 +866,10 @@ public static partial class EwProvingGroundBuilder
         RectTransform holdLayer = Group("HoldBar", rect, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1920f, 1080f));
         RectTransform messages = Group("Messages", rect, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1920f, 1080f));
         RectTransform right = Group("Right", rect, new Vector2(1f, 0.5f), new Vector2(-28f, 80f), new Vector2(300f, 320f));
+        RectTransform raidLayer = Group("RaidBoss", rect, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(1920f, 1080f));
         Transform t = Group("Bottom", rect, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(1920f, 1080f));
         Transform centre = messages;
+        BuildRaidBar(raidLayer, font, white, lean, parts);
 
         // health, with the last hit draining behind it
         Box("HealthFrame", v, lean, 570f, 911f, 452f, 36f, Ink);
@@ -899,10 +939,11 @@ public static partial class EwProvingGroundBuilder
         meter.horizontalOverflow = HorizontalWrapMode.Wrap;
 
         // the five parts, each with the box that edit mode outlines and the name on its chip
-        RectTransform[] layers = { v, actionRect, holdLayer, messages, right };
-        string[] names = { "VITALS", "ACTION BAR", "HOLD BAR", "MESSAGES", "COMBAT METER" };
-        float[,] boxes = { { 390f, 880f, 1150f, 66f }, { 396f, 948f, 1128f, 108f }, { 790f, 668f, 340f, 64f }, { 460f, 730f, 1000f, 90f }, { 0f, 0f, 300f, 320f } };
-        for (int i = 0; i < 5; i++)
+        RectTransform[] layers = { v, actionRect, holdLayer, messages, right, raidLayer };
+        string[] names = { "VITALS", "ACTION BAR", "HOLD BAR", "MESSAGES", "COMBAT METER", "RAID BOSS" };
+        float[,] boxes = { { 390f, 880f, 1150f, 66f }, { 396f, 948f, 1128f, 108f }, { 790f, 668f, 340f, 64f }, { 460f, 730f, 1000f, 90f }, { 0f, 0f, 300f, 320f },
+            { 470f, 90f, 980f, 266f } };
+        for (int i = 0; i < 6; i++)
         {
             RectTransform layer = layers[i];
             float bx = boxes[i, 0], by = boxes[i, 1], bw = boxes[i, 2], bh = boxes[i, 3];

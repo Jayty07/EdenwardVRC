@@ -69,6 +69,22 @@ public class EwHud : UdonSharpBehaviour
     public Image[] armedIcons;
     public float wheelMetresPerPixel = 0.0008f;
 
+    [Header("A raid boss's bar, at the top of the screen")]
+    [Tooltip("The raid bar's own group, shown while a raid boss is near, and in edit mode.")]
+    public GameObject raidRoot;
+    public Text raidName;
+    [Tooltip("The shape that says how the raid boss treats the player, as on its plate.")]
+    public Image raidMark;
+    public Text raidSubtitle;
+    public Image raidFill;
+    public Image raidLag;
+    public Image raidCrest;
+    public Image raidCastTrack;
+    public Image raidCastFill;
+    public Text raidCastName;
+    public Image[] raidPips;
+    public Text raidPercent;
+
     [Header("Floating combat text")]
     [Tooltip("The pool of numbers in the world: each is a small canvas with one Text.")]
     public Transform[] numberRoots;
@@ -109,6 +125,8 @@ public class EwHud : UdonSharpBehaviour
     private float fitFov;
     private float fitAspect;
     private bool hidden;
+    private bool raidNear;            // a raid boss is near and has told the display so
+    private bool editPreview;         // edit mode shows the raid bar so it can be placed
 
     private Color cream;
     private Color ink;
@@ -154,6 +172,7 @@ public class EwHud : UdonSharpBehaviour
             }
         }
         if (holdRoot != null) holdRoot.SetActive(false);
+        ShowRaid();
         ready = true;
     }
 
@@ -164,6 +183,74 @@ public class EwHud : UdonSharpBehaviour
     /// screen exactly. The layout is 1080 high and as wide as the screen, and never narrower than
     /// 1920, so the bars stay on the bottom edge and the meter on the right edge.
     /// </summary>
+    // ---- the raid bar ------------------------------------------------------------------------
+
+    /// <summary>A raid boss says whether it is near. The bar shows while one is, and in edit mode.</summary>
+    public void _RaidShow(bool near)
+    {
+        raidNear = near;
+        ShowRaid();
+    }
+
+    /// <summary>Edit mode shows the raid bar, so it can be moved and sized with no raid boss about.</summary>
+    public void _EditPreview(bool on)
+    {
+        editPreview = on;
+        ShowRaid();
+    }
+
+    private void ShowRaid()
+    {
+        if (raidRoot == null) return;
+        bool on = raidNear || editPreview;
+        if (raidRoot.activeSelf != on) raidRoot.SetActive(on);
+    }
+
+    /// <summary>Every frame from the raid boss: its health, the last hit behind it, its colour and its cast.</summary>
+    public void _RaidBars(float share, float lag, Color colour, bool casting, float cast)
+    {
+        if (raidFill != null)
+        {
+            raidFill.fillAmount = share;
+            raidFill.color = colour;
+        }
+        if (raidLag != null) raidLag.fillAmount = lag;
+        if (raidCrest != null) raidCrest.color = colour;
+        if (raidCastFill != null)
+        {
+            if (raidCastFill.enabled != casting) raidCastFill.enabled = casting;
+            raidCastFill.fillAmount = cast;
+        }
+        if (raidCastTrack != null && raidCastTrack.enabled != casting) raidCastTrack.enabled = casting;
+        if (raidCastName != null && raidCastName.enabled != casting) raidCastName.enabled = casting;
+    }
+
+    /// <summary>A few times a second from the raid boss: its name, phase, percentage, armor pips and the name of its attack.</summary>
+    public void _RaidWords(string title, Color colour, Sprite mark, string subtitle, string percent, int pipsLeft, int pips, string attack)
+    {
+        if (raidName != null)
+        {
+            raidName.text = title;
+            raidName.color = colour;
+        }
+        if (raidMark != null)
+        {
+            if (mark != null) raidMark.sprite = mark;
+            raidMark.color = colour;
+        }
+        if (raidSubtitle != null) raidSubtitle.text = subtitle;
+        if (raidPercent != null) raidPercent.text = percent;
+        if (raidCastName != null) raidCastName.text = attack;
+        if (raidPips == null) return;
+        for (int i = 0; i < raidPips.Length; i++)
+        {
+            if (raidPips[i] == null) continue;
+            bool shown = i < pips;
+            if (raidPips[i].enabled != shown) raidPips[i].enabled = shown;
+            if (shown) raidPips[i].color = i < pipsLeft ? cream : new Color(0.27f, 0.24f, 0.3f, 1f);
+        }
+    }
+
     /// <summary>Desktop: puts the whole display away, or brings it back. The tablet does this while it is open.</summary>
     public void _Hide(bool hide)
     {
