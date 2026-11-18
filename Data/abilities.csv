@@ -1,13 +1,13 @@
 id,key,name,class,slot,level,shape,a,b,range,cast,hold,repeat,cooldown,cost,gain,gain_full,power,power_full,pulses,pulse_gap,linger,hits,flags,note
 0,none,None,none,none,0,none,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,none,,Row 0 means no ability
-1,quick_draw,Quick Draw,gunslinger,primary,1,rect,25,0.6,0,0,0,0.5,0,0,3,3,1,1,0,0,0,first,mend,2 shots a second while held. 1 shot to the first enemy in the line
-2,line_shot,Line Shot,gunslinger,primary,1,rect,30,1.2,0,0,1.5,0,0,0,4,10,1.5,5,0,0,0,first,mend,Hold up to 1.5 s and fire on release. 1.5 shots on a tap rising to 5 at a full hold
-3,quickstep,Quickstep,gunslinger,mobility,1,none,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,none,dash,A 6 m blink that uses one dash charge
-4,scatter_shot,Scatter Shot,gunslinger,wheel,2,cone,8,60,0,0.4,0,0,6,20,0,0,2.5,2.5,0,0,0,all,,2.5 shots to every enemy in the cone
+1,quick_draw,Quick Draw,gunslinger,primary,1,rect,25,0.6,0,0,0,0.5,0,0,3,3,1,1,0,0,0,first,mend,The main attack: no cooldown. 2 shots a second while held. 1 shot to the first enemy in the line
+2,line_shot,Line Shot,gunslinger,primary,1,rect,30,1.2,0,0,1.5,0,0,0,4,10,1.5,5,0,0,0,first,mend,The main attack: no cooldown. Hold up to 1.5 s and fire on release. 1.5 shots on a tap rising to 5 at a full hold
+3,quickstep,Quickstep,gunslinger,mobility,1,none,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,none,dash,A 6 m blink that uses one dash charge. 1 s between blinks
+4,scatter_shot,Scatter Shot,gunslinger,wheel,2,cone,8,60,0,0.4,0,0,6,20,0,0,6,6,0,0,0,all,,6 shots to every enemy in the cone
 5,mending_rounds,Mending Rounds,gunslinger,wheel,3,none,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,none,toggle,Both primaries heal allies and stop damaging enemies. 1 s between swaps
-6,jolt_round,Jolt Round,gunslinger,wheel,4,rect,20,1,0,0.2,0,0,12,0,0,0,1,1,0,0,0,first,interrupt,An interrupt that also deals 1 shot
-7,overdrive,Overdrive,gunslinger,signature,5,none,0,0,0,0,0,0,3,30,0,0,0,0,0,0,0,none,toggle,Needs 30 Charge and drains 12 a second. The cooldown is the lockout after it ends
-8,barrage,Barrage,gunslinger,wheel,6,circle,5,0,25,1,0,0,15,30,0,0,1.2,1.2,5,0.5,0,all,,Placed up to 25 m away. 5 pulses over 2.5 s of 1.2 shots each
+6,jolt_round,Jolt Round,gunslinger,wheel,4,rect,20,1,0,0.2,0,0,12,0,0,0,3,3,0,0,0,first,interrupt,An interrupt that also deals 3 shots
+7,overdrive,Overdrive,gunslinger,signature,5,none,0,0,0,0,0,0,30,30,0,0,0,0,0,0,0,none,toggle,Needs 30 Charge and drains 12 a second. The cooldown starts when it ends
+8,barrage,Barrage,gunslinger,wheel,6,circle,5,0,25,1,0,0,15,30,0,0,3,3,5,0.5,0,all,,Placed up to 25 m away. 5 pulses over 2.5 s of 3 shots each
 9,field_dressing,Field Dressing,gunslinger,wheel,8,circle,5,0,20,0.5,0,0,20,25,0,0,0.75,0.75,8,1,8,all,heal,Placed up to 20 m away. Heals allies inside for 0.75 shots a second for 8 s
 10,perimeter,Perimeter,gunslinger,wheel,10,ring,4,7,0,0.6,0,0,18,15,0,0,0,0,0,0,8,none,slow,A band around the player that slows enemies by 40% for 8 s. The slow is not built yet
 11,dummy_sweep,Sweep,enemy,enemy,1,cone,7,90,0,2.5,0,0,8,0,0,0,1.5,1.5,0,0,0,all,,The sparring dummy's cone. Power is in shots at the dummy's own level

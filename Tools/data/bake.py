@@ -21,7 +21,7 @@ Columns of abilities.csv:
   cast         seconds the telegraph fills before it lands
   hold         for a held ability: seconds to a full hold
   repeat       for a held ability that keeps firing: seconds between shots
-  cooldown     seconds
+  cooldown     seconds. Every wheel, mobility and signature ability needs one; the primaries are the main attack and have none
   cost         class resource spent
   gain         class resource gained by a hit; gain_full is the gain at a full hold
   power        the size of the hit in shots; power_full is the size at a full hold
@@ -121,6 +121,8 @@ def abilities():
             fail('%s: an ability is held to charge or held to keep firing, not both.' % where)
         if int(r['pulses']) > 1 and float(r['pulse_gap']) <= 0:
             fail('%s: several pulses need a pulse_gap.' % where)
+        if r['slot'] in ('wheel', 'mobility', 'signature') and float(r['cooldown']) <= 0:
+            fail('%s: every ability has a cooldown, except the primaries, which are the main attack.' % where)
         if float(r['power_full']) < float(r['power']) or float(r['gain_full']) < float(r['gain']):
             fail('%s: the full-hold values must not be smaller than the tap values.' % where)
 

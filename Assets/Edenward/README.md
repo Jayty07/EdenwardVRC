@@ -180,14 +180,14 @@ The Gunslinger's first eight abilities against training dummies, on a grey-box f
 
 | Slot | Ability | Desktop | VR |
 | --- | --- | --- | --- |
-| Primary 1 | Quick Draw: 2 shots a second while held | Left mouse button | Main-hand trigger |
-| Primary 2 | Line Shot: hold up to 1.5 s, fires on release | Right mouse button | Off-hand trigger |
-| Wheel 1 | Scatter Shot: a cone, costs 20 Charge | 1 | Hold the off-hand grip, move the hand up, release |
-| Wheel 2 | Mending Rounds: the primaries heal | 2 | The same, to the right |
-| Wheel 3 | Jolt Round: an interrupt | 3 | The same, down |
-| Wheel 4 | Barrage: a placed circle, 5 pulses, costs 30 Charge | 4 | The same, to the left |
-| Mobility | Quickstep: a 6 m blink, uses a dash charge | Left Shift | Press jump twice |
-| Signature | Overdrive: needs 30 Charge, drains 12 a second | R | Squeeze both grips together |
+| Primary 1 | Quick Draw: 2 shots a second while held. No cooldown | Left mouse button | Main-hand trigger |
+| Primary 2 | Line Shot: hold up to 1.5 s, fires on release. No cooldown | Right mouse button | Off-hand trigger |
+| Wheel 1 | Scatter Shot: a cone of 6 shots, costs 20 Charge, 6 s cooldown | 1 | Hold the off-hand grip, move the hand up, release |
+| Wheel 2 | Mending Rounds: the primaries heal. 1 s between swaps | 2 | The same, to the right |
+| Wheel 3 | Jolt Round: an interrupt that deals 3 shots, 12 s cooldown | 3 | The same, down |
+| Wheel 4 | Barrage: a placed circle, 5 pulses of 3 shots, costs 30 Charge, 15 s cooldown | 4 | The same, to the left |
+| Mobility | Quickstep: a 6 m blink, uses a dash charge, 1 s cooldown | Left Shift | Press jump twice |
+| Signature | Overdrive: needs 30 Charge, drains 12 a second, 30 s cooldown from when it ends | R | Squeeze both grips together |
 
 The six dummies:
 
@@ -200,7 +200,7 @@ The six dummies:
 | Sparring dummy on the hills | The same cone, on rolling ground |
 | Sparring dummy on the slope | The same circle, half-way up the 45 degree slope |
 
-The display shows health, Charge, dash charges and the action set with cooldowns along the bottom, messages in the middle, and the combat meter on the right: damage, healing and damage taken for the current fight and the last one, with a line for each ability. A fight ends after 5 seconds without dealing or taking damage. On paper the full rotation is about 7.5 shots a second, which is about 220 damage a second with this test character: `python3 Tools/data/sim_gunslinger.py` shows the working.
+The display shows health, Charge, dash charges and the action set with cooldowns along the bottom, messages in the middle, and the combat meter on the right: damage, healing and damage taken for the current fight and the last one, with a line for each ability. A fight ends after 5 seconds without dealing or taking damage. Every ability has a cooldown except the two primaries, which are the main attack, and Tempo shortens each of them. On paper the full rotation is about 8.3 shots a second, which is about 240 damage a second with this test character, and the three damaging wheel abilities bring 28% of it: `python3 Tools/data/sim_gunslinger.py` shows the working.
 
 ### The telegraphs
 
@@ -227,7 +227,7 @@ Please tell me:
 - the frame rate with many telegraphs up, on the laptop and on the Index PC. Each projector makes Unity draw the ground under it once more;
 - in VR: whether the shots run where your hands point. `Aim Tilt` on the `Combat` object turns the aim until they do. And whether the wheel picks the segment you meant;
 - whether Left Shift and R clash with VRChat's own keys on desktop. The keys are fields on the `Combat` object;
-- how the fight feels: the Charge numbers fill the bar in about 10 seconds, so Overdrive comes round about every 16 seconds and not every 40. See the questions in the design document.
+- how the fight feels: whether the wheel abilities now hit hard enough to be worth their cooldowns, and whether Overdrive about every 36 seconds is right.
 
 ### What this slice leaves out
 

@@ -15,7 +15,8 @@ using VRC.Udon.Common;
 ///   - reads the action set's inputs on desktop and in VR;
 ///   - runs the Gunslinger's first eight abilities from the ability table: Quick Draw, Line
 ///     Shot, Quickstep, Scatter Shot, Mending Rounds, Jolt Round, Overdrive and Barrage;
-///   - keeps health, Charge, cooldowns and dash charges;
+///   - keeps health, Charge, cooldowns and dash charges. Every ability has a cooldown except the
+///     two primaries, which are the main attack;
 ///   - draws every cast as a telegraph and works out what it hit, with EwGeo, on the map;
 ///   - tests the player's own position against the dummies' telegraphs as they land;
 ///   - counts damage, healing and damage taken for the current fight and the last one.
@@ -425,7 +426,7 @@ public class EwCombat : UdonSharpBehaviour
         }
         if ((abFlags[ab] & EwAbilityTable.FLAG_DASH) != 0)
         {
-            Dash();
+            Dash(ab);
             return;
         }
         BeginCast(ab, HandOf(slot));
@@ -688,7 +689,7 @@ public class EwCombat : UdonSharpBehaviour
         }
         if (now < readyAt[ab])
         {
-            Say("Overdrive is locked for " + (readyAt[ab] - now).ToString("0.0") + " s");
+            Say("Overdrive is ready in " + (readyAt[ab] - now).ToString("0.0") + " s");
             return;
         }
         if (charge < abCost[ab])
@@ -705,18 +706,24 @@ public class EwCombat : UdonSharpBehaviour
         if (!overdrive) return;
         overdrive = false;
         int ab = EwAbilityTable.OVERDRIVE;
-        readyAt[ab] = now + abCooldown[ab];
+        readyAt[ab] = now + EwCombatMath.Cooldown(abCooldown[ab], tempo);      // its cooldown starts when it ends
         Say("Overdrive ends");
     }
 
     /// <summary>Quickstep: a blink in the direction of movement that uses one dash charge.</summary>
-    private void Dash()
+    private void Dash(int ab)
     {
+        if (now < readyAt[ab])
+        {
+            Say(abName[ab] + " is ready in " + (readyAt[ab] - now).ToString("0.0") + " s");
+            return;
+        }
         if (dashCharges < 1f)
         {
             Say("No dash charge");
             return;
         }
+        readyAt[ab] = now + EwCombatMath.Cooldown(abCooldown[ab], tempo);
         Vector3 start = Feet();
         Vector3 velocity = me.GetVelocity();
         Vector3 direction = new Vector3(velocity.x, 0f, velocity.z);

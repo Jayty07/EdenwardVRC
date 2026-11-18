@@ -158,7 +158,7 @@ public static class EwAbilityTable
     {
         return new float[]
         {
-            0f, 0f, 0f, 0f, 6f, 1f, 12f, 3f, 15f, 20f, 18f, 8f,
+            0f, 0f, 0f, 1f, 6f, 1f, 12f, 30f, 15f, 20f, 18f, 8f,
             8f
         };
     }
@@ -198,7 +198,7 @@ public static class EwAbilityTable
     {
         return new float[]
         {
-            0f, 1f, 1.5f, 0f, 2.5f, 0f, 1f, 0f, 1.2f, 0.75f, 0f, 1.5f,
+            0f, 1f, 1.5f, 0f, 6f, 0f, 3f, 0f, 3f, 0.75f, 0f, 1.5f,
             2f
         };
     }
@@ -208,7 +208,7 @@ public static class EwAbilityTable
     {
         return new float[]
         {
-            0f, 1f, 5f, 0f, 2.5f, 0f, 1f, 0f, 1.2f, 0.75f, 0f, 1.5f,
+            0f, 1f, 5f, 0f, 6f, 0f, 3f, 0f, 3f, 0.75f, 0f, 1.5f,
             2f
         };
     }

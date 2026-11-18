@@ -2,9 +2,9 @@
 
     python3 Tools/data/sim_gunslinger.py
 
-It answers the kit's open question in section 9 of the design document: do the Charge numbers
-give an Overdrive window about every 40 seconds? It also gives the damage a second to expect on
-the dummy, in shots, so the combat meter's reading in the proving ground can be checked.
+It answers the kit's question in section 9 of the design document: how often does an Overdrive
+window come round? It also gives the damage a second to expect on the dummy, in shots, and the
+share each ability has of it, so the combat meter's reading in the proving ground can be checked.
 
 The player is a simple one: both pistols always firing and always hitting, every Line Shot held
 to full, wheel abilities used as they come off cooldown when there is Charge for them, and
@@ -84,6 +84,3 @@ if __name__ == '__main__':
     show('  Overdrive at a full bar, no wheel abilities', run(100, wheel=()))
     r = run(100)
     print('  where the damage comes from, at a full bar: ' + ', '.join('%s %.0f%%' % (k, v / sum(r['shots'].values()) * 100) for k, v in r['shots'].items()))
-    print('Smaller gains, to reach a window about every 40 seconds:')
-    for qd, ls in ((2, 7), (2, 6), (1.5, 5)):
-        show('  Quick Draw +%g, Line Shot +%g at a full hold, full bar' % (qd, ls), run(100, qd_gain=qd, ls_gain_full=ls))
