@@ -3,6 +3,7 @@
 - **Drop 1, 15 November 2026.** The foundation the design document puts first: the save layer, the core maths, an in-world self-test and the cutscene station test.
 - **Drop 2, 16 November 2026.** A first prototype of the opening cinematic, Cutscene 01 of Episode 0: the whole screenplay as a blockout that plays on a cutscene screen. See Test 4.
 - **Drop 3, 16 November 2026.** The animated prologue, "A Brief History of Terrible Decisions", at the start of the cinematic, and a choice of cuts in the player. See Test 4.
+- **Drop 4, 17 November 2026.** The black room: the cinematic sends the player to a dark room where the screen is the only thing, and brings them back afterwards. See Test 4.
 
 **Status: not yet compiled.** I have no Unity or C# compiler where I work. The algorithms are checked against Python references (`Tools/ew_reference.py`, `Tools/cine/check_player.py`), and the C# is reviewed by hand and by a lint for UdonSharp's limits. The first import may still show compile errors. Send me the Console text and I will fix them.
 
@@ -81,7 +82,7 @@ After each run the script reports whether the view rode the animated head or sta
 
 ## Test 4: the opening cinematic prototype
 
-Cutscene 01 of your screenplay, The Last Garden, as a blockout: every scene staged with simple shapes, every spoken line as a subtitle, sound and music as written notes. It opens with your animated prologue, "A Brief History of Terrible Decisions", staged as flat cut-out shapes on a parchment wall. It plays the way section 13 of the design document describes a screen cinematic. A live camera films a hidden set, and the picture shows on a screen in front of the player, who stays free to move.
+Cutscene 01 of your screenplay, The Last Garden, as a blockout: every scene staged with simple shapes, every spoken line as a subtitle, sound and music as written notes. It opens with your animated prologue, "A Brief History of Terrible Decisions", staged as flat cut-out shapes on a parchment wall. It plays the way section 13 of the design document describes a screen cinematic. A live camera films a hidden set, and the picture shows on the cutscene screen. While it plays, the player is in the black room: a closed, unlit room that holds nothing but the screen. The player is sent there when the cinematic starts and brought back when it ends or is skipped.
 
 All the shots sit on one timeline, and the player plays a cut of it:
 
@@ -95,10 +96,13 @@ All the shots sit on one timeline, and the player plays a cut of it:
 Cut 0 is the one the component starts with. Which cut the game should use is your decision: see the questions below.
 
 1. Open a test scene that has the VRCWorld prefab, as any VRChat scene does, so that ClientSim gives you a player to walk and click with. Unity's default Directional Light is enough: the blockout is lit by the scene's own sun and ambient light.
-2. Choose **Edenward > Build opening cinematic prototype**. It makes one object, `EwCine01`, at the origin: a pedestal, a screen 4 m wide, and a stage 500 m below that stays switched off until the cinematic plays. The stage holds 3,916 objects in nine sets. The 80 materials and the render texture go to `Assets/Edenward/Generated/Cine01`. If the scene already has `EwCine01` from drop 2, the menu item offers to replace it: accept, because the old objects do not match the new shot list.
-3. Press Play and interact with the pedestal. The screen names the cut that is chosen, then moves in front of you and plays it. Interact with the pedestal again to skip. To watch without walking up to it, tick Play On Start on the component first.
-4. Leave Play, set Cut to 1 on the component, and watch that one too.
-5. Try it with Build & Test, on desktop and in a headset.
+2. Choose **Edenward > Build opening cinematic prototype**. It makes one object, `EwCine01`, at the origin: a pedestal, a screen 4 m wide, a stage 500 m below and the black room 250 m above. The stage and the room stay switched off until the cinematic plays. The stage holds 3,916 objects in nine sets. The 80 materials and the render texture go to `Assets/Edenward/Generated/Cine01`. If the scene already has `EwCine01` from an earlier drop, the menu item offers to replace it: accept, because the old object has no black room and its objects do not match the new shot list.
+3. Press Play and interact with the pedestal. The screen at the pedestal names the cut that is chosen. You are then sent to the black room, facing the screen, and the cut plays. When it ends you are put back where you stood. To watch without walking up to the pedestal, tick Play On Start on the component first.
+4. To skip, press jump twice within three seconds. The first press shows a reminder on the screen, so one stray press does not end the cinematic.
+5. Leave Play, set Cut to 1 on the component, and watch that one too.
+6. Try it with Build & Test, on desktop and in a headset.
+
+The black room is built above the pedestal because VRChat respawns a player who goes below the scene descriptor's Respawn Height, so it cannot sit down beside the hidden stage. Each player gets a room of their own: the room is not synced, and every player's copy is raised by 40 m for each step of that player's number, so nobody sees or hears anyone else. You can move the `Room` object to suit your world. Keep the space above it empty for about 2,500 m, and run `python3 Tools/cine/check_room.py` if you move it far, which checks that the live camera never sees it.
 
 The `EwCinePlayer` component on `EwCine01` has these settings:
 
@@ -107,15 +111,19 @@ The `EwCinePlayer` component on `EwCine01` has these settings:
 | Cut | Which cut to play, from 0 to 3, as in the table above |
 | Start At | Starts this many seconds into the chosen cut, to check a late shot quickly |
 | Play On Start | Starts by itself one second after the world loads |
-| Place In Front, Screen Distance | Moves the screen in front of the player when the cinematic starts |
+| Use Room | Sends the player to the black room while the cinematic plays, and brings them back afterwards. On by default |
+| Return Point | Where the player goes when the cinematic ends. Empty puts them back where they stood |
+| Room Spacing | How far apart the players' own rooms are, in metres |
+| Place In Front, Screen Distance | With Use Room off: moves the screen in front of the player when the cinematic starts |
 | Show Slate | Shows the shot number, the time within the cut and what the shot is meant to show |
 | Show Notes | Shows the notes at the top left: sound and music cues, transitions, and the prologue's page headings |
-| Listeners | Behaviours that receive `_OnCinematicEnd` when it ends or is skipped |
+| Listeners | Behaviours that receive `_OnCinematicStart` when it starts and `_OnCinematicEnd` when it ends or is skipped |
 
 Please tell me:
 
 - any Console errors, as text;
 - which cut the game should use: 0, 1, or something between them, such as the prologue followed by Rook's camp and Voss's bastion;
+- whether the trip to the black room works, on desktop and in a headset: that you arrive facing the screen, that nothing but the screen can be seen, that jump twice skips, and that you come back to where you stood;
 - whether the picture and the words show on the screen, and whether the subtitles are readable in the headset;
 - whether the prologue's signs and stamps read correctly. They are 3D text in Unity's built-in font, so their size can differ a little from the preview video;
 - the frame rate while it plays, on the laptop and on the Index PC. The live camera is a second render;
@@ -143,7 +151,9 @@ Then build the prototype again from the menu. The tools need Python 3 with numpy
 - **Art and acting.** People are blocks and capsules, and nothing is animated beyond sliding, turning and growing.
 - **The prologue's drawing.** Your script asks for hand-drawn ink animation. The blockout shows where each gag sits and how long it has, with cut-out shapes. The Ashcloak insignia in it is a stand-in, because the faction crests are not drawn yet.
 - **The save.** The design has the save record which cutscenes a player has seen. The player does not write that flag yet.
-- **Finding the screen.** The arrow that points to the screen, and the setting that moves the screen beside the speaker, are not built.
+- **The way in and out.** In the game the cinematic will start by itself for a new character and lead into the Arrival. Here the pedestal starts it, and Return Point is where to set the place the player goes afterwards.
+- **The world's sound.** Nothing else plays in the black room because nothing else exists yet. When the game has music, it should stop on `_OnCinematicStart` and start again on `_OnCinematicEnd`.
+- **Finding the screen.** The arrow that points to the screen, and the setting that moves the screen beside the speaker, are not built. They matter only where the screen stands in the world, as in an acted scene.
 
 ## The save layout
 

@@ -3,11 +3,18 @@ using UnityEngine;
 using UnityEngine.UI;
 using VRC.SDKBase;
 using VRC.Udon;
+using VRC.Udon.Common;
 
 /// <summary>
 /// Plays a blockout cinematic the way section 13 of the design document describes a
-/// screen cinematic: a live camera films a hidden set, and the picture shows on a
-/// cutscene screen in front of the player, who stays free to move.
+/// screen cinematic: a live camera films a hidden set, and the picture shows on the
+/// cutscene screen.
+///
+/// While it plays, the player is in the black room: a closed, unlit room that holds
+/// nothing but the screen. The player is sent there when the cinematic starts and is
+/// brought back when it ends or is skipped. Each player gets a room of their own, so
+/// nobody sees or hears anyone else. The room is this client's own copy, moved to a
+/// height picked from the player's number, which is why nothing has to be synced.
 ///
 /// It plays for the local player only and syncs nothing. Everything it shows is a
 /// function of one clock on one timeline, so it can start anywhere and can skip ranges
@@ -18,9 +25,11 @@ using VRC.Udon;
 /// it drives are built by the menu item Edenward > Build opening cinematic prototype,
 /// and are found by name under this object:
 ///   Stage/Camera, Stage/Sets/[set]/..., Screen/Fade, Screen/Card, Screen/CardSub,
-///   Screen/Speaker, Screen/Line, Screen/Note, Screen/Slate.
+///   Screen/Speaker, Screen/Line, Screen/Note, Screen/Slate, Screen/Hint,
+///   Room, Room/Seat, Room/ScreenSpot.
 ///
-/// Interact with this object to play, and again to skip.
+/// Interact with this object to play. To skip, press jump twice, or interact with this
+/// object again when the black room is switched off.
 /// </summary>
 [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
 public class EwCinePlayer : UdonSharpBehaviour
@@ -33,8 +42,16 @@ public class EwCinePlayer : UdonSharpBehaviour
     [Tooltip("Start by itself one second after the world loads.")]
     public bool playOnStart = false;
 
+    [Header("The black room")]
+    [Tooltip("Send the player to the black room while the cinematic plays, and bring them back when it ends or is skipped.")]
+    public bool useRoom = true;
+    [Tooltip("Where the player goes when the cinematic ends. Leave empty to put them back where they stood.")]
+    public Transform returnPoint;
+    [Tooltip("Each player gets a room of their own. This client's room is raised by this many metres for each step of the player's number, far enough that voices do not carry between rooms.")]
+    public float roomSpacing = 40f;
+
     [Header("Screen")]
-    [Tooltip("Move the screen in front of the player when the cinematic starts.")]
+    [Tooltip("With the black room switched off: move the screen in front of the player when the cinematic starts.")]
     public bool placeInFront = true;
     [Tooltip("How far in front of the player the screen is placed, in metres.")]
     public float screenDistance = 3.4f;
@@ -43,9 +60,12 @@ public class EwCinePlayer : UdonSharpBehaviour
     [Tooltip("Show the notes at the top left: sound and music cues, transitions and page headings.")]
     public bool showNotes = true;
 
-    [Header("When it ends")]
-    [Tooltip("Each of these receives _OnCinematicEnd when the cinematic ends or is skipped.")]
+    [Header("When it starts and ends")]
+    [Tooltip("Each of these receives _OnCinematicStart when the cinematic starts, and _OnCinematicEnd when it ends or is skipped. World music can stop and start on these.")]
     public UdonBehaviour[] listeners;
+
+    private const int RoomSlots = 64;          // how many heights the rooms are spread over
+    private const float SkipWindow = 3f;       // seconds in which a second press of jump skips
 
     // ---- objects found under this one ----
     private GameObject stage;
@@ -60,8 +80,13 @@ public class EwCinePlayer : UdonSharpBehaviour
     private Text lineText;
     private Text noteText;
     private Text slateText;
+    private Text hintText;
     private GameObject[] setRoots;
     private Transform[] trackT;
+    private GameObject room;
+    private Transform roomT;
+    private Transform seatT;
+    private Transform spotT;
 
     // ---- the baked shot list ----
     private float length;
@@ -129,6 +154,16 @@ public class EwCinePlayer : UdonSharpBehaviour
     private int shownSecond;
     private float shownFade;
 
+    // ---- the black room, the way back and the skip ----
+    private Vector3 roomHome;         // where the room was built, in this object's space
+    private Vector3 screenHomePos;    // where the screen stands when nothing plays
+    private Quaternion screenHomeRot;
+    private bool inRoom;
+    private Vector3 cameFromPos;      // where the player stood when the cinematic started
+    private Quaternion cameFromRot;
+    private float skipArmedUntil;
+    private float hintUntil;
+
     private void Start()
     {
         Transform stageT = transform.Find("Stage");
@@ -159,6 +194,23 @@ public class EwCinePlayer : UdonSharpBehaviour
         {
             Debug.LogError("[EwCine] The Screen is missing one of Fade, Card, CardSub, Speaker, Line, Note, Slate, or the Camera has no Camera component.");
             return;
+        }
+        hintText = FindText("Hint");
+        screenHomePos = screenT.localPosition;
+        screenHomeRot = screenT.localRotation;
+
+        roomT = transform.Find("Room");
+        if (roomT != null)
+        {
+            room = roomT.gameObject;
+            seatT = roomT.Find("Seat");
+            spotT = roomT.Find("ScreenSpot");
+            roomHome = roomT.localPosition;
+            room.SetActive(false);
+        }
+        if (useRoom && (room == null || seatT == null || spotT == null))
+        {
+            Debug.LogWarning("[EwCine] There is no Room with a Seat and a ScreenSpot under this object, so the cinematic will play where the player stands. Build the prototype again to get the black room.");
         }
 
         LoadData();
@@ -341,35 +393,124 @@ public class EwCinePlayer : UdonSharpBehaviour
         shownSecond = -1;
         shownFade = -1f;
 
-        if (placeInFront) PlaceScreen();
+        if (!EnterRoom() && placeInFront) PlaceScreen();
         stage.SetActive(true);
         cam.enabled = true;
         playing = true;
         InteractionText = "Skip the cinematic";
+        skipArmedUntil = 0f;
+        ShowHint("Press jump twice to skip", 6f);
         Evaluate();
+        Tell("_OnCinematicStart");
     }
 
     /// <summary>Stops the cinematic early.</summary>
     public void _Skip()
     {
-        if (playing) Finish();
+        if (playing) Finish(true);
     }
 
-    private void Finish()
+    /// <summary>Ends the cinematic. bringBack is false when the player has already been moved, as after a respawn.</summary>
+    private void Finish(bool bringBack)
     {
         playing = false;
         cam.enabled = false;
         if (activeSet >= 0) setRoots[activeSet].SetActive(false);
         activeSet = -1;
         stage.SetActive(false);
+        LeaveRoom(bringBack);
         ShowIdle();
-        if (listeners != null)
+        Tell("_OnCinematicEnd");
+    }
+
+    private void Tell(string eventName)
+    {
+        if (listeners == null) return;
+        for (int i = 0; i < listeners.Length; i++)
         {
-            for (int i = 0; i < listeners.Length; i++)
+            if (listeners[i] != null) listeners[i].SendCustomEvent(eventName);
+        }
+    }
+
+    // ---- the black room ----
+
+    /// <summary>
+    /// Sends the local player to their own black room and puts the screen in it.
+    /// Returns false when the room is switched off or was never built.
+    /// </summary>
+    private bool EnterRoom()
+    {
+        if (!useRoom || room == null || seatT == null || spotT == null) return false;
+        VRCPlayerApi player = Networking.LocalPlayer;
+        if (!Utilities.IsValid(player)) return false;
+
+        cameFromPos = player.GetPosition();
+        cameFromRot = player.GetRotation();
+
+        // A room of one's own. The room is not synced: each client moves its own copy to a
+        // height picked from that client's player number, so two players never share one.
+        int slot = player.playerId % RoomSlots;
+        if (slot < 0) slot = 0;
+        roomT.localPosition = roomHome + new Vector3(0f, slot * roomSpacing, 0f);
+        room.SetActive(true);
+        screenT.SetPositionAndRotation(spotT.position, spotT.rotation);
+
+        player.SetVelocity(Vector3.zero);
+        player.TeleportTo(seatT.position, seatT.rotation);
+        inRoom = true;
+        return true;
+    }
+
+    /// <summary>Puts the screen back, switches the room off and, if asked, brings the player back.</summary>
+    private void LeaveRoom(bool bringBack)
+    {
+        if (!inRoom) return;
+        inRoom = false;
+        screenT.localPosition = screenHomePos;
+        screenT.localRotation = screenHomeRot;
+
+        VRCPlayerApi player = Networking.LocalPlayer;
+        if (bringBack && Utilities.IsValid(player))
+        {
+            player.SetVelocity(Vector3.zero);
+            if (returnPoint != null)
             {
-                if (listeners[i] != null) listeners[i].SendCustomEvent("_OnCinematicEnd");
+                player.TeleportTo(returnPoint.position, returnPoint.rotation);
+            }
+            else
+            {
+                player.TeleportTo(cameFromPos, cameFromRot);
             }
         }
+        room.SetActive(false);
+    }
+
+    /// <summary>The player chose Respawn. They are at the world's spawn now, so stop and leave them there.</summary>
+    public override void OnPlayerRespawn(VRCPlayerApi player)
+    {
+        if (!playing) return;
+        if (!Utilities.IsValid(player) || !player.isLocal) return;
+        Finish(false);
+    }
+
+    /// <summary>Jump skips, on the second press. One stray press does not end the cinematic.</summary>
+    public override void InputJump(bool value, UdonInputEventArgs args)
+    {
+        if (!value || !playing) return;
+        if (Time.time <= skipArmedUntil)
+        {
+            _Skip();
+            return;
+        }
+        skipArmedUntil = Time.time + SkipWindow;
+        ShowHint("Press jump again to skip", SkipWindow);
+    }
+
+    private void ShowHint(string words, float seconds)
+    {
+        if (hintText == null) return;
+        hintText.text = words;
+        hintUntil = Time.time + seconds;
     }
 
     private void ShowIdle()
@@ -383,6 +524,8 @@ public class EwCinePlayer : UdonSharpBehaviour
         lineText.text = "";
         noteText.text = "";
         slateText.text = "";
+        if (hintText != null) hintText.text = "";
+        hintUntil = 0f;
         InteractionText = "Play the opening cinematic";
     }
 
@@ -404,6 +547,12 @@ public class EwCinePlayer : UdonSharpBehaviour
     {
         if (!playing) return;
 
+        if (hintUntil > 0f && Time.time > hintUntil)
+        {
+            hintUntil = 0f;
+            if (hintText != null) hintText.text = "";
+        }
+
         float dt = Time.deltaTime;
         if (dt > 0.25f) dt = 0.25f;                   // a hitch does not swallow a shot
         clock += dt;
@@ -420,7 +569,7 @@ public class EwCinePlayer : UdonSharpBehaviour
         }
         if (rangeIx >= rangeCount)
         {
-            Finish();
+            Finish(true);
             return;
         }
 

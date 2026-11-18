@@ -7,17 +7,26 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Builds the opening cinematic prototype in the open scene: the blockout sets, the live
-/// camera, the cutscene screen and a pedestal that plays it. Everything comes from
+/// camera, the cutscene screen, the black room the player watches from, and a pedestal
+/// that plays it. Everything comes from
 /// EwCine01Build, which Tools/cine/bake.py writes, so running this again after a bake
 /// replaces the old objects with the new ones.
 ///
 ///   EwCine01                       the pedestal, with EwCinePlayer on it
 ///     Pedestal
 ///     Screen                       a world-space canvas, 4 m wide
-///       Picture, Fade, Card, CardSub, Speaker, Line, Note, Slate
+///       Picture, Fade, Card, CardSub, Speaker, Line, Note, Slate, Hint
 ///     Stage                        the hidden set, 500 m below, switched off until play
 ///       Camera
 ///       Sets/[set]/...
+///     Room                         the black room, 250 m above, switched off until play
+///       Floor, Ceiling, four walls, Seat, ScreenSpot
+///
+/// The room sits above the pedestal and not beside the stage, because VRChat respawns a
+/// player who goes below the scene descriptor's respawn height. Move the Room object to
+/// suit the world: the player uses wherever it stands as the first room, and raises it for
+/// each further player. Keep the space above it empty, and keep it out of the stage
+/// camera's sight: Tools/cine/check_room.py checks that for the place it is built in.
 ///
 /// Most objects are Unity's own cube, sphere, cylinder and capsule. Words that stand in a
 /// set, such as a sign or a stamp in the animated prologue, are 3D text. Unity draws 3D
@@ -28,6 +37,8 @@ public static class EwCine01Builder
     private const string RootName = "EwCine01";
     private const string Folder = "Assets/Edenward/Generated/Cine01";
     private const int WordsFontSize = 96;          // large, so the lettering stays sharp close to the camera
+    private const float StageDepth = 500f;         // how far below the pedestal the hidden set is built
+    private const float RoomHeight = 250f;         // how far above the pedestal the black room is built
 
     [MenuItem("Edenward/Build opening cinematic prototype")]
     public static void Build()
@@ -65,6 +76,7 @@ public static class EwCine01Builder
 
         BuildScreen(root.transform, picture, font);
         int objects = BuildStage(root.transform, mats, picture, font);
+        BuildRoom(root.transform);
 
         root.transform.SetPositionAndRotation(at, facing);
 
@@ -84,7 +96,8 @@ public static class EwCine01Builder
         EditorSceneManager.MarkSceneDirty(root.scene);
         Selection.activeGameObject = root;
         Debug.Log("[Edenward] Opening cinematic prototype built: " + objects + " objects in " + EwCine01Data.SetNames().Length
-            + " sets, " + mats.Length + " materials. " + added + " Press Play and interact with the pedestal.");
+            + " sets, " + mats.Length + " materials, and the black room " + RoomHeight + " m above the pedestal. " + added
+            + " Press Play and interact with the pedestal.");
     }
 
     // ---- assets ------------------------------------------------------------
@@ -147,7 +160,7 @@ public static class EwCine01Builder
     {
         GameObject stage = new GameObject("Stage");
         stage.transform.SetParent(root, false);
-        stage.transform.localPosition = new Vector3(0f, -500f, 0f);
+        stage.transform.localPosition = new Vector3(0f, -StageDepth, 0f);
 
         GameObject camGo = new GameObject("Camera");
         camGo.transform.SetParent(stage.transform, false);
@@ -240,6 +253,62 @@ public static class EwCine01Builder
         return go;
     }
 
+    // ---- the black room --------------------------------------------------------
+    /// <summary>
+    /// A closed, unlit black box with a floor to stand on. EwCinePlayer sends the player to Seat,
+    /// facing ScreenSpot, and moves the screen to ScreenSpot while the cinematic plays.
+    /// Inside it is 12 m wide, 14 m long and 6 m high. The parts keep their colliders.
+    /// </summary>
+    private static void BuildRoom(Transform root)
+    {
+        string path = Folder + "/Cine_Room.mat";
+        Material black = AssetDatabase.LoadAssetAtPath<Material>(path);
+        Shader shader = Shader.Find("Unlit/Color");
+        if (black == null)
+        {
+            black = new Material(shader);
+            AssetDatabase.CreateAsset(black, path);
+        }
+        black.shader = shader;
+        black.color = Color.black;
+        EditorUtility.SetDirty(black);
+
+        GameObject room = new GameObject("Room");
+        room.transform.SetParent(root, false);
+        room.transform.localPosition = new Vector3(0f, RoomHeight, 0f);
+
+        RoomPart("Floor", room.transform, black, new Vector3(0f, -0.5f, 1f), new Vector3(12.4f, 1f, 14.4f));
+        RoomPart("Ceiling", room.transform, black, new Vector3(0f, 6.5f, 1f), new Vector3(12.4f, 1f, 14.4f));
+        RoomPart("WallFront", room.transform, black, new Vector3(0f, 3f, 8.1f), new Vector3(12.4f, 6f, 0.2f));
+        RoomPart("WallBack", room.transform, black, new Vector3(0f, 3f, -6.1f), new Vector3(12.4f, 6f, 0.2f));
+        RoomPart("WallLeft", room.transform, black, new Vector3(-6.1f, 3f, 1f), new Vector3(0.2f, 6f, 14.4f));
+        RoomPart("WallRight", room.transform, black, new Vector3(6.1f, 3f, 1f), new Vector3(0.2f, 6f, 14.4f));
+
+        // where the player stands, facing the screen, and where the screen goes: the same 3.4 m apart as at the pedestal
+        GameObject seat = new GameObject("Seat");
+        seat.transform.SetParent(room.transform, false);
+        GameObject spot = new GameObject("ScreenSpot");
+        spot.transform.SetParent(room.transform, false);
+        spot.transform.localPosition = new Vector3(0f, 1.9f, 3.4f);
+
+        room.SetActive(false);
+    }
+
+    private static void RoomPart(string name, Transform under, Material material, Vector3 position, Vector3 size)
+    {
+        GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);      // keeps its box collider: the player stands on it
+        go.name = name;
+        go.transform.SetParent(under, false);
+        go.transform.localPosition = position;
+        go.transform.localScale = size;
+        MeshRenderer r = go.GetComponent<MeshRenderer>();
+        r.sharedMaterial = material;
+        r.shadowCastingMode = ShadowCastingMode.Off;
+        r.receiveShadows = false;
+        r.lightProbeUsage = LightProbeUsage.Off;
+        r.reflectionProbeUsage = ReflectionProbeUsage.Off;
+    }
+
     /// <summary>
     /// Words standing in a set. The lettering is height metres tall, measured as the font's em:
     /// a 3D text is one tenth of a metre tall for each point of font size, times its character size.
@@ -302,6 +371,9 @@ public static class EwCine01Builder
             new Vector2(900f, 44f), 28, FontStyle.Italic, TextAnchor.UpperLeft, new Color(0.92f, 0.88f, 0.74f), "");
         Label("Slate", canvasRect, font, Vector2.one, Vector2.one, Vector2.one, new Vector2(-34f, -28f), new Vector2(1200f, 84f), 26,
             FontStyle.Normal, TextAnchor.UpperRight, Color.white, "");
+        Vector2 top = new Vector2(0.5f, 1f);
+        Label("Hint", canvasRect, font, top, top, top, new Vector2(0f, -118f), new Vector2(900f, 40f), 28, FontStyle.Italic,
+            TextAnchor.UpperCenter, new Color(0.85f, 0.85f, 0.85f), "");
     }
 
     private static RectTransform Rect(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot,

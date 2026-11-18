@@ -10,6 +10,7 @@ Cutscene 01 of Episode 0, The Last Garden, as data. Two files describe the cinem
 | `render.py` | A small flat-shaded renderer that draws what the Unity player shows |
 | `bake.py` | Writes `EwCine01Data.cs`, `EwCine01Build.cs` and `shotlist.md` |
 | `check_player.py` | A Python copy of `EwCinePlayer`'s playback code, compared with the reference frame by frame, in every cut |
+| `check_room.py` | Checks that the black room the player watches from never shows in the live camera's picture, in any shot |
 | `shotlist.md` | The shot list to read. Generated |
 
 ```
@@ -22,6 +23,7 @@ python3 render.py concat out all.mp4    # join every sequence: the whole timelin
 python3 render.py concat out c0.mp4 0   # join only the sequences that cut 0 plays
 python3 bake.py                         # carry the cinematic to Unity
 python3 check_player.py                 # check the player's logic
+python3 check_room.py                   # check that the black room stays out of the picture
 ```
 
 ## One timeline, several cuts
