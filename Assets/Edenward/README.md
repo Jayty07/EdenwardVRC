@@ -183,6 +183,7 @@ Abilities are on both arms. Each arm has a wheel of five abilities, and an arm w
 
 - **In VR:** hold an arm's grip to open its wheel, move the hand from where the grip closed toward a place, and let go to pick that ability. Its telegraph then shows along that arm's aim. Pull that arm's trigger to use it, once; the arm then goes back to Quick Draw. Letting go in the middle puts the arm back on Quick Draw without using anything. The display names what each grip's wheel holds and marks what the hand is over.
 - **On desktop:** the ten places are a hotbar on the keys 1 to 0, used at once at the reticle. Odd keys are the main arm's places and even keys the off arm's. The mouse buttons are the two arms' weapon attacks.
+- **Placeholder pistols:** two block pistols, 27 cm long. In VR each sits in its hand and points where that arm aims. On desktop the two sit at the lower corners of the view. A pistol kicks back and flashes at the muzzle when it fires. They need the proving ground built again from the Edenward menu. `Vr Gun Offset` and `Desktop Gun Offset` on the `Combat` object move them.
 - **Both pistols:** holding both triggers, or both mouse buttons, fires Quick Draw from both pistols, 4 shots a second. The two take turns on one shared beat, so the shots are evenly spaced whichever trigger you pressed first. An arm that is charging Line Shot stops firing until the shot is away.
 
 | Wheel place | Main arm | Key | Off arm | Key |
@@ -246,7 +247,7 @@ Please tell me:
 ### What this slice leaves out
 
 - **Sync.** Other players do not see your casts, and every player has dummies of their own.
-- **Weapons, sights and the landing marker.** Shots come from your feet along where you look or point.
+- **Real weapons, sights and the landing marker.** The pistols are blocks, only you see them, and a shot's telegraph starts at your feet and not at the muzzle.
 - **Sound, damage numbers in the world, icons and the health arc.** The display is words.
 - **Parts of some abilities.** Slows, marks, damage over time, cleansing and reviving are not built. Perimeter is in the table but not on a wheel, and Deadeye, Adrenal Round and Second Wind do only their damage or healing.
 - **A drawn wheel.** The wheels have no picture yet: the display's words show what each holds.

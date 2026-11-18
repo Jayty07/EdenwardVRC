@@ -94,6 +94,16 @@ public class EwCombat : UdonSharpBehaviour
     [Tooltip("How far a hand has to move from where its grip closed, in metres, before its wheel picks a place.")]
     public float wheelDeadZone = 0.06f;
 
+    [Header("Placeholder weapons")]
+    [Tooltip("The two pistols: the main arm's, then the off arm's. They follow the hands in VR and sit at the lower corners of the view on desktop. Each points along +Z from its grip.")]
+    public Transform[] guns;
+    [Tooltip("The flash at each pistol's muzzle. It shows for an instant when the pistol fires.")]
+    public Transform[] flashes;
+    [Tooltip("Desktop: where the main pistol sits, in metres from the eyes: right, up, forward. The off pistol mirrors it.")]
+    public Vector3 desktopGunOffset = new Vector3(0.22f, -0.2f, 0.45f);
+    [Tooltip("VR: where a pistol's grip sits, in metres from the hand's tracked point, in the hand's own directions. Tune it until the grip sits in the palm.")]
+    public Vector3 vrGunOffset = new Vector3(0f, 0f, 0f);
+
     [Header("Ground")]
     [Tooltip("The layers that count as ground when a shape is placed and when a dash lands. 2049 is Default and Environment.")]
     public int groundLayers = 2049;
@@ -152,6 +162,7 @@ public class EwCombat : UdonSharpBehaviour
     private bool[] held;              // per button
     private float[] readyAt;          // per ability: when its cooldown ends
     private float[] nextShot;         // per arm: the arm's weapon attack waits until this time after it used an ability
+    private float[] kick;             // per arm: 1 as its pistol fires, falling to 0
     private float lastShotAt = -100f; // when the weapon attack last fired, from either arm, on the shared beat
     private int lastShotArm = 1;      // which arm fired it
     private int[] armed;              // per arm: the ability picked from its wheel, 0 for none
@@ -276,6 +287,7 @@ public class EwCombat : UdonSharpBehaviour
 
         held = new bool[Buttons];
         nextShot = new float[Arms];
+        kick = new float[Arms];
         armed = new int[Arms];
         armPreview = new int[Arms];
         armPreview[0] = -1;
@@ -456,6 +468,7 @@ public class EwCombat : UdonSharpBehaviour
             int picked = armed[button];
             if (picked > 0 && Use(picked, button, button))
             {
+                if (abHold[picked] <= 0f) kick[button] = 1f;
                 Disarm(button);
                 nextShot[button] = now + 0.25f;       // a short breath before the weapon attack takes over
             }
@@ -476,7 +489,8 @@ public class EwCombat : UdonSharpBehaviour
         int arm = key % 2;
         int place = key / 2;
         if (place >= slotsPerArm) return;
-        Use(wheels[arm * WheelSize + place], arm, button);
+        int chosen = wheels[arm * WheelSize + place];
+        if (Use(chosen, arm, button) && chosen > 0 && abHold[chosen] <= 0f && abShape[chosen] >= 0) kick[arm] = 1f;
     }
 
     private void Release(int button)
@@ -931,6 +945,7 @@ public class EwCombat : UdonSharpBehaviour
             {
                 lastShotAt = (now - due < interval) ? due : now;
                 lastShotArm = arm;
+                kick[arm] = 1f;
 
                 // a shot lands the moment it fires: its telegraph shows for an instant along the aim
                 int hand = HandOfArm(arm);
@@ -1001,6 +1016,7 @@ public class EwCombat : UdonSharpBehaviour
         telegraphs._Land(holdTelegraph);
         holdTelegraph = -1;
         nextShot[holdArm] = Time.time + 0.25f;
+        kick[holdArm] = 1f;
         Resolve(holdAbility, at, yaw, heldFor, holdHeals);
     }
 
@@ -1386,8 +1402,10 @@ public class EwCombat : UdonSharpBehaviour
     /// <summary>The display follows the head here, after VRChat has placed the head for this frame.</summary>
     public override void PostLateUpdate()
     {
-        if (!ready || hud == null) return;
+        if (!ready) return;
         VRCPlayerApi.TrackingData head = me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head);
+        PlaceGuns(head.position, head.rotation);
+        if (hud == null) return;
         if (!inVR)
         {
             hud.SetPositionAndRotation(head.position + head.rotation * new Vector3(0f, 0f, 0.8f), head.rotation);
@@ -1401,5 +1419,47 @@ public class EwCombat : UdonSharpBehaviour
         float chest = feet.y + (head.position.y - feet.y) * 0.62f;
         hud.SetPositionAndRotation(new Vector3(head.position.x, chest, head.position.z) + around * new Vector3(0f, 0f, 0.75f),
             around * Quaternion.Euler(35f, 0f, 0f));
+    }
+
+    /// <summary>
+    /// The placeholder pistols. In VR each sits in its hand and points where that arm aims, so
+    /// it also shows what Aim Tilt is doing. On desktop there are no hands to follow, so the
+    /// two sit at the lower corners of the view and point where the player looks. A pistol
+    /// kicks back and flashes at the muzzle for an instant when it fires.
+    /// </summary>
+    private void PlaceGuns(Vector3 headPosition, Quaternion headRotation)
+    {
+        if (guns == null || guns.Length < Arms) return;
+        float dt = Time.deltaTime;
+        for (int arm = 0; arm < Arms; arm++)
+        {
+            Transform gun = guns[arm];
+            if (gun == null) continue;
+            float k = kick[arm] - dt * 8f;
+            if (k < 0f) k = 0f;
+            kick[arm] = k;
+
+            Vector3 position;
+            Quaternion rotation;
+            if (inVR)
+            {
+                int hand = HandOfArm(arm);
+                rotation = AimRotation(hand);
+                position = AimFrom(hand) + rotation * vrGunOffset;
+            }
+            else
+            {
+                float side = ((arm == 0) == rightHanded) ? 1f : -1f;
+                rotation = headRotation;
+                position = headPosition + headRotation * new Vector3(desktopGunOffset.x * side, desktopGunOffset.y, desktopGunOffset.z);
+            }
+            gun.SetPositionAndRotation(position - (rotation * Vector3.forward) * (0.03f * k), rotation * Quaternion.Euler(-7f * k, 0f, 0f));
+
+            if (flashes != null && flashes.Length > arm && flashes[arm] != null)
+            {
+                float flash = k > 0.5f ? (k - 0.5f) * 2f : 0f;
+                flashes[arm].localScale = new Vector3(0.09f * flash, 0.09f * flash, 0.09f * flash);
+            }
+        }
     }
 }

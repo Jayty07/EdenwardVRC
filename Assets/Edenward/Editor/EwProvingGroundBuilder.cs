@@ -16,6 +16,7 @@ using UnityEngine.UI;
 ///     Dummies/...            each with EwDummy and a plate of words on a small canvas
 ///     Telegraphs             EwTelegraphs, and under it one object for each Projector
 ///     Hud                    a world-space canvas that EwCombat keeps in front of the player
+///     Guns                   two placeholder pistols that EwCombat keeps in the hands, or in view on desktop
 ///     Combat                 EwCombat
 ///
 /// The ground uses the same formula as Tools/telegraph/tele.py, so the preview pictures and
@@ -159,6 +160,17 @@ public static class EwProvingGroundBuilder
         GameObject combatObject = new GameObject("Combat");
         combatObject.transform.SetParent(root.transform, false);
 
+        // ---- the placeholder pistols ----
+        GameObject gunRoot = new GameObject("Guns");
+        gunRoot.transform.SetParent(root.transform, false);
+        Material metal = Flat("Gun_Metal", new Color(0.16f, 0.17f, 0.2f));
+        Material trim = Flat("Gun_Trim", new Color(0.35f, 0.7f, 0.95f));
+        Material flashMaterial = Unlit("Gun_Flash", new Color(1f, 0.93f, 0.62f));
+        Transform[] guns = new Transform[2];
+        Transform[] flashes = new Transform[2];
+        guns[0] = Gun(gunRoot.transform, "Gun_Main", metal, trim, flashMaterial, out flashes[0]);
+        guns[1] = Gun(gunRoot.transform, "Gun_Off", metal, trim, flashMaterial, out flashes[1]);
+
         root.transform.SetPositionAndRotation(at, facing);
 
         // ---- the scripts ----
@@ -214,6 +226,8 @@ public static class EwProvingGroundBuilder
             combat.statusText = statusText;
             combat.meterText = meterText;
             combat.groundLayers = ReceivingLayers;
+            combat.guns = guns;
+            combat.flashes = flashes;
             EditorUtility.SetDirty(combat);
         }
         catch (System.Exception e)
@@ -225,7 +239,7 @@ public static class EwProvingGroundBuilder
         EditorSceneManager.MarkSceneDirty(root.scene);
         Selection.activeGameObject = root;
         Debug.Log("[Edenward] Proving ground built: a 64 m field, " + count + " telegraph projectors (" + SmallCount + " small, " + LargeCount
-            + " large), 6 dummies and the display. " + added + " Press Play: the left mouse button fires Quick Draw.");
+            + " large), 6 dummies, two placeholder pistols and the display. " + added + " Press Play: the left mouse button fires Quick Draw.");
     }
 
     // ---- the ground ------------------------------------------------------------
@@ -359,6 +373,59 @@ public static class EwProvingGroundBuilder
         m.SetFloat("_Metallic", 0f);
         EditorUtility.SetDirty(m);
         return m;
+    }
+
+    private static Material Unlit(string name, Color colour)
+    {
+        string path = Folder + "/" + name + ".mat";
+        Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        Shader shader = Shader.Find("Unlit/Color");
+        if (m == null)
+        {
+            m = new Material(shader);
+            AssetDatabase.CreateAsset(m, path);
+        }
+        m.shader = shader;
+        m.color = colour;
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    /// <summary>
+    /// A placeholder pistol made of five blocks, 27 cm long. Its origin is at the top of the
+    /// grip, where the hand holds it, and it points along +Z. It has no collider and sits on
+    /// the layer that telegraphs do not paint. EwCombat moves it every frame. The flash at
+    /// the muzzle starts at no size and is grown for an instant when the pistol fires.
+    /// </summary>
+    private static Transform Gun(Transform under, string name, Material metal, Material trim, Material flashMaterial, out Transform flash)
+    {
+        GameObject gun = new GameObject(name);
+        gun.transform.SetParent(under, false);
+        gun.layer = BodyLayer;
+
+        GameObject slide = Body(PrimitiveType.Cube, "Slide", gun.transform, metal);
+        slide.transform.localPosition = new Vector3(0f, 0.03f, 0.06f);
+        slide.transform.localScale = new Vector3(0.035f, 0.05f, 0.2f);
+        GameObject grip = Body(PrimitiveType.Cube, "Grip", gun.transform, metal);
+        grip.transform.localPosition = new Vector3(0f, -0.045f, -0.02f);
+        grip.transform.localRotation = Quaternion.Euler(-14f, 0f, 0f);
+        grip.transform.localScale = new Vector3(0.032f, 0.11f, 0.045f);
+        GameObject barrel = Body(PrimitiveType.Cylinder, "Barrel", gun.transform, metal);
+        barrel.transform.localPosition = new Vector3(0f, 0.035f, 0.19f);
+        barrel.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        barrel.transform.localScale = new Vector3(0.02f, 0.035f, 0.02f);
+        GameObject strip = Body(PrimitiveType.Cube, "Strip", gun.transform, trim);
+        strip.transform.localPosition = new Vector3(0f, 0.03f, 0.06f);
+        strip.transform.localScale = new Vector3(0.038f, 0.012f, 0.14f);
+        GameObject sight = Body(PrimitiveType.Cube, "Sight", gun.transform, trim);
+        sight.transform.localPosition = new Vector3(0f, 0.062f, -0.02f);
+        sight.transform.localScale = new Vector3(0.012f, 0.014f, 0.03f);
+
+        GameObject flashObject = Body(PrimitiveType.Sphere, "Flash", gun.transform, flashMaterial);
+        flashObject.transform.localPosition = new Vector3(0f, 0.035f, 0.26f);
+        flashObject.transform.localScale = Vector3.zero;
+        flash = flashObject.transform;
+        return gun.transform;
     }
 
     /// <summary>A 15-bit colour, five bits a channel, as the tiles use.</summary>
