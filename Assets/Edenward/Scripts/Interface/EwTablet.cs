@@ -54,6 +54,11 @@ public class EwTablet : UdonSharpBehaviour
 
     [Header("Abilities page: the twenty rows")]
     public Image[] rowFrames;
+    [Tooltip("Each row's box, which lifts a little under the pointer to say it can be carried.")]
+    public Transform[] rowLifts;
+    public Image[] rowShadows;
+    [Tooltip("What stays behind where a row was, while the row is carried.")]
+    public Image[] rowHoles;
     public GameObject[] rowKeyChips;
     public Text[] rowKeyTexts;
     public Sprite[] rowIcons;
@@ -73,6 +78,8 @@ public class EwTablet : UdonSharpBehaviour
     public Text[] wheelLetters;
     [Tooltip("The ten places: five on the main arm, then five on the off arm.")]
     public Image[] placeFrames;
+    public Transform[] placeLifts;
+    public Image[] placeShadows;
     public Image[] placeIcons;
     public Text[] placeNames;
     public GameObject backdrop;
@@ -93,8 +100,24 @@ public class EwTablet : UdonSharpBehaviour
     public GameObject[] clipRoots;
     public Image[] clipOutlines;
     public Image[] clipFills;
-    [Tooltip("The picked-up ability's icon, which follows the pointer during a drag on desktop.")]
-    public Image dragGhost;
+    [Header("The row that follows the pointer during a drag, on desktop")]
+    public GameObject dragRow;
+    public Image dragIcon;
+    public Text dragName;
+    public Text dragDoes;
+    public Text dragRole;
+
+    [Header("The comparison: the carried ability beside the one in the place the pointer is on")]
+    public GameObject compareCard;
+    public Image[] compareIcons;
+    public Text[] compareNames;
+    public Text[] compareDoes;
+    public Text[] compareRoles;
+    public Text[] compareCooldowns;
+    public Text[] compareCharges;
+    public Text[] compareShapes;
+    public Text[] compareWords;
+    public Text compareAction;
 
     [Header("Character and Settings pages")]
     public Text characterText;
@@ -124,7 +147,7 @@ public class EwTablet : UdonSharpBehaviour
     public const int PageSettings = 7;
 
     /// <summary>Raised whenever the builder has to make the tablet differently.</summary>
-    public const int Version = 2;
+    public const int Version = 3;
 
     private const string KeyMainArm = "ew_main_arm_right";
     private const string KeyPhoto = "ew_photosensitive";
@@ -147,6 +170,13 @@ public class EwTablet : UdonSharpBehaviour
     private bool pressed;
     private int pressKind = -1;
     private int pressValue = -1;
+    private bool carrying;                // desktop: the pressed row has moved and is being carried
+    private Vector3 pressPoint;
+    private Vector3 grabOffset;           // where on the row it was taken, so the row moves with the pointer as it was held
+    private float ghostScale = 1f;
+    private float[] rowScale;
+    private float[] placeScale;
+    private float[] abCooldown;
     private Vector3[] hotAt;              // each hot spot's top left corner, measured on the board
     private Vector3 pointerAt;            // desktop: where the middle of the view meets the board
 
@@ -178,6 +208,7 @@ public class EwTablet : UdonSharpBehaviour
     private Color ink3;
     private Color mute;
     private Color gold;
+    private Color green;
 
     private void Start()
     {
@@ -189,6 +220,8 @@ public class EwTablet : UdonSharpBehaviour
         ink3 = new Color(0.271f, 0.243f, 0.302f, 1f);
         mute = new Color(0.725f, 0.69f, 0.635f, 1f);
         gold = new Color(1f, 0.769f, 0.18f, 1f);
+        green = new Color(0.482f, 0.894f, 0.541f, 1f);
+        abCooldown = EwAbilityTable.Cooldown();
         names = EwAbilityTable.Name();
         pageNames = new string[] { "CHARACTER", "ABILITIES", "GRID", "INVENTORY", "QUESTS", "MAP", "GROUP", "SETTINGS" };
         placeKeys = new string[] { "1", "3", "5", "7", "9", "2", "4", "6", "8", "0" };
@@ -203,6 +236,10 @@ public class EwTablet : UdonSharpBehaviour
         rowShape = EwAbilityPage.Shape();
         rowLevel = EwAbilityPage.Level();
         rowClip = EwAbilityPage.Clip();
+        rowScale = new float[rows];
+        for (int row = 0; row < rows; row++) rowScale[row] = 1f;
+        placeScale = new float[10];
+        for (int i = 0; i < 10; i++) placeScale[i] = 1f;
         // match the page's rows to the game's abilities by name
         int[] slots = EwAbilityTable.Slot();
         rowAbility = new int[rows];
@@ -239,7 +276,8 @@ public class EwTablet : UdonSharpBehaviour
             root.SetActive(false);
         }
         if (card != null) card.SetActive(false);
-        if (dragGhost != null) dragGhost.enabled = false;
+        if (dragRow != null) dragRow.SetActive(false);
+        if (compareCard != null) compareCard.SetActive(false);
         // both hands at rest, no wheel open
         for (int arm = 0; arm < 2; arm++)
         {
@@ -273,12 +311,16 @@ public class EwTablet : UdonSharpBehaviour
         {
             FindPointer(head.position, head.rotation * Vector3.forward);
             if (Input.GetMouseButtonDown(0)) Down(hoverKind, hoverValue);
-            if (Input.GetMouseButtonUp(0)) Up();
-            if (pressed && dragGhost != null && dragGhost.enabled)
+            // a press on a row or a place becomes a carry once the pointer moves off it, or 10 pixels
+            if (pressed && !carrying && pick >= 0 && page == PageAbilities && (pressKind == KindRow || pressKind == KindPlace))
             {
-                dragGhost.transform.localPosition = new Vector3(pointerAt.x + 40f, pointerAt.y - 40f, 0f);
+                Vector3 moved = pointerAt - pressPoint;
+                if (moved.sqrMagnitude > 100f || hoverKind != pressKind || hoverValue != pressValue) StartCarry();
             }
+            if (Input.GetMouseButtonUp(0)) Up();
+            if (carrying) MoveGhost();
         }
+        if (page == PageAbilities) AnimateLifts();
         // a wheel closes a moment after the pointer leaves it
         if (openArm >= 0)
         {
@@ -331,12 +373,13 @@ public class EwTablet : UdonSharpBehaviour
     {
         open = false;
         pressed = false;
+        EndCarry();
         pick = -1;
         hoverKind = -1;
         hoverValue = -1;
         SetWheel(-1);
-        if (dragGhost != null) dragGhost.enabled = false;
         if (card != null) card.SetActive(false);
+        if (compareCard != null) compareCard.SetActive(false);
         if (root != null) root.SetActive(false);
         if (combat != null) combat.uiOpen = false;
         if (ui != null && !inVR) ui._Hide(false);
@@ -346,9 +389,12 @@ public class EwTablet : UdonSharpBehaviour
     {
         if (which < 0 || which >= 8) return;
         page = which;
+        pressed = false;
+        EndCarry();
         pick = -1;
         SetWheel(-1);
         if (card != null) card.SetActive(false);
+        if (compareCard != null) compareCard.SetActive(false);
         if (pages != null)
         {
             for (int i = 0; i < pages.Length; i++)
@@ -468,20 +514,109 @@ public class EwTablet : UdonSharpBehaviour
     private void Down(int kind, int value)
     {
         pressed = true;
+        carrying = false;
         pressKind = kind;
         pressValue = value;
         pickBefore = pick;
+        pressPoint = pointerAt;
+        grabOffset = Vector3.zero;
         if (page != PageAbilities) return;
         if (kind == KindRow && value >= 0 && value < rows && rowAbility[value] > 0)
         {
             pick = value;
+            grabOffset = pointerAt - (SpotOf(KindRow, value) + new Vector3(212f, -38f, 0f));
         }
         else if (kind == KindPlace && pick < 0)
         {
             pick = RowAt(value);
         }
-        ShowGhost();
         Refresh();
+    }
+
+    // ---- carrying a row, on desktop ---------------------------------------------------------
+
+    /// <summary>The row leaves its place in the list and follows the pointer. A gap stays where it was.</summary>
+    private void StartCarry()
+    {
+        carrying = true;
+        if (pressKind == KindRow && pick >= 0)
+        {
+            if (rowLifts != null && pick < rowLifts.Length && rowLifts[pick] != null) rowLifts[pick].gameObject.SetActive(false);
+            if (rowHoles != null && pick < rowHoles.Length && rowHoles[pick] != null) rowHoles[pick].color = inkDeep;
+        }
+        if (dragRow != null && !inVR)
+        {
+            dragIcon.sprite = rowIcons[pick];
+            dragIcon.color = rowColours[pick];
+            dragName.text = rowNames[pick];
+            dragDoes.text = rowDoes[pick];
+            dragDoes.color = rowColours[pick];
+            dragRole.text = rowRole[pick];
+            ghostScale = 1.04f;
+            dragRow.SetActive(true);
+            MoveGhost();
+        }
+        ShowCard();
+    }
+
+    /// <summary>The carry is over, dropped or not: every row is back in the list.</summary>
+    private void EndCarry()
+    {
+        carrying = false;
+        if (dragRow != null) dragRow.SetActive(false);
+        if (rowLifts == null) return;
+        for (int row = 0; row < rowLifts.Length; row++)
+        {
+            if (rowLifts[row] != null && !rowLifts[row].gameObject.activeSelf) rowLifts[row].gameObject.SetActive(true);
+            if (rowHoles != null && row < rowHoles.Length && rowHoles[row] != null) rowHoles[row].color = new Color(0f, 0f, 0f, 0f);
+        }
+    }
+
+    /// <summary>The carried row keeps the spot it was held by under the pointer. Over a place it shrinks, to show it will drop in.</summary>
+    private void MoveGhost()
+    {
+        if (dragRow == null || !dragRow.activeSelf) return;
+        float target = hoverKind == KindPlace ? 0.6f : 1.04f;
+        ghostScale = Mathf.Lerp(ghostScale, target, 1f - Mathf.Exp(-Time.deltaTime * 16f));
+        Vector3 centre = pointerAt - grabOffset * ghostScale;
+        dragRow.transform.localPosition = new Vector3(centre.x, centre.y, 0f);
+        dragRow.transform.localScale = new Vector3(ghostScale, ghostScale, 1f);
+    }
+
+    /// <summary>
+    /// The row under the pointer lifts a little, with a shadow under it, to say it can be carried.
+    /// A place on an open wheel lifts the same way when it holds an ability or one is being carried to it.
+    /// </summary>
+    private void AnimateLifts()
+    {
+        float k = 1f - Mathf.Exp(-Time.deltaTime * 18f);
+        if (rowLifts != null)
+        {
+            for (int row = 0; row < rows && row < rowLifts.Length; row++)
+            {
+                bool up = rowAbility[row] > 0 && !carrying
+                    && ((hoverKind == KindRow && hoverValue == row) || (pressed && pressKind == KindRow && pressValue == row));
+                float target = up ? 1.04f : 1f;
+                if (Mathf.Abs(rowScale[row] - target) < 0.0005f) continue;
+                rowScale[row] = Mathf.Lerp(rowScale[row], target, k);
+                if (Mathf.Abs(rowScale[row] - target) < 0.0005f) rowScale[row] = target;
+                if (rowLifts[row] != null) rowLifts[row].localScale = new Vector3(rowScale[row], rowScale[row], 1f);
+                if (rowShadows != null && row < rowShadows.Length && rowShadows[row] != null) rowShadows[row].enabled = rowScale[row] > 1.005f;
+            }
+        }
+        if (placeLifts != null)
+        {
+            for (int i = 0; i < 10 && i < placeLifts.Length; i++)
+            {
+                bool up = openArm == i / 5 && hoverKind == KindPlace && hoverValue == i && (RowAt(i) >= 0 || pick >= 0);
+                float target = up ? 1.12f : 1f;
+                if (Mathf.Abs(placeScale[i] - target) < 0.0005f) continue;
+                placeScale[i] = Mathf.Lerp(placeScale[i], target, k);
+                if (Mathf.Abs(placeScale[i] - target) < 0.0005f) placeScale[i] = target;
+                if (placeLifts[i] != null) placeLifts[i].localScale = new Vector3(placeScale[i], placeScale[i], 1f);
+                if (placeShadows != null && i < placeShadows.Length && placeShadows[i] != null) placeShadows[i].enabled = placeScale[i] > 1.005f;
+            }
+        }
     }
 
     /// <summary>
@@ -492,7 +627,7 @@ public class EwTablet : UdonSharpBehaviour
     {
         if (!pressed) return;
         pressed = false;
-        if (dragGhost != null) dragGhost.enabled = false;
+        EndCarry();
         int kind = hoverKind;
         int value = hoverValue;
         bool same = kind == pressKind && value == pressValue;
@@ -588,17 +723,6 @@ public class EwTablet : UdonSharpBehaviour
             }
         }
         pick = -1;
-    }
-
-    private void ShowGhost()
-    {
-        if (dragGhost == null) return;
-        bool has = !inVR && pick >= 0 && rowIcons != null && pick < rowIcons.Length && rowIcons[pick] != null;
-        dragGhost.enabled = has;
-        if (!has) return;
-        dragGhost.sprite = rowIcons[pick];
-        dragGhost.color = rowColours != null && pick < rowColours.Length ? rowColours[pick] : cream;
-        dragGhost.transform.localPosition = new Vector3(pointerAt.x + 40f, pointerAt.y - 40f, 0f);
     }
 
     private void ShowAbilities()
@@ -702,10 +826,11 @@ public class EwTablet : UdonSharpBehaviour
 
     private void ShowCard()
     {
+        bool comparing = ShowCompare();
         if (card == null) return;
         int row = -1;
         Vector3 corner = Vector3.zero;
-        if (open && !stale && page == PageAbilities && !(pressed && pick >= 0))
+        if (open && !stale && page == PageAbilities && !carrying && !comparing)
         {
             if (hoverKind == KindRow && hoverValue >= 0 && hoverValue < rows) row = hoverValue;
             else if (hoverKind == KindPlace) row = RowAt(hoverValue);
@@ -753,6 +878,62 @@ public class EwTablet : UdonSharpBehaviour
         }
         if (clipFills != null && clip < clipFills.Length && clipFills[clip] != null) clipFills[clip].color = colour;
         PlayClip();
+    }
+
+    /// <summary>
+    /// With an ability carried or picked up, the pointer on a place that holds a different one
+    /// shows the two side by side, and what letting go will do. The card stands beside the wheel,
+    /// away from the list, so it stays put as the pointer moves round the places.
+    /// </summary>
+    private bool ShowCompare()
+    {
+        if (compareCard == null || compareNames == null || compareNames.Length < 2) return false;
+        int other = -1;
+        if (open && !stale && page == PageAbilities && pick >= 0 && hoverKind == KindPlace) other = RowAt(hoverValue);
+        bool show = other >= 0 && other != pick;
+        if (compareCard.activeSelf != show) compareCard.SetActive(show);
+        if (!show) return false;
+        // the main arm's wheel is on the right, so its card goes to the wheel's left; the off arm's to its right
+        compareCard.transform.localPosition = hoverValue / 5 == 0 ? new Vector3(-190f, -90f, 0f) : new Vector3(-154f, -90f, 0f);
+        FillCompare(0, pick);
+        FillCompare(1, other);
+        float mine = abCooldown[rowAbility[pick]];
+        float theirs = abCooldown[rowAbility[other]];
+        compareCooldowns[0].color = mine < theirs ? green : cream;
+        compareCooldowns[1].color = theirs < mine ? green : cream;
+        int from = PlaceOf(rowAbility[pick]);
+        if (compareAction != null)
+        {
+            if (Locked())
+            {
+                compareAction.text = "LOCKED IN COMBAT: NOTHING CHANGES UNTIL THE FIGHT ENDS.";
+                compareAction.color = gold;
+            }
+            else
+            {
+                compareAction.text = from >= 0 ? "LET GO TO SWAP THEM: " + rowNames[other] + " MOVES TO KEY " + placeKeys[from] + "."
+                    : "LET GO TO PUT IT HERE: " + rowNames[other] + " COMES OFF THE ARM.";
+                compareAction.color = cream;
+            }
+        }
+        return true;
+    }
+
+    private void FillCompare(int side, int row)
+    {
+        if (compareIcons != null && side < compareIcons.Length && compareIcons[side] != null)
+        {
+            compareIcons[side].sprite = rowIcons[row];
+            compareIcons[side].color = rowColours[row];
+        }
+        compareNames[side].text = rowNames[row];
+        compareDoes[side].text = rowDoes[row];
+        compareDoes[side].color = rowColours[row];
+        compareRoles[side].text = rowRole[row];
+        compareCooldowns[side].text = rowCooldown[row];
+        compareCharges[side].text = rowCharge[row];
+        compareShapes[side].text = rowShape[row];
+        compareWords[side].text = rowWords[row];
     }
 
     /// <summary>Where a thing that can be pointed at sits on the board: its top left corner.</summary>
@@ -875,7 +1056,11 @@ public class EwTablet : UdonSharpBehaviour
             vitals.text = "HEALTH " + Mathf.CeilToInt(combat._Health()).ToString() + " / " + Mathf.RoundToInt(combat.maxHealth).ToString()
                 + "\nCHARGE " + Mathf.FloorToInt(combat._Charge()).ToString();
         }
-        if (page == PageAbilities) ShowAbilities();
+        if (page == PageAbilities)
+        {
+            ShowAbilities();
+            ShowCard();
+        }
         else if (page == PageCharacter) ShowCharacter();
         else if (page == PageSettings) ShowSettings();
     }

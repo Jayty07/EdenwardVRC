@@ -23,7 +23,9 @@ public static partial class EwProvingGroundBuilder
         public Image[] tabFrames = new Image[8];
         public Text[] tabTexts = new Text[8];
         // the Abilities page
-        public Image[] rowFrames = new Image[EwAbilityPage.COUNT];
+        public Image[] rowFrames = new Image[EwAbilityPage.COUNT], rowShadows = new Image[EwAbilityPage.COUNT], rowHoles = new Image[EwAbilityPage.COUNT];
+        public Transform[] rowLifts = new Transform[EwAbilityPage.COUNT], placeLifts = new Transform[10];
+        public Image[] placeShadows = new Image[10];
         public GameObject[] rowKeyChips = new GameObject[EwAbilityPage.COUNT];
         public Text[] rowKeyTexts = new Text[EwAbilityPage.COUNT];
         public Sprite[] rowIcons = new Sprite[EwAbilityPage.COUNT];
@@ -32,7 +34,14 @@ public static partial class EwProvingGroundBuilder
         public Image[] handMinis = new Image[10], placeFrames = new Image[10], placeIcons = new Image[10];
         public Text[] handLetters = new Text[2], handSides = new Text[2], handHints = new Text[2], wheelTitles = new Text[2], wheelLetters = new Text[2];
         public Text[] placeNames = new Text[10];
-        public Image takeOffFrame, dragGhost;
+        public Image takeOffFrame;
+        // the carried row and the comparison
+        public GameObject dragRow, compareCard;
+        public Image dragIcon;
+        public Text dragName, dragDoes, dragRole, compareAction;
+        public Image[] compareIcons = new Image[2];
+        public Text[] compareNames = new Text[2], compareDoes = new Text[2], compareRoles = new Text[2], compareCooldowns = new Text[2],
+            compareCharges = new Text[2], compareShapes = new Text[2], compareWords = new Text[2];
         public Text takeOffText;
         // the hover card
         public Text cardName, cardDoes, cardRole, cardWords, cardCooldown, cardCharge, cardShape, cardTier;
@@ -97,6 +106,27 @@ public static partial class EwProvingGroundBuilder
         tp.hotSpots.Add(frame.rectTransform);
         tp.hotKinds.Add(kind);
         tp.hotValues.Add(value);
+    }
+
+    private static readonly Color Clear = new Color(0f, 0f, 0f, 0f);
+    private static readonly Color ShadowColour = new Color(0.04f, 0.03f, 0.05f, 0.6f);
+
+    /// <summary>
+    /// An empty box inside another, the same size and turning about its middle, so what is drawn
+    /// in it can lift and grow without the thing that is pointed at moving. Things drawn in it are
+    /// placed from its top left corner, as Box places them.
+    /// </summary>
+    private static RectTransform Lift(RectTransform parent, float w, float h)
+    {
+        GameObject go = new GameObject("Lift", typeof(RectTransform));
+        RectTransform rt = go.GetComponent<RectTransform>();
+        rt.SetParent(parent, false);
+        rt.anchorMin = new Vector2(0.5f, 0.5f);
+        rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = Vector2.zero;
+        rt.sizeDelta = new Vector2(w, h);
+        return rt;
     }
 
     /// <summary>Moves a picture's pivot without moving the picture, so it can grow from that point.</summary>
@@ -204,11 +234,8 @@ public static partial class EwProvingGroundBuilder
         // over every page: the hover card, then the icon that follows the pointer during a drag.
         // Both are measured from the board's middle, and nothing on them takes the pointer.
         HoverCard(rect, font, body, white, tp);
-        RectTransform ghost = Group("DragGhost", rect, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(64f, 64f));
-        tp.dragGhost = ghost.gameObject.AddComponent<Image>();
-        tp.dragGhost.raycastTarget = false;
-        tp.dragGhost.preserveAspect = true;
-        tp.dragGhost.enabled = false;
+        DragRow(rect, font, white, tp);
+        CompareCard(rect, font, body, white, tp);
         return holder;
     }
 
@@ -268,7 +295,12 @@ public static partial class EwProvingGroundBuilder
             Color colour = KindColour(keys[i]);
             Sprite picture = UiSprite("EwIcon_" + keys[i]);
 
-            Image frame = Box("Row" + i, page, white, x, top, 424f, 76f, Ink3);
+            // what is pointed at stays still; the row is drawn in a box inside it that lifts under the pointer
+            Image hole = Box("Row" + i, page, white, x, top, 424f, 76f, Clear);
+            RectTransform lift = Lift(hole.rectTransform, 424f, 76f);
+            Image shadow = Box("Shadow", lift, white, 6f, 6f, 424f, 76f, ShadowColour);
+            shadow.enabled = false;
+            Image frame = Box("Frame", lift, white, 0f, 0f, 424f, 76f, Ink3);
             Transform r = frame.transform;
             Box("Back", r, white, 2f, 2f, 420f, 72f, built ? Ink2 : InkDeep);
             Image slot = Box("Slot", r, white, 8f, 9f, 58f, 58f, Ink);
@@ -301,8 +333,11 @@ public static partial class EwProvingGroundBuilder
             Box("Back", buy.transform, white, 2f, 2f, 40f, 40f, built ? Ink2 : InkDeep);
             Plain("Plus", buy.transform, font, 0f, 0f, 44f, 46f, 30, TextAnchor.MiddleCenter, new Color(0.725f, 0.69f, 0.635f, 0.45f)).text = "+";
 
-            Hot(tp, frame, EwTablet.KindRow, i, false);
+            Hot(tp, hole, EwTablet.KindRow, i, false);
             tp.rowFrames[i] = frame;
+            tp.rowLifts[i] = lift;
+            tp.rowShadows[i] = shadow;
+            tp.rowHoles[i] = hole;
             tp.rowIcons[i] = picture;
             tp.rowColours[i] = colour;
         }
@@ -392,8 +427,12 @@ public static partial class EwProvingGroundBuilder
                 float a = degrees[place] * Mathf.Deg2Rad;
                 float px = cx + 128f * Mathf.Sin(a);
                 float py = 760f - 128f * Mathf.Cos(a);
-                Image placeInner;
-                Image frame = Round("Place" + i, wheel, disc, px, py, 84f, 3f, Ink3, Ink2, out placeInner);
+                Image hole = Box("Place" + i, wheel, white, px - 42f, py - 42f, 84f, 84f, Clear);
+                RectTransform lift = Lift(hole.rectTransform, 84f, 84f);
+                Image shadow = Box("Shadow", lift, disc, 5f, 5f, 84f, 84f, ShadowColour);
+                shadow.enabled = false;
+                Image frame = Box("Frame", lift, disc, 0f, 0f, 84f, 84f, Ink3);
+                Box("Inner", frame.transform, disc, 3f, 3f, 78f, 78f, Ink2);
                 Image icon = Box("Icon", frame.transform, null, 17f, 17f, 50f, 50f, Cream);
                 icon.preserveAspect = true;
                 icon.enabled = false;
@@ -401,13 +440,103 @@ public static partial class EwProvingGroundBuilder
                 KeyChip(frame.transform, font, white, -3f, -8f, placeKeys[i], out unused);
                 Text name = Plain("Name" + i, wheel, font, px - 60f, py + 45f, 120f, 34f, 15, TextAnchor.UpperCenter, Cream);
                 name.lineSpacing = 0.9f;
-                Hot(tp, frame, EwTablet.KindPlace, i, true);
+                Hot(tp, hole, EwTablet.KindPlace, i, false);
                 tp.placeFrames[i] = frame;
+                tp.placeLifts[i] = lift;
+                tp.placeShadows[i] = shadow;
                 tp.placeIcons[i] = icon;
                 tp.placeNames[i] = name;
             }
             tp.wheelRoots[arm] = wheel.gameObject;
         }
+    }
+
+    /// <summary>
+    /// The row that follows the pointer while an ability is carried: a copy of a row of the list,
+    /// tipped a little, with a shadow. EwTablet fills it with the carried ability.
+    /// </summary>
+    private static void DragRow(RectTransform board, Font font, Sprite white, TabletParts tp)
+    {
+        RectTransform row = Group("DragRow", board, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(424f, 76f));
+        row.localRotation = Quaternion.Euler(0f, 0f, 1.5f);
+        Box("Shadow", row, white, 8f, 8f, 424f, 76f, ShadowColour);
+        Image frame = Box("Frame", row, white, 0f, 0f, 424f, 76f, Cream);
+        Transform r = frame.transform;
+        Box("Back", r, white, 2f, 2f, 420f, 72f, Ink2);
+        Image slot = Box("Slot", r, white, 8f, 9f, 58f, 58f, Ink);
+        Box("SlotBack", slot.transform, white, 3f, 3f, 52f, 52f, InkDeep);
+        tp.dragIcon = Box("Icon", slot.transform, null, 11f, 11f, 36f, 36f, Cream);
+        tp.dragIcon.preserveAspect = true;
+        tp.dragName = Plain("Name", r, font, 78f, 14f, 176f, 24f, 20, TextAnchor.UpperLeft, Cream);
+        tp.dragDoes = Plain("Does", r, font, 78f, 44f, 176f, 18f, 15, TextAnchor.UpperLeft, Cream);
+        tp.dragRole = Plain("Role", r, font, 78f, 44f, 176f, 18f, 15, TextAnchor.UpperRight, Mute);
+        for (int k = 0; k < 4; k++)
+        {
+            bool owned = k == 0;
+            Image tier = Box("Tier" + (k + 1), r, white, 255f + k * 27f, 26f, 24f, 24f, owned ? Cream : Ink3);
+            Box("Back", tier.transform, white, 2f, 2f, 20f, 20f, owned ? Cream : Ink2);
+            Plain("Number", tier.transform, font, 0f, 0f, 24f, 26f, 15, TextAnchor.MiddleCenter, owned ? Ink : Mute).text = (k + 1).ToString();
+        }
+        Image buy = Box("Buy", r, white, 372f, 16f, 44f, 44f, Ink3);
+        Box("Back", buy.transform, white, 2f, 2f, 40f, 40f, Ink2);
+        Plain("Plus", buy.transform, font, 0f, 0f, 44f, 46f, 30, TextAnchor.MiddleCenter, new Color(0.725f, 0.69f, 0.635f, 0.45f)).text = "+";
+        tp.dragRow = row.gameObject;
+        row.gameObject.SetActive(false);
+    }
+
+    /// <summary>
+    /// The comparison, 560 by 352: the carried ability and the one in the place under the pointer,
+    /// side by side, with the stats in rows between them, and a line that says what letting go
+    /// will do. The shorter cooldown shows in green.
+    /// </summary>
+    private static void CompareCard(RectTransform board, Font font, Font body, Sprite white, TabletParts tp)
+    {
+        RectTransform card = Group("CompareCard", board, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(560f, 352f));
+        card.pivot = new Vector2(0f, 1f);
+        Box("Shadow", card, white, 8f, 8f, 560f, 352f, ShadowColour);
+        Box("Edge", card, white, 0f, 0f, 560f, 352f, Cream);
+        Box("Back", card, white, 2f, 2f, 556f, 348f, Ink2);
+        Plain("Title", card, font, 20f, 16f, 100f, 24f, 22, TextAnchor.UpperLeft, Cream).text = "COMPARE";
+        string[] heads = { "CARRYING", "IN THIS PLACE" };
+        for (int side = 0; side < 2; side++)
+        {
+            float x = 130f + side * 215f;
+            Plain("Head" + side, card, font, x, 18f, 205f, 18f, 15, TextAnchor.UpperLeft, Mute).text = heads[side];
+            Image slot = Box("Slot" + side, card, white, x, 42f, 52f, 52f, Ink);
+            Box("Back", slot.transform, white, 3f, 3f, 46f, 46f, InkDeep);
+            tp.compareIcons[side] = Box("Icon", slot.transform, null, 9f, 9f, 34f, 34f, Cream);
+            tp.compareIcons[side].preserveAspect = true;
+            tp.compareNames[side] = Plain("Name" + side, card, font, x + 62f, 46f, 150f, 22f, 18, TextAnchor.UpperLeft, Cream);
+            tp.compareDoes[side] = Plain("Does" + side, card, font, x + 62f, 72f, 150f, 18f, 15, TextAnchor.UpperLeft, Cream);
+        }
+        Box("Rule", card, white, 20f, 106f, 520f, 2f, Ink3);
+        string[] stats = { "ROLE", "COOLDOWN", "CHARGE", "SHAPE" };
+        for (int s = 0; s < 4; s++)
+        {
+            float top = 118f + s * 26f;
+            Plain("Stat" + s, card, font, 20f, top, 105f, 20f, 16, TextAnchor.UpperLeft, Mute).text = stats[s];
+            for (int side = 0; side < 2; side++)
+            {
+                Text value = Plain("Value" + s + side, card, font, 130f + side * 215f, top, 205f, 20f, 16, TextAnchor.UpperLeft, Cream);
+                if (s == 0) tp.compareRoles[side] = value;
+                else if (s == 1) tp.compareCooldowns[side] = value;
+                else if (s == 2) tp.compareCharges[side] = value;
+                else tp.compareShapes[side] = value;
+            }
+        }
+        Box("Rule2", card, white, 20f, 226f, 520f, 2f, Ink3);
+        Plain("DoesLabel", card, font, 20f, 236f, 105f, 20f, 16, TextAnchor.UpperLeft, Mute).text = "WHAT IT DOES";
+        for (int side = 0; side < 2; side++)
+        {
+            Text words = Plain("Words" + side, card, body, 130f + side * 215f, 236f, 200f, 72f, 14, TextAnchor.UpperLeft, Cream);
+            words.horizontalOverflow = HorizontalWrapMode.Wrap;
+            words.lineSpacing = 1.05f;
+            tp.compareWords[side] = words;
+        }
+        Image foot = Box("Foot", card, white, 2f, 312f, 556f, 38f, Ink);
+        tp.compareAction = Plain("Action", foot.transform, font, 18f, 0f, 520f, 40f, 16, TextAnchor.MiddleLeft, Cream);
+        tp.compareCard = card.gameObject;
+        card.gameObject.SetActive(false);
     }
 
     /// <summary>
@@ -600,7 +729,26 @@ public static partial class EwProvingGroundBuilder
         tablet.clipRoots = tp.clipRoots;
         tablet.clipOutlines = tp.clipOutlines;
         tablet.clipFills = tp.clipFills;
-        tablet.dragGhost = tp.dragGhost;
+        tablet.rowLifts = tp.rowLifts;
+        tablet.rowShadows = tp.rowShadows;
+        tablet.rowHoles = tp.rowHoles;
+        tablet.placeLifts = tp.placeLifts;
+        tablet.placeShadows = tp.placeShadows;
+        tablet.dragRow = tp.dragRow;
+        tablet.dragIcon = tp.dragIcon;
+        tablet.dragName = tp.dragName;
+        tablet.dragDoes = tp.dragDoes;
+        tablet.dragRole = tp.dragRole;
+        tablet.compareCard = tp.compareCard;
+        tablet.compareIcons = tp.compareIcons;
+        tablet.compareNames = tp.compareNames;
+        tablet.compareDoes = tp.compareDoes;
+        tablet.compareRoles = tp.compareRoles;
+        tablet.compareCooldowns = tp.compareCooldowns;
+        tablet.compareCharges = tp.compareCharges;
+        tablet.compareShapes = tp.compareShapes;
+        tablet.compareWords = tp.compareWords;
+        tablet.compareAction = tp.compareAction;
         tablet.characterText = tp.characterText;
         tablet.settingValues = tp.settingValues;
 
