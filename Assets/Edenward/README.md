@@ -4,8 +4,9 @@
 - **Drop 2, 16 November 2026.** A first prototype of the opening cinematic, Cutscene 01 of Episode 0: the whole screenplay as a blockout that plays on a cutscene screen. See Test 4.
 - **Drop 3, 16 November 2026.** The animated prologue, "A Brief History of Terrible Decisions", at the start of the cinematic, and a choice of cuts in the player. See Test 4.
 - **Drop 4, 17 November 2026.** The black room: the cinematic sends the player to a dark room where the screen is the only thing, and brings them back afterwards. See Test 4.
+- **Drop 5, 17 November 2026.** A Skip button in the black room, and a fade to black and back around every move to and from the room. See Test 4.
 
-**Status: not yet compiled.** I have no Unity or C# compiler where I work. The algorithms are checked against Python references (`Tools/ew_reference.py`, `Tools/cine/check_player.py`), and the C# is reviewed by hand and by a lint for UdonSharp's limits. The first import may still show compile errors. Send me the Console text and I will fix them.
+**Status.** The cinematic and its black room, drops 2 to 4, ran in the owner's project on 17 November 2026. Everything newer is not yet compiled: I have no Unity or C# compiler where I work. The algorithms are checked against Python references (`Tools/ew_reference.py`, `Tools/cine/check_player.py`), and the C# is reviewed by hand and by a lint for UdonSharp's limits. A new drop's first import may still show compile errors. Send me the Console text and I will fix them.
 
 ## What is in it
 
@@ -20,7 +21,8 @@
 | `Scripts/Dev/EwSelfTest.cs` | Runs 73 checks inside Udon and times one seal |
 | `Scripts/Dev/EwSaveDevPoke.cs` | A throwaway object that adds experience, to test saving |
 | `Scripts/Cutscene/EwCutsceneStationTest.cs` | The milestone 1 test of the dance-world station method |
-| `Scripts/Cutscene/EwCinePlayer.cs` | Plays a blockout cinematic on the cutscene screen, with a live camera on a hidden set |
+| `Scripts/Cutscene/EwCinePlayer.cs` | Plays a blockout cinematic on the cutscene screen, with a live camera on a hidden set, the black room and the fades |
+| `Scripts/Cutscene/EwCineSkipButton.cs` | The Skip button in the black room |
 | `Scripts/Cutscene/EwCine01Data.cs` | The baked shot list of Cutscene 01. Generated: do not edit by hand |
 | `Editor/EwCine01Builder.cs` | The menu item that builds the cinematic prototype in the open scene |
 | `Editor/EwCine01Build.cs` | The blockout sets as lists. Generated: do not edit by hand |
@@ -96,9 +98,9 @@ All the shots sit on one timeline, and the player plays a cut of it:
 Cut 0 is the one the component starts with. Which cut the game should use is your decision: see the questions below.
 
 1. Open a test scene that has the VRCWorld prefab, as any VRChat scene does, so that ClientSim gives you a player to walk and click with. Unity's default Directional Light is enough: the blockout is lit by the scene's own sun and ambient light.
-2. Choose **Edenward > Build opening cinematic prototype**. It makes one object, `EwCine01`, at the origin: a pedestal, a screen 4 m wide, a stage 500 m below and the black room 250 m above. The stage and the room stay switched off until the cinematic plays. The stage holds 3,916 objects in nine sets. The 80 materials and the render texture go to `Assets/Edenward/Generated/Cine01`. If the scene already has `EwCine01` from an earlier drop, the menu item offers to replace it: accept, because the old object has no black room and its objects do not match the new shot list.
-3. Press Play and interact with the pedestal. The screen at the pedestal names the cut that is chosen. You are then sent to the black room, facing the screen, and the cut plays. When it ends you are put back where you stood. To watch without walking up to the pedestal, tick Play On Start on the component first.
-4. To skip, press jump twice within three seconds. The first press shows a reminder on the screen, so one stray press does not end the cinematic.
+2. Choose **Edenward > Build opening cinematic prototype**. It makes one object, `EwCine01`, at the origin: a pedestal, a screen 4 m wide, a stage 500 m below and the black room 250 m above, with its Skip button and the fade. The stage and the room stay switched off until the cinematic plays. The stage holds 3,916 objects in nine sets. The 80 materials and the render texture go to `Assets/Edenward/Generated/Cine01`. If the scene already has `EwCine01` from an earlier drop, the menu item offers to replace it: accept, because an object from an earlier drop has no Skip button and no fade.
+3. Press Play and interact with the pedestal. The screen at the pedestal names the cut that is chosen. Your view fades to black, you are sent to the black room, and the view comes up on the screen as the cut starts. When it ends the view fades to black again, you are put back where you stood, and the view comes up on the world. To watch without walking up to the pedestal, tick Play On Start on the component first.
+4. To skip, use the Skip button: a low post to your right in the room, 1.2 m away, with a dim red button and the word SKIP. Point at it and click, or pull the trigger in VR. Pressing jump twice within three seconds still skips as well, and the first press shows a reminder on the screen.
 5. Leave Play, set Cut to 1 on the component, and watch that one too.
 6. Try it with Build & Test, on desktop and in a headset.
 
@@ -114,6 +116,8 @@ The `EwCinePlayer` component on `EwCine01` has these settings:
 | Use Room | Sends the player to the black room while the cinematic plays, and brings them back afterwards. On by default |
 | Return Point | Where the player goes when the cinematic ends. Empty puts them back where they stood |
 | Room Spacing | How far apart the players' own rooms are, in metres |
+| Fade Out Seconds | How long the view takes to go to black before each move. 0.5 by default; 0 makes it a hard cut |
+| Fade In Seconds | How long the view takes to come up from black after each move. 1 by default; 0 makes it a hard cut |
 | Place In Front, Screen Distance | With Use Room off: moves the screen in front of the player when the cinematic starts |
 | Show Slate | Shows the shot number, the time within the cut and what the shot is meant to show |
 | Show Notes | Shows the notes at the top left: sound and music cues, transitions, and the prologue's page headings |
@@ -123,13 +127,14 @@ Please tell me:
 
 - any Console errors, as text;
 - which cut the game should use: 0, 1, or something between them, such as the prologue followed by Rook's camp and Voss's bastion;
-- whether the trip to the black room works, on desktop and in a headset: that you arrive facing the screen, that nothing but the screen can be seen, that jump twice skips, and that you come back to where you stood;
+- whether the fades cover the whole view in the headset, in both eyes, and whether a clear frame ever flashes at the moment you are moved;
+- whether the Skip button is easy to find and to hit, on desktop and in a headset, and whether it is dim enough;
 - whether the picture and the words show on the screen, and whether the subtitles are readable in the headset;
 - whether the prologue's signs and stamps read correctly. They are 3D text in Unity's built-in font, so their size can differ a little from the preview video;
 - the frame rate while it plays, on the laptop and on the Index PC. The live camera is a second render;
 - whether the screen's size and distance feel right in VR.
 
-If Unity reports that `EwCine01Builder` cannot find `AddUdonSharpComponent`, the builder still makes everything else once that line is removed. Add the `EwCinePlayer` component to `EwCine01` by hand in that case.
+The fade is a black sphere named `Blind` that follows your head and draws over everything, your own hands included. It uses Unity's built-in text shader, so there is no new shader to compile. The Skip button fades with everything else.
 
 ### Changing the cinematic
 

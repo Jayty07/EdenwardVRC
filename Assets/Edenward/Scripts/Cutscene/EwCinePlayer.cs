@@ -16,6 +16,11 @@ using VRC.Udon.Common;
 /// nobody sees or hears anyone else. The room is this client's own copy, moved to a
 /// height picked from the player's number, which is why nothing has to be synced.
 ///
+/// Every move is hidden by a fade. The player's view goes to black, the player is moved,
+/// and the view comes up again: up on the screen in the room, and up on the world
+/// afterwards. The fade is the Blind, a black sphere that follows the player's head and
+/// draws over everything else.
+///
 /// It plays for the local player only and syncs nothing. Everything it shows is a
 /// function of one clock on one timeline, so it can start anywhere and can skip ranges
 /// of time. A cut is a list of the ranges to play: that is how the same shots serve the
@@ -26,10 +31,11 @@ using VRC.Udon.Common;
 /// and are found by name under this object:
 ///   Stage/Camera, Stage/Sets/[set]/..., Screen/Fade, Screen/Card, Screen/CardSub,
 ///   Screen/Speaker, Screen/Line, Screen/Note, Screen/Slate, Screen/Hint,
-///   Room, Room/Seat, Room/ScreenSpot.
+///   Room, Room/Seat, Room/ScreenSpot, Blind.
+/// The room also holds Room/SkipButton, which carries EwCineSkipButton.
 ///
-/// Interact with this object to play. To skip, press jump twice, or interact with this
-/// object again when the black room is switched off.
+/// Interact with this object to play. To skip, use the Skip button in the room or press
+/// jump twice. With the black room switched off, interact with this object again.
 /// </summary>
 [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
 public class EwCinePlayer : UdonSharpBehaviour
@@ -49,6 +55,12 @@ public class EwCinePlayer : UdonSharpBehaviour
     public Transform returnPoint;
     [Tooltip("Each player gets a room of their own. This client's room is raised by this many metres for each step of the player's number, far enough that voices do not carry between rooms.")]
     public float roomSpacing = 40f;
+
+    [Header("Fades")]
+    [Tooltip("Seconds the player's view takes to go to black, before they are sent to the room and before they are brought back. 0 makes it a hard cut.")]
+    public float fadeOutSeconds = 0.5f;
+    [Tooltip("Seconds the view takes to come up from black, on arriving in the room and on arriving back. 0 makes it a hard cut.")]
+    public float fadeInSeconds = 1.0f;
 
     [Header("Screen")]
     [Tooltip("With the black room switched off: move the screen in front of the player when the cinematic starts.")]
@@ -87,6 +99,9 @@ public class EwCinePlayer : UdonSharpBehaviour
     private Transform roomT;
     private Transform seatT;
     private Transform spotT;
+    private GameObject blind;
+    private Transform blindT;
+    private Material blindMaterial;
 
     // ---- the baked shot list ----
     private float length;
@@ -133,7 +148,9 @@ public class EwCinePlayer : UdonSharpBehaviour
 
     // ---- playback state ----
     private bool ready;
-    private bool playing;
+    private int phase;            // 0 idle, 1 fading out before the room, 2 playing, 3 playing while fading out at the end
+    private float phaseEnd;       // when the fade of phase 1 or 3 is over
+    private bool pictureDone;     // the cut has reached its end and holds its last frame
     private float clock;          // seconds on the timeline
     private int cutIx;            // the cut being played
     private int rangeFirst;       // the cut's first pair in cutRanges
@@ -163,6 +180,16 @@ public class EwCinePlayer : UdonSharpBehaviour
     private Quaternion cameFromRot;
     private float skipArmedUntil;
     private float hintUntil;
+
+    // ---- the fade: a black sphere around the player's head ----
+    private bool blindOn;
+    private float blindAlpha;         // 0 clear, 1 black
+    private float blindFrom;
+    private float blindTo;
+    private float blindStart;
+    private float blindSpan;
+    private Vector3 blindPinPos;      // where the head will be after a teleport
+    private int blindPinFrame;        // the fade stays at blindPinPos up to this frame
 
     private void Start()
     {
@@ -211,6 +238,23 @@ public class EwCinePlayer : UdonSharpBehaviour
         if (useRoom && (room == null || seatT == null || spotT == null))
         {
             Debug.LogWarning("[EwCine] There is no Room with a Seat and a ScreenSpot under this object, so the cinematic will play where the player stands. Build the prototype again to get the black room.");
+        }
+
+        blindT = transform.Find("Blind");
+        if (blindT != null)
+        {
+            MeshRenderer blindRenderer = blindT.GetComponent<MeshRenderer>();
+            if (blindRenderer != null)
+            {
+                blind = blindT.gameObject;
+                blindMaterial = blindRenderer.material;
+                blindMaterial.color = new Color(0f, 0f, 0f, 0f);
+                blind.SetActive(false);
+            }
+        }
+        if (useRoom && blind == null && (fadeOutSeconds > 0f || fadeInSeconds > 0f))
+        {
+            Debug.LogWarning("[EwCine] There is no Blind under this object, so the moves to and from the room will be hard cuts. Build the prototype again to get the fades.");
         }
 
         LoadData();
@@ -325,7 +369,7 @@ public class EwCinePlayer : UdonSharpBehaviour
     public override void Interact()
     {
         if (!ready) return;
-        if (playing)
+        if (phase != 0)
         {
             _Skip();
         }
@@ -342,11 +386,27 @@ public class EwCinePlayer : UdonSharpBehaviour
         return cut;
     }
 
-    /// <summary>Starts the cinematic for the local player.</summary>
+    /// <summary>
+    /// Starts the cinematic for the local player. With the black room and its fades, the view
+    /// goes to black first, and the cinematic begins when it is dark.
+    /// </summary>
     public void _Play()
     {
-        if (!ready || playing) return;
+        if (!ready || phase != 0) return;
+        if (RoomReady() && blind != null && fadeOutSeconds > 0f)
+        {
+            phase = 1;
+            phaseEnd = Time.time + fadeOutSeconds;
+            InteractionText = "Cancel";
+            FadeBlind(1f, fadeOutSeconds);
+            return;
+        }
+        Begin();
+    }
 
+    /// <summary>Sets up the chosen cut, moves the player to the room and starts the clock.</summary>
+    private void Begin()
+    {
         cutIx = ChosenCut();
         rangeFirst = cutRangeStart[cutIx];
         rangeCount = cutRangeCount[cutIx];
@@ -393,32 +453,75 @@ public class EwCinePlayer : UdonSharpBehaviour
         shownSecond = -1;
         shownFade = -1f;
 
-        if (!EnterRoom() && placeInFront) PlaceScreen();
+        bool entered = EnterRoom();
+        if (!entered && placeInFront) PlaceScreen();
         stage.SetActive(true);
         cam.enabled = true;
-        playing = true;
+        phase = 2;
+        pictureDone = false;
         InteractionText = "Skip the cinematic";
         skipArmedUntil = 0f;
-        ShowHint("Press jump twice to skip", 6f);
+        ShowHint(entered ? "Use the Skip button beside you, or press jump twice" : "Press jump twice to skip", 6f);
         Evaluate();
+        if (entered && blind != null)
+        {
+            // arrive in the dark, then come up on the screen
+            if (fadeInSeconds > 0f)
+            {
+                SetBlind(1f);
+                FadeBlind(0f, fadeInSeconds);
+            }
+            else
+            {
+                FadeBlind(0f, 0f);
+            }
+        }
         Tell("_OnCinematicStart");
     }
 
-    /// <summary>Stops the cinematic early.</summary>
+    /// <summary>
+    /// Stops the cinematic early. In the black room the view goes to black first, and the
+    /// picture keeps running underneath until it is dark. The Skip button in the room calls this.
+    /// </summary>
     public void _Skip()
     {
-        if (playing) Finish(true);
+        if (phase == 1)
+        {
+            // changed their mind before it began: come back up where they stand
+            phase = 0;
+            FadeBlind(0f, fadeInSeconds);
+            ShowIdle();
+            return;
+        }
+        if (phase == 2) BeginLeave();
+    }
+
+    /// <summary>Starts the fade to black that ends the cinematic, or ends it at once when there is no fade.</summary>
+    private void BeginLeave()
+    {
+        if (inRoom && blind != null && fadeOutSeconds > 0f)
+        {
+            phase = 3;
+            phaseEnd = Time.time + fadeOutSeconds;
+            if (hintText != null) hintText.text = "";
+            hintUntil = 0f;
+            FadeBlind(1f, fadeOutSeconds);
+            return;
+        }
+        Finish(true);
     }
 
     /// <summary>Ends the cinematic. bringBack is false when the player has already been moved, as after a respawn.</summary>
     private void Finish(bool bringBack)
     {
-        playing = false;
+        phase = 0;
         cam.enabled = false;
         if (activeSet >= 0) setRoots[activeSet].SetActive(false);
         activeSet = -1;
         stage.SetActive(false);
         LeaveRoom(bringBack);
+        // wherever the player is now, the view comes up from whatever darkness is left
+        if (blindOn) FadeBlind(0f, fadeInSeconds);
         ShowIdle();
         Tell("_OnCinematicEnd");
     }
@@ -434,15 +537,21 @@ public class EwCinePlayer : UdonSharpBehaviour
 
     // ---- the black room ----
 
+    /// <summary>True when the black room is switched on, was built, and there is a player to send to it.</summary>
+    private bool RoomReady()
+    {
+        if (!useRoom || room == null || seatT == null || spotT == null) return false;
+        return Utilities.IsValid(Networking.LocalPlayer);
+    }
+
     /// <summary>
     /// Sends the local player to their own black room and puts the screen in it.
     /// Returns false when the room is switched off or was never built.
     /// </summary>
     private bool EnterRoom()
     {
-        if (!useRoom || room == null || seatT == null || spotT == null) return false;
+        if (!RoomReady()) return false;
         VRCPlayerApi player = Networking.LocalPlayer;
-        if (!Utilities.IsValid(player)) return false;
 
         cameFromPos = player.GetPosition();
         cameFromRot = player.GetRotation();
@@ -456,6 +565,7 @@ public class EwCinePlayer : UdonSharpBehaviour
         screenT.SetPositionAndRotation(spotT.position, spotT.rotation);
 
         player.SetVelocity(Vector3.zero);
+        PinBlind(player, seatT.position);
         player.TeleportTo(seatT.position, seatT.rotation);
         inRoom = true;
         return true;
@@ -475,10 +585,12 @@ public class EwCinePlayer : UdonSharpBehaviour
             player.SetVelocity(Vector3.zero);
             if (returnPoint != null)
             {
+                PinBlind(player, returnPoint.position);
                 player.TeleportTo(returnPoint.position, returnPoint.rotation);
             }
             else
             {
+                PinBlind(player, cameFromPos);
                 player.TeleportTo(cameFromPos, cameFromRot);
             }
         }
@@ -488,15 +600,22 @@ public class EwCinePlayer : UdonSharpBehaviour
     /// <summary>The player chose Respawn. They are at the world's spawn now, so stop and leave them there.</summary>
     public override void OnPlayerRespawn(VRCPlayerApi player)
     {
-        if (!playing) return;
+        if (phase == 0) return;
         if (!Utilities.IsValid(player) || !player.isLocal) return;
+        if (phase == 1)
+        {
+            phase = 0;
+            FadeBlind(0f, fadeInSeconds);
+            ShowIdle();
+            return;
+        }
         Finish(false);
     }
 
     /// <summary>Jump skips, on the second press. One stray press does not end the cinematic.</summary>
     public override void InputJump(bool value, UdonInputEventArgs args)
     {
-        if (!value || !playing) return;
+        if (!value || phase != 2) return;
         if (Time.time <= skipArmedUntil)
         {
             _Skip();
@@ -504,6 +623,75 @@ public class EwCinePlayer : UdonSharpBehaviour
         }
         skipArmedUntil = Time.time + SkipWindow;
         ShowHint("Press jump again to skip", SkipWindow);
+    }
+
+    // ---- the fade ----
+
+    /// <summary>Takes the view to black (1) or back to clear (0) over the given seconds.</summary>
+    private void FadeBlind(float to, float seconds)
+    {
+        if (blind == null) return;
+        blindFrom = blindAlpha;
+        blindTo = to;
+        blindStart = Time.time;
+        blindSpan = seconds;
+        blindOn = true;
+        blind.SetActive(true);
+        MoveBlind();
+        if (seconds <= 0f) SetBlind(to);
+    }
+
+    private void SetBlind(float alpha)
+    {
+        blindAlpha = alpha;
+        if (blindMaterial != null) blindMaterial.color = new Color(0f, 0f, 0f, alpha);
+    }
+
+    private void MoveBlind()
+    {
+        if (Time.frameCount <= blindPinFrame)
+        {
+            blindT.position = blindPinPos;
+            return;
+        }
+        VRCPlayerApi player = Networking.LocalPlayer;
+        if (!Utilities.IsValid(player)) return;
+        blindT.position = player.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position;
+    }
+
+    /// <summary>
+    /// Call just before a teleport. The head's reported place can be a frame late after a
+    /// teleport, which would show one clear frame, so the fade waits at the place the head is
+    /// about to have: as far above the new spot as it is above the old one.
+    /// </summary>
+    private void PinBlind(VRCPlayerApi player, Vector3 goingTo)
+    {
+        if (blind == null) return;
+        Vector3 head = player.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position;
+        blindPinPos = goingTo + (head - player.GetPosition());
+        blindPinFrame = Time.frameCount + 2;
+        blindT.position = blindPinPos;
+    }
+
+    /// <summary>The fade follows the head here, after VRChat has placed the head for this frame.</summary>
+    public override void PostLateUpdate()
+    {
+        if (!blindOn) return;
+        MoveBlind();
+        float u = 1f;
+        if (blindSpan > 0.0001f) u = Mathf.Clamp01((Time.time - blindStart) / blindSpan);
+        float eased = u * u * (3f - 2f * u);
+        SetBlind(Mathf.Lerp(blindFrom, blindTo, eased));
+        if (u < 1f) return;
+        if (blindTo <= 0f)
+        {
+            blind.SetActive(false);
+            blindOn = false;
+            return;
+        }
+        // Nothing should leave the view black. If no cinematic is running two seconds after
+        // a fade to black ended, bring the view back up.
+        if (phase == 0 && Time.time > blindStart + blindSpan + 2f) FadeBlind(0f, fadeInSeconds);
     }
 
     private void ShowHint(string words, float seconds)
@@ -545,13 +733,25 @@ public class EwCinePlayer : UdonSharpBehaviour
 
     private void Update()
     {
-        if (!playing) return;
+        if (phase == 0) return;
+        if (phase == 1)
+        {
+            // dark now: begin
+            if (Time.time >= phaseEnd) Begin();
+            return;
+        }
+        if (phase == 3 && Time.time >= phaseEnd)
+        {
+            Finish(true);
+            return;
+        }
 
         if (hintUntil > 0f && Time.time > hintUntil)
         {
             hintUntil = 0f;
             if (hintText != null) hintText.text = "";
         }
+        if (pictureDone) return;                      // holding the last frame while the view goes to black
 
         float dt = Time.deltaTime;
         if (dt > 0.25f) dt = 0.25f;                   // a hitch does not swallow a shot
@@ -569,7 +769,12 @@ public class EwCinePlayer : UdonSharpBehaviour
         }
         if (rangeIx >= rangeCount)
         {
-            Finish(true);
+            // The cut is over. Hold its last frame and leave; a skip that is already fading keeps fading.
+            pictureDone = true;
+            rangeIx = rangeCount - 1;
+            clock = cutRanges[(rangeFirst + rangeIx) * 2 + 1];
+            playedBefore -= clock - cutRanges[(rangeFirst + rangeIx) * 2];
+            if (phase == 2) BeginLeave();
             return;
         }
 

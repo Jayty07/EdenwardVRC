@@ -21,6 +21,8 @@ using UnityEngine.UI;
 ///       Sets/[set]/...
 ///     Room                         the black room, 250 m above, switched off until play
 ///       Floor, Ceiling, four walls, Seat, ScreenSpot
+///       SkipButton                 a low post with a button, with EwCineSkipButton on it
+///     Blind                        the fade: a black sphere that follows the player's head
 ///
 /// The room sits above the pedestal and not beside the stage, because VRChat respawns a
 /// player who goes below the scene descriptor's respawn height. Move the Room object to
@@ -76,27 +78,33 @@ public static class EwCine01Builder
 
         BuildScreen(root.transform, picture, font);
         int objects = BuildStage(root.transform, mats, picture, font);
-        BuildRoom(root.transform);
+        GameObject skipButton = BuildRoom(root.transform, font);
+        BuildBlind(root.transform);
 
         root.transform.SetPositionAndRotation(at, facing);
 
-        string added = "EwCinePlayer is on " + RootName + ".";
+        string added = "EwCinePlayer is on " + RootName + " and EwCineSkipButton is on Room/SkipButton.";
         try
         {
             EwProgramAssets.Ensure(typeof(EwCinePlayer));
-            root.AddUdonSharpComponent<EwCinePlayer>();
+            EwProgramAssets.Ensure(typeof(EwCineSkipButton));
+            EwCinePlayer player = root.AddUdonSharpComponent<EwCinePlayer>();
+            EwCineSkipButton button = skipButton.AddUdonSharpComponent<EwCineSkipButton>();
+            button.player = player;
+            EditorUtility.SetDirty(button);
         }
         catch (System.Exception e)
         {
-            added = "EwCinePlayer could not be added automatically (" + e.Message + "). Select " + RootName
-                + " and add the EwCinePlayer component by hand.";
+            added = "The scripts could not be added automatically (" + e.Message + "). Select " + RootName
+                + " and add EwCinePlayer by hand, then add EwCineSkipButton to Room/SkipButton and drag " + RootName
+                + " into its Player field.";
             Debug.LogWarning("[Edenward] " + added);
         }
 
         EditorSceneManager.MarkSceneDirty(root.scene);
         Selection.activeGameObject = root;
         Debug.Log("[Edenward] Opening cinematic prototype built: " + objects + " objects in " + EwCine01Data.SetNames().Length
-            + " sets, " + mats.Length + " materials, and the black room " + RoomHeight + " m above the pedestal. " + added
+            + " sets, " + mats.Length + " materials, and the black room " + RoomHeight + " m above the pedestal, with its Skip button and the fade. " + added
             + " Press Play and interact with the pedestal.");
     }
 
@@ -258,8 +266,9 @@ public static class EwCine01Builder
     /// A closed, unlit black box with a floor to stand on. EwCinePlayer sends the player to Seat,
     /// facing ScreenSpot, and moves the screen to ScreenSpot while the cinematic plays.
     /// Inside it is 12 m wide, 14 m long and 6 m high. The parts keep their colliders.
+    /// Returns the Skip button, which still needs its script.
     /// </summary>
-    private static void BuildRoom(Transform root)
+    private static GameObject BuildRoom(Transform root, Font font)
     {
         string path = Folder + "/Cine_Room.mat";
         Material black = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -291,7 +300,89 @@ public static class EwCine01Builder
         spot.transform.SetParent(room.transform, false);
         spot.transform.localPosition = new Vector3(0f, 1.9f, 3.4f);
 
+        GameObject skipButton = BuildSkipButton(room.transform, font);
+
         room.SetActive(false);
+        return skipButton;
+    }
+
+    /// <summary>
+    /// The Skip button: a low post to the right of where the player stands, 1.2 m away, with a
+    /// dim button on top and the word SKIP. It is kept dark so that the screen stays the only
+    /// bright thing in the room, and it sits below the line of sight to the screen.
+    /// </summary>
+    private static GameObject BuildSkipButton(Transform room, Font font)
+    {
+        Material post = FlatMaterial("Cine_SkipPost", new Color(0.05f, 0.05f, 0.06f));
+        Material cap = FlatMaterial("Cine_SkipCap", new Color(0.55f, 0.2f, 0.1f));
+
+        GameObject button = new GameObject("SkipButton");
+        button.transform.SetParent(room, false);
+        button.transform.localPosition = new Vector3(0.8f, 0f, 0.9f);
+        button.transform.localRotation = Quaternion.Euler(0f, 222f, 0f);     // its front faces the player
+        BoxCollider box = button.AddComponent<BoxCollider>();                // what the player points at and clicks
+        box.center = new Vector3(0f, 0.5f, 0f);
+        box.size = new Vector3(0.34f, 1.0f, 0.34f);
+
+        GameObject postGo = Primitive(PrimitiveType.Cube, "Post", button.transform, post);
+        postGo.transform.localPosition = new Vector3(0f, 0.45f, 0f);
+        postGo.transform.localScale = new Vector3(0.3f, 0.9f, 0.3f);
+        GameObject capGo = Primitive(PrimitiveType.Cylinder, "Cap", button.transform, cap);
+        capGo.transform.localPosition = new Vector3(0f, 0.92f, 0f);
+        capGo.transform.localScale = new Vector3(0.2f, 0.02f, 0.2f);
+
+        GameObject label = new GameObject("Label");
+        label.transform.SetParent(button.transform, false);
+        label.transform.localPosition = new Vector3(0f, 0.72f, 0.155f);
+        label.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);      // 3D text reads from behind its forward axis
+        Words(label, font, "SKIP", new Color(0.8f, 0.42f, 0.28f), 0.07f);
+        return button;
+    }
+
+    /// <summary>
+    /// The fade. A sphere that EwCinePlayer keeps around the player's head and turns from clear
+    /// to black. It uses Unity's own text shader, which draws over everything, takes its
+    /// transparency from the colour, and is seen from inside as well as outside.
+    /// </summary>
+    private static void BuildBlind(Transform root)
+    {
+        string path = Folder + "/Cine_Blind.mat";
+        Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        Shader shader = Shader.Find("GUI/Text Shader");
+        if (shader == null)
+        {
+            Debug.LogWarning("[Edenward] Unity's text shader was not found, so the Blind was not built and the cinematic will cut without fades.");
+            return;
+        }
+        if (m == null)
+        {
+            m = new Material(shader);
+            AssetDatabase.CreateAsset(m, path);
+        }
+        m.shader = shader;
+        m.color = new Color(0f, 0f, 0f, 0f);
+        m.renderQueue = 4900;                    // after everything else, the screen and its words included
+        EditorUtility.SetDirty(m);
+
+        GameObject blind = Primitive(PrimitiveType.Sphere, "Blind", root, m);
+        blind.transform.localScale = new Vector3(2f, 2f, 2f);      // 1 m around the head
+        blind.SetActive(false);
+    }
+
+    private static Material FlatMaterial(string name, Color colour)
+    {
+        string path = Folder + "/" + name + ".mat";
+        Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        Shader shader = Shader.Find("Unlit/Color");
+        if (m == null)
+        {
+            m = new Material(shader);
+            AssetDatabase.CreateAsset(m, path);
+        }
+        m.shader = shader;
+        m.color = colour;
+        EditorUtility.SetDirty(m);
+        return m;
     }
 
     private static void RoomPart(string name, Transform under, Material material, Vector3 position, Vector3 size)
