@@ -271,6 +271,7 @@ public static class EwProvingGroundBuilder
             ui.dashPips = parts.dashPips;
             ui.holdRoot = parts.holdRoot;
             ui.actionBar = parts.actionBar;
+            ui.canvasRect = parts.canvasRect;
             ui.holdFill = parts.holdFill;
             ui.holdName = parts.holdName;
             ui.holdTime = parts.holdTime;
@@ -660,6 +661,7 @@ public static class EwProvingGroundBuilder
         public Text healthText, chargeText, holdName, holdTime;
         public Image[] dashPips = new Image[2];
         public GameObject holdRoot, actionBar;
+        public RectTransform canvasRect;
         public Image[] slotFrame = new Image[14], slotIcon = new Image[14], slotShade = new Image[14], slotHold = new Image[14];
         public Text[] slotTime = new Text[14];
         public Transform[] numberRoots = new Transform[32];
@@ -711,6 +713,20 @@ public static class EwProvingGroundBuilder
             importer.SaveAndReimport();
         }
         return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+    }
+
+    /// <summary>An empty part of the display that holds to one edge or the middle of the canvas.</summary>
+    private static RectTransform Group(string name, Transform parent, Vector2 anchor, Vector2 position, Vector2 size)
+    {
+        GameObject go = new GameObject(name, typeof(RectTransform));
+        RectTransform rt = go.GetComponent<RectTransform>();
+        rt.SetParent(parent, false);
+        rt.anchorMin = anchor;
+        rt.anchorMax = anchor;
+        rt.pivot = anchor;
+        rt.anchoredPosition = position;
+        rt.sizeDelta = size;
+        return rt;
     }
 
     /// <summary>A picture placed as on the design canvas: x from the left and top from the top of its parent.</summary>
@@ -770,7 +786,13 @@ public static class EwProvingGroundBuilder
 
         Sprite white = UiSprite("EwUi_white");
         Sprite lean = UiSprite("EwUi_bar");
-        Transform t = rect;
+        // Three groups, so the display keeps its place on any screen shape: the bars and the action
+        // bar hold to the bottom, the hold bar and messages to the middle, the meter to the right edge.
+        // EwHud sizes the canvas to fill the screen on desktop.
+        parts.canvasRect = rect;
+        RectTransform centre = Group("Centre", rect, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1920f, 1080f));
+        RectTransform right = Group("Right", rect, new Vector2(1f, 0.5f), new Vector2(-28f, 80f), new Vector2(300f, 320f));
+        Transform t = Group("Bottom", rect, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(1920f, 1080f));
 
         // health, with the last hit draining behind it
         Box("HealthFrame", t, lean, 570f, 911f, 452f, 36f, Ink);
@@ -836,7 +858,7 @@ public static class EwProvingGroundBuilder
         // the bar under the reticle that fills while a shot is held
         GameObject hold = new GameObject("Hold", typeof(RectTransform));
         RectTransform holdRect = hold.GetComponent<RectTransform>();
-        holdRect.SetParent(t, false);
+        holdRect.SetParent(centre, false);
         holdRect.anchorMin = new Vector2(0f, 1f);
         holdRect.anchorMax = new Vector2(0f, 1f);
         holdRect.pivot = new Vector2(0f, 1f);
@@ -858,10 +880,10 @@ public static class EwProvingGroundBuilder
         }
 
         // messages, the words for the VR wheels, and the combat meter in its panel
-        status = Words("Status", t, font, 460f, 730f, 1000f, 90f, 28, TextAnchor.MiddleCenter, Cream);
+        status = Words("Status", centre, font, 460f, 730f, 1000f, 90f, 28, TextAnchor.MiddleCenter, Cream);
         bar = Words("Bar", t, font, 360f, 786f, 1200f, 100f, 20, TextAnchor.LowerCenter, Cream);
-        Box("MeterPanel", t, white, 1592f, 300f, 300f, 320f, new Color(0.122f, 0.106f, 0.133f, 0.88f));
-        meter = Words("Meter", t, font, 1608f, 314f, 268f, 292f, 18, TextAnchor.UpperLeft, Cream);
+        Box("MeterPanel", right, white, 0f, 0f, 300f, 320f, new Color(0.122f, 0.106f, 0.133f, 0.88f));
+        meter = Words("Meter", right, font, 16f, 14f, 268f, 292f, 18, TextAnchor.UpperLeft, Cream);
         meter.horizontalOverflow = HorizontalWrapMode.Wrap;
         return hud;
     }

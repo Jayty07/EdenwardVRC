@@ -2,6 +2,7 @@ using UdonSharp;
 using UnityEngine;
 using UnityEngine.UI;
 using VRC.SDKBase;
+using VRC.SDK3.Rendering;
 using VRC.Udon.Common;
 
 /// <summary>
@@ -103,8 +104,8 @@ public class EwCombat : UdonSharpBehaviour
     public Transform[] flashes;
     [Tooltip("Each revolver's cylinder. It turns one chamber, about its +Z, each time the revolver fires.")]
     public Transform[] drums;
-    [Tooltip("Desktop: where the main pistol sits, in metres from the eyes: right, up, forward. The off pistol mirrors it.")]
-    public Vector3 desktopGunOffset = new Vector3(0.22f, -0.2f, 0.45f);
+    [Tooltip("Desktop: where the main pistol sits on the screen. X and Y are shares of half the view's height (1.42 right and 0.9 down puts it in the lower corner, clear of the bars); Z is metres ahead of the camera. The off pistol mirrors it.")]
+    public Vector3 desktopGunPlace = new Vector3(1.42f, -0.9f, 0.45f);
     [Tooltip("VR: where a pistol's grip sits, in metres from the hand's tracked point, in the hand's own directions. Tune it until the grip sits in the palm.")]
     public Vector3 vrGunOffset = new Vector3(0f, 0f, 0f);
 
@@ -203,6 +204,9 @@ public class EwCombat : UdonSharpBehaviour
     private float[] castSide;                  // which way its floating numbers drift
     private float armSide = 1f;                // the side of the arm that is starting a cast
     private float hitSide = 1f;                // the side of the hit being resolved
+    private const float HudDistance = 0.8f;    // desktop: how far ahead of the camera the display is held
+    private float viewTan = 0.577f;            // desktop: the tangent of half the camera's field of view
+    private float viewAspect = 1.778f;         // desktop: the screen's width over its height
     private Vector3[] castOrigin;
     private float[] castYaw;
 
@@ -1546,13 +1550,42 @@ public class EwCombat : UdonSharpBehaviour
     {
         if (!ready) return;
         VRCPlayerApi.TrackingData head = me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head);
-        PlaceGuns(head.position, head.rotation);
-        if (hud == null) return;
         if (!inVR)
         {
-            hud.SetPositionAndRotation(head.position + head.rotation * new Vector3(0f, 0f, 0.8f), head.rotation);
+            // On desktop the display and the revolvers are fixed to the screen, so they follow the
+            // camera itself and are sized from its field of view and the screen's shape.
+            Vector3 eye = head.position;
+            Quaternion look = head.rotation;
+            float fov = 60f;
+            float aspect = 16f / 9f;
+            VRCCameraSettings screen = VRCCameraSettings.ScreenCamera;
+            if (screen != null)
+            {
+                float f = screen.FieldOfView;
+                float a = screen.Aspect;
+                if (f > 20f && f < 140f) fov = f;
+                if (a > 0.4f && a < 6f) aspect = a;
+                if (screen.Active)
+                {
+                    Vector3 at = screen.Position;
+                    // a camera that reports the world's origin is not reporting: keep the head
+                    if ((at - head.position).sqrMagnitude < 4f)
+                    {
+                        eye = at;
+                        look = screen.Rotation;
+                    }
+                }
+            }
+            viewTan = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad);
+            viewAspect = aspect;
+            PlaceGuns(eye, look);
+            if (hud == null) return;
+            if (ui != null) ui._Fit(fov, aspect, HudDistance);
+            hud.SetPositionAndRotation(eye + look * new Vector3(0f, 0f, HudDistance), look);
             return;
         }
+        PlaceGuns(head.position, head.rotation);
+        if (hud == null) return;
         // In VR nothing is locked to the head: the display sits in front of the chest and
         // swings round the body, eased, to stay below wherever the player looks.
         hudYaw = Mathf.LerpAngle(hudYaw, head.rotation.eulerAngles.y, 1f - Mathf.Exp(-4f * Time.deltaTime));
@@ -1630,7 +1663,11 @@ public class EwCombat : UdonSharpBehaviour
             {
                 float side = ((arm == 0) == rightHanded) ? 1f : -1f;
                 rotation = headRotation;
-                position = headPosition + headRotation * new Vector3(desktopGunOffset.x * side, desktopGunOffset.y, desktopGunOffset.z);
+                // x and y are shares of half the view's height at the revolver's distance, so the two
+                // sit in the lower corners, clear of the bars, at any field of view
+                float half = desktopGunPlace.z * viewTan;
+                float across = Mathf.Min(desktopGunPlace.x * half, half * viewAspect - 0.3f * half);
+                position = headPosition + headRotation * new Vector3(across * side, desktopGunPlace.y * half, desktopGunPlace.z);
             }
             gun.SetPositionAndRotation(position - (rotation * Vector3.forward) * (0.03f * k), rotation * Quaternion.Euler(-8f * k, 0f, 0f));
 

@@ -45,6 +45,8 @@ public class EwHud : UdonSharpBehaviour
     [Tooltip("What each row of the ability table does, as a colour for its icon.")]
     public Color[] iconColours;
 
+    [Tooltip("The display's own canvas. On desktop it is sized to fill the screen, whatever its shape and field of view.")]
+    public RectTransform canvasRect;
     [Tooltip("The keyboard's action bar. Hidden in VR, where the wheels on the hands take its place.")]
     public GameObject actionBar;
 
@@ -83,6 +85,8 @@ public class EwHud : UdonSharpBehaviour
     private int nextTaken;
     private float lagValue = 1f;
     private bool ready;
+    private float fitFov;
+    private float fitAspect;
 
     private Color cream;
     private Color ink;
@@ -132,6 +136,30 @@ public class EwHud : UdonSharpBehaviour
     }
 
     // ---- what the combat manager tells it ---------------------------------------------------
+
+    /// <summary>
+    /// Desktop: sizes the canvas so that, held at this distance from the camera, it fills the
+    /// screen exactly. The layout is 1080 high and as wide as the screen, and never narrower than
+    /// 1920, so the bars stay on the bottom edge and the meter on the right edge.
+    /// </summary>
+    public void _Fit(float fov, float aspect, float distance)
+    {
+        if (canvasRect == null) return;
+        if (Mathf.Abs(fov - fitFov) < 0.01f && Mathf.Abs(aspect - fitAspect) < 0.001f) return;
+        fitFov = fov;
+        fitAspect = aspect;
+        float tall = 2f * distance * Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad);
+        float layoutHigh = 1080f;
+        float layoutWide = 1080f * aspect;
+        if (layoutWide < 1920f)
+        {
+            layoutWide = 1920f;
+            layoutHigh = 1920f / aspect;
+        }
+        float scale = tall / layoutHigh;
+        canvasRect.sizeDelta = new Vector2(layoutWide, layoutHigh);
+        canvasRect.localScale = new Vector3(scale, scale, scale);
+    }
 
     public void _SetVR(bool vr)
     {
