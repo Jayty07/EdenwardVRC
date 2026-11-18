@@ -376,8 +376,11 @@ public class EwCombat : UdonSharpBehaviour
         runSpeed = me.GetRunSpeed() * EwTuning.MOVE_SPEED;
         strafeSpeed = me.GetStrafeSpeed() * EwTuning.MOVE_SPEED;
         ApplySpeeds();
+        // a jump rises to v squared over 2g, so the impulse grows by the square root of the height
+        float jump = me.GetJumpImpulse() * Mathf.Sqrt(EwTuning.JUMP_HEIGHT);
+        me.SetJumpImpulse(jump);
         Debug.Log("[EwCombat] Movement speed: walk " + walkSpeed.ToString("0.0") + ", run " + runSpeed.ToString("0.0")
-            + ", sideways " + strafeSpeed.ToString("0.0") + " m a second.");
+            + ", sideways " + strafeSpeed.ToString("0.0") + " m a second. Jump impulse " + me.GetJumpImpulse().ToString("0.0") + ".");
     }
 
     // =====================================================================================

@@ -30,6 +30,8 @@ public static class EwTuning
     public const float DASH_CHARGES = 2f;
     // Seconds for one dash charge to return
     public const float DASH_RECHARGE = 6f;
+    // Jump height as a multiple of the world's own: 2 is twice as high. The double jump goes as high as a jump
+    public const float JUMP_HEIGHT = 2f;
     // Sprint speed as a multiple of the running speed
     public const float SPRINT_SPEED = 1.4f;
     // Seconds of moving forward before sprint starts by itself. The Fleet origin starts it 1 second sooner
