@@ -12,11 +12,15 @@ using VRC.Udon.Common;
 /// loop that section 21 asks for: the telegraphs and the dummies have no update of their own.
 ///
 /// What it does for the local player:
-///   - reads the action set's inputs on desktop and in VR;
-///   - runs the Gunslinger's first eight abilities from the ability table: Quick Draw, Line
-///     Shot, Quickstep, Scatter Shot, Mending Rounds, Jolt Round, Overdrive and Barrage;
+///   - reads the inputs on desktop and in VR. Abilities are on both arms: each arm has a
+///     wheel of five abilities, and an arm with nothing picked uses the weapon's own attack.
+///     In VR an arm's grip opens its wheel, letting go over a place picks that ability, and
+///     the arm's trigger then uses it once. On desktop the ten places are a hotbar on the keys
+///     1 to 0, used at once, and the mouse buttons are the two arms' weapon attacks;
+///   - runs the Gunslinger's abilities from the ability table: Quick Draw as the weapon
+///     attack, ten wheel abilities, Quickstep and Overdrive;
 ///   - keeps health, Charge, cooldowns and dash charges. Every ability has a cooldown except
-///     Quick Draw, which is the main attack;
+///     the weapon attack;
 ///   - draws every cast as a telegraph and works out what it hit, with EwGeo, on the map;
 ///   - tests the player's own position against the dummies' telegraphs as they land;
 ///   - counts damage, healing and damage taken for the current fight and the last one.
@@ -56,34 +60,50 @@ public class EwCombat : UdonSharpBehaviour
     public float armor = 24f;
 
     [Header("The action set: rows of the ability table")]
-    [Tooltip("Eight entries: primary 1, primary 2, wheel 1 to 4, mobility, signature.")]
-    public int[] actionSet;
+    [Tooltip("What each arm does with nothing picked: the weapon's own attack. Two entries: the main arm, then the off arm.")]
+    public int[] weaponAttack;
+    [Tooltip("The two wheels. Ten entries: the main arm's five places, then the off arm's five. 0 leaves a place empty. A wheel's places are, in order: up, right, left, down right, down left.")]
+    public int[] wheels;
+    [Tooltip("How many places on each arm's wheel are open, from 1 to 5. The design opens them with level; the proving ground opens all five.")]
+    public int slotsPerArm = 5;
+    [Tooltip("The mobility ability: two presses of jump in VR.")]
+    public int mobility = EwAbilityTable.QUICKSTEP;
+    [Tooltip("The signature ability: both grips together in VR.")]
+    public int signature = EwAbilityTable.OVERDRIVE;
 
-    [Header("Desktop keys. The mouse buttons are the two primaries")]
-    public KeyCode wheelKey1 = KeyCode.Alpha1;
-    public KeyCode wheelKey2 = KeyCode.Alpha2;
-    public KeyCode wheelKey3 = KeyCode.Alpha3;
-    public KeyCode wheelKey4 = KeyCode.Alpha4;
+    [Header("Desktop keys. The mouse buttons are the two arms' weapon attacks")]
+    [Tooltip("The hotbar. Keys 1, 3, 5, 7 and 9 are the main arm's five places and keys 2, 4, 6, 8 and 0 the off arm's, so a newly opened place never moves an old key.")]
+    public KeyCode hotbarKey1 = KeyCode.Alpha1;
+    public KeyCode hotbarKey2 = KeyCode.Alpha2;
+    public KeyCode hotbarKey3 = KeyCode.Alpha3;
+    public KeyCode hotbarKey4 = KeyCode.Alpha4;
+    public KeyCode hotbarKey5 = KeyCode.Alpha5;
+    public KeyCode hotbarKey6 = KeyCode.Alpha6;
+    public KeyCode hotbarKey7 = KeyCode.Alpha7;
+    public KeyCode hotbarKey8 = KeyCode.Alpha8;
+    public KeyCode hotbarKey9 = KeyCode.Alpha9;
+    public KeyCode hotbarKey10 = KeyCode.Alpha0;
     public KeyCode mobilityKey = KeyCode.LeftShift;
     public KeyCode signatureKey = KeyCode.R;
-    [Tooltip("What the display calls the eight desktop inputs, in the order of the action set. Change these with the keys.")]
-    public string[] desktopLabels;
 
     [Header("VR")]
-    [Tooltip("The main hand fires Quick Draw and the wheel's shots. The other hand holds Line Shot and the wheel.")]
+    [Tooltip("Which hand is the main arm.")]
     public bool rightHanded = true;
     [Tooltip("Degrees added to a hand's rotation to get where its pistol points. Tune it until a shot's telegraph runs where the hand points.")]
     public Vector3 aimTilt = new Vector3(0f, 0f, 0f);
-    [Tooltip("How far the off hand has to move, in metres, before the wheel picks a segment.")]
+    [Tooltip("How far a hand has to move from where its grip closed, in metres, before its wheel picks a place.")]
     public float wheelDeadZone = 0.06f;
 
     [Header("Ground")]
     [Tooltip("The layers that count as ground when a shape is placed and when a dash lands. 2049 is Default and Environment.")]
     public int groundLayers = 2049;
 
-    private const int Slots = 8;
-    private const int SlotMobility = 6;
-    private const int SlotSignature = 7;
+    private const int Arms = 2;                // 0 the main arm, 1 the off arm
+    private const int WheelSize = 5;           // places on one arm's wheel
+    private const int BtnHotbar = 2;           // buttons 0 and 1 are the two triggers; 2 to 11 are the hotbar keys
+    private const int BtnMobility = 12;
+    private const int BtnSignature = 13;
+    private const int Buttons = 14;
     private const int MaxCasts = 8;
 
     private VRCPlayerApi me;
@@ -129,23 +149,23 @@ public class EwCombat : UdonSharpBehaviour
     private bool slowed;
 
     // ---- input ----
-    private bool[] held;              // per slot
+    private bool[] held;              // per button
     private float[] readyAt;          // per ability: when its cooldown ends
-    private float[] nextShot;         // per slot: when a held ability fires again
-    private bool offGrip;
-    private bool mainGrip;
-    private float offGripAt = -10f;
-    private float mainGripAt = -10f;
+    private float[] nextShot;         // per arm: when its weapon attack fires again
+    private int[] armed;              // per arm: the ability picked from its wheel, 0 for none
+    private int[] armPreview;         // per arm: the telegraph that shows the picked ability along the aim, -1 for none
+    private bool[] grip;              // per arm
+    private float[] gripAt;
+    private bool[] wheelOpen;
+    private Vector3[] wheelStart;     // where the hand was when the grip closed
+    private int[] wheelPick;          // the place the hand is over, -1 for none
     private float signatureAt = -10f;
     private float lastJumpAt = -10f;
-    private bool wheelOpen;
-    private Vector3 wheelStart;
-    private int wheelPick = -1;
-    private int previewTelegraph = -1;
 
     // ---- a held shot ----
     private bool holding;
-    private int holdSlot;
+    private int holdButton;           // the button that is charging it
+    private int holdArm;              // the arm it charges on: that arm's weapon attack waits
     private int holdAbility;
     private float holdStart;
     private int holdTelegraph = -1;
@@ -215,39 +235,58 @@ public class EwCombat : UdonSharpBehaviour
         abHits = EwAbilityTable.Hits();
         abFlags = EwAbilityTable.Flags();
 
-        if (actionSet == null || actionSet.Length != Slots)
+        if (weaponAttack == null || weaponAttack.Length != Arms)
         {
-            // the proving ground's set: the Gunslinger's first eight unlocks
-            actionSet = new int[Slots];
-            actionSet[0] = EwAbilityTable.QUICK_DRAW;
-            actionSet[1] = EwAbilityTable.LINE_SHOT;
-            actionSet[2] = EwAbilityTable.SCATTER_SHOT;
-            actionSet[3] = EwAbilityTable.MENDING_ROUNDS;
-            actionSet[4] = EwAbilityTable.JOLT_ROUND;
-            actionSet[5] = EwAbilityTable.BARRAGE;
-            actionSet[6] = EwAbilityTable.QUICKSTEP;
-            actionSet[7] = EwAbilityTable.OVERDRIVE;
+            // the Gunslinger: a pistol in each hand
+            weaponAttack = new int[Arms];
+            weaponAttack[0] = EwAbilityTable.QUICK_DRAW;
+            weaponAttack[1] = EwAbilityTable.QUICK_DRAW;
         }
-        for (int s = 0; s < Slots; s++)
+        if (wheels == null || wheels.Length != Arms * WheelSize)
         {
-            if (actionSet[s] < 0 || actionSet[s] >= abilities) actionSet[s] = 0;
+            // The proving ground fills both wheels, whatever the level each ability unlocks at,
+            // so that all ten places can be tried. The main arm has the damage, the off arm
+            // the heavy shot, the interrupt and the heals.
+            wheels = new int[Arms * WheelSize];
+            wheels[0] = EwAbilityTable.SCATTER_SHOT;
+            wheels[1] = EwAbilityTable.BARRAGE;
+            wheels[2] = EwAbilityTable.FAN_FIRE;
+            wheels[3] = EwAbilityTable.DEADEYE;
+            wheels[4] = EwAbilityTable.BULLET_STORM;
+            wheels[5] = EwAbilityTable.LINE_SHOT;
+            wheels[6] = EwAbilityTable.JOLT_ROUND;
+            wheels[7] = EwAbilityTable.MENDING_ROUNDS;
+            wheels[8] = EwAbilityTable.FIELD_DRESSING;
+            wheels[9] = EwAbilityTable.SUTURE_SPRAY;
         }
+        for (int w = 0; w < wheels.Length; w++)
+        {
+            if (wheels[w] < 0 || wheels[w] >= abilities) wheels[w] = 0;
+        }
+        for (int w = 0; w < Arms; w++)
+        {
+            if (weaponAttack[w] < 0 || weaponAttack[w] >= abilities) weaponAttack[w] = 0;
+        }
+        if (mobility < 0 || mobility >= abilities) mobility = 0;
+        if (signature < 0 || signature >= abilities) signature = 0;
+        if (slotsPerArm < 1) slotsPerArm = 1;
+        if (slotsPerArm > WheelSize) slotsPerArm = WheelSize;
 
-        if (desktopLabels == null || desktopLabels.Length != Slots)
-        {
-            desktopLabels = new string[Slots];
-            desktopLabels[0] = "Left mouse";
-            desktopLabels[1] = "Right mouse";
-            desktopLabels[2] = "1";
-            desktopLabels[3] = "2";
-            desktopLabels[4] = "3";
-            desktopLabels[5] = "4";
-            desktopLabels[6] = "Shift";
-            desktopLabels[7] = "R";
-        }
-
-        held = new bool[Slots];
-        nextShot = new float[Slots];
+        held = new bool[Buttons];
+        nextShot = new float[Arms];
+        armed = new int[Arms];
+        armPreview = new int[Arms];
+        armPreview[0] = -1;
+        armPreview[1] = -1;
+        grip = new bool[Arms];
+        gripAt = new float[Arms];
+        gripAt[0] = -10f;
+        gripAt[1] = -10f;
+        wheelOpen = new bool[Arms];
+        wheelStart = new Vector3[Arms];
+        wheelPick = new int[Arms];
+        wheelPick[0] = -1;
+        wheelPick[1] = -1;
         readyAt = new float[abilities];
         damageBy = new float[abilities];
         healingBy = new float[abilities];
@@ -307,7 +346,7 @@ public class EwCombat : UdonSharpBehaviour
         TickHeld();
         TickCasts();
         TickDummies();
-        if (inVR) TickWheel();
+        TickWheels();
         telegraphs._Tick();
         TickMeter();
         if (now >= hudAt)
@@ -324,59 +363,59 @@ public class EwCombat : UdonSharpBehaviour
     {
         Button(0, Input.GetMouseButton(0));
         Button(1, Input.GetMouseButton(1));
-        Button(2, Input.GetKey(wheelKey1));
-        Button(3, Input.GetKey(wheelKey2));
-        Button(4, Input.GetKey(wheelKey3));
-        Button(5, Input.GetKey(wheelKey4));
-        Button(SlotMobility, Input.GetKey(mobilityKey));
-        Button(SlotSignature, Input.GetKey(signatureKey));
+        Button(BtnHotbar, Input.GetKey(hotbarKey1));
+        Button(BtnHotbar + 1, Input.GetKey(hotbarKey2));
+        Button(BtnHotbar + 2, Input.GetKey(hotbarKey3));
+        Button(BtnHotbar + 3, Input.GetKey(hotbarKey4));
+        Button(BtnHotbar + 4, Input.GetKey(hotbarKey5));
+        Button(BtnHotbar + 5, Input.GetKey(hotbarKey6));
+        Button(BtnHotbar + 6, Input.GetKey(hotbarKey7));
+        Button(BtnHotbar + 7, Input.GetKey(hotbarKey8));
+        Button(BtnHotbar + 8, Input.GetKey(hotbarKey9));
+        Button(BtnHotbar + 9, Input.GetKey(hotbarKey10));
+        Button(BtnMobility, Input.GetKey(mobilityKey));
+        Button(BtnSignature, Input.GetKey(signatureKey));
     }
 
-    private void Button(int slot, bool down)
+    private void Button(int button, bool down)
     {
-        if (down == held[slot]) return;
-        if (down) Press(slot); else Release(slot);
+        if (down == held[button]) return;
+        if (down) Press(button); else Release(button);
     }
 
-    /// <summary>VR: the triggers are the two primaries. The main hand is primary 1.</summary>
+    /// <summary>VR: each trigger belongs to its arm. It uses the ability picked on that arm, or the weapon attack.</summary>
     public override void InputUse(bool value, UdonInputEventArgs args)
     {
         if (!ready || !inVR) return;
         bool right = args.handType == HandType.RIGHT;
-        int slot = (right == rightHanded) ? 0 : 1;
-        if (value) Press(slot); else Release(slot);
+        int arm = (right == rightHanded) ? 0 : 1;
+        if (value) Press(arm); else Release(arm);
     }
 
-    /// <summary>VR: the off-hand grip opens the wheel, and both grips together are the signature.</summary>
+    /// <summary>VR: an arm's grip opens that arm's wheel. Both grips closed together are the signature.</summary>
     public override void InputGrab(bool value, UdonInputEventArgs args)
     {
         if (!ready || !inVR) return;
         bool right = args.handType == HandType.RIGHT;
-        bool main = right == rightHanded;
+        int arm = (right == rightHanded) ? 0 : 1;
+        int other = 1 - arm;
         float t = Time.time;
-        if (main)
+        grip[arm] = value;
+        if (!value)
         {
-            mainGrip = value;
-            if (value)
-            {
-                mainGripAt = t;
-                if (offGrip || t - offGripAt < 0.25f) Signature();
-            }
+            CloseWheel(arm, true);
             return;
         }
-        offGrip = value;
-        if (value)
+        gripAt[arm] = t;
+        if (grip[other] && t - gripAt[other] < 0.25f)
         {
-            offGripAt = t;
-            if (mainGrip || t - mainGripAt < 0.25f) Signature(); else OpenWheel();
+            Signature();
+            return;
         }
-        else
-        {
-            CloseWheel(true);
-        }
+        OpenWheel(arm);
     }
 
-    /// <summary>VR: two quick presses of jump are the mobility slot.</summary>
+    /// <summary>VR: two quick presses of jump are the mobility ability.</summary>
     public override void InputJump(bool value, UdonInputEventArgs args)
     {
         if (!ready || !inVR || !value) return;
@@ -384,8 +423,8 @@ public class EwCombat : UdonSharpBehaviour
         if (t - lastJumpAt < 0.35f)
         {
             lastJumpAt = -10f;
-            Press(SlotMobility);
-            Release(SlotMobility);
+            Press(BtnMobility);
+            Release(BtnMobility);
         }
         else
         {
@@ -395,134 +434,201 @@ public class EwCombat : UdonSharpBehaviour
 
     private void Signature()
     {
-        if (Time.time - signatureAt < 0.5f) return;      // both grips report within a moment of each other
+        if (Time.time - signatureAt < 0.5f) return;
         signatureAt = Time.time;
-        CloseWheel(false);
-        Press(SlotSignature);
-        Release(SlotSignature);
+        CloseWheel(0, false);
+        CloseWheel(1, false);
+        Press(BtnSignature);
+        Release(BtnSignature);
     }
 
-    private void Press(int slot)
+    private void Press(int button)
     {
-        held[slot] = true;
+        held[button] = true;
         if (downed) return;
-        int ab = actionSet[slot];
-        if (ab <= 0) return;
-        if (abHold[ab] > 0f)
+        if (button < Arms)
         {
-            BeginHold(slot, ab);
+            // A trigger. With an ability picked on this arm, the pull uses it once and the arm
+            // goes back to the weapon attack. With nothing picked, the weapon attack fires
+            // from the frame loop for as long as the trigger is held.
+            int picked = armed[button];
+            if (picked > 0 && Use(picked, button, button))
+            {
+                Disarm(button);
+                nextShot[button] = now + 0.25f;       // a short breath before the weapon attack takes over
+            }
             return;
         }
-        if (abRepeat[ab] > 0f) return;                   // fires from the frame loop while it is held
-        if (ab == EwAbilityTable.MENDING_ROUNDS)
+        if (button == BtnMobility)
         {
-            ToggleMending();
+            Use(mobility, 0, button);
             return;
         }
-        if (ab == EwAbilityTable.OVERDRIVE)
+        if (button == BtnSignature)
         {
-            ToggleOverdrive();
+            Use(signature, 0, button);
             return;
         }
-        if ((abFlags[ab] & EwAbilityTable.FLAG_DASH) != 0)
-        {
-            Dash(ab);
-            return;
-        }
-        BeginCast(ab, HandOf(slot));
+        // a hotbar key: odd keys are the main arm's places, even keys the off arm's
+        int key = button - BtnHotbar;
+        int arm = key % 2;
+        int place = key / 2;
+        if (place >= slotsPerArm) return;
+        Use(wheels[arm * WheelSize + place], arm, button);
     }
 
-    private void Release(int slot)
+    private void Release(int button)
     {
-        held[slot] = false;
-        if (holding && holdSlot == slot) FireHold();
+        held[button] = false;
+        if (holding && holdButton == button) FireHold();
     }
 
-    // ---- the wheel, in VR ----
-    private void OpenWheel()
+    /// <summary>Uses an ability from an arm. True when it started.</summary>
+    private bool Use(int ab, int arm, int button)
+    {
+        if (ab <= 0 || ab >= abilities) return false;
+        if (abHold[ab] > 0f) return BeginHold(button, arm, ab);
+        if (ab == EwAbilityTable.MENDING_ROUNDS) return ToggleMending();
+        if (ab == EwAbilityTable.OVERDRIVE) return ToggleOverdrive();
+        if ((abFlags[ab] & EwAbilityTable.FLAG_DASH) != 0) return Dash(ab);
+        return BeginCast(ab, HandOfArm(arm));
+    }
+
+    // ---- the two wheels, in VR ----
+
+    /// <summary>
+    /// Where a wheel's places are. The five sit 72 degrees apart, clockwise from straight up.
+    /// They open in this order: up, right, left, down right, down left, so the first three
+    /// are the easiest to reach.
+    /// </summary>
+    private int PlaceAtAngle(float degreesFromUp)
+    {
+        int step = Mathf.RoundToInt(degreesFromUp / 72f) % 5;
+        if (step == 0) return 0;      // up
+        if (step == 1) return 1;      // right
+        if (step == 4) return 2;      // left
+        if (step == 2) return 3;      // down right
+        return 4;                     // down left
+    }
+
+    private string PlaceName(int place)
+    {
+        if (place == 0) return "up";
+        if (place == 1) return "right";
+        if (place == 2) return "left";
+        if (place == 3) return "down right";
+        return "down left";
+    }
+
+    private void OpenWheel(int arm)
     {
         if (downed) return;
-        wheelOpen = true;
-        wheelStart = OffHandLocal();
-        wheelPick = -1;
+        if (holding && holdArm == arm) return;
+        wheelOpen[arm] = true;
+        wheelStart[arm] = HandLocal(arm);
+        wheelPick[arm] = -1;
     }
 
-    private void CloseWheel(bool fire)
+    /// <summary>
+    /// The grip opens. Over a place, that ability is picked for the arm. In the middle, the
+    /// arm goes back to the weapon attack.
+    /// </summary>
+    private void CloseWheel(int arm, bool choose)
     {
-        if (!wheelOpen) return;
-        wheelOpen = false;
-        if (previewTelegraph >= 0)
+        if (!wheelOpen[arm]) return;
+        wheelOpen[arm] = false;
+        int place = wheelPick[arm];
+        wheelPick[arm] = -1;
+        if (!choose) return;
+        if (place < 0) Disarm(arm);
+        else Arm(arm, wheels[arm * WheelSize + place]);
+    }
+
+    /// <summary>Picks an ability for an arm. Its telegraph then shows along the arm's aim until the trigger is pulled.</summary>
+    private void Arm(int arm, int ab)
+    {
+        Disarm(arm);
+        if (ab <= 0 || ab >= abilities) return;
+        if (now < readyAt[ab])
         {
-            telegraphs._Clear(previewTelegraph);
-            previewTelegraph = -1;
+            Say(abName[ab] + " is ready in " + (readyAt[ab] - now).ToString("0.0") + " s");
+            return;
         }
-        int pick = wheelPick;
-        wheelPick = -1;
-        if (fire && pick >= 0)
+        if (charge < abCost[ab])
         {
-            Press(2 + pick);
-            Release(2 + pick);
+            Say(abName[ab] + " needs " + Mathf.RoundToInt(abCost[ab]).ToString() + " Charge");
+            return;
+        }
+        armed[arm] = ab;
+        if (abShape[ab] >= 0)
+        {
+            armPreview[arm] = telegraphs._Show(Heals(ab) ? EwTelegraphs.SOURCE_HEAL : EwTelegraphs.SOURCE_OWN, abShape[ab],
+                Feet(), AimYaw(HandOfArm(arm)), abA[ab], abB[ab]);
+        }
+        Say(abName[ab] + " picked: pull the trigger");
+    }
+
+    /// <summary>Puts an arm back on the weapon attack.</summary>
+    private void Disarm(int arm)
+    {
+        armed[arm] = 0;
+        if (armPreview[arm] >= 0)
+        {
+            telegraphs._Clear(armPreview[arm]);
+            armPreview[arm] = -1;
         }
     }
 
-    /// <summary>Where the off hand is, measured from the head, in the direction the head faces on the ground.</summary>
-    private Vector3 OffHandLocal()
+    /// <summary>Where an arm's hand is, measured from the head, in the direction the head faces on the ground.</summary>
+    private Vector3 HandLocal(int arm)
     {
         VRCPlayerApi.TrackingData head = me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head);
-        VRCPlayerApi.TrackingData hand = me.GetTrackingData(rightHanded ? VRCPlayerApi.TrackingDataType.LeftHand : VRCPlayerApi.TrackingDataType.RightHand);
+        Vector3 hand = AimFrom(HandOfArm(arm));
         Quaternion facing = Quaternion.Euler(0f, head.rotation.eulerAngles.y, 0f);
-        return Quaternion.Inverse(facing) * (hand.position - head.position);
+        return Quaternion.Inverse(facing) * (hand - head.position);
     }
 
-    /// <summary>The hand moves up, right, down or left from where the grip closed to pick wheel 1 to 4. The pick's shape shows faintly along the aim.</summary>
-    private void TickWheel()
+    /// <summary>
+    /// Once a frame. An open wheel follows its hand: moving the hand from where the grip closed
+    /// toward a place puts the pick on it. A picked ability's telegraph follows the arm's aim.
+    /// </summary>
+    private void TickWheels()
     {
-        if (!wheelOpen) return;
-        Vector3 moved = OffHandLocal() - wheelStart;
-        int pick = -1;
-        if (moved.x * moved.x + moved.y * moved.y >= wheelDeadZone * wheelDeadZone)
+        for (int arm = 0; arm < Arms; arm++)
         {
-            if (Mathf.Abs(moved.y) >= Mathf.Abs(moved.x)) pick = moved.y > 0f ? 0 : 2;
-            else pick = moved.x > 0f ? 1 : 3;
-        }
-        int main = rightHanded ? 1 : 2;
-        if (pick != wheelPick)
-        {
-            wheelPick = pick;
-            if (previewTelegraph >= 0)
+            if (wheelOpen[arm])
             {
-                telegraphs._Clear(previewTelegraph);
-                previewTelegraph = -1;
-            }
-            if (pick >= 0)
-            {
-                int ab = actionSet[2 + pick];
-                if (ab > 0 && abShape[ab] >= 0)
+                Vector3 moved = HandLocal(arm) - wheelStart[arm];
+                int pick = -1;
+                if (moved.x * moved.x + moved.y * moved.y >= wheelDeadZone * wheelDeadZone)
                 {
-                    bool heals = (abFlags[ab] & EwAbilityTable.FLAG_HEAL) != 0;
-                    previewTelegraph = telegraphs._Show(heals ? EwTelegraphs.SOURCE_HEAL : EwTelegraphs.SOURCE_OWN, abShape[ab],
-                        Feet(), AimYaw(main), abA[ab], abB[ab]);
+                    float angle = Mathf.Atan2(moved.x, moved.y) * Mathf.Rad2Deg;
+                    if (angle < 0f) angle += 360f;
+                    int place = PlaceAtAngle(angle);
+                    if (place < slotsPerArm && wheels[arm * WheelSize + place] > 0) pick = place;
                 }
+                wheelPick[arm] = pick;
             }
-        }
-        if (previewTelegraph >= 0 && wheelPick >= 0)
-        {
-            int shown = actionSet[2 + wheelPick];
-            if (abRange[shown] > 0f) telegraphs._Place(previewTelegraph, PlacePoint(main, abRange[shown]), 0f);
-            else telegraphs._Place(previewTelegraph, Feet(), AimYaw(main));
+
+            if (armPreview[arm] >= 0)
+            {
+                int ab = armed[arm];
+                int hand = HandOfArm(arm);
+                if (abRange[ab] > 0f) telegraphs._Place(armPreview[arm], PlacePoint(hand, abRange[ab]), 0f);
+                else telegraphs._Place(armPreview[arm], Feet(), AimYaw(hand));
+            }
         }
     }
 
     // =====================================================================================
     // aim
     // =====================================================================================
-    /// <summary>0 is the view, 1 the right hand, 2 the left hand. On desktop everything aims with the view.</summary>
-    private int HandOf(int slot)
+    /// <summary>The hand an arm aims with: 0 the view, 1 the right hand, 2 the left hand. On desktop everything aims with the view.</summary>
+    private int HandOfArm(int arm)
     {
         if (!inVR) return 0;
-        bool mainHand = slot != 1;                       // primary 2 fires from the off hand
-        if (mainHand == rightHanded) return 1;
-        return 2;
+        bool right = (arm == 0) == rightHanded;
+        return right ? 1 : 2;
     }
 
     private Quaternion AimRotation(int hand)
@@ -670,35 +776,37 @@ public class EwCombat : UdonSharpBehaviour
         me.SetStrafeSpeed(strafeSpeed * factor);
     }
 
-    private void ToggleMending()
+    private bool ToggleMending()
     {
         int ab = EwAbilityTable.MENDING_ROUNDS;
-        if (now < readyAt[ab]) return;
+        if (now < readyAt[ab]) return false;
         mending = !mending;
         readyAt[ab] = now + abCooldown[ab];
-        Say(mending ? "Mending Rounds on: the primaries heal" : "Mending Rounds off");
+        Say(mending ? "Mending Rounds on: the weapon attack heals" : "Mending Rounds off");
+        return true;
     }
 
-    private void ToggleOverdrive()
+    private bool ToggleOverdrive()
     {
         int ab = EwAbilityTable.OVERDRIVE;
         if (overdrive)
         {
             EndOverdrive();
-            return;
+            return true;
         }
         if (now < readyAt[ab])
         {
             Say("Overdrive is ready in " + (readyAt[ab] - now).ToString("0.0") + " s");
-            return;
+            return false;
         }
         if (charge < abCost[ab])
         {
             Say("Overdrive needs " + Mathf.RoundToInt(abCost[ab]).ToString() + " Charge");
-            return;
+            return false;
         }
         overdrive = true;
         Say("Overdrive");
+        return true;
     }
 
     private void EndOverdrive()
@@ -711,17 +819,17 @@ public class EwCombat : UdonSharpBehaviour
     }
 
     /// <summary>Quickstep: a blink in the direction of movement that uses one dash charge.</summary>
-    private void Dash(int ab)
+    private bool Dash(int ab)
     {
         if (now < readyAt[ab])
         {
             Say(abName[ab] + " is ready in " + (readyAt[ab] - now).ToString("0.0") + " s");
-            return;
+            return false;
         }
         if (dashCharges < 1f)
         {
             Say("No dash charge");
-            return;
+            return false;
         }
         readyAt[ab] = now + EwCombatMath.Cooldown(abCooldown[ab], tempo);
         Vector3 start = Feet();
@@ -740,6 +848,7 @@ public class EwCombat : UdonSharpBehaviour
             AddCharge(EwTuning.QUICKSTEP_BONUS);
             Say("Dodged: Charge gained");
         }
+        return true;
     }
 
     /// <summary>An enemy's telegraph has landed on the player.</summary>
@@ -758,7 +867,10 @@ public class EwCombat : UdonSharpBehaviour
             downed = true;
             downedUntil = now + EwTuning.DOWNED_SECONDS;
             CancelHold();
-            CloseWheel(false);
+            CloseWheel(0, false);
+            CloseWheel(1, false);
+            Disarm(0);
+            Disarm(1);
             if (overdrive) EndOverdrive();
             Say("Downed");
         }
@@ -775,50 +887,43 @@ public class EwCombat : UdonSharpBehaviour
     }
 
     /// <summary>
-    /// Abilities that keep firing while they are held, such as Quick Draw.
-    ///
-    /// Both pistols: a held shot such as Line Shot leaves its pistol idle while it is on
-    /// cooldown. Its trigger then fires the other primary's attack from that pistol, so with
-    /// both triggers held Quick Draw fires from both pistols, twice as fast, each along its
-    /// own aim. When the cooldown ends, the pistol goes back to charging its own shot.
+    /// The weapon attack: an arm with nothing picked fires it for as long as its trigger is held.
+    /// Both arms fire on their own, so holding both triggers doubles the fire, the two pistols
+    /// alternating and each along its own aim. An arm that is charging a held shot waits.
     /// </summary>
     private void TickHeld()
     {
         if (downed) return;
-        for (int slot = 0; slot < 2; slot++)
+        for (int arm = 0; arm < Arms; arm++)
         {
-            if (!held[slot]) continue;
-            int ab = actionSet[slot];
-            if (ab <= 0) continue;
-            float rate = 1f;
-            if (abHold[ab] > 0f)
-            {
-                if (holding || now >= readyAt[ab] || EwTuning.SECOND_PISTOL_RATE <= 0f) continue;
-                ab = actionSet[1 - slot];
-                if (ab <= 0 || abHold[ab] > 0f) continue;
-                rate = EwTuning.SECOND_PISTOL_RATE;
-            }
-            if (abRepeat[ab] <= 0f) continue;
-            if (now < nextShot[slot]) continue;
+            if (!held[arm] || armed[arm] > 0) continue;
+            if (holding && holdArm == arm) continue;
+            int ab = weaponAttack[arm];
+            if (ab <= 0 || abRepeat[ab] <= 0f) continue;
+            if (now < nextShot[arm]) continue;
             float gap = abRepeat[ab];
             if (overdrive && ab == EwAbilityTable.QUICK_DRAW) gap = EwTuning.OVERDRIVE_QUICK_DRAW_REPEAT;
-            gap = gap / rate;
-            int other = 1 - slot;
-            if (now - nextShot[slot] > gap * 0.5f && held[other] && nextShot[other] > now)
+            if (arm == 1)
+            {
+                if (EwTuning.SECOND_PISTOL_RATE <= 0f) continue;
+                gap = gap / EwTuning.SECOND_PISTOL_RATE;
+            }
+            int other = 1 - arm;
+            if (now - nextShot[arm] > gap * 0.5f && held[other] && nextShot[other] > now)
             {
                 // starting beside a pistol that is already firing: fall in half a beat behind it,
                 // so the two alternate
                 float between = nextShot[other] - gap * 0.5f;
                 if (between > now)
                 {
-                    nextShot[slot] = between;
+                    nextShot[arm] = between;
                     continue;
                 }
             }
-            nextShot[slot] = now + gap;
+            nextShot[arm] = now + gap;
 
             // a shot lands the moment it fires: its telegraph shows for an instant along the aim
-            int hand = HandOf(slot);
+            int hand = HandOfArm(arm);
             bool heals = Heals(ab);
             Vector3 at = Feet();
             float yaw = AimYaw(hand);
@@ -827,20 +932,10 @@ public class EwCombat : UdonSharpBehaviour
             Resolve(ab, at, yaw, 0f, heals);
         }
 
-        // an input that is still held when a held shot's cooldown ends starts the next hold by itself
-        for (int slot = 0; slot < 2; slot++)
-        {
-            if (holding || !held[slot]) continue;
-            int ab = actionSet[slot];
-            if (ab <= 0 || abHold[ab] <= 0f || abCooldown[ab] <= 0f || now < readyAt[ab]) continue;
-            BeginHold(slot, ab);
-        }
-
         if (holding)
         {
-            int hand = HandOf(holdSlot);
             float full = HoldSeconds(holdAbility);
-            telegraphs._Place(holdTelegraph, Feet(), AimYaw(hand));
+            telegraphs._Place(holdTelegraph, Feet(), AimYaw(HandOfArm(holdArm)));
             telegraphs._SetFill(holdTelegraph, (now - holdStart) / full);
         }
     }
@@ -852,33 +947,28 @@ public class EwCombat : UdonSharpBehaviour
     }
 
     /// <summary>
-    /// The shortest time between two shots of a held ability. Without it, a tap is worth its
-    /// full tap damage however fast the button is pressed. It shortens with the hold in Overdrive.
+    /// An ability held to charge, such as Line Shot: the telegraph fills while the input is
+    /// held, and letting go fires. Its cooldown starts with the shot.
     /// </summary>
-    private float RefireSeconds(int ab)
+    private bool BeginHold(int button, int arm, int ab)
     {
-        if (abHold[ab] <= 0f) return abRepeat[ab];
-        return abRepeat[ab] * HoldSeconds(ab) / abHold[ab];
-    }
-
-    /// <summary>An ability held to charge, such as Line Shot: the telegraph fills while the input is held.</summary>
-    private void BeginHold(int slot, int ab)
-    {
-        if (holding) return;
+        if (holding) return false;
         if (now < readyAt[ab])
         {
             Say(abName[ab] + " is ready in " + (readyAt[ab] - now).ToString("0.0") + " s");
-            return;
+            return false;
         }
         holdHeals = Heals(ab);
         holdTelegraph = telegraphs._Show(holdHeals ? EwTelegraphs.SOURCE_HEAL : EwTelegraphs.SOURCE_OWN, abShape[ab],
-            Feet(), AimYaw(HandOf(slot)), abA[ab], abB[ab]);
-        if (holdTelegraph < 0) return;
+            Feet(), AimYaw(HandOfArm(arm)), abA[ab], abB[ab]);
+        if (holdTelegraph < 0) return false;
         holding = true;
-        holdSlot = slot;
+        holdButton = button;
+        holdArm = arm;
         holdAbility = ab;
         holdStart = now;
         if (ab == EwAbilityTable.LINE_SHOT) Slow(true);
+        return true;
     }
 
     private void FireHold()
@@ -892,22 +982,14 @@ public class EwCombat : UdonSharpBehaviour
             holdTelegraph = -1;
             return;
         }
-        if (Time.time < nextShot[holdSlot])
-        {
-            // released too soon after the last shot: nothing fires
-            telegraphs._Clear(holdTelegraph);
-            holdTelegraph = -1;
-            Say(abName[holdAbility] + " fires again in " + (nextShot[holdSlot] - Time.time).ToString("0.0") + " s");
-            return;
-        }
-        nextShot[holdSlot] = Time.time + RefireSeconds(holdAbility);
-        readyAt[holdAbility] = Time.time + EwCombatMath.Cooldown(abCooldown[holdAbility], tempo);      // its cooldown starts with the shot
+        readyAt[holdAbility] = Time.time + EwCombatMath.Cooldown(abCooldown[holdAbility], tempo);
         float heldFor = Mathf.Clamp01((Time.time - holdStart) / HoldSeconds(holdAbility));
         Vector3 at = Feet();
-        float yaw = AimYaw(HandOf(holdSlot));
+        float yaw = AimYaw(HandOfArm(holdArm));
         telegraphs._Place(holdTelegraph, at, yaw);
         telegraphs._Land(holdTelegraph);
         holdTelegraph = -1;
+        nextShot[holdArm] = Time.time + 0.25f;
         Resolve(holdAbility, at, yaw, heldFor, holdHeals);
     }
 
@@ -921,18 +1003,18 @@ public class EwCombat : UdonSharpBehaviour
     }
 
     /// <summary>An ability with a telegraph that fills and then lands, once or in pulses.</summary>
-    private void BeginCast(int ab, int hand)
+    private bool BeginCast(int ab, int hand)
     {
-        if (abShape[ab] < 0) return;
+        if (abShape[ab] < 0) return false;
         if (now < readyAt[ab])
         {
             Say(abName[ab] + " is ready in " + (readyAt[ab] - now).ToString("0.0") + " s");
-            return;
+            return false;
         }
         if (charge < abCost[ab])
         {
             Say(abName[ab] + " needs " + Mathf.RoundToInt(abCost[ab]).ToString() + " Charge");
-            return;
+            return false;
         }
         int c = -1;
         for (int i = 0; i < MaxCasts; i++)
@@ -943,7 +1025,7 @@ public class EwCombat : UdonSharpBehaviour
                 break;
             }
         }
-        if (c < 0) return;
+        if (c < 0) return false;
 
         bool heals = Heals(ab);
         bool placed = abRange[ab] > 0f;
@@ -953,7 +1035,7 @@ public class EwCombat : UdonSharpBehaviour
         if (t < 0)
         {
             Say("No telegraph is free");
-            return;
+            return false;
         }
         int pulses = abPulses[ab];
         if (pulses < 1) pulses = 1;
@@ -974,6 +1056,7 @@ public class EwCombat : UdonSharpBehaviour
         castHand[c] = hand;
         castOrigin[c] = at;
         castYaw[c] = yaw;
+        return true;
     }
 
     private void TickCasts()
@@ -1026,7 +1109,10 @@ public class EwCombat : UdonSharpBehaviour
                 Mend(d, ab, size);
                 reached++;
             }
-            if (abRange[ab] > 0f && !downed && health < maxHealth
+            // The caster is healed by a heal that is placed or that surrounds them, not by a
+            // line or a cone that starts at their own feet.
+            bool around = abRange[ab] > 0f || shape == EwGeo.SHAPE_CIRCLE || shape == EwGeo.SHAPE_RING;
+            if (around && !downed && health < maxHealth
                 && EwGeo.Contains(shape, Feet(), at, yaw, a, b, EwTuning.BODY_RADIUS))
             {
                 float room = maxHealth - health;
@@ -1206,20 +1292,40 @@ public class EwCombat : UdonSharpBehaviour
         noteUntil = Time.time + 2.5f;
     }
 
-    private string SlotLabel(int slot)
+    /// <summary>What the display shows after an ability's name: on, charging, or the seconds left on its cooldown.</summary>
+    private string StateOf(int ab)
     {
-        if (inVR)
+        if (ab == EwAbilityTable.MENDING_ROUNDS && mending) return " ON";
+        if (ab == EwAbilityTable.OVERDRIVE && overdrive) return " ON";
+        if (holding && holdAbility == ab) return " " + Mathf.RoundToInt(Mathf.Clamp01((now - holdStart) / HoldSeconds(ab)) * 100f).ToString() + "%";
+        if (now < readyAt[ab]) return " " + (readyAt[ab] - now).ToString("0.0");
+        return "";
+    }
+
+    /// <summary>One arm's wheel as a line of words: each open place, its key or its direction, and its ability.</summary>
+    private string WheelWords(int arm)
+    {
+        string words = inVR ? (arm == 0 ? "Main grip:  " : "Off grip:  ") : "";
+        for (int place = 0; place < slotsPerArm; place++)
         {
-            if (slot == 0) return "Main trigger";
-            if (slot == 1) return "Off trigger";
-            if (slot == 2) return "Wheel up";
-            if (slot == 3) return "Wheel right";
-            if (slot == 4) return "Wheel down";
-            if (slot == 5) return "Wheel left";
-            if (slot == SlotMobility) return "Jump twice";
-            return "Both grips";
+            int ab = wheels[arm * WheelSize + place];
+            if (ab <= 0) continue;
+            string label;
+            if (inVR)
+            {
+                label = PlaceName(place);
+            }
+            else
+            {
+                int key = place * 2 + arm + 1;
+                label = key == 10 ? "0" : key.ToString();
+            }
+            string entry = "[" + label + "] " + abName[ab] + StateOf(ab);
+            if (inVR && wheelOpen[arm] && wheelPick[arm] == place) entry = ">> " + entry + " <<";
+            else if (inVR && armed[arm] == ab) entry = "* " + entry + " *";
+            words += entry + "   ";
         }
-        return desktopLabels[slot];
+        return words;
     }
 
     private void ShowHud()
@@ -1229,24 +1335,31 @@ public class EwCombat : UdonSharpBehaviour
             string words = "Health " + Mathf.CeilToInt(health).ToString() + " / " + Mathf.CeilToInt(maxHealth).ToString()
                 + "      Charge " + Mathf.FloorToInt(charge).ToString() + " / " + Mathf.RoundToInt(EwTuning.CHARGE_MAX).ToString()
                 + "      Dash " + Mathf.FloorToInt(dashCharges + 0.001f).ToString() + " / " + Mathf.RoundToInt(EwTuning.DASH_CHARGES).ToString() + "\n";
-            for (int slot = 0; slot < Slots; slot++)
-            {
-                int ab = actionSet[slot];
-                if (ab <= 0) continue;
-                string state = "";
-                if (ab == EwAbilityTable.MENDING_ROUNDS) state = mending ? " ON" : "";
-                else if (ab == EwAbilityTable.OVERDRIVE) state = overdrive ? " ON" : (now < readyAt[ab] ? " " + (readyAt[ab] - now).ToString("0.0") : "");
-                else if (holding && holdSlot == slot) state = " " + Mathf.RoundToInt(Mathf.Clamp01((now - holdStart) / HoldSeconds(ab)) * 100f).ToString() + "%";
-                else if (now < readyAt[ab]) state = " " + (readyAt[ab] - now).ToString("0.0");
-                words += "[" + SlotLabel(slot) + "] " + abName[ab] + state + (slot == 3 ? "\n" : "    ");
-            }
+            words += WheelWords(0) + "\n" + WheelWords(1) + "\n";
+            string attack = weaponAttack[0] > 0 ? abName[weaponAttack[0]] : "nothing";
+            words += (inVR ? "[Triggers] " : "[Mouse buttons] ") + attack;
+            if (mobility > 0) words += "   " + (inVR ? "[Jump twice] " : "[Shift] ") + abName[mobility] + StateOf(mobility);
+            if (signature > 0) words += "   " + (inVR ? "[Both grips] " : "[R] ") + abName[signature] + StateOf(signature);
             barText.text = words;
         }
         if (statusText != null)
         {
             string words = "";
-            if (downed) words = "DOWNED";
-            else if (wheelOpen) words = wheelPick < 0 ? "Wheel: move the hand up, right, down or left" : "Wheel: " + abName[actionSet[2 + wheelPick]];
+            if (downed)
+            {
+                words = "DOWNED";
+            }
+            else
+            {
+                for (int arm = 0; arm < Arms; arm++)
+                {
+                    string side = arm == 0 ? "Main arm: " : "Off arm: ";
+                    string line = "";
+                    if (wheelOpen[arm]) line = side + (wheelPick[arm] < 0 ? "wheel open. Let go in the middle for the weapon attack" : abName[wheels[arm * WheelSize + wheelPick[arm]]]);
+                    else if (armed[arm] > 0) line = side + abName[armed[arm]] + " picked";
+                    if (line.Length > 0) words += (words.Length > 0 ? "\n" : "") + line;
+                }
+            }
             if (now < noteUntil) words += (words.Length > 0 ? "\n" : "") + note;
             statusText.text = words;
         }

@@ -6,9 +6,10 @@ It answers the kit's question in section 9 of the design document: how often doe
 window come round? It also gives the damage a second to expect on the dummy, in shots, and the
 share each ability has of it, so the combat meter's reading in the proving ground can be checked.
 
-The player is a simple one: both pistols always firing and always hitting, every Line Shot held
-to full, wheel abilities used as they come off cooldown when there is Charge for them, and
-Overdrive switched on at a chosen amount of Charge and run until the bar is empty.
+The player is a simple one: both arms' weapon attack always firing and always hitting, except
+that the off arm stops while it charges Line Shot; every Line Shot held to full; the damaging
+wheel abilities used as they come off cooldown when there is Charge for them; and Overdrive
+switched on at a chosen amount of Charge and run until the bar is empty.
 """
 import csv
 import os
@@ -23,7 +24,7 @@ def num(key, col):
     return float(AB[key][col])
 
 
-def run(start_at, wheel=('scatter_shot', 'barrage', 'jolt_round'), seconds=600.0, tempo=6.0, flow=6.0, dt=0.01,
+def run(start_at, wheel=('scatter_shot', 'barrage', 'fan_fire', 'deadeye', 'bullet_storm', 'jolt_round'), seconds=600.0, tempo=6.0, flow=6.0, dt=0.01,
         qd_gain=None, ls_gain_full=None):
     qd_gain = num('quick_draw', 'gain') if qd_gain is None else qd_gain
     ls_gain = num('line_shot', 'gain_full') if ls_gain_full is None else ls_gain_full
@@ -41,7 +42,7 @@ def run(start_at, wheel=('scatter_shot', 'barrage', 'jolt_round'), seconds=600.0
             charge += qd_gain * gain
             next_qd = t + (TU['OVERDRIVE_QUICK_DRAW_REPEAT'] if od else num('quick_draw', 'repeat'))
         if t < ls_ready and TU['SECOND_PISTOL_RATE'] > 0 and t >= next_qd2:
-            # Line Shot is on cooldown, so its pistol joins Quick Draw
+            # the off arm fires the weapon attack whenever it is not charging Line Shot
             shots['quick_draw'] += num('quick_draw', 'power')
             charge += qd_gain * gain
             next_qd2 = t + (TU['OVERDRIVE_QUICK_DRAW_REPEAT'] if od else num('quick_draw', 'repeat')) / TU['SECOND_PISTOL_RATE']
@@ -62,6 +63,7 @@ def run(start_at, wheel=('scatter_shot', 'barrage', 'jolt_round'), seconds=600.0
                     pulses.append((t + num(k, 'cast') + i * num(k, 'pulse_gap'), k, num(k, 'power')))
         for p in [p for p in pulses if p[0] <= t]:
             shots[p[1]] += p[2]
+            charge += num(p[1], 'gain') * gain        # a builder gives Charge with each pulse that hits
             pulses.remove(p)
         charge = min(charge, TU['CHARGE_MAX'])
         if od:
@@ -88,7 +90,7 @@ if __name__ == '__main__':
     print('The table as it stands: Quick Draw +%g a hit, Line Shot +%g at a full hold' % (num('quick_draw', 'gain'), num('line_shot', 'gain_full')))
     show('  Overdrive as soon as it has 30 Charge', run(30))
     show('  Overdrive at a full bar', run(100))
-    show('  Overdrive at a full bar, no wheel abilities', run(100, wheel=()))
+    show('  Overdrive at a full bar, weapon attack and Line Shot only', run(100, wheel=()))
     r = run(100)
     print('  where the damage comes from, at a full bar: ' + ', '.join('%s %.0f%%' % (k, v / sum(r['shots'].values()) * 100) for k, v in r['shots'].items()))
     tap, full, hold, cool = num('line_shot', 'power'), num('line_shot', 'power_full'), num('line_shot', 'hold'), num('line_shot', 'cooldown')

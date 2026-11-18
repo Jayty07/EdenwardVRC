@@ -5,7 +5,8 @@
 - **Drop 3, 16 November 2026.** The animated prologue, "A Brief History of Terrible Decisions", at the start of the cinematic, and a choice of cuts in the player. See Test 4.
 - **Drop 4, 17 November 2026.** The black room: the cinematic sends the player to a dark room where the screen is the only thing, and brings them back afterwards. See Test 4.
 - **Drop 5, 17 November 2026.** A Skip button in the black room, and a fade to black and back around every move to and from the room. See Test 4.
-- **Drop 6, 17 November 2026.** The first slice of the proving ground: telegraphs in the PlayStation-era style, projected onto uneven ground, the ability table, the Gunslinger's first eight abilities against training dummies, and the personal combat meter. See Test 5.
+- **Drop 6, 17 November 2026.** The first slice of the proving ground: telegraphs in the PlayStation-era style, projected onto uneven ground, the ability table, the Gunslinger against training dummies, and the personal combat meter. See Test 5.
+- **Drop 7, 17 November 2026.** Abilities on both arms: a wheel of five on each arm in VR and a hotbar of ten on desktop, with the weapon attack on an arm that has nothing picked. Thirteen of the Gunslinger's twenty wheel abilities are in the table. See Test 5.
 
 **Status.** The cinematic and its black room, drops 2 to 4, ran in the owner's project on 17 November 2026. Everything newer is not yet compiled: I have no Unity or C# compiler where I work. The algorithms are checked against Python references (`Tools/ew_reference.py`, `Tools/cine/check_player.py`), and the C# is reviewed by hand and by a lint for UdonSharp's limits. A new drop's first import may still show compile errors. Send me the Console text and I will fix them.
 
@@ -172,22 +173,33 @@ Then build the prototype again from the menu. The tools need Python 3 with numpy
 
 ## Test 5: the proving ground, first slice
 
-The Gunslinger's first eight abilities against training dummies, on a grey-box field, with telegraphs in the game's PlayStation-era style. Everything here is local to each player: nothing is synced yet, so a second player sees their own dummies and not your casts. Enemy sync is a later step of milestone 2.
+The Gunslinger against training dummies, on a grey-box field, with abilities on both arms and telegraphs in the game's PlayStation-era style. Everything here is local to each player: nothing is synced yet, so a second player sees their own dummies and not your casts. Enemy sync is a later step of milestone 2.
 
 1. Open a new test scene with the VRCWorld prefab at the origin, apart from the cinematic's scene, since both builders put their object at the origin.
 2. Choose **Edenward > Build proving ground**. It makes `EwProvingGround`: a low-poly field of 64 m by 64 m, 64 telegraph projectors, six dummies, the display and the combat manager. The materials and the ground's mesh go to `Assets/Edenward/Generated/ProvingGround`. The menu item also sets how Unity imports the twelve tiles.
 3. Press Play. You stand on the flat west side of the field. The east side rolls, and along the north runs a slope of exactly 45 degrees. A second and a half after the start, movement becomes 50% faster than VRChat's own: 3 m a second walking, 6 running and 3 sideways. `MOVE_SPEED` in `Data/tuning.csv` sets the factor.
 
-| Slot | Ability | Desktop | VR |
+Abilities are on both arms. Each arm has a wheel of five abilities, and an arm with nothing picked uses the weapon's own attack, which for the Gunslinger is Quick Draw from that arm's pistol.
+
+- **In VR:** hold an arm's grip to open its wheel, move the hand from where the grip closed toward a place, and let go to pick that ability. Its telegraph then shows along that arm's aim. Pull that arm's trigger to use it, once; the arm then goes back to Quick Draw. Letting go in the middle puts the arm back on Quick Draw without using anything. The display names what each grip's wheel holds and marks what the hand is over.
+- **On desktop:** the ten places are a hotbar on the keys 1 to 0, used at once at the reticle. Odd keys are the main arm's places and even keys the off arm's. The mouse buttons are the two arms' weapon attacks.
+- **Both pistols:** holding both triggers, or both mouse buttons, fires Quick Draw from both pistols, 4 shots a second. An arm that is charging Line Shot stops firing until the shot is away.
+
+| Wheel place | Main arm | Key | Off arm | Key |
+| --- | --- | --- | --- | --- |
+| Up | Scatter Shot: a cone of 6 shots, 20 Charge, 6 s | 1 | Line Shot: hold up to 3 s, 2 to 16 shots, 5 s from the shot | 2 |
+| Right | Barrage: a placed circle, 5 pulses of 3 shots, 30 Charge, 15 s | 3 | Jolt Round: an interrupt, 3 shots, 12 s | 4 |
+| Left | Fan Fire: three quick fans that build 15 Charge, 8 s | 5 | Mending Rounds: the weapon attack heals, 1 s between swaps | 6 |
+| Down right | Deadeye: a long line of 10 shots after a 1 s aim, 30 Charge, 20 s | 7 | Field Dressing: a placed heal for 8 s, 25 Charge, 20 s | 8 |
+| Down left | Bullet Storm: six pulses of 2 shots around the spot, 60 s | 9 | Suture Spray: a cone that heals 3 shots, 20 Charge, 8 s | 0 |
+
+| Other input | Ability | Desktop | VR |
 | --- | --- | --- | --- |
-| Primary 1 | Quick Draw: 2 shots a second while held. No cooldown. While Line Shot is on cooldown, holding its button as well fires Quick Draw from both pistols: 4 shots a second | Left mouse button | Main-hand trigger |
-| Primary 2 | Line Shot: hold up to 3 s, fires on release. 2 shots on a tap, 16 at a full hold. 5 s cooldown from the shot | Right mouse button | Off-hand trigger |
-| Wheel 1 | Scatter Shot: a cone of 6 shots, costs 20 Charge, 6 s cooldown | 1 | Hold the off-hand grip, move the hand up, release |
-| Wheel 2 | Mending Rounds: the primaries heal. 1 s between swaps | 2 | The same, to the right |
-| Wheel 3 | Jolt Round: an interrupt that deals 3 shots, 12 s cooldown | 3 | The same, down |
-| Wheel 4 | Barrage: a placed circle, 5 pulses of 3 shots, costs 30 Charge, 15 s cooldown | 4 | The same, to the left |
+| Weapon attack | Quick Draw: 2 shots a second from each arm while held. No cooldown | Left and right mouse buttons | The two triggers, with nothing picked |
 | Mobility | Quickstep: a 6 m blink, uses a dash charge, 1 s cooldown | Left Shift | Press jump twice |
-| Signature | Overdrive: needs 30 Charge, drains 12 a second, 30 s cooldown from when it ends | R | Squeeze both grips together |
+| Signature | Overdrive: needs 30 Charge, drains 12 a second, 30 s cooldown from when it ends | R | Close both grips together |
+
+The wheels are full here whatever level each ability unlocks at, so that all ten places can be tried. `Wheels`, `Slots Per Arm`, `Weapon Attack`, `Mobility` and `Signature` on the `Combat` object set what is where, by the row numbers of `Data/abilities.csv`.
 
 The six dummies:
 
@@ -200,7 +212,7 @@ The six dummies:
 | Sparring dummy on the hills | The same cone, on rolling ground |
 | Sparring dummy on the slope | The same circle, half-way up the 45 degree slope |
 
-The display shows health, Charge, dash charges and the action set with cooldowns along the bottom, messages in the middle, and the combat meter on the right: damage, healing and damage taken for the current fight and the last one, with a line for each ability. A fight ends after 5 seconds without dealing or taking damage. Every ability has a cooldown except Quick Draw, which is the main attack, and Tempo shortens each of them. If you keep a button held, Line Shot starts its next hold by itself when its cooldown ends. On paper the full rotation, with both buttons held, is about 8.0 shots a second, which is about 235 damage a second with this test character. A full Line Shot is about 440 damage: `python3 Tools/data/sim_gunslinger.py` shows the working.
+The display shows health, Charge, dash charges and the action set with cooldowns along the bottom, messages in the middle, and the combat meter on the right: damage, healing and damage taken for the current fight and the last one, with a line for each ability. A fight ends after 5 seconds without dealing or taking damage. Every ability has a cooldown except the weapon attack, and Tempo shortens each of them. On paper a full damage rotation is about 9 shots a second, which is about 265 damage a second with this test character. A full Line Shot is about 440 damage: `python3 Tools/data/sim_gunslinger.py` shows the working.
 
 ### The telegraphs
 
@@ -225,7 +237,9 @@ Please tell me:
 - how the texels look in the headset: crisp up close, and whether they shimmer far away. Try it with anti-aliasing off in VRChat's settings as well, because the far look relies on it;
 - whether enemy telegraphs draw on top of heals and your own where they overlap;
 - the frame rate with many telegraphs up, on the laptop and on the Index PC. Each projector makes Unity draw the ground under it once more;
-- in VR: whether the shots run where your hands point. `Aim Tilt` on the `Combat` object turns the aim until they do. And whether the wheel picks the segment you meant;
+- in VR: whether the shots run where your hands point. `Aim Tilt` on the `Combat` object turns the aim until they do;
+- in VR: whether each wheel picks the place you meant, which places are hard to reach, and whether the left hand's wheel should be mirrored. This is the test the design depends on;
+- whether picking and then pulling the trigger feels right, or whether letting go of the grip should fire at once;
 - whether Left Shift and R clash with VRChat's own keys on desktop. The keys are fields on the `Combat` object;
 - how the fight feels: whether the wheel abilities now hit hard enough to be worth their cooldowns, and whether Overdrive about every 36 seconds is right.
 
@@ -234,7 +248,8 @@ Please tell me:
 - **Sync.** Other players do not see your casts, and every player has dummies of their own.
 - **Weapons, sights and the landing marker.** Shots come from your feet along where you look or point.
 - **Sound, damage numbers in the world, icons and the health arc.** The display is words.
-- **The slow.** Perimeter's row is in the table, but slows are not built, and it is not in the action set.
+- **Parts of some abilities.** Slows, marks, damage over time, cleansing and reviving are not built. Perimeter is in the table but not on a wheel, and Deadeye, Adrenal Round and Second Wind do only their damage or healing.
+- **A drawn wheel.** The wheels have no picture yet: the display's words show what each holds.
 - **Deaths.** A downed player stands up after 3 seconds, and a defeated dummy resets.
 - **Shields, tiers, the passive grid and items.** The test character's stats are typed in.
 

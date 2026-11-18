@@ -13,7 +13,9 @@ Columns of abilities.csv:
   key          a short name in lower case, used for the constant in code: quick_draw becomes QUICK_DRAW
   name         what players see
   class        none, gunslinger, vanguard, mender, weaver, shade, tinkerer or enemy
-  slot         none, primary, wheel, mobility, signature or enemy
+  slot         none, weapon (what an arm does with nothing picked), wheel (one of the abilities a player picks
+               from for the two wheels), mobility, signature or enemy
+  group        for a wheel ability: assault (damage), support (the class's second role: healing or tanking) or utility
   level        the level that unlocks it
   shape, a, b  the telegraph: none, circle (a radius), cone (a radius, b full angle in degrees),
                rect (a length, b width) or ring (a inner radius, b outer radius). Metres
@@ -22,7 +24,7 @@ Columns of abilities.csv:
   hold         for a held ability: seconds to a full hold
   repeat       the shortest time between two shots, in seconds. An ability with no hold keeps firing at this
                rate while its input is held. An ability with a hold cannot fire sooner than this after its last shot
-  cooldown     seconds. Every wheel, mobility and signature ability needs one. A primary needs a cooldown or a repeat.
+  cooldown     seconds. Every wheel, mobility and signature ability needs one.
                The cooldown of an ability with a hold starts when its shot fires
   cost         class resource spent
   gain         class resource gained by a hit; gain_full is the gain at a full hold
@@ -42,7 +44,8 @@ DATA = os.path.join(ROOT, 'Data')
 OUT = os.path.join(ROOT, 'Assets', 'Edenward', 'Scripts', 'Data')
 
 CLASSES = ['gunslinger', 'vanguard', 'mender', 'weaver', 'shade', 'tinkerer']     # the save's class ids, 0 to 5
-SLOTS = ['none', 'primary', 'wheel', 'mobility', 'signature', 'enemy']
+SLOTS = ['none', 'weapon', 'wheel', 'mobility', 'signature', 'enemy']
+GROUPS = ['none', 'assault', 'support', 'utility']
 SHAPES = ['circle', 'cone', 'rect', 'ring']                                       # EwGeo's shape numbers
 HITS = ['none', 'first', 'all']
 FLAGS = ['mend', 'heal', 'interrupt', 'toggle', 'dash', 'slow']
@@ -91,6 +94,10 @@ def abilities():
             fail('%s: unknown class %s.' % (where, r['class']))
         if r['slot'] not in SLOTS:
             fail('%s: unknown slot %s.' % (where, r['slot']))
+        if r['group'] not in GROUPS:
+            fail('%s: unknown group %s.' % (where, r['group']))
+        if (r['slot'] == 'wheel') != (r['group'] != 'none'):
+            fail('%s: every wheel ability has a group, and nothing else has one.' % where)
         if r['shape'] not in SHAPES + ['none']:
             fail('%s: unknown shape %s.' % (where, r['shape']))
         if r['hits'] not in HITS:
@@ -119,12 +126,12 @@ def abilities():
             fail('%s: a ring needs an outer radius in column b larger than its inner radius in column a.' % where)
         if r['hits'] != 'none' and r['shape'] == 'none':
             fail('%s: an ability that hits needs a shape.' % where)
-        if r['slot'] == 'primary' and float(r['repeat']) <= 0 and float(r['cooldown']) <= 0:
-            fail('%s: a primary needs a repeat (the shortest time between two shots) or a cooldown. Without one it can be fired as fast as the button is pressed.' % where)
+        if r['slot'] == 'weapon' and float(r['repeat']) <= 0:
+            fail('%s: a weapon attack has no cooldown, so it needs a repeat: the shortest time between two shots.' % where)
         if int(r['pulses']) > 1 and float(r['pulse_gap']) <= 0:
             fail('%s: several pulses need a pulse_gap.' % where)
         if r['slot'] in ('wheel', 'mobility', 'signature') and float(r['cooldown']) <= 0:
-            fail('%s: every ability has a cooldown, except the main attack, which is a primary that keeps firing.' % where)
+            fail('%s: every ability has a cooldown. Only the weapon attack has none.' % where)
         if float(r['power_full']) < float(r['power']) or float(r['gain_full']) < float(r['gain']):
             fail('%s: the full-hold values must not be smaller than the tap values.' % where)
 
@@ -164,6 +171,7 @@ def abilities():
     L += array('string', 'Name', [q(r['name']) for r in rows], 'What players see.', 6)
     L += array('int', 'ClassId', [cls(r) for r in rows], 'The class, as the save numbers them: 0 Gunslinger to 5 Tinkerer. -1 none, -2 an enemy.')
     L += array('int', 'Slot', [str(SLOTS.index(r['slot'])) for r in rows], 'The slot kind: one of the SLOT_ constants.')
+    L += array('int', 'Group', [str(GROUPS.index(r['group'])) for r in rows], 'For a wheel ability: 1 assault, 2 support, 3 utility. 0 for everything else.')
     L += array('int', 'Level', [r['level'].strip() for r in rows], 'The level that unlocks it.')
     L += array('int', 'Shape', [str(SHAPES.index(r['shape'])) if r['shape'] in SHAPES else '-1' for r in rows],
                "The telegraph's shape, as EwGeo numbers them: 0 circle, 1 cone, 2 rectangle, 3 ring. -1 for none.")
@@ -188,6 +196,13 @@ def abilities():
         L.pop()
     L.append('}')
     open(os.path.join(OUT, 'EwAbilityTable.cs'), 'w', encoding='utf-8').write('\n'.join(L) + '\n')
+    # each class is to have 20 abilities to choose from for its two wheels
+    for c in CLASSES:
+        have = [r for r in rows if r['class'] == c and r['slot'] == 'wheel']
+        if have:
+            by = {g: sum(1 for r in have if r['group'] == g) for g in GROUPS[1:]}
+            print('  %s: %d of 20 wheel abilities in the table (assault %d, support %d, utility %d)'
+                  % (c, len(have), by['assault'], by['support'], by['utility']))
     return len(rows)
 
 
