@@ -953,13 +953,15 @@ public class EwCombat : UdonSharpBehaviour
                 lastShotArm = arm;
                 Fired(arm);
 
-                // a shot lands the moment it fires: its telegraph shows for an instant along the aim
+                // A shot lands the moment it fires: its telegraph shows for an instant along the aim.
+                // It does not flash. The weapon attack fires up to six times a second, and nothing
+                // that often may flash.
                 int hand = HandOfArm(arm);
                 bool heals = Heals(ab);
                 Vector3 at = Feet();
                 float yaw = AimYaw(hand);
                 int t = telegraphs._Show(heals ? EwTelegraphs.SOURCE_HEAL : EwTelegraphs.SOURCE_OWN, abShape[ab], at, yaw, abA[ab], abB[ab]);
-                if (t >= 0) telegraphs._Land(t);
+                if (t >= 0) telegraphs._LandQuiet(t);
                 Resolve(ab, at, yaw, 0f, heals);
             }
         }
@@ -1455,7 +1457,7 @@ public class EwCombat : UdonSharpBehaviour
     private void Burst(int ab, Vector3 at, float yaw, bool heals)
     {
         float grow = EwTuning.IMPACT_BURST;
-        if (grow <= 0f) return;
+        if (grow <= 0f || telegraphs.photosensitive) return;
         int shape = abShape[ab];
         if (shape < 0) return;
         float a = abA[ab];
@@ -1513,8 +1515,10 @@ public class EwCombat : UdonSharpBehaviour
 
             if (flashes != null && flashes.Length > arm && flashes[arm] != null)
             {
-                float flash = k > 0.5f ? k - 0.5f : 0f;
-                flashes[arm].localScale = new Vector3(0.16f * flash, 0.16f * flash, 0.16f * flash);
+                // The muzzle flash is for abilities only: a weapon attack fires too often to flash.
+                // Photosensitivity mode removes it altogether.
+                float flash = (k > 1f && !telegraphs.photosensitive) ? k - 1f : 0f;
+                flashes[arm].localScale = new Vector3(0.2f * flash, 0.2f * flash, 0.2f * flash);
             }
         }
     }

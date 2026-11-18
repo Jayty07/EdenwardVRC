@@ -41,6 +41,10 @@ public class EwTelegraphs : UdonSharpBehaviour
     [Tooltip("How far above a telegraph its projector hangs, in metres. The projector's Far Clip Plane must be twice this, so ground this far above or below still receives the picture.")]
     public float height = 20f;
 
+    [Header("Photosensitivity")]
+    [Tooltip("Photosensitivity mode: no telegraph flashes. One that lands shows full for a moment and clears. This will be a player setting; until the settings page exists it is this tick box.")]
+    public bool photosensitive = false;
+
     [Header("The look of each source: enemy, your own, ally, heal")]
     public Texture[] edgeTiles;
     public Texture[] groundTiles;
@@ -220,6 +224,18 @@ public class EwTelegraphs : UdonSharpBehaviour
         stale[slot] = true;
     }
 
+    /// <summary>
+    /// The telegraph lands without a flash: it shows full and clears. For the weapon attack,
+    /// which fires several times a second. Nothing that often may flash, in any mode.
+    /// </summary>
+    public void _LandQuiet(int slot)
+    {
+        if (!Live(slot)) return;
+        fill[slot] = 1f;
+        phase[slot] = 3;
+        stale[slot] = true;
+    }
+
     /// <summary>Flashes a telegraph that stays, as each pulse of a lasting area lands.</summary>
     public void _Pulse(int slot)
     {
@@ -326,7 +342,7 @@ public class EwTelegraphs : UdonSharpBehaviour
 
             if (stale[i])
             {
-                materials[i].SetVector("_EwState", new Vector4(fill[i], flash[i], strength[i], 0f));
+                materials[i].SetVector("_EwState", new Vector4(fill[i], photosensitive ? 0f : flash[i], strength[i], 0f));
                 stale[i] = false;
             }
         }
