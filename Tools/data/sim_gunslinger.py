@@ -29,7 +29,7 @@ def run(start_at, wheel=('scatter_shot', 'barrage', 'jolt_round'), seconds=600.0
     ls_gain = num('line_shot', 'gain_full') if ls_gain_full is None else ls_gain_full
     charge, od, t = 0.0, False, 0.0
     lock = 0.0
-    next_qd, hold, ls_ready = 0.0, 0.0, 0.0
+    next_qd, next_qd2, hold, ls_ready = 0.0, 0.0, 0.0, 0.0
     ready = {k: 0.0 for k in wheel}
     pulses = []                                  # (time, shots)
     shots = {k: 0.0 for k in ('quick_draw', 'line_shot') + tuple(wheel)}
@@ -40,6 +40,11 @@ def run(start_at, wheel=('scatter_shot', 'barrage', 'jolt_round'), seconds=600.0
             shots['quick_draw'] += num('quick_draw', 'power')
             charge += qd_gain * gain
             next_qd = t + (TU['OVERDRIVE_QUICK_DRAW_REPEAT'] if od else num('quick_draw', 'repeat'))
+        if t < ls_ready and TU['SECOND_PISTOL_RATE'] > 0 and t >= next_qd2:
+            # Line Shot is on cooldown, so its pistol joins Quick Draw
+            shots['quick_draw'] += num('quick_draw', 'power')
+            charge += qd_gain * gain
+            next_qd2 = t + (TU['OVERDRIVE_QUICK_DRAW_REPEAT'] if od else num('quick_draw', 'repeat')) / TU['SECOND_PISTOL_RATE']
         if t >= ls_ready:
             hold += dt                                # the hold starts when Line Shot's cooldown is over
         full = TU['OVERDRIVE_LINE_SHOT_HOLD'] if od else num('line_shot', 'hold')

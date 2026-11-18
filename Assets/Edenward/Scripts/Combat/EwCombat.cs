@@ -774,7 +774,14 @@ public class EwCombat : UdonSharpBehaviour
         return mending && (flags & EwAbilityTable.FLAG_MEND) != 0;
     }
 
-    /// <summary>Abilities that keep firing while they are held, such as Quick Draw.</summary>
+    /// <summary>
+    /// Abilities that keep firing while they are held, such as Quick Draw.
+    ///
+    /// Both pistols: a held shot such as Line Shot leaves its pistol idle while it is on
+    /// cooldown. Its trigger then fires the other primary's attack from that pistol, so with
+    /// both triggers held Quick Draw fires from both pistols, twice as fast, each along its
+    /// own aim. When the cooldown ends, the pistol goes back to charging its own shot.
+    /// </summary>
     private void TickHeld()
     {
         if (downed) return;
@@ -782,10 +789,32 @@ public class EwCombat : UdonSharpBehaviour
         {
             if (!held[slot]) continue;
             int ab = actionSet[slot];
-            if (ab <= 0 || abRepeat[ab] <= 0f || abHold[ab] > 0f) continue;
+            if (ab <= 0) continue;
+            float rate = 1f;
+            if (abHold[ab] > 0f)
+            {
+                if (holding || now >= readyAt[ab] || EwTuning.SECOND_PISTOL_RATE <= 0f) continue;
+                ab = actionSet[1 - slot];
+                if (ab <= 0 || abHold[ab] > 0f) continue;
+                rate = EwTuning.SECOND_PISTOL_RATE;
+            }
+            if (abRepeat[ab] <= 0f) continue;
             if (now < nextShot[slot]) continue;
             float gap = abRepeat[ab];
             if (overdrive && ab == EwAbilityTable.QUICK_DRAW) gap = EwTuning.OVERDRIVE_QUICK_DRAW_REPEAT;
+            gap = gap / rate;
+            int other = 1 - slot;
+            if (now - nextShot[slot] > gap * 0.5f && held[other] && nextShot[other] > now)
+            {
+                // starting beside a pistol that is already firing: fall in half a beat behind it,
+                // so the two alternate
+                float between = nextShot[other] - gap * 0.5f;
+                if (between > now)
+                {
+                    nextShot[slot] = between;
+                    continue;
+                }
+            }
             nextShot[slot] = now + gap;
 
             // a shot lands the moment it fires: its telegraph shows for an instant along the aim

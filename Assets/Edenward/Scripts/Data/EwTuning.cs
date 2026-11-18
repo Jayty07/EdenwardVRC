@@ -18,6 +18,8 @@ public static class EwTuning
     public const float MOVE_SPEED = 1.5f;
     // How a held shot grows from its tap value to its full value: 1 is a straight line and 2 rises slowly at first and fastest at the end so that a full hold is the best use
     public const float HOLD_CURVE = 2f;
+    // While a held shot such as Line Shot is on cooldown its trigger fires the main attack from the second pistol. This is that pistol's rate as a multiple of the first's: 1 doubles the fire with both triggers held and 0 switches it off
+    public const float SECOND_PISTOL_RATE = 1f;
     // Share of movement speed lost while Line Shot is held
     public const float LINE_SHOT_SLOW = 0.3f;
     // Metres a Quickstep carries the player

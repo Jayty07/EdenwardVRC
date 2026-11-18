@@ -6,6 +6,7 @@ OVERDRIVE_QUICK_DRAW_REPEAT,0.3333,Seconds between Quick Draw shots in Overdrive
 OVERDRIVE_LINE_SHOT_HOLD,1.5,Seconds for a full Line Shot hold in Overdrive: half the usual 3
 MOVE_SPEED,1.5,Movement speed as a multiple of the world's own walk run and strafe speeds: 1.5 is 50% faster
 HOLD_CURVE,2,How a held shot grows from its tap value to its full value: 1 is a straight line and 2 rises slowly at first and fastest at the end so that a full hold is the best use
+SECOND_PISTOL_RATE,1,While a held shot such as Line Shot is on cooldown its trigger fires the main attack from the second pistol. This is that pistol's rate as a multiple of the first's: 1 doubles the fire with both triggers held and 0 switches it off
 LINE_SHOT_SLOW,0.3,Share of movement speed lost while Line Shot is held
 QUICKSTEP_DISTANCE,6,Metres a Quickstep carries the player
 QUICKSTEP_BONUS,10,Charge gained when a Quickstep carries the player out of an enemy telegraph
