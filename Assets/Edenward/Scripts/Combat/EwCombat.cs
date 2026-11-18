@@ -87,7 +87,7 @@ public class EwCombat : UdonSharpBehaviour
     public KeyCode signatureKey = KeyCode.R;
 
     [Header("VR")]
-    [Tooltip("Which hand is the main arm.")]
+    [Tooltip("Which hand is the main arm when a player first arrives: the right one. A player changes it at the Main arm switch, which remembers their choice, so treat this as the default and leave it ticked.")]
     public bool rightHanded = true;
     [Tooltip("Degrees added to a hand's rotation to get where its pistol points. Tune it until a shot's telegraph runs where the hand points.")]
     public Vector3 aimTilt = new Vector3(0f, 0f, 0f);
@@ -401,6 +401,38 @@ public class EwCombat : UdonSharpBehaviour
     {
         if (down == held[button]) return;
         if (down) Press(button); else Release(button);
+    }
+
+    /// <summary>Whether the main arm is the right arm.</summary>
+    public bool _MainArmIsRight()
+    {
+        return rightHanded;
+    }
+
+    /// <summary>
+    /// The player's setting for which arm is the main arm: the right one by default. The main
+    /// arm's wheel, trigger and revolver move to that hand and the off arm's to the other.
+    /// Anything half done on either arm is dropped first: a shot being charged, an open wheel,
+    /// a picked ability. A trigger or grip that is still held has to be pressed again.
+    /// </summary>
+    public void _SetMainArm(bool right)
+    {
+        if (right == rightHanded) return;
+        if (!ready)
+        {
+            rightHanded = right;
+            return;
+        }
+        CancelHold();
+        for (int arm = 0; arm < Arms; arm++)
+        {
+            CloseWheel(arm, false);
+            Disarm(arm);
+            grip[arm] = false;
+            held[arm] = false;
+        }
+        rightHanded = right;
+        Say(right ? "Main arm: right" : "Main arm: left");
     }
 
     /// <summary>VR: each trigger belongs to its arm. It uses the ability picked on that arm, or the weapon attack.</summary>
@@ -1390,7 +1422,7 @@ public class EwCombat : UdonSharpBehaviour
             {
                 for (int arm = 0; arm < Arms; arm++)
                 {
-                    string side = arm == 0 ? "Main arm: " : "Off arm: ";
+                    string side = (arm == 0 ? "Main arm, " : "Off arm, ") + (((arm == 0) == rightHanded) ? "right: " : "left: ");
                     string line = "";
                     if (wheelOpen[arm]) line = side + (wheelPick[arm] < 0 ? "wheel open. Let go in the middle for the weapon attack" : abName[wheels[arm * WheelSize + wheelPick[arm]]]);
                     else if (armed[arm] > 0) line = side + abName[armed[arm]] + " picked";

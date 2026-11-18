@@ -160,6 +160,11 @@ public static class EwProvingGroundBuilder
         GameObject combatObject = new GameObject("Combat");
         combatObject.transform.SetParent(root.transform, false);
 
+        // ---- the main arm switch ----
+        Text switchWords;
+        Transform switchPlate;
+        GameObject switchObject = MainArmSwitch(root.transform, font, out switchWords, out switchPlate);
+
         // ---- the placeholder revolvers ----
         GameObject gunRoot = new GameObject("Guns");
         gunRoot.transform.SetParent(root.transform, false);
@@ -182,6 +187,7 @@ public static class EwProvingGroundBuilder
             EwProgramAssets.Ensure(typeof(EwTelegraphs));
             EwProgramAssets.Ensure(typeof(EwDummy));
             EwProgramAssets.Ensure(typeof(EwCombat));
+            EwProgramAssets.Ensure(typeof(EwMainArmSwitch));
 
             EwTelegraphs telegraphs = pool.AddUdonSharpComponent<EwTelegraphs>();
             telegraphs.projectors = projectors;
@@ -233,6 +239,12 @@ public static class EwProvingGroundBuilder
             combat.flashes = flashes;
             combat.drums = drums;
             EditorUtility.SetDirty(combat);
+
+            EwMainArmSwitch mainArm = switchObject.AddUdonSharpComponent<EwMainArmSwitch>();
+            mainArm.combat = combat;
+            mainArm.label = switchWords;
+            mainArm.plate = switchPlate;
+            EditorUtility.SetDirty(mainArm);
         }
         catch (System.Exception e)
         {
@@ -243,7 +255,7 @@ public static class EwProvingGroundBuilder
         EditorSceneManager.MarkSceneDirty(root.scene);
         Selection.activeGameObject = root;
         Debug.Log("[Edenward] Proving ground built: a 64 m field, " + count + " telegraph projectors (" + SmallCount + " small, " + LargeCount
-            + " large), 6 dummies, two placeholder revolvers and the display. " + added + " Press Play: the left mouse button fires Quick Draw.");
+            + " large), 6 dummies, two placeholder revolvers, the main arm switch and the display. " + added + " Press Play: the left mouse button fires Quick Draw.");
     }
 
     // ---- the ground ------------------------------------------------------------
@@ -501,6 +513,49 @@ public static class EwProvingGroundBuilder
         Text words = Label("Words", plateRect, font, bottom, bottom, Vector2.zero, new Vector2(600f, 300f), 40, TextAnchor.LowerCenter);
         words.gameObject.layer = BodyLayer;
         words.text = name;
+        return go;
+    }
+
+    // ---- the main arm switch ---------------------------------------------------------
+    /// <summary>
+    /// A post to the right of the start, 3 m away, with a lit cap and words above it. Using it
+    /// swaps which arm is the main arm. Its box collider is what the player points at; the
+    /// parts the player sees are on the layer no projector paints.
+    /// </summary>
+    private static GameObject MainArmSwitch(Transform under, Font font, out Text words, out Transform plateTransform)
+    {
+        const float x = 3f;
+        const float z = 0f;
+        GameObject go = new GameObject("MainArmSwitch");
+        go.transform.SetParent(under, false);
+        go.transform.localPosition = new Vector3(x, Height(x, z), z);
+        BoxCollider box = go.AddComponent<BoxCollider>();
+        box.center = new Vector3(0f, 0.55f, 0f);
+        box.size = new Vector3(0.36f, 1.1f, 0.36f);
+
+        GameObject post = Body(PrimitiveType.Cube, "Post", go.transform, Flat("Switch_Post", new Color(0.2f, 0.2f, 0.24f)));
+        post.transform.localPosition = new Vector3(0f, 0.5f, 0f);
+        post.transform.localScale = new Vector3(0.3f, 1.0f, 0.3f);
+        GameObject cap = Body(PrimitiveType.Cylinder, "Cap", go.transform, Unlit("Switch_Cap", new Color(0.96f, 0.93f, 0.86f)));
+        cap.transform.localPosition = new Vector3(0f, 1.03f, 0f);
+        cap.transform.localScale = new Vector3(0.22f, 0.03f, 0.22f);
+
+        // the words: a UI Text on a small world-space canvas, 1.5 m wide, that EwMainArmSwitch turns to the player
+        GameObject plate = new GameObject("Plate", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+        plate.transform.SetParent(go.transform, false);
+        plate.layer = BodyLayer;
+        plate.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+        plate.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 3f;
+        RectTransform plateRect = plate.GetComponent<RectTransform>();
+        plateRect.sizeDelta = new Vector2(600f, 200f);
+        plateRect.pivot = new Vector2(0.5f, 0f);
+        plateRect.localScale = new Vector3(0.0025f, 0.0025f, 0.0025f);
+        plateRect.localPosition = new Vector3(0f, 1.2f, 0f);
+        Vector2 bottom = new Vector2(0.5f, 0f);
+        words = Label("Words", plateRect, font, bottom, bottom, Vector2.zero, new Vector2(600f, 200f), 40, TextAnchor.LowerCenter);
+        words.gameObject.layer = BodyLayer;
+        words.text = "MAIN ARM: RIGHT\nUse this to switch";
+        plateTransform = plate.transform;
         return go;
     }
 
