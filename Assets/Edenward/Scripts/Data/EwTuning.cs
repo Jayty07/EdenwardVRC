@@ -52,4 +52,6 @@ public static class EwTuning
     public const float IMPACT_KICK = 2f;
     // Seconds a telegraph takes to clear
     public const float TELEGRAPH_CLEAR = 0.3f;
+    // Seconds a neutral creature keeps fighting after it was last hit. A starting value
+    public const float NEUTRAL_CALM = 8f;
 }

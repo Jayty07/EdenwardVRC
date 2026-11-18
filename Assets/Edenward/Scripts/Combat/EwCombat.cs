@@ -1173,7 +1173,7 @@ public class EwCombat : UdonSharpBehaviour
             for (int i = 0; i < dummies.Length; i++)
             {
                 EwDummy d = dummies[i];
-                if (d == null || !d.friendly) continue;
+                if (d == null || d.disposition != EwDummy.Friendly) continue;
                 if (!EwGeo.Contains(shape, d.transform.position, at, yaw, a, b, d.radius)) continue;
                 Mend(d, ab, size);
                 reached++;
@@ -1200,7 +1200,7 @@ public class EwCombat : UdonSharpBehaviour
             for (int i = 0; i < dummies.Length; i++)
             {
                 EwDummy d = dummies[i];
-                if (d == null || d.friendly) continue;
+                if (d == null || d.disposition == EwDummy.Friendly) continue;
                 Vector3 p = d.transform.position;
                 if (!EwGeo.Contains(shape, p, at, yaw, a, b, d.radius)) continue;
                 float dx = p.x - at.x;
@@ -1223,7 +1223,7 @@ public class EwCombat : UdonSharpBehaviour
             for (int i = 0; i < dummies.Length; i++)
             {
                 EwDummy d = dummies[i];
-                if (d == null || d.friendly) continue;
+                if (d == null || d.disposition == EwDummy.Friendly) continue;
                 if (!EwGeo.Contains(shape, d.transform.position, at, yaw, a, b, d.radius)) continue;
                 Strike(d, ab, size, interrupts);
                 reached++;
@@ -1279,7 +1279,7 @@ public class EwCombat : UdonSharpBehaviour
             if (d == null) continue;
             d._Tick();
             int ab = d.attack;
-            if (d.friendly || ab <= 0 || ab >= abilities || abShape[ab] < 0) continue;
+            if (d.disposition == EwDummy.Friendly || ab <= 0 || ab >= abilities || abShape[ab] < 0) continue;
 
             if (d.casting)
             {
@@ -1306,10 +1306,17 @@ public class EwCombat : UdonSharpBehaviour
             }
 
             if (now < d.nextAttack) continue;
+            if (!d._Fights())
+            {
+                d.nextAttack = now + 0.5f;        // a neutral one at rest: it attacks nobody until it is hit
+                continue;
+            }
             Vector3 at = d.transform.position;
             float dx = feet.x - at.x;
             float dz = feet.z - at.z;
-            if (dx * dx + dz * dz > 25f * 25f)
+            // a hostile one attacks whoever comes within its notice range; a provoked neutral one follows its attacker further
+            float reach = d.disposition == EwDummy.Hostile ? d.noticeRange : 40f;
+            if (dx * dx + dz * dz > reach * reach)
             {
                 d.nextAttack = now + 1f;          // nobody near: look again in a second
                 continue;

@@ -176,7 +176,7 @@ Then build the prototype again from the menu. The tools need Python 3 with numpy
 The Gunslinger against training dummies, on a grey-box field, with abilities on both arms and telegraphs in the game's PlayStation-era style. Everything here is local to each player: nothing is synced yet, so a second player sees their own dummies and not your casts. Enemy sync is a later step of milestone 2.
 
 1. Open a new test scene with the VRCWorld prefab at the origin, apart from the cinematic's scene, since both builders put their object at the origin.
-2. Choose **Edenward > Build proving ground**. It makes `EwProvingGround`: a low-poly field of 64 m by 64 m, 64 telegraph projectors, six dummies, the display and the combat manager. The materials and the ground's mesh go to `Assets/Edenward/Generated/ProvingGround`. The menu item also sets how Unity imports the twelve tiles.
+2. Choose **Edenward > Build proving ground**. It makes `EwProvingGround`: a low-poly field of 64 m by 64 m, 64 telegraph projectors, seven dummies, the display and the combat manager. The materials and the ground's mesh go to `Assets/Edenward/Generated/ProvingGround`. The menu item also sets how Unity imports the twelve tiles.
 3. Press Play. You stand on the flat west side of the field. The east side rolls, and along the north runs a slope of exactly 45 degrees. A second and a half after the start, movement becomes 50% faster than VRChat's own: 3 m a second walking, 6 running and 3 sideways. `MOVE_SPEED` in `Data/tuning.csv` sets the factor.
 
 Abilities are on both arms. Each arm has a wheel of five abilities, and an arm with nothing picked uses the weapon's own attack, which for the Gunslinger is Quick Draw from that arm's pistol.
@@ -205,16 +205,19 @@ Abilities are on both arms. Each arm has a wheel of five abilities, and an arm w
 
 The wheels are full here whatever level each ability unlocks at, so that all ten places can be tried. `Wheels`, `Slots Per Arm`, `Weapon Attack`, `Mobility` and `Signature` on the `Combat` object set what is where, by the row numbers of `Data/abilities.csv`.
 
-The six dummies:
+The seven dummies. A plate's colour says how its dummy treats you: red is hostile, yellow is neutral and green is friendly, and the word under the name says the same.
 
-| Dummy | What it is for |
-| --- | --- |
-| Training dummy | Never dies. Its plate counts the damage it takes |
-| Sparring dummy | Casts a red cone at you every 8 seconds. Step out, or Quickstep out for 10 Charge. A Jolt Round breaks the cast and leaves it Exposed for 4 seconds, taking 50% more damage |
-| Armoured dummy | Casts a circle around itself, has one armor pip and 24 Armor. One Jolt Round only removes the pip, so alone you cannot break its cast: that needs a second interrupt |
-| Wounded ally | Loses health slowly. Switch Mending Rounds on and shoot it, or heal it with a mending Line Shot |
-| Sparring dummy on the hills | The same cone, on rolling ground |
-| Sparring dummy on the slope | The same circle, half-way up the 45 degree slope |
+| Dummy | Treats you as | What it is for |
+| --- | --- | --- |
+| Training dummy | Neutral | Never dies and never fights back. Its plate counts the damage it takes |
+| Wary dummy | Neutral | Leaves you alone until you hit it. Then its plate turns red and it sweeps a cone at you, until 8 seconds pass without a hit. It then calms down, turns yellow again and goes back to full health |
+| Sparring dummy | Hostile | Casts a red cone at you every 8 seconds once you are within 25 m. Step out, or Quickstep out for 10 Charge. A Jolt Round breaks the cast and leaves it Exposed for 4 seconds, taking 50% more damage |
+| Armoured dummy | Hostile, elite | Casts a circle around itself, has one armor pip and 24 Armor. One Jolt Round only removes the pip, so alone you cannot break its cast: that needs a second interrupt |
+| Wounded ally | Friendly | Loses health slowly. Your attacks pass through it. Switch Mending Rounds on and shoot it, or heal it with a mending Line Shot |
+| Sparring dummy on the hills | Hostile | The same cone, on rolling ground |
+| Sparring dummy on the slope | Hostile | The same circle, half-way up the 45 degree slope |
+
+`Disposition`, `Rank` and `Notice Range` on each dummy set how it behaves, and `NEUTRAL_CALM` in `Data/tuning.csv` sets how long a neutral one keeps fighting. The plate colours and the Wary dummy need the proving ground built again.
 
 The display shows health, Charge, dash charges and the action set with cooldowns along the bottom, messages in the middle, and the combat meter on the right: damage, healing and damage taken for the current fight and the last one, with a line for each ability. A fight ends after 5 seconds without dealing or taking damage. Every ability has a cooldown except the weapon attack, and Tempo shortens each of them. On paper a full damage rotation is about 10 shots a second, which is about 295 damage a second with this test character, and the wheel abilities bring 44% of it. A full Line Shot is about 440 damage and a Deadeye about 660: `python3 Tools/data/sim_gunslinger.py` shows the working.
 
@@ -245,6 +248,7 @@ Please tell me:
 - in VR: whether each wheel picks the place you meant, which places are hard to reach, and whether the left hand's wheel should be mirrored. This is the test the design depends on;
 - whether picking and then pulling the trigger feels right, or whether letting go of the grip should fire at once;
 - whether the main arm switch swaps the arms, in VR above all, and whether the choice is still there after you leave Play and start it again;
+- whether the plates show red, yellow and green, and whether the Wary dummy leaves you alone, fights back when hit and calms down again;
 - whether Left Shift and R clash with VRChat's own keys on desktop. The keys are fields on the `Combat` object;
 - how the fight feels: whether the abilities now land with enough weight for their longer cooldowns, and whether Overdrive about every 50 seconds is right.
 

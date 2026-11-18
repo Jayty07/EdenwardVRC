@@ -23,3 +23,4 @@ TELEGRAPH_FLASH,0.22,Seconds a telegraph's flash lasts when it lands
 IMPACT_BURST,1.15,When an ability lands a second flash bursts out around it. This is its size as a multiple of the ability's own shape: 0 switches it off
 IMPACT_KICK,2,How hard a pistol kicks when it fires an ability as a multiple of a weapon attack's kick
 TELEGRAPH_CLEAR,0.3,Seconds a telegraph takes to clear
+NEUTRAL_CALM,8,Seconds a neutral creature keeps fighting after it was last hit. A starting value

@@ -29,8 +29,12 @@ public class EwDummy : UdonSharpBehaviour
     public int level = 6;
     [Tooltip("Its Armor. On-level Plating is about 24 at level 6.")]
     public float armor = 0f;
-    [Tooltip("An ally: heals land on it and attacks pass through it.")]
-    public bool friendly = false;
+    [Tooltip("How it treats the player. 0 hostile: it attacks anyone who comes within its notice range, and its plate is red. 1 neutral: it leaves the player alone until it is hit, then fights back until it calms down; its plate is yellow, and red while it fights. 2 friendly: it never attacks, attacks pass through it and heals land on it; its plate is green.")]
+    public int disposition = 0;
+    [Tooltip("Its rank, which the plate names: 0 minion, 1 standard, 2 elite, 3 champion, 4 boss.")]
+    public int rank = 1;
+    [Tooltip("Hostile only: how close the player has to come, in metres, before it attacks.")]
+    public float noticeRange = 25f;
     [Tooltip("Its health. 0 means it never dies and only counts damage.")]
     public float maxHealth = 0f;
     [Tooltip("A wounded ally loses this share of its health each second, down to 40%.")]
@@ -53,6 +57,12 @@ public class EwDummy : UdonSharpBehaviour
     [HideInInspector] public int castTelegraph = -1;  // the telegraph of the cast in flight
     [HideInInspector] public float castYaw;
 
+    public const int Hostile = 0;
+    public const int Neutral = 1;
+    public const int Friendly = 2;
+
+    private float provokedUntil = -100f;   // a neutral one fights back until this time
+    private bool wasProvoked;
     private int pipsLeft;
     private float taken;              // damage counted since the plate was last cleared
     private float lastHit;
@@ -80,9 +90,23 @@ public class EwDummy : UdonSharpBehaviour
         ShowPlate();
     }
 
+    /// <summary>Whether it will start an attack now: a hostile one always, a neutral one only while it is provoked, a friendly one never.</summary>
+    public bool _Fights()
+    {
+        if (disposition == Hostile) return true;
+        if (disposition == Neutral) return Time.time < provokedUntil;
+        return false;
+    }
+
     /// <summary>Damage lands. Returns what it took after its Armor and the Exposed bonus.</summary>
     public float _Hit(float amount, int attackerLevel, bool crit)
     {
+        if (disposition == Neutral)
+        {
+            // a neutral one that is hit fights back, after a moment to turn on its attacker
+            if (Time.time >= provokedUntil && nextAttack < Time.time + 1f) nextAttack = Time.time + 1f;
+            provokedUntil = Time.time + EwTuning.NEUTRAL_CALM;
+        }
         float dealt = EwCombatMath.AfterArmor(amount, armor, attackerLevel);
         if (Time.time < exposedUntil) dealt *= 1f + EwTuning.EXPOSED_BONUS;
         taken += dealt;
@@ -167,6 +191,14 @@ public class EwDummy : UdonSharpBehaviour
         {
             health -= maxHealth * bleed * Time.deltaTime;
         }
+        bool provoked = disposition == Neutral && now < provokedUntil;
+        if (wasProvoked && !provoked)
+        {
+            // it has calmed down: it goes back to rest at full health
+            if (maxHealth > 0f) health = maxHealth;
+            Say("Calm again");
+        }
+        wasProvoked = provoked;
         if (now >= plateAt)
         {
             plateAt = now + 0.25f;
@@ -196,7 +228,15 @@ public class EwDummy : UdonSharpBehaviour
     private void ShowPlate()
     {
         if (plate == null) return;
-        string words = title;
+        // the plate's colour says how it treats the player: green friendly, yellow neutral, red hostile.
+        // The word under the name says the same, so the colour is never the only sign.
+        bool fighting = disposition == Hostile || (disposition == Neutral && Time.time < provokedUntil);
+        string stance = disposition == Friendly ? "Friendly" : (fighting ? (disposition == Neutral ? "Neutral, provoked" : "Hostile") : "Neutral");
+        if (disposition == Friendly) plate.color = new Color(0.48f, 0.89f, 0.54f, 1f);
+        else if (fighting) plate.color = new Color(0.96f, 0.42f, 0.34f, 1f);
+        else plate.color = new Color(0.96f, 0.88f, 0.31f, 1f);
+        string words = (rank == 0 ? "Minion: " : rank == 2 ? "Elite: " : rank == 3 ? "Champion: " : rank == 4 ? "Boss: " : "") + title;
+        words += "\n" + stance;
         if (armorPips > 0)
         {
             words += "  ";

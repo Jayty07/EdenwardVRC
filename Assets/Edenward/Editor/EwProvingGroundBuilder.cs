@@ -143,13 +143,15 @@ public static class EwProvingGroundBuilder
         dummyRoot.transform.SetParent(root.transform, false);
         Material foe = Flat("Dummy_Foe", new Color(0.55f, 0.5f, 0.48f));
         Material friend = Flat("Dummy_Friend", new Color(0.46f, 0.6f, 0.5f));
-        GameObject[] dummyObjects = new GameObject[6];
-        dummyObjects[0] = Dummy(dummyRoot.transform, font, foe, "Training dummy", -4f, 8f);
+        Material wary = Flat("Dummy_Neutral", new Color(0.62f, 0.58f, 0.36f));
+        GameObject[] dummyObjects = new GameObject[7];
+        dummyObjects[0] = Dummy(dummyRoot.transform, font, wary, "Training dummy", -4f, 8f);
         dummyObjects[1] = Dummy(dummyRoot.transform, font, foe, "Sparring dummy", -12f, 12f);
         dummyObjects[2] = Dummy(dummyRoot.transform, font, foe, "Armoured dummy", -20f, 4f);
         dummyObjects[3] = Dummy(dummyRoot.transform, font, friend, "Wounded ally", -8f, 2f);
         dummyObjects[4] = Dummy(dummyRoot.transform, font, foe, "Sparring dummy on the hills", 14f, 10f);
         dummyObjects[5] = Dummy(dummyRoot.transform, font, foe, "Sparring dummy on the slope", -10f, 33f);
+        dummyObjects[6] = Dummy(dummyRoot.transform, font, wary, "Wary dummy", -4f, 18f);
 
         // ---- the display ----
         Text barText;
@@ -215,12 +217,18 @@ public static class EwProvingGroundBuilder
                 d.body = dummyObjects[i].transform.Find("Body");
                 dummies[i] = d;
             }
+            // how each treats the player: the plates are red for hostile, yellow for neutral and green for friendly
+            dummies[0].disposition = EwDummy.Neutral;           // never fights back: it has no attack
             dummies[1].attack = EwAbilityTable.DUMMY_SWEEP;
             dummies[2].attack = EwAbilityTable.DUMMY_SLAM;
             dummies[2].armorPips = 1;
             dummies[2].armor = 24f;
             dummies[2].maxHealth = 3000f;
-            dummies[3].friendly = true;
+            dummies[2].rank = 2;                                // an elite
+            dummies[6].disposition = EwDummy.Neutral;           // leaves you alone until you hit it
+            dummies[6].attack = EwAbilityTable.DUMMY_SWEEP;
+            dummies[6].maxHealth = 1500f;
+            dummies[3].disposition = EwDummy.Friendly;
             dummies[3].maxHealth = 600f;
             dummies[3].bleed = 0.03f;
             dummies[4].attack = EwAbilityTable.DUMMY_SWEEP;
@@ -255,7 +263,7 @@ public static class EwProvingGroundBuilder
         EditorSceneManager.MarkSceneDirty(root.scene);
         Selection.activeGameObject = root;
         Debug.Log("[Edenward] Proving ground built: a 64 m field, " + count + " telegraph projectors (" + SmallCount + " small, " + LargeCount
-            + " large), 6 dummies, two placeholder revolvers, the main arm switch and the display. " + added + " Press Play: the left mouse button fires Quick Draw.");
+            + " large), 7 dummies, two placeholder revolvers, the main arm switch and the display. " + added + " Press Play: the left mouse button fires Quick Draw.");
     }
 
     // ---- the ground ------------------------------------------------------------
