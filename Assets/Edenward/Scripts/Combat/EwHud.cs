@@ -106,6 +106,7 @@ public class EwHud : UdonSharpBehaviour
     private bool ready;
     private float fitFov;
     private float fitAspect;
+    private bool hidden;
 
     private Color cream;
     private Color ink;
@@ -161,6 +162,13 @@ public class EwHud : UdonSharpBehaviour
     /// screen exactly. The layout is 1080 high and as wide as the screen, and never narrower than
     /// 1920, so the bars stay on the bottom edge and the meter on the right edge.
     /// </summary>
+    /// <summary>Desktop: puts the whole display away, or brings it back. The tablet does this while it is open.</summary>
+    public void _Hide(bool hide)
+    {
+        hidden = hide;
+        fitFov = -1f;       // the next fit sets the size again
+    }
+
     public void _Fit(float fov, float aspect, float distance)
     {
         if (canvasRect == null) return;
@@ -175,7 +183,7 @@ public class EwHud : UdonSharpBehaviour
             layoutWide = 1920f;
             layoutHigh = 1920f / aspect;
         }
-        float scale = tall / layoutHigh;
+        float scale = hidden ? 0f : tall / layoutHigh;
         canvasRect.sizeDelta = new Vector2(layoutWide, layoutHigh);
         canvasRect.localScale = new Vector3(scale, scale, scale);
     }

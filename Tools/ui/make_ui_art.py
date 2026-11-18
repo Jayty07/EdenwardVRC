@@ -3,7 +3,8 @@
     python3 Tools/ui/make_ui_art.py
 
 Writes to Assets/Edenward/Art/UI: one white icon for each ability (EwIcon_<key>.png, tinted in the game),
-a leaning bar (EwUi_bar.png), a plain white square (EwUi_white.png) and a disc (EwUi_disc.png). Needs Pillow.
+a leaning bar (EwUi_bar.png), a plain white square (EwUi_white.png), a disc (EwUi_disc.png), and a cone and a ring for the
+hover card's placeholder clips (EwUi_cone.png, EwUi_ring.png). Needs Pillow.
 icons.json holds each icon as one SVG path on a 24 by 24 grid, drawn with a stroke 2 wide.
 """
 import json
@@ -149,6 +150,28 @@ def disc(size=128, over=4):
     return white
 
 
+def cone(size=220, over=4):
+    """A cone 60 degrees wide with its point at the middle of the bottom edge, for the hover card's clip."""
+    big = size * over
+    img = Image.new('L', (big, big), 0)
+    ImageDraw.Draw(img).pieslice([big / 2 - big, 0, big / 2 + big, 2 * big], 240, 300, fill=255)
+    white = Image.new('RGBA', (size, size), (255, 255, 255, 0))
+    white.putalpha(img.resize((size, size), Image.LANCZOS))
+    return white
+
+
+def ring(size=256, over=4):
+    """A ring whose hole is half as wide as the ring, for the hover card's clip."""
+    big = size * over
+    img = Image.new('L', (big, big), 0)
+    draw = ImageDraw.Draw(img)
+    draw.ellipse([0, 0, big - 1, big - 1], fill=255)
+    draw.ellipse([big / 4, big / 4, big * 3 / 4, big * 3 / 4], fill=0)
+    white = Image.new('RGBA', (size, size), (255, 255, 255, 0))
+    white.putalpha(img.resize((size, size), Image.LANCZOS))
+    return white
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     icons = json.load(open(os.path.join(HERE, 'icons.json')))
@@ -157,4 +180,6 @@ if __name__ == '__main__':
     bar().save(os.path.join(OUT, 'EwUi_bar.png'))
     Image.new('RGBA', (8, 8), (255, 255, 255, 255)).save(os.path.join(OUT, 'EwUi_white.png'))
     disc().save(os.path.join(OUT, 'EwUi_disc.png'))
-    print('wrote', len(icons), 'icons, the bar, the square and the disc to', OUT)
+    cone().save(os.path.join(OUT, 'EwUi_cone.png'))
+    ring().save(os.path.join(OUT, 'EwUi_ring.png'))
+    print('wrote', len(icons), 'icons, the bar, the square, the disc, the cone and the ring to', OUT)

@@ -422,6 +422,16 @@ public class EwCombat : UdonSharpBehaviour
         return rightHanded;
     }
 
+    public float _Health()
+    {
+        return health;
+    }
+
+    public float _Charge()
+    {
+        return charge;
+    }
+
     /// <summary>Whether a fight is running. The tablet locks the action set while one is.</summary>
     public bool _InFight()
     {
@@ -1729,7 +1739,9 @@ public class EwCombat : UdonSharpBehaviour
                 // sit in the lower corners, clear of the bars, at any field of view
                 float half = desktopGunPlace.z * viewTan;
                 float across = Mathf.Min(desktopGunPlace.x * half, half * viewAspect - 0.3f * half);
-                position = headPosition + headRotation * new Vector3(across * side, desktopGunPlace.y * half, desktopGunPlace.z);
+                // with the tablet open the revolvers are lowered out of view, so they do not cover its corners
+                float down = uiOpen ? desktopGunPlace.y - 2.5f : desktopGunPlace.y;
+                position = headPosition + headRotation * new Vector3(across * side, down * half, desktopGunPlace.z);
             }
             gun.SetPositionAndRotation(position - (rotation * Vector3.forward) * (0.03f * k), rotation * Quaternion.Euler(-8f * k, 0f, 0f));
 

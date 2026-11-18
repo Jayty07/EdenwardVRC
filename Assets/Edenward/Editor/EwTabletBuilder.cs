@@ -14,25 +14,37 @@ using VRC.Udon;
 /// </summary>
 public static partial class EwProvingGroundBuilder
 {
-    /// <summary>What EwTablet needs, gathered while the board is built, and every button with its kind and number.</summary>
+    /// <summary>What EwTablet needs, gathered while the board is built, and everything that can be pointed at with its kind and number.</summary>
     private class TabletParts
     {
-        public GameObject canvas;
-        public Text title;
+        public GameObject canvas, backdrop, card;
+        public Text title, vitals;
         public GameObject[] pages = new GameObject[8];
         public Image[] tabFrames = new Image[8];
         public Text[] tabTexts = new Text[8];
-        public int[] listAbility;
-        public Image[] listFrames, placeFrames = new Image[10], placeIcons = new Image[10];
-        public Text[] listTags, settingValues = new Text[4];
-        public Text detail, note, characterText;
-        public GameObject takeOff, card;
-        public Image cardIcon, cardFill, dragGhost;
-        public Text cardName, cardRole, cardWords, cardNumbers;
-        public List<Button> buttons = new List<Button>();
-        public List<int> kinds = new List<int>();
-        public List<int> values = new List<int>();
-        public List<bool> hovers = new List<bool>();        // whether the pointer coming and going is told to the tablet
+        // the Abilities page
+        public Image[] rowFrames = new Image[EwAbilityPage.COUNT];
+        public GameObject[] rowKeyChips = new GameObject[EwAbilityPage.COUNT];
+        public Text[] rowKeyTexts = new Text[EwAbilityPage.COUNT];
+        public Sprite[] rowIcons = new Sprite[EwAbilityPage.COUNT];
+        public Color[] rowColours = new Color[EwAbilityPage.COUNT];
+        public GameObject[] handRoots = new GameObject[2], wheelRoots = new GameObject[2];
+        public Image[] handMinis = new Image[10], placeFrames = new Image[10], placeIcons = new Image[10];
+        public Text[] handLetters = new Text[2], handSides = new Text[2], handHints = new Text[2], wheelTitles = new Text[2], wheelLetters = new Text[2];
+        public Text[] placeNames = new Text[10];
+        public Image takeOffFrame, dragGhost;
+        public Text takeOffText;
+        // the hover card
+        public Text cardName, cardDoes, cardRole, cardWords, cardCooldown, cardCharge, cardShape, cardTier;
+        public GameObject[] clipRoots = new GameObject[6];
+        public Image[] clipOutlines = new Image[6], clipFills = new Image[6];
+        // the other pages
+        public Text characterText;
+        public Text[] settingValues = new Text[4];
+        // everything that can be pointed at
+        public List<RectTransform> hotSpots = new List<RectTransform>();
+        public List<int> hotKinds = new List<int>();
+        public List<int> hotValues = new List<int>();
     }
 
     private static readonly Color Ink3 = new Color(0.271f, 0.243f, 0.302f, 1f);
@@ -58,33 +70,61 @@ public static partial class EwProvingGroundBuilder
         return text;
     }
 
-    /// <summary>Turns a picture into a button. Its kind and number are kept for the wiring, where each button gets its own small script.</summary>
-    private static Button Press(TabletParts tp, Image frame, int kind, int value)
-    {
-        return Press(tp, frame, kind, value, false);
-    }
-
-    private static Button Press(TabletParts tp, Image frame, int kind, int value, bool hover)
+    /// <summary>
+    /// Makes a picture something that can be pointed at, and keeps its kind and number for the
+    /// wiring. The picture must be placed by its top left corner, as Box places it. With tint, it
+    /// is also a Unity button, so VRChat lights its edge under the pointer.
+    /// </summary>
+    private static void Hot(TabletParts tp, Image frame, int kind, int value, bool tint)
     {
         frame.raycastTarget = true;
-        Button button = frame.gameObject.AddComponent<Button>();
-        button.targetGraphic = frame;
-        // no keyboard navigation: in VRChat the movement keys would walk the selection about
-        Navigation none = button.navigation;
-        none.mode = Navigation.Mode.None;
-        button.navigation = none;
-        ColorBlock tint = button.colors;
-        tint.normalColor = new Color(0.84f, 0.84f, 0.84f, 1f);
-        tint.highlightedColor = Color.white;
-        tint.pressedColor = new Color(0.68f, 0.68f, 0.68f, 1f);
-        tint.selectedColor = tint.normalColor;
-        tint.fadeDuration = 0.05f;
-        button.colors = tint;
-        tp.buttons.Add(button);
-        tp.kinds.Add(kind);
-        tp.values.Add(value);
-        tp.hovers.Add(hover);
-        return button;
+        if (tint)
+        {
+            Button button = frame.gameObject.AddComponent<Button>();
+            button.targetGraphic = frame;
+            // no keyboard navigation: in VRChat the movement keys would walk the selection about
+            Navigation none = button.navigation;
+            none.mode = Navigation.Mode.None;
+            button.navigation = none;
+            ColorBlock colours = button.colors;
+            colours.normalColor = new Color(0.84f, 0.84f, 0.84f, 1f);
+            colours.highlightedColor = Color.white;
+            colours.pressedColor = new Color(0.68f, 0.68f, 0.68f, 1f);
+            colours.selectedColor = colours.normalColor;
+            colours.fadeDuration = 0.05f;
+            button.colors = colours;
+        }
+        tp.hotSpots.Add(frame.rectTransform);
+        tp.hotKinds.Add(kind);
+        tp.hotValues.Add(value);
+    }
+
+    /// <summary>Moves a picture's pivot without moving the picture, so it can grow from that point.</summary>
+    private static void Repivot(RectTransform rt, Vector2 pivot)
+    {
+        Vector2 size = rt.sizeDelta;
+        Vector2 moved = pivot - rt.pivot;
+        rt.pivot = pivot;
+        rt.anchoredPosition += new Vector2(moved.x * size.x, moved.y * size.y);
+    }
+
+    /// <summary>A round thing with an edge: a disc in the edge's colour and a smaller disc on it.</summary>
+    private static Image Round(string name, Transform parent, Sprite disc, float cx, float cy, float size, float edge, Color edgeColour, Color fill, out Image inner)
+    {
+        Image frame = Box(name, parent, disc, cx - size * 0.5f, cy - size * 0.5f, size, size, edgeColour);
+        inner = Box("Inner", frame.transform, disc, edge, edge, size - 2f * edge, size - 2f * edge, fill);
+        return frame;
+    }
+
+    /// <summary>A small cream chip with a key's name on it.</summary>
+    private static Text KeyChip(Transform parent, Font font, Sprite white, float x, float top, string key, out GameObject chipObject)
+    {
+        float w = 16f + key.Length * 9f;
+        Image chip = Box("Key", parent, white, x, top, w, 20f, Cream);
+        Text text = Plain("KeyText", chip.transform, font, 0f, 0f, w, 22f, 15, TextAnchor.MiddleCenter, Ink);
+        text.text = key;
+        chipObject = chip.gameObject;
+        return text;
     }
 
     /// <summary>A heading with its rule, as on the design canvas.</summary>
@@ -107,12 +147,12 @@ public static partial class EwProvingGroundBuilder
         rect.sizeDelta = new Vector2(1600f, 1000f);
         rect.localScale = new Vector3(0.001f, 0.001f, 0.001f);
         rect.localPosition = new Vector3(0f, 1.5f, 2f);
-        // VRChat points at a world canvas through this component and a collider the size of the board.
-        // The collider is a trigger, so nobody walks into the tablet.
+        // In VR the laser reaches a world canvas through this component and a collider the size of
+        // the board. The collider is a trigger, so nobody walks into the tablet.
         System.Type shape = FindType("VRC.SDK3.Components.VRCUiShape");
         if (shape == null) shape = FindType("VRC.SDKBase.VRC_UiShape");
         if (shape != null) go.AddComponent(shape);
-        else Debug.LogWarning("[Edenward] The VRC Ui Shape component was not found, so the tablet cannot be clicked. Add it to Tablet/Board by hand and tell Claude.");
+        else Debug.LogWarning("[Edenward] The VRC Ui Shape component was not found, so the tablet cannot be used in VR. Add it to Tablet/Board by hand and tell Claude.");
         // Unity's interface needs one event system in the scene; VRChat brings its own in the game
         if (Object.FindObjectOfType<EventSystem>() == null)
         {
@@ -128,13 +168,15 @@ public static partial class EwProvingGroundBuilder
         Box("Back", rect, white, 0f, 0f, 1600f, 1000f, Ink);
         Box("Rail", rect, white, 0f, 0f, 208f, 1000f, InkDeep);
         Plain("Mark", rect, font, 28f, 44f, 180f, 40f, 30, TextAnchor.UpperLeft, Mute).text = "EDENWARD";
+        tp.vitals = Plain("Vitals", rect, font, 28f, 900f, 176f, 60f, 18, TextAnchor.UpperLeft, Mute);
+        tp.vitals.lineSpacing = 1.2f;
         string[] names = { "CHARACTER", "ABILITIES", "GRID", "INVENTORY", "QUESTS", "MAP", "GROUP", "SETTINGS" };
         for (int i = 0; i < 8; i++)
         {
             Image tab = Box("Tab" + i, rect, white, 0f, 150f + i * 64f, 208f, 56f, InkDeep);
             Text tabText = Plain("Text", tab.transform, font, 28f, 0f, 180f, 58f, 24, TextAnchor.MiddleLeft, Cream);
             tabText.text = names[i];
-            Press(tp, tab, EwTablet.KindTab, i);
+            Hot(tp, tab, EwTablet.KindTab, i, true);
             tp.tabFrames[i] = tab;
             tp.tabTexts[i] = tabText;
         }
@@ -143,7 +185,7 @@ public static partial class EwProvingGroundBuilder
         Image close = Box("Close", rect, white, 1404f, 40f, 156f, 56f, Ink3);
         Box("Back", close.transform, white, 2f, 2f, 152f, 52f, Ink);
         Plain("Text", close.transform, font, 0f, 0f, 156f, 58f, 24, TextAnchor.MiddleCenter, Cream).text = "CLOSE  I";
-        Press(tp, close, EwTablet.KindClose, 0);
+        Hot(tp, close, EwTablet.KindClose, 0, true);
 
         for (int i = 0; i < 8; i++)
         {
@@ -151,7 +193,7 @@ public static partial class EwProvingGroundBuilder
             tp.pages[i] = page.gameObject;
         }
         CharacterPage(tp.pages[0].transform, font, white, tp);
-        AbilitiesPage(tp.pages[1].transform, font, body, white, tp);
+        AbilitiesPage(tp.pages[1].transform, font, white, tp);
         Later(tp.pages[2].transform, font, "THE PASSIVE GRID", "Three paths of twelve nodes and their keystones. It comes with levels and grid points.");
         Later(tp.pages[3].transform, font, "GEAR AND SUPPLIES", "The six gear slots with their trays, and the supplies bag. It comes with items.");
         Later(tp.pages[4].transform, font, "THE QUEST LOG", "The story, tasks and zone events you are on. It comes with the first quests.");
@@ -159,13 +201,283 @@ public static partial class EwProvingGroundBuilder
         Later(tp.pages[6].transform, font, "PARTY AND RAID", "Your party of five, ready checks and invites. It comes with sync.");
         SettingsPage(tp.pages[7].transform, font, white, tp);
 
-        // the icon that follows the reticle during a drag, over everything, measured from the board's middle
+        // over every page: the hover card, then the icon that follows the pointer during a drag.
+        // Both are measured from the board's middle, and nothing on them takes the pointer.
+        HoverCard(rect, font, body, white, tp);
         RectTransform ghost = Group("DragGhost", rect, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(64f, 64f));
         tp.dragGhost = ghost.gameObject.AddComponent<Image>();
         tp.dragGhost.raycastTarget = false;
         tp.dragGhost.preserveAspect = true;
         tp.dragGhost.enabled = false;
         return holder;
+    }
+
+    /// <summary>
+    /// The Abilities page as on the design canvas: the twenty abilities as rows in three columns,
+    /// and along the bottom the two hands as dots, what is always on, and where an ability is
+    /// taken off. A hand's wheel is a disc over the page that EwTablet shows while an ability is
+    /// carried onto that hand.
+    /// </summary>
+    private static void AbilitiesPage(Transform page, Font font, Sprite white, TabletParts tp)
+    {
+        Sprite disc = UiSprite("EwUi_disc");
+        string[] keys = EwAbilityPage.Key();
+        string[] names = EwAbilityPage.Name();
+        string[] does = EwAbilityPage.Does();
+        string[] role = EwAbilityPage.Role();
+        int[] group = EwAbilityPage.Group();
+        string[] tableNames = EwAbilityTable.Name();
+        int[] tableSlots = EwAbilityTable.Slot();
+
+        // along the top: the class, a word on tiers, and what each colour means
+        float chipX = 508f;
+        string[] chips = { "GUNSLINGER", "TIERS COME WITH LEVELS" };
+        for (int i = 0; i < chips.Length; i++)
+        {
+            float w = 30f + chips[i].Length * 12.5f;
+            Image chip = Box("Chip" + i, page, white, chipX, 50f, w, 44f, Ink3);
+            Box("Back", chip.transform, white, 2f, 2f, w - 4f, 40f, Ink);
+            Plain("Text", chip.transform, font, 0f, 0f, w, 46f, 22, TextAnchor.MiddleCenter, i == 0 ? Cream : Mute).text = chips[i];
+            chipX += w + 10f;
+        }
+        string[] legend = { "DAMAGE", "HEALING", "PROTECTION", "CONTROL", "CHARGE", "MOVEMENT" };
+        string[] legendKey = { "line_shot", "suture_spray", "kevlar_mist", "jolt_round", "hot_reload", "quickstep" };
+        float legendX = 248f;
+        for (int i = 0; i < legend.Length; i++)
+        {
+            Box("Legend" + i, page, white, legendX, 104f, 12f, 12f, KindColour(legendKey[i]));
+            Plain("LegendText" + i, page, font, legendX + 18f, 101f, 120f, 18f, 15, TextAnchor.UpperLeft, Mute).text = legend[i];
+            legendX += 30f + legend[i].Length * 9f;
+        }
+
+        // the twenty, by group
+        float[] columnX = { 248f, 696f, 1144f };
+        string[] groupNames = { "ASSAULT", "SUPPORT", "UTILITY" };
+        int[] inGroup = new int[3];
+        for (int i = 0; i < EwAbilityPage.COUNT; i++)
+        {
+            int g = group[i];
+            float x = columnX[g];
+            float top = 166f + inGroup[g] * 84f;
+            inGroup[g] += 1;
+            bool built = false;
+            for (int ab = 1; ab < tableNames.Length; ab++)
+            {
+                if (tableSlots[ab] == EwAbilityTable.SLOT_WHEEL && tableNames[ab].ToUpper() == names[i]) built = true;
+            }
+            Color colour = KindColour(keys[i]);
+            Sprite picture = UiSprite("EwIcon_" + keys[i]);
+
+            Image frame = Box("Row" + i, page, white, x, top, 424f, 76f, Ink3);
+            Transform r = frame.transform;
+            Box("Back", r, white, 2f, 2f, 420f, 72f, built ? Ink2 : InkDeep);
+            Image slot = Box("Slot", r, white, 8f, 9f, 58f, 58f, Ink);
+            Box("SlotBack", slot.transform, white, 3f, 3f, 52f, 52f, InkDeep);
+            Image icon = Box("Icon", slot.transform, picture, 11f, 11f, 36f, 36f, built ? colour : new Color(colour.r, colour.g, colour.b, 0.4f));
+            icon.preserveAspect = true;
+            GameObject chipObject;
+            tp.rowKeyTexts[i] = KeyChip(r, font, white, 5f, -3f, "0", out chipObject);
+            chipObject.SetActive(false);
+            tp.rowKeyChips[i] = chipObject;
+            Plain("Name", r, font, 78f, 14f, 176f, 24f, 20, TextAnchor.UpperLeft, built ? Cream : Mute).text = names[i];
+            if (built)
+            {
+                Plain("Does", r, font, 78f, 44f, 100f, 18f, 15, TextAnchor.UpperLeft, colour).text = does[i];
+                Plain("Role", r, font, 78f + does[i].Length * 9f + 10f, 44f, 120f, 18f, 15, TextAnchor.UpperLeft, Mute).text = role[i];
+            }
+            else
+            {
+                Plain("Role", r, font, 78f, 44f, 176f, 18f, 15, TextAnchor.UpperLeft, Mute).text = "NOT IN THE GAME YET";
+            }
+            for (int k = 0; k < 4; k++)
+            {
+                bool owned = built && k == 0;
+                Image tier = Box("Tier" + (k + 1), r, white, 255f + k * 27f, 26f, 24f, 24f, owned ? Cream : Ink3);
+                Box("Back", tier.transform, white, 2f, 2f, 20f, 20f, owned ? Cream : (built ? Ink2 : InkDeep));
+                Plain("Number", tier.transform, font, 0f, 0f, 24f, 26f, 15, TextAnchor.MiddleCenter, owned ? Ink : Mute).text = (k + 1).ToString();
+            }
+            // the button that buys the next tier: drawn, and waiting for tiers
+            Image buy = Box("Buy", r, white, 372f, 16f, 44f, 44f, Ink3);
+            Box("Back", buy.transform, white, 2f, 2f, 40f, 40f, built ? Ink2 : InkDeep);
+            Plain("Plus", buy.transform, font, 0f, 0f, 44f, 46f, 30, TextAnchor.MiddleCenter, new Color(0.725f, 0.69f, 0.635f, 0.45f)).text = "+";
+
+            Hot(tp, frame, EwTablet.KindRow, i, false);
+            tp.rowFrames[i] = frame;
+            tp.rowIcons[i] = picture;
+            tp.rowColours[i] = colour;
+        }
+        for (int g = 0; g < 3; g++)
+        {
+            Plain("Group" + g, page, font, columnX[g], 126f, 300f, 28f, 24, TextAnchor.UpperLeft, Cream).text = groupNames[g] + "  " + inGroup[g];
+        }
+
+        // the bottom of the page
+        Box("Rule", page, white, 248f, 848f, 1320f, 2f, Ink3);
+        Plain("AlwaysOn", page, font, 560f, 860f, 300f, 18f, 15, TextAnchor.UpperCenter, Mute).text = "ALWAYS ON";
+        string[] fixedKeys = { "quick_draw", "quickstep", "overdrive" };
+        string[] fixedNames = { "QUICK DRAW", "QUICKSTEP", "OVERDRIVE" };
+        string[] fixedChips = { null, "SHIFT", "R" };
+        for (int j = 0; j < 3; j++)
+        {
+            float x = 560f + j * 102f;
+            Image slot = Box("Fixed" + j, page, white, x + 20f, 886f, 56f, 56f, Ink3);
+            Box("Back", slot.transform, white, 3f, 3f, 50f, 50f, InkDeep);
+            Image icon = Box("Icon", slot.transform, UiSprite("EwIcon_" + fixedKeys[j]), 11f, 11f, 34f, 34f, KindColour(fixedKeys[j]));
+            icon.preserveAspect = true;
+            if (fixedChips[j] != null)
+            {
+                GameObject unused;
+                KeyChip(slot.transform, font, white, -3f, -11f, fixedChips[j], out unused);
+            }
+            Plain("FixedName" + j, page, font, x, 948f, 96f, 18f, 15, TextAnchor.UpperCenter, Cream).text = fixedNames[j];
+        }
+        tp.takeOffFrame = Box("TakeOff", page, white, 900f, 870f, 356f, 96f, Ink3);
+        Box("Back", tp.takeOffFrame.transform, white, 2f, 2f, 352f, 92f, InkDeep);
+        tp.takeOffText = Plain("Text", tp.takeOffFrame.transform, font, 16f, 8f, 324f, 80f, 17, TextAnchor.MiddleCenter, Mute);
+        tp.takeOffText.horizontalOverflow = HorizontalWrapMode.Wrap;
+        Hot(tp, tp.takeOffFrame, EwTablet.KindTakeOff, 0, false);
+
+        // a wheel that is open sits over the page, which dims behind it
+        Image dim = Box("Backdrop", page, white, 0f, 0f, 1600f, 1000f, new Color(0.082f, 0.071f, 0.09f, 0.35f));
+        tp.backdrop = dim.gameObject;
+        dim.gameObject.SetActive(false);
+
+        float[] degrees = { 0f, 72f, 288f, 144f, 216f };       // up, right, left, down right, down left
+        string[] placeKeys = { "1", "3", "5", "7", "9", "2", "4", "6", "8", "0" };
+        Color discColour = new Color(0.082f, 0.071f, 0.09f, 0.97f);
+
+        // the hands at rest. The main arm is on the right of the page and the off arm on the left.
+        for (int arm = 0; arm < 2; arm++)
+        {
+            float cx = arm == 0 ? 1378f : 438f;
+            RectTransform hand = Group("Hand" + arm, page, new Vector2(0f, 1f), Vector2.zero, new Vector2(1600f, 1000f));
+            for (int place = 0; place < 5; place++)
+            {
+                float a = degrees[place] * Mathf.Deg2Rad;
+                Image lit;
+                Round("Mini" + place, hand, disc, cx + 44f * Mathf.Sin(a), 912f - 44f * Mathf.Cos(a), 10f, 2f, Cream, Ink, out lit);
+                tp.handMinis[arm * 5 + place] = lit;
+            }
+            Image inner;
+            Image dot = Round("Dot", hand, disc, cx, 912f, 56f, 4f, Cream, arm == 0 ? Cream : Ink, out inner);
+            tp.handLetters[arm] = Plain("Letter", dot.transform, font, 0f, 0f, 56f, 58f, 26, TextAnchor.MiddleCenter, arm == 0 ? Ink : Cream);
+            tp.handLetters[arm].text = arm == 0 ? "R" : "L";
+            Hot(tp, dot, EwTablet.KindHand, arm, true);
+            float wordsX = arm == 0 ? cx + 66f : cx - 66f - 160f;
+            TextAnchor align = arm == 0 ? TextAnchor.UpperLeft : TextAnchor.UpperRight;
+            Plain("Title", hand, font, wordsX, 872f, 150f, 30f, 26, align, Cream).text = arm == 0 ? "MAIN ARM" : "OFF ARM";
+            tp.handSides[arm] = Plain("Side", hand, font, wordsX, 906f, 160f, 20f, 16, align, Mute);
+            tp.handHints[arm] = Plain("Hint", hand, font, wordsX, 929f, 160f, 20f, 16, align, Mute);
+            tp.handRoots[arm] = hand.gameObject;
+        }
+
+        // the wheels, made after the hands so they lie over everything else on the page
+        for (int arm = 0; arm < 2; arm++)
+        {
+            float cx = arm == 0 ? 1378f : 438f;
+            RectTransform wheel = Group("Wheel" + arm, page, new Vector2(0f, 1f), Vector2.zero, new Vector2(1600f, 1000f));
+            Image discInner;
+            Image discFrame = Round("Disc", wheel, disc, cx, 760f, 384f, 2f, Cream, discColour, out discInner);
+            Hot(tp, discFrame, EwTablet.KindDisc, arm, false);
+            Image ringInner;
+            Round("Ring", wheel, disc, cx, 760f, 258f, 2f, Ink3, discColour, out ringInner);
+            Image title = Box("Title", wheel, white, cx - 120f, 555f, 240f, 28f, Cream);
+            tp.wheelTitles[arm] = Plain("Text", title.transform, font, 0f, 0f, 240f, 30f, 18, TextAnchor.MiddleCenter, Ink);
+            Image middleInner;
+            Image middle = Round("Middle", wheel, disc, cx, 760f, 48f, 4f, Cream, arm == 0 ? Cream : Ink, out middleInner);
+            tp.wheelLetters[arm] = Plain("Letter", middle.transform, font, 0f, 0f, 48f, 50f, 24, TextAnchor.MiddleCenter, arm == 0 ? Ink : Cream);
+            for (int place = 0; place < 5; place++)
+            {
+                int i = arm * 5 + place;
+                float a = degrees[place] * Mathf.Deg2Rad;
+                float px = cx + 128f * Mathf.Sin(a);
+                float py = 760f - 128f * Mathf.Cos(a);
+                Image placeInner;
+                Image frame = Round("Place" + i, wheel, disc, px, py, 84f, 3f, Ink3, Ink2, out placeInner);
+                Image icon = Box("Icon", frame.transform, null, 17f, 17f, 50f, 50f, Cream);
+                icon.preserveAspect = true;
+                icon.enabled = false;
+                GameObject unused;
+                KeyChip(frame.transform, font, white, -3f, -8f, placeKeys[i], out unused);
+                Text name = Plain("Name" + i, wheel, font, px - 60f, py + 45f, 120f, 34f, 15, TextAnchor.UpperCenter, Cream);
+                name.lineSpacing = 0.9f;
+                Hot(tp, frame, EwTablet.KindPlace, i, true);
+                tp.placeFrames[i] = frame;
+                tp.placeIcons[i] = icon;
+                tp.placeNames[i] = name;
+            }
+            tp.wheelRoots[arm] = wheel.gameObject;
+        }
+    }
+
+    /// <summary>
+    /// The hover card: a placeholder clip, the ability's name, what it does, and its numbers.
+    /// The clip is the ability's shape growing from where the ability starts, one object for each
+    /// kind of shape. The recorded clip of the real ability goes on the stage later.
+    /// </summary>
+    private static void HoverCard(RectTransform board, Font font, Font body, Sprite white, TabletParts tp)
+    {
+        Sprite disc = UiSprite("EwUi_disc");
+        RectTransform card = Group("HoverCard", board, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(356f, 508f));
+        card.pivot = new Vector2(0f, 1f);
+        Box("Edge", card, white, 0f, 0f, 356f, 508f, Cream);
+        Box("Back", card, white, 2f, 2f, 352f, 504f, Ink2);
+
+        Image stage = Box("Stage", card, white, 14f, 14f, 328f, 180f, new Color(0.365f, 0.439f, 0.333f, 1f));
+        stage.gameObject.AddComponent<RectMask2D>();
+        Sprite[] shapes = { white, UiSprite("EwUi_cone"), disc, disc, UiSprite("EwUi_ring"), null };
+        // each clip: the shape's left, top, width and height on the stage, then where the player's dot is
+        float[] shapeX = { 152f, 89f, 99f, 124f, 94f, 116f };
+        float[] shapeTop = { 22f, 28f, 25f, 22f, 20f, 42f };
+        float[] shapeW = { 24f, 150f, 130f, 80f, 140f, 96f };
+        float[] shapeH = { 136f, 130f, 130f, 80f, 140f, 96f };
+        float[] dotTop = { 153f, 153f, 85f, 153f, 85f, -40f };
+        for (int i = 0; i < 6; i++)
+        {
+            RectTransform clip = Group("Clip" + i, stage.transform, new Vector2(0f, 1f), Vector2.zero, new Vector2(328f, 180f));
+            Image outline = Box("Outline", clip, shapes[i], shapeX[i], shapeTop[i], shapeW[i], shapeH[i], new Color(1f, 1f, 1f, 0.22f));
+            outline.preserveAspect = i == 5;
+            tp.clipOutlines[i] = outline;
+            if (i == 5)
+            {
+                Repivot(outline.rectTransform, new Vector2(0.5f, 0.5f));       // the icon pulses about its middle
+            }
+            else
+            {
+                Image fill = Box("Fill", clip, shapes[i], shapeX[i], shapeTop[i], shapeW[i], shapeH[i], Cream);
+                // a line and a cone grow from the player at the bottom; a circle and a ring grow from their middle
+                Repivot(fill.rectTransform, i <= 1 ? new Vector2(0.5f, 0f) : new Vector2(0.5f, 0.5f));
+                tp.clipFills[i] = fill;
+                Image dotInner;
+                Round("Player", clip, disc, 164f, dotTop[i] + 5f, 10f, 2f, Ink, Cream, out dotInner);
+            }
+            tp.clipRoots[i] = clip.gameObject;
+            clip.gameObject.SetActive(false);
+        }
+        Image tag = Box("Tag", stage.transform, white, 0f, 0f, 196f, 22f, Ink);
+        Plain("Text", tag.transform, font, 8f, 0f, 188f, 24f, 15, TextAnchor.MiddleLeft, Cream).text = "PLACEHOLDER ANIMATION";
+
+        tp.cardName = Plain("Name", card, font, 14f, 204f, 328f, 36f, 32, TextAnchor.UpperLeft, Cream);
+        tp.cardDoes = Plain("Does", card, font, 14f, 244f, 150f, 20f, 17, TextAnchor.UpperLeft, Cream);
+        tp.cardRole = Plain("Role", card, font, 14f, 244f, 328f, 20f, 17, TextAnchor.UpperRight, Mute);
+        tp.cardWords = Plain("Words", card, body, 14f, 272f, 328f, 70f, 16, TextAnchor.UpperLeft, Cream);
+        tp.cardWords.horizontalOverflow = HorizontalWrapMode.Wrap;
+        tp.cardWords.lineSpacing = 1.1f;
+        string[] stats = { "COOLDOWN", "CHARGE", "SHAPE", "TIER" };
+        Text[] values = new Text[4];
+        for (int i = 0; i < 4; i++)
+        {
+            Plain("Stat" + i, card, font, 14f, 348f + i * 24f, 100f, 20f, 17, TextAnchor.UpperLeft, Mute).text = stats[i];
+            values[i] = Plain("Value" + i, card, font, 118f, 348f + i * 24f, 224f, 20f, 17, TextAnchor.UpperLeft, Cream);
+        }
+        tp.cardCooldown = values[0];
+        tp.cardCharge = values[1];
+        tp.cardShape = values[2];
+        tp.cardTier = values[3];
+        Text note = Plain("Note", card, body, 14f, 450f, 328f, 44f, 15, TextAnchor.UpperLeft, Mute);
+        note.horizontalOverflow = HorizontalWrapMode.Wrap;
+        note.text = "Tiers 1 and 3 raise its numbers. Tiers 2 and 4 change how it works.";
+        tp.card = card.gameObject;
     }
 
     private static void Later(Transform page, Font font, string heading, string words)
@@ -188,98 +500,6 @@ public static partial class EwProvingGroundBuilder
             "NAME, CREST AND TITLE\nFACTION AND ORIGIN\nEXPERIENCE TO THE NEXT LEVEL\nSTANDING WITH YOUR FACTION\nOTHER CLASSES YOU HAVE TRAINED";
     }
 
-    private static void AbilitiesPage(Transform page, Font font, Font body, Sprite white, TabletParts tp)
-    {
-        // every ability that belongs on a wheel, in the table's order
-        int[] slots = EwAbilityTable.Slot();
-        string[] names = EwAbilityTable.Name();
-        List<int> wheel = new List<int>();
-        for (int ab = 1; ab < slots.Length; ab++)
-        {
-            if (slots[ab] == EwAbilityTable.SLOT_WHEEL) wheel.Add(ab);
-        }
-        tp.listAbility = wheel.ToArray();
-        tp.listFrames = new Image[wheel.Count];
-        tp.listTags = new Text[wheel.Count];
-
-        Head(page, font, white, 248f, 150f, 668f, "GUNSLINGER ABILITIES");
-        int rows = (wheel.Count + 1) / 2;
-        for (int k = 0; k < wheel.Count; k++)
-        {
-            int ab = wheel[k];
-            float x = 248f + (k / rows) * 340f;
-            float top = 200f + (k % rows) * 62f;
-            Image frame = Box("Ability" + k, page, white, x, top, 328f, 54f, Ink3);
-            Box("Back", frame.transform, white, 2f, 2f, 324f, 50f, Ink2);
-            string key = names[ab].ToLower().Replace(' ', '_');
-            Image icon = Box("Icon", frame.transform, UiSprite("EwIcon_" + key), 10f, 9f, 36f, 36f, KindColour(key));
-            icon.preserveAspect = true;
-            Plain("Name", frame.transform, font, 56f, 0f, 200f, 56f, 22, TextAnchor.MiddleLeft, Cream).text = names[ab].ToUpper();
-            Text placed = Plain("Placed", frame.transform, font, 222f, 0f, 96f, 56f, 18, TextAnchor.MiddleRight, Mute);
-            Press(tp, frame, EwTablet.KindAbility, k, true);
-            tp.listFrames[k] = frame;
-            tp.listTags[k] = placed;
-        }
-        Box("DetailPanel", page, white, 248f, 652f, 668f, 250f, Ink2);
-        tp.detail = Plain("Detail", page, font, 272f, 672f, 440f, 220f, 22, TextAnchor.UpperLeft, Cream);
-        tp.detail.horizontalOverflow = HorizontalWrapMode.Wrap;
-        tp.detail.lineSpacing = 1.1f;
-        Image takeOff = Box("TakeOff", page, white, 728f, 834f, 172f, 52f, Ink3);
-        Box("Back", takeOff.transform, white, 2f, 2f, 168f, 48f, Ink);
-        Plain("Text", takeOff.transform, font, 0f, 0f, 172f, 54f, 22, TextAnchor.MiddleCenter, Cream).text = "TAKE OFF";
-        Press(tp, takeOff, EwTablet.KindTakeOff, 0);
-        tp.takeOff = takeOff.gameObject;
-
-        string[] keys = { "1", "3", "5", "7", "9", "2", "4", "6", "8", "0" };
-        string[] places = { "UP", "RIGHT", "LEFT", "DOWN RIGHT", "DOWN LEFT" };
-        for (int arm = 0; arm < 2; arm++)
-        {
-            float top = 150f + arm * 250f;
-            Head(page, font, white, 980f, top, 580f, arm == 0 ? "MAIN ARM" : "OFF ARM");
-            for (int place = 0; place < 5; place++)
-            {
-                int i = arm * 5 + place;
-                float x = 980f + place * 116f;
-                Image frame = Box("Place" + i, page, white, x, top + 52f, 100f, 100f, Ink3);
-                Box("Back", frame.transform, white, 3f, 3f, 94f, 94f, InkDeep);
-                Image icon = Box("Icon", frame.transform, null, 22f, 22f, 56f, 56f, Cream);
-                icon.preserveAspect = true;
-                icon.enabled = false;
-                Image chip = Box("Key", frame.transform, white, -3f, -11f, 26f, 22f, Cream);
-                Plain("KeyText", chip.transform, font, 0f, 0f, 26f, 24f, 17, TextAnchor.MiddleCenter, Ink).text = keys[i];
-                Plain("PlaceName", page, font, x - 8f, top + 158f, 116f, 24f, 16, TextAnchor.UpperCenter, Mute).text = places[place];
-                Press(tp, frame, EwTablet.KindPlace, i, true);
-                tp.placeFrames[i] = frame;
-                tp.placeIcons[i] = icon;
-            }
-        }
-        tp.note = Plain("Note", page, font, 980f, 652f, 580f, 90f, 20, TextAnchor.UpperLeft, Mute);
-        tp.note.horizontalOverflow = HorizontalWrapMode.Wrap;
-        Plain("Fixed", page, font, 980f, 760f, 580f, 120f, 20, TextAnchor.UpperLeft, Mute).text =
-            "AN ARM WITH NOTHING PICKED FIRES QUICK DRAW.\nMOBILITY: QUICKSTEP.  SIGNATURE: OVERDRIVE.\nTIERS COME WITH LEVELS.";
-
-        // The hover card, made last so it draws over the page. Nothing on it takes the pointer,
-        // or it would steal the hover from the row beneath and flicker.
-        RectTransform card = Group("HoverCard", page, new Vector2(0f, 1f), new Vector2(600f, -200f), new Vector2(440f, 300f));
-        Box("Edge", card, white, 0f, 0f, 440f, 300f, Cream);
-        Box("Back", card, white, 3f, 3f, 434f, 294f, InkDeep);
-        tp.cardName = Plain("Name", card, font, 22f, 18f, 280f, 36f, 32, TextAnchor.UpperLeft, Cream);
-        tp.cardRole = Plain("Role", card, font, 22f, 58f, 280f, 24f, 18, TextAnchor.UpperLeft, Cream);
-        // the placeholder animation: the ability's own shape, dim, with a bright copy filling over it
-        Box("Stage", card, white, 318f, 18f, 100f, 100f, Ink2);
-        tp.cardIcon = Box("Shape", card, null, 332f, 32f, 72f, 72f, Cream);
-        tp.cardIcon.preserveAspect = true;
-        tp.cardFill = Fill(Box("ShapeFill", card, null, 332f, 32f, 72f, 72f, Cream), Image.FillMethod.Vertical, 0);
-        tp.cardFill.preserveAspect = true;
-        Plain("Placeholder", card, font, 300f, 122f, 136f, 20f, 13, TextAnchor.UpperCenter, Mute).text = "PLACEHOLDER CLIP";
-        tp.cardWords = Plain("Words", card, body, 22f, 104f, 280f, 130f, 20, TextAnchor.UpperLeft, Cream);
-        tp.cardWords.horizontalOverflow = HorizontalWrapMode.Wrap;
-        tp.cardWords.lineSpacing = 1.1f;
-        Box("Rule", card, white, 22f, 248f, 396f, 2f, Ink3);
-        tp.cardNumbers = Plain("Numbers", card, font, 22f, 258f, 396f, 24f, 16, TextAnchor.UpperLeft, Mute);
-        tp.card = card.gameObject;
-    }
-
     private static void SettingsPage(Transform page, Font font, Sprite white, TabletParts tp)
     {
         Head(page, font, white, 248f, 150f, 900f, "SETTINGS THAT WORK IN THE PROVING GROUND");
@@ -300,7 +520,7 @@ public static partial class EwProvingGroundBuilder
             help.text = helps[i];
             Image value = Box("Value" + i, page, white, 908f, top + 20f, 220f, 56f, Cream);
             tp.settingValues[i] = Plain("Text", value.transform, font, 0f, 0f, 220f, 58f, 26, TextAnchor.MiddleCenter, Ink);
-            Press(tp, value, EwTablet.KindSetting, i);
+            Hot(tp, value, EwTablet.KindSetting, i, true);
         }
         Plain("Note", page, font, 248f, 660f, 900f, 80f, 20, TextAnchor.UpperLeft, Mute).text =
             "EACH SETTING IS SAVED FOR YOUR NEXT VISIT. THE REST OF THE SETTINGS ON THE DESIGN CANVAS COME AS THEIR SYSTEMS ARE BUILT.";
@@ -327,13 +547,17 @@ public static partial class EwProvingGroundBuilder
         return go;
     }
 
-    /// <summary>Adds the tablet's script and one small script to every button, and points each button's click at its script.</summary>
+    /// <summary>
+    /// Adds the tablet's script, and to everything that can be pointed at its own small script and
+    /// an Event Trigger that tells that script when the pointer comes, goes, presses and lets go.
+    /// </summary>
     private static void WireTablet(GameObject holder, GameObject post, TabletParts tp, EwCombat combat, EwHud ui, EwTelegraphs telegraphs,
         EwMainArmSwitch mainArm, GameObject meterPanel)
     {
         EwProgramAssets.Ensure(typeof(EwTablet));
         EwProgramAssets.Ensure(typeof(EwUiButton));
         EwTablet tablet = holder.AddUdonSharpComponent<EwTablet>();
+        tablet.builtVersion = EwTablet.Version;
         tablet.combat = combat;
         tablet.ui = ui;
         tablet.telegraphs = telegraphs;
@@ -341,62 +565,75 @@ public static partial class EwProvingGroundBuilder
         tablet.meterPanel = meterPanel;
         tablet.root = tp.canvas;
         tablet.title = tp.title;
+        tablet.vitals = tp.vitals;
         tablet.pages = tp.pages;
         tablet.tabFrames = tp.tabFrames;
         tablet.tabTexts = tp.tabTexts;
-        tablet.listAbility = tp.listAbility;
-        tablet.listFrames = tp.listFrames;
-        tablet.listTags = tp.listTags;
+        tablet.rowFrames = tp.rowFrames;
+        tablet.rowKeyChips = tp.rowKeyChips;
+        tablet.rowKeyTexts = tp.rowKeyTexts;
+        tablet.rowIcons = tp.rowIcons;
+        tablet.rowColours = tp.rowColours;
+        tablet.handRoots = tp.handRoots;
+        tablet.handMinis = tp.handMinis;
+        tablet.handLetters = tp.handLetters;
+        tablet.handSides = tp.handSides;
+        tablet.handHints = tp.handHints;
+        tablet.wheelRoots = tp.wheelRoots;
+        tablet.wheelTitles = tp.wheelTitles;
+        tablet.wheelLetters = tp.wheelLetters;
         tablet.placeFrames = tp.placeFrames;
         tablet.placeIcons = tp.placeIcons;
-        tablet.detail = tp.detail;
-        tablet.note = tp.note;
-        tablet.takeOff = tp.takeOff;
+        tablet.placeNames = tp.placeNames;
+        tablet.backdrop = tp.backdrop;
+        tablet.takeOffFrame = tp.takeOffFrame;
+        tablet.takeOffText = tp.takeOffText;
         tablet.card = tp.card;
-        tablet.cardIcon = tp.cardIcon;
-        tablet.cardFill = tp.cardFill;
         tablet.cardName = tp.cardName;
+        tablet.cardDoes = tp.cardDoes;
         tablet.cardRole = tp.cardRole;
         tablet.cardWords = tp.cardWords;
-        tablet.cardNumbers = tp.cardNumbers;
+        tablet.cardCooldown = tp.cardCooldown;
+        tablet.cardCharge = tp.cardCharge;
+        tablet.cardShape = tp.cardShape;
+        tablet.cardTier = tp.cardTier;
+        tablet.clipRoots = tp.clipRoots;
+        tablet.clipOutlines = tp.clipOutlines;
+        tablet.clipFills = tp.clipFills;
         tablet.dragGhost = tp.dragGhost;
         tablet.characterText = tp.characterText;
         tablet.settingValues = tp.settingValues;
-        EditorUtility.SetDirty(tablet);
 
-        for (int i = 0; i < tp.buttons.Count; i++)
+        int count = tp.hotSpots.Count;
+        tablet.hotSpots = new Transform[count];
+        tablet.hotSizes = new Vector2[count];
+        tablet.hotKinds = tp.hotKinds.ToArray();
+        tablet.hotValues = tp.hotValues.ToArray();
+        string[] events = { "Enter", "Leave", "Down", "Up" };
+        EventTriggerType[] types = { EventTriggerType.PointerEnter, EventTriggerType.PointerExit, EventTriggerType.PointerDown, EventTriggerType.PointerUp };
+        for (int i = 0; i < count; i++)
         {
-            EwUiButton script = tp.buttons[i].gameObject.AddUdonSharpComponent<EwUiButton>();
+            RectTransform spot = tp.hotSpots[i];
+            tablet.hotSpots[i] = spot;
+            tablet.hotSizes[i] = spot.sizeDelta;
+
+            EwUiButton script = spot.gameObject.AddUdonSharpComponent<EwUiButton>();
             script.tablet = tablet;
-            script.kind = tp.kinds[i];
-            script.value = tp.values[i];
+            script.kind = tp.hotKinds[i];
+            script.value = tp.hotValues[i];
             EditorUtility.SetDirty(script);
             UdonBehaviour backing = UdonSharpEditorUtility.GetBackingUdonBehaviour(script);
-            UnityEventTools.AddStringPersistentListener(tp.buttons[i].onClick, backing.SendCustomEvent, "Click");
-            if (tp.hovers[i])
+            EventTrigger trigger = spot.gameObject.AddComponent<EventTrigger>();
+            for (int e = 0; e < events.Length; e++)
             {
-                // the pointer coming onto and leaving the button, for the hover card
-                EventTrigger trigger = tp.buttons[i].gameObject.AddComponent<EventTrigger>();
-                EventTrigger.Entry enter = new EventTrigger.Entry();
-                enter.eventID = EventTriggerType.PointerEnter;
-                UnityEventTools.AddStringPersistentListener(enter.callback, backing.SendCustomEvent, "Enter");
-                trigger.triggers.Add(enter);
-                EventTrigger.Entry leave = new EventTrigger.Entry();
-                leave.eventID = EventTriggerType.PointerExit;
-                UnityEventTools.AddStringPersistentListener(leave.callback, backing.SendCustomEvent, "Leave");
-                trigger.triggers.Add(leave);
-                // and the start and end of a drag, for drag and drop
-                EventTrigger.Entry dragStart = new EventTrigger.Entry();
-                dragStart.eventID = EventTriggerType.BeginDrag;
-                UnityEventTools.AddStringPersistentListener(dragStart.callback, backing.SendCustomEvent, "DragStart");
-                trigger.triggers.Add(dragStart);
-                EventTrigger.Entry dragEnd = new EventTrigger.Entry();
-                dragEnd.eventID = EventTriggerType.EndDrag;
-                UnityEventTools.AddStringPersistentListener(dragEnd.callback, backing.SendCustomEvent, "DragEnd");
-                trigger.triggers.Add(dragEnd);
-                EditorUtility.SetDirty(trigger);
+                EventTrigger.Entry entry = new EventTrigger.Entry();
+                entry.eventID = types[e];
+                UnityEventTools.AddStringPersistentListener(entry.callback, backing.SendCustomEvent, events[e]);
+                trigger.triggers.Add(entry);
             }
+            EditorUtility.SetDirty(trigger);
         }
+        EditorUtility.SetDirty(tablet);
 
         EwUiButton opener = post.AddUdonSharpComponent<EwUiButton>();
         opener.tablet = tablet;
