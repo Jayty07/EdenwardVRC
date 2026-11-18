@@ -1,0 +1,20 @@
+key,value,note
+CHARGE_MAX,100,The Gunslinger's Charge bar runs from 0 to this
+CHARGE_FADE,5,Charge lost each second out of combat
+OVERDRIVE_DRAIN,12,Charge drained each second while Overdrive is on
+OVERDRIVE_QUICK_DRAW_REPEAT,0.3333,Seconds between Quick Draw shots in Overdrive: 3 shots a second
+OVERDRIVE_LINE_SHOT_HOLD,0.75,Seconds for a full Line Shot hold in Overdrive
+LINE_SHOT_SLOW,0.3,Share of movement speed lost while Line Shot is held
+QUICKSTEP_DISTANCE,6,Metres a Quickstep carries the player
+QUICKSTEP_BONUS,10,Charge gained when a Quickstep carries the player out of an enemy telegraph
+DASH_CHARGES,2,Dash charges a player holds
+DASH_RECHARGE,6,Seconds for one dash charge to return
+EXPOSED_SECONDS,4,How long an enemy stays Exposed after its cast is broken
+EXPOSED_BONUS,0.5,Extra damage an Exposed enemy takes: 0.5 is 50% more
+CRIT_BONUS,0.5,Extra damage of a critical hit: 0.5 is 50% more. A starting value
+COMBAT_TIMEOUT,5,Seconds without dealing or taking damage before combat ends. A starting value
+HEALTH_REGEN,0.1,Share of full health regained each second out of combat. A starting value
+DOWNED_SECONDS,3,Proving ground only: seconds before a downed player stands up again
+BODY_RADIUS,0.3,Metres added around a player or a target in hit tests
+TELEGRAPH_FLASH,0.16,Seconds a telegraph's flash lasts when it lands
+TELEGRAPH_CLEAR,0.3,Seconds a telegraph takes to clear

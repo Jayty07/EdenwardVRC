@@ -72,6 +72,43 @@ public static class EwGeo
         return along >= 0f && along <= length && Mathf.Abs(side) <= width * 0.5f;
     }
 
+    // The square that covers a shape, for the projector that draws it: half its side in metres.
+    // The square is centred BoxForward metres in front of the shape's origin.
+    public static float BoxReach(int shape, float a, float b)
+    {
+        if (shape == SHAPE_CONE)
+        {
+            if (b >= 180f) return a;
+            float halfWidth = a * Mathf.Sin(b * 0.5f * Mathf.Deg2Rad);
+            return Mathf.Max(halfWidth, a * 0.5f);
+        }
+        if (shape == SHAPE_RECT) return Mathf.Max(a, b) * 0.5f;
+        if (shape == SHAPE_RING) return b;
+        return a;
+    }
+
+    // How far in front of the shape's origin the middle of its covering square sits.
+    public static float BoxForward(int shape, float a, float b)
+    {
+        if (shape == SHAPE_CONE && b < 180f) return a * 0.5f;
+        if (shape == SHAPE_RECT) return a * 0.5f;
+        return 0f;
+    }
+
+    // The yaw, in degrees, of a direction on the ground. Zero when the direction has no length on the ground.
+    public static float YawOf(Vector3 direction)
+    {
+        if (direction.x * direction.x + direction.z * direction.z < 0.00000001f) return 0f;
+        return Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
+    }
+
+    // The unit direction on the ground for a yaw in degrees.
+    public static Vector3 Forward(float yawDeg)
+    {
+        float yaw = yawDeg * Mathf.Deg2Rad;
+        return new Vector3(Mathf.Sin(yaw), 0f, Mathf.Cos(yaw));
+    }
+
     // 0 to 1: how far a telegraph has filled. Times are in seconds on the same clock.
     public static float Fill(float now, float startTime, float castSeconds)
     {
