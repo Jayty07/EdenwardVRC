@@ -170,6 +170,9 @@ public class EwCombat : UdonSharpBehaviour
     private bool sprintSpent;         // in combat the bar ran dry: no sprint until it fills to SPRINT_RESUME
     private float forwardFor;         // seconds of moving forward without a break
     private float offForwardFor;      // seconds since the player stopped moving forward, so a glance away does not end a sprint
+    private Vector3 lastFeet;         // where the player stood last frame, to measure movement from
+    private bool haveLastFeet;
+    private Vector3 moving;           // the player's ground speed and heading, smoothed, in metres a second
 
     // ---- input ----
     private bool[] held;              // per button
@@ -632,7 +635,10 @@ public class EwCombat : UdonSharpBehaviour
         dashCharges -= 1f;
         doubleJumped = true;
         lastJumpAt = -10f;
+        // keep the way the player is moving: the larger of VRChat's own velocity and the measured one
         Vector3 velocity = me.GetVelocity();
+        velocity.y = 0f;
+        if (moving.sqrMagnitude > velocity.sqrMagnitude) velocity = moving;
         me.SetVelocity(new Vector3(velocity.x, up, velocity.z));
     }
 
@@ -1008,16 +1014,30 @@ public class EwCombat : UdonSharpBehaviour
     /// </summary>
     private void TickSprint(float dt, bool inCombat)
     {
+        // Movement is measured from how far the player went since last frame, not from GetVelocity,
+        // which is not reported for the local player everywhere. A jump of over a metre in one frame
+        // is a teleport, such as a Quickstep, and is left out.
+        Vector3 feet = me.GetPosition();
+        if (haveLastFeet && dt > 0.0001f)
+        {
+            Vector3 step = feet - lastFeet;
+            step.y = 0f;
+            if (step.sqrMagnitude < 1f)
+            {
+                moving = Vector3.Lerp(moving, step / dt, 1f - Mathf.Exp(-dt * 12f));
+            }
+        }
+        lastFeet = feet;
+        haveLastFeet = true;
+
         bool forward = false;
         if (!downed && !slowed && walkSpeed > 0f)
         {
-            Vector3 velocity = me.GetVelocity();
-            velocity.y = 0f;
             Vector3 facing = me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).rotation * Vector3.forward;
             facing.y = 0f;
-            if (velocity.magnitude > walkSpeed * 0.5f && facing.sqrMagnitude > 0.0001f)
+            if (moving.magnitude > walkSpeed * 0.5f && facing.sqrMagnitude > 0.0001f)
             {
-                forward = Vector3.Angle(velocity, facing) <= EwTuning.SPRINT_ANGLE;
+                forward = Vector3.Angle(moving, facing) <= EwTuning.SPRINT_ANGLE;
             }
         }
         if (forward)
@@ -1060,6 +1080,8 @@ public class EwCombat : UdonSharpBehaviour
         {
             sprinting = want;
             ApplySpeeds();
+            Debug.Log("[EwCombat] Sprint " + (sprinting ? "on" : "off") + ": moving " + moving.magnitude.ToString("0.0")
+                + " m a second; VRChat now has walk " + me.GetWalkSpeed().ToString("0.0") + ", run " + me.GetRunSpeed().ToString("0.0") + ".");
         }
     }
 
@@ -1120,8 +1142,8 @@ public class EwCombat : UdonSharpBehaviour
         }
         readyAt[ab] = now + CooldownOf(ab);
         Vector3 start = Feet();
-        Vector3 velocity = me.GetVelocity();
-        Vector3 direction = new Vector3(velocity.x, 0f, velocity.z);
+        // the way the player is moving, measured each frame, or else the way they face
+        Vector3 direction = new Vector3(moving.x, 0f, moving.z);
         if (direction.sqrMagnitude > 0.25f) direction = direction.normalized;
         else direction = EwGeo.Forward(AimYaw(0));
         Vector3 landing = start + direction * EwTuning.QUICKSTEP_DISTANCE;
@@ -1851,7 +1873,9 @@ public class EwCombat : UdonSharpBehaviour
             string words = inFight ? MeterWords("This fight", now - fightStart) : "";
             if (lastFight.Length > 0) words += (words.Length > 0 ? "\n\n" : "") + lastFight;
             if (words.Length == 0) words = "Combat meter\nHit a dummy to start a fight.";
-            meterText.text = words;
+            // a test readout for movement, above the meter: ground speed and whether sprint is on
+            string move = "Moving " + moving.magnitude.ToString("0.0") + " m/s" + (sprinting ? "   SPRINT" : "");
+            meterText.text = move + "\n\n" + words;
         }
     }
 
