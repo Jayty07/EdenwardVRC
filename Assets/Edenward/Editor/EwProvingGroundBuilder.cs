@@ -91,6 +91,10 @@ public static class EwProvingGroundBuilder
         Undo.RegisterCreatedObjectUndo(root, "Build proving ground");
         Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         if (font == null) font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        Font display = AssetDatabase.LoadAssetAtPath<Font>("Assets/Edenward/Art/Fonts/EdenwardDisplay-Regular.ttf");
+        Font strike = AssetDatabase.LoadAssetAtPath<Font>("Assets/Edenward/Art/Fonts/EdenwardStrike-Regular.ttf");
+        if (display != null) font = display;        // names, plates and the display use Edenward Display
+        if (strike == null) strike = font;
 
         BuildGround(root.transform);
 
@@ -157,7 +161,9 @@ public static class EwProvingGroundBuilder
         Text barText;
         Text statusText;
         Text meterText;
-        GameObject hud = BuildHud(root.transform, font, out barText, out statusText, out meterText);
+        HudParts parts = new HudParts();
+        GameObject hud = BuildHud(root.transform, font, strike, out barText, out statusText, out meterText, parts);
+        BuildNumbers(root.transform, strike, parts);
 
         GameObject combatObject = new GameObject("Combat");
         combatObject.transform.SetParent(root.transform, false);
@@ -190,6 +196,7 @@ public static class EwProvingGroundBuilder
             EwProgramAssets.Ensure(typeof(EwDummy));
             EwProgramAssets.Ensure(typeof(EwCombat));
             EwProgramAssets.Ensure(typeof(EwMainArmSwitch));
+            EwProgramAssets.Ensure(typeof(EwHud));
 
             EwTelegraphs telegraphs = pool.AddUdonSharpComponent<EwTelegraphs>();
             telegraphs.projectors = projectors;
@@ -214,6 +221,13 @@ public static class EwProvingGroundBuilder
                 EwDummy d = dummyObjects[i].AddUdonSharpComponent<EwDummy>();
                 d.title = dummyObjects[i].name;
                 d.plate = dummyObjects[i].GetComponentInChildren<Text>(true);
+                Transform bars = dummyObjects[i].transform.Find("Plate/Bars");
+                if (bars != null)
+                {
+                    d.healthBar = bars.gameObject;
+                    d.healthFill = bars.Find("Health").GetComponent<Image>();
+                    d.castFill = bars.Find("Cast").GetComponent<Image>();
+                }
                 d.body = dummyObjects[i].transform.Find("Body");
                 dummies[i] = d;
             }
@@ -246,6 +260,40 @@ public static class EwProvingGroundBuilder
             combat.guns = guns;
             combat.flashes = flashes;
             combat.drums = drums;
+
+            // the drawn display: bars, the action bar and the floating numbers
+            EwHud ui = hud.AddUdonSharpComponent<EwHud>();
+            ui.healthFill = parts.healthFill;
+            ui.healthLag = parts.healthLag;
+            ui.chargeFill = parts.chargeFill;
+            ui.healthText = parts.healthText;
+            ui.chargeText = parts.chargeText;
+            ui.dashPips = parts.dashPips;
+            ui.holdRoot = parts.holdRoot;
+            ui.actionBar = parts.actionBar;
+            ui.holdFill = parts.holdFill;
+            ui.holdName = parts.holdName;
+            ui.holdTime = parts.holdTime;
+            ui.slotFrame = parts.slotFrame;
+            ui.slotIcon = parts.slotIcon;
+            ui.slotShade = parts.slotShade;
+            ui.slotHold = parts.slotHold;
+            ui.slotTime = parts.slotTime;
+            ui.numberRoots = parts.numberRoots;
+            ui.numberTexts = parts.numberTexts;
+            ui.takenRoots = parts.takenRoots;
+            ui.takenTexts = parts.takenTexts;
+            string[] names = EwAbilityTable.Name();
+            ui.icons = new Sprite[names.Length];
+            ui.iconColours = new Color[names.Length];
+            for (int i = 0; i < names.Length; i++)
+            {
+                string key = names[i].ToLower().Replace(' ', '_');
+                ui.icons[i] = UiSprite("EwIcon_" + key);
+                ui.iconColours[i] = KindColour(key);
+            }
+            EditorUtility.SetDirty(ui);
+            combat.ui = ui;
             EditorUtility.SetDirty(combat);
 
             EwMainArmSwitch mainArm = switchObject.AddUdonSharpComponent<EwMainArmSwitch>();
@@ -263,7 +311,7 @@ public static class EwProvingGroundBuilder
         EditorSceneManager.MarkSceneDirty(root.scene);
         Selection.activeGameObject = root;
         Debug.Log("[Edenward] Proving ground built: a 64 m field, " + count + " telegraph projectors (" + SmallCount + " small, " + LargeCount
-            + " large), 7 dummies, two placeholder revolvers, the main arm switch and the display. " + added + " Press Play: the left mouse button fires Quick Draw.");
+            + " large), 7 dummies, two placeholder revolvers, the main arm switch, the drawn display and 32 floating numbers. " + added + " Press Play: the left mouse button fires Quick Draw.");
     }
 
     // ---- the ground ------------------------------------------------------------
@@ -518,9 +566,26 @@ public static class EwProvingGroundBuilder
         plateRect.localPosition = new Vector3(0f, 2.3f, 0f);
 
         Vector2 bottom = new Vector2(0.5f, 0f);
-        Text words = Label("Words", plateRect, font, bottom, bottom, Vector2.zero, new Vector2(600f, 300f), 40, TextAnchor.LowerCenter);
+        Text words = Label("Words", plateRect, font, bottom, bottom, new Vector2(0f, 46f), new Vector2(600f, 300f), 40, TextAnchor.LowerCenter);
         words.gameObject.layer = BodyLayer;
         words.text = name;
+
+        // the drawn bars under the words: health in the stance colour, and the cast in amber under it
+        Sprite lean = UiSprite("EwUi_bar");
+        GameObject bars = new GameObject("Bars", typeof(RectTransform));
+        RectTransform barsRect = bars.GetComponent<RectTransform>();
+        barsRect.SetParent(plateRect, false);
+        barsRect.anchorMin = new Vector2(0f, 1f);
+        barsRect.anchorMax = new Vector2(0f, 1f);
+        barsRect.pivot = new Vector2(0f, 1f);
+        barsRect.anchoredPosition = new Vector2(0f, -258f);
+        barsRect.sizeDelta = new Vector2(600f, 42f);
+        Box("Frame", barsRect, lean, 150f, 0f, 300f, 26f, Ink);
+        Box("Track", barsRect, lean, 154f, 4f, 292f, 18f, InkDeep);
+        Fill(Box("Health", barsRect, lean, 154f, 4f, 292f, 18f, HurtRed), Image.FillMethod.Horizontal, 0);
+        Image cast = Fill(Box("Cast", barsRect, lean, 160f, 30f, 280f, 10f, new Color(1f, 0.69f, 0.19f, 1f)), Image.FillMethod.Horizontal, 0);
+        cast.enabled = false;
+        foreach (Transform child in barsRect.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = BodyLayer;
         return go;
     }
 
@@ -588,7 +653,110 @@ public static class EwProvingGroundBuilder
     /// the bars and the action set along the bottom, messages in the middle, the combat meter
     /// on the right. It is words only for now; the health arc and the icons come later.
     /// </summary>
-    private static GameObject BuildHud(Transform root, Font font, out Text bar, out Text status, out Text meter)
+    /// <summary>The parts of the drawn display that EwHud needs, gathered while they are built.</summary>
+    private class HudParts
+    {
+        public Image healthFill, healthLag, chargeFill, holdFill;
+        public Text healthText, chargeText, holdName, holdTime;
+        public Image[] dashPips = new Image[2];
+        public GameObject holdRoot, actionBar;
+        public Image[] slotFrame = new Image[14], slotIcon = new Image[14], slotShade = new Image[14], slotHold = new Image[14];
+        public Text[] slotTime = new Text[14];
+        public Transform[] numberRoots = new Transform[32];
+        public Text[] numberTexts = new Text[32];
+        public RectTransform[] takenRoots = new RectTransform[4];
+        public Text[] takenTexts = new Text[4];
+    }
+
+    private static readonly Color Ink = new Color(0.122f, 0.106f, 0.133f, 1f);
+    private static readonly Color InkDeep = new Color(0.082f, 0.071f, 0.09f, 1f);
+    private static readonly Color Ink2 = new Color(0.173f, 0.153f, 0.192f, 1f);
+    private static readonly Color Cream = new Color(0.957f, 0.925f, 0.863f, 1f);
+    private static readonly Color HealthGreen = new Color(0.455f, 0.878f, 0.541f, 1f);
+    private static readonly Color ChargeGold = new Color(1f, 0.769f, 0.18f, 1f);
+    private static readonly Color HurtRed = new Color(0.941f, 0.376f, 0.302f, 1f);
+
+    /// <summary>What an ability does, as the colour of its icon: damage rose, healing green, protection blue, control violet, Charge gold.</summary>
+    private static Color KindColour(string key)
+    {
+        switch (key)
+        {
+            case "mending_rounds": case "field_dressing": case "adrenal_round": case "suture_spray": case "slow_drip": case "second_wind":
+                return new Color(0.482f, 0.894f, 0.541f, 1f);
+            case "kevlar_mist": case "smoke_shell":
+                return new Color(0.561f, 0.816f, 1f, 1f);
+            case "jolt_round": case "perimeter": case "bounty_mark":
+                return new Color(0.765f, 0.627f, 1f, 1f);
+            case "hot_reload": case "overdrive":
+                return ChargeGold;
+            case "quickstep":
+                return Cream;
+            default:
+                return new Color(1f, 0.478f, 0.659f, 1f);
+        }
+    }
+
+    /// <summary>A picture from Assets/Edenward/Art/UI as a sprite. Sets how Unity imports it the first time.</summary>
+    private static Sprite UiSprite(string name)
+    {
+        string path = "Assets/Edenward/Art/UI/" + name + ".png";
+        TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
+        if (importer == null) return null;
+        if (importer.textureType != TextureImporterType.Sprite || importer.mipmapEnabled)
+        {
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
+            importer.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+    }
+
+    /// <summary>A picture placed as on the design canvas: x from the left and top from the top of its parent.</summary>
+    private static Image Box(string name, Transform parent, Sprite sprite, float x, float top, float w, float h, Color colour)
+    {
+        GameObject go = new GameObject(name, typeof(RectTransform));
+        RectTransform rt = go.GetComponent<RectTransform>();
+        rt.SetParent(parent, false);
+        rt.anchorMin = new Vector2(0f, 1f);
+        rt.anchorMax = new Vector2(0f, 1f);
+        rt.pivot = new Vector2(0f, 1f);
+        rt.anchoredPosition = new Vector2(x, -top);
+        rt.sizeDelta = new Vector2(w, h);
+        Image image = go.AddComponent<Image>();
+        image.sprite = sprite;
+        image.color = colour;
+        image.raycastTarget = false;
+        return image;
+    }
+
+    private static Image Fill(Image image, Image.FillMethod method, int origin)
+    {
+        image.type = Image.Type.Filled;
+        image.fillMethod = method;
+        image.fillOrigin = origin;
+        image.fillAmount = 1f;
+        return image;
+    }
+
+    /// <summary>Words placed as on the design canvas, with an ink edge.</summary>
+    private static Text Words(string name, Transform parent, Font font, float x, float top, float w, float h, int size, TextAnchor alignment, Color colour)
+    {
+        Text text = Label(name, parent, font, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(x, -top), new Vector2(w, h), size, alignment);
+        text.color = colour;
+        text.horizontalOverflow = HorizontalWrapMode.Overflow;
+        return text;
+    }
+
+    // ---- the display ---------------------------------------------------------------
+    /// <summary>
+    /// A world-space canvas, 1.5 m wide, that EwCombat keeps in front of the player. It is laid
+    /// out as the "Combat display, desktop" artboard of the design canvas, on a 1920 by 1080
+    /// grid: health, Charge and dash charges over the action bar, the hold bar under the
+    /// reticle, messages in the middle and the combat meter on the right.
+    /// </summary>
+    private static GameObject BuildHud(Transform root, Font font, Font strike, out Text bar, out Text status, out Text meter, HudParts parts)
     {
         GameObject hud = new GameObject("Hud", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
         hud.transform.SetParent(root, false);
@@ -596,17 +764,140 @@ public static class EwProvingGroundBuilder
         canvas.renderMode = RenderMode.WorldSpace;
         hud.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 3f;
         RectTransform rect = hud.GetComponent<RectTransform>();
-        rect.sizeDelta = new Vector2(1500f, 850f);
-        rect.localScale = new Vector3(0.001f, 0.001f, 0.001f);
+        rect.sizeDelta = new Vector2(1920f, 1080f);
+        rect.localScale = new Vector3(0.00078125f, 0.00078125f, 0.00078125f);
         rect.localPosition = new Vector3(0f, 1.5f, 1f);
 
-        Vector2 bottom = new Vector2(0.5f, 0f);
-        Vector2 middle = new Vector2(0.5f, 0.5f);
-        Vector2 right = new Vector2(1f, 0.5f);
-        bar = Label("Bar", rect, font, bottom, bottom, new Vector2(0f, 24f), new Vector2(1440f, 120f), 24, TextAnchor.LowerCenter);
-        status = Label("Status", rect, font, middle, middle, new Vector2(0f, -170f), new Vector2(1000f, 90f), 30, TextAnchor.MiddleCenter);
-        meter = Label("Meter", rect, font, right, right, new Vector2(-20f, 40f), new Vector2(400f, 460f), 21, TextAnchor.UpperRight);
+        Sprite white = UiSprite("EwUi_white");
+        Sprite lean = UiSprite("EwUi_bar");
+        Transform t = rect;
+
+        // health, with the last hit draining behind it
+        Box("HealthFrame", t, lean, 570f, 911f, 452f, 36f, Ink);
+        Box("HealthTrack", t, lean, 576f, 916f, 440f, 26f, InkDeep);
+        parts.healthLag = Fill(Box("HealthLag", t, lean, 576f, 916f, 440f, 26f, HurtRed), Image.FillMethod.Horizontal, 0);
+        parts.healthFill = Fill(Box("HealthFill", t, lean, 576f, 916f, 440f, 26f, HealthGreen), Image.FillMethod.Horizontal, 0);
+        parts.healthText = Words("HealthText", t, font, 396f, 902f, 164f, 48f, 40, TextAnchor.MiddleRight, Cream);
+
+        // Charge and the dash charges
+        Box("ChargeFrame", t, lean, 1034f, 911f, 300f, 36f, Ink);
+        Box("ChargeTrack", t, lean, 1040f, 916f, 288f, 26f, InkDeep);
+        parts.chargeFill = Fill(Box("ChargeFill", t, lean, 1040f, 916f, 288f, 26f, ChargeGold), Image.FillMethod.Horizontal, 0);
+        parts.chargeText = Words("ChargeText", t, font, 1342f, 902f, 70f, 48f, 40, TextAnchor.MiddleLeft, ChargeGold);
+        Words("ChargeLabel", t, font, 1410f, 914f, 120f, 30f, 20, TextAnchor.MiddleLeft, Cream).text = "CHARGE";
+        for (int i = 0; i < 2; i++)
+        {
+            Box("DashFrame" + i, t, lean, 1038f + i * 52f, 896f, 48f, 16f, Ink);
+            parts.dashPips[i] = Box("Dash" + i, t, lean, 1040f + i * 52f, 898f, 44f, 12f, Cream);
+        }
+
+        // the action bar: the high row is the main arm and the low row is the off arm
+        GameObject actionBar = new GameObject("ActionBar", typeof(RectTransform));
+        RectTransform actionRect = actionBar.GetComponent<RectTransform>();
+        actionRect.SetParent(t, false);
+        actionRect.anchorMin = new Vector2(0f, 1f);
+        actionRect.anchorMax = new Vector2(0f, 1f);
+        actionRect.pivot = new Vector2(0f, 1f);
+        actionRect.anchoredPosition = Vector2.zero;
+        actionRect.sizeDelta = new Vector2(1920f, 1080f);
+        parts.actionBar = actionBar;
+        string[] keys = { "LMB", "RMB", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "SHIFT", "R" };
+        for (int i = 0; i < 14; i++)
+        {
+            float size = i == 13 ? 84f : 68f;
+            float x = i == 0 ? 404f : i == 1 ? 480f : i == 12 ? 1356f : i == 13 ? 1432f : 576f + (i - 2) * 76f;
+            float top = i == 13 ? 962f : (i == 12 || i % 2 == 0) ? 970f : 984f;
+            Image frame = Box("Slot" + i, actionRect, white, x, top, size, size, Ink);
+            Transform s = frame.transform;
+            Box("Back", s, white, 3f, 3f, size - 6f, size - 6f, Ink2);
+            float iconSize = Mathf.Round(size * 0.6f);
+            Image icon = Box("Icon", s, null, (size - iconSize) * 0.5f, (size - iconSize) * 0.5f, iconSize, iconSize, Cream);
+            icon.preserveAspect = true;
+            icon.enabled = false;
+            Image shade = Fill(Box("Shade", s, white, 3f, 3f, size - 6f, size - 6f, new Color(0.082f, 0.071f, 0.09f, 0.72f)), Image.FillMethod.Vertical, 1);
+            shade.enabled = false;
+            Image holdFill = Fill(Box("HoldFill", s, white, 3f, 3f, size - 6f, size - 6f, new Color(0.957f, 0.925f, 0.863f, 0.3f)), Image.FillMethod.Vertical, 0);
+            holdFill.enabled = false;
+            Text time = Words("Time", s, font, 0f, 0f, size, size, Mathf.RoundToInt(size * 0.42f), TextAnchor.MiddleCenter, Cream);
+            float keyWidth = 14f + keys[i].Length * 9f;
+            Image chip = Box("Key", s, white, -3f, -13f, keyWidth, 20f, Cream);
+            Text keyText = Label("KeyText", chip.transform, font, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -1f), new Vector2(keyWidth, 20f), 15, TextAnchor.MiddleCenter);
+            keyText.color = Ink;
+            keyText.text = keys[i];
+            Outline edge = keyText.GetComponent<Outline>();
+            if (edge != null) Object.DestroyImmediate(edge);
+            parts.slotFrame[i] = frame;
+            parts.slotIcon[i] = icon;
+            parts.slotShade[i] = shade;
+            parts.slotHold[i] = holdFill;
+            parts.slotTime[i] = time;
+        }
+
+        // the bar under the reticle that fills while a shot is held
+        GameObject hold = new GameObject("Hold", typeof(RectTransform));
+        RectTransform holdRect = hold.GetComponent<RectTransform>();
+        holdRect.SetParent(t, false);
+        holdRect.anchorMin = new Vector2(0f, 1f);
+        holdRect.anchorMax = new Vector2(0f, 1f);
+        holdRect.pivot = new Vector2(0f, 1f);
+        holdRect.anchoredPosition = new Vector2(800f, -676f);
+        holdRect.sizeDelta = new Vector2(320f, 50f);
+        parts.holdRoot = hold;
+        parts.holdName = Words("Name", holdRect, font, 0f, 0f, 200f, 26f, 22, TextAnchor.MiddleLeft, Cream);
+        parts.holdTime = Words("Time", holdRect, font, 120f, 0f, 200f, 26f, 22, TextAnchor.MiddleRight, Cream);
+        Box("Frame", holdRect, lean, 0f, 28f, 320f, 20f, Ink);
+        Box("Track", holdRect, lean, 3f, 31f, 314f, 14f, InkDeep);
+        parts.holdFill = Fill(Box("Fill", holdRect, lean, 3f, 31f, 314f, 14f, Cream), Image.FillMethod.Horizontal, 0);
+
+        // damage you take: four numbers by the health bar
+        for (int i = 0; i < 4; i++)
+        {
+            Text taken = Words("Taken" + i, t, strike, 620f + i * 96f, 826f, 140f, 60f, 50, TextAnchor.MiddleCenter, HurtRed);
+            parts.takenRoots[i] = taken.rectTransform;
+            parts.takenTexts[i] = taken;
+        }
+
+        // messages, the words for the VR wheels, and the combat meter in its panel
+        status = Words("Status", t, font, 460f, 730f, 1000f, 90f, 28, TextAnchor.MiddleCenter, Cream);
+        bar = Words("Bar", t, font, 360f, 786f, 1200f, 100f, 20, TextAnchor.LowerCenter, Cream);
+        Box("MeterPanel", t, white, 1592f, 300f, 300f, 320f, new Color(0.122f, 0.106f, 0.133f, 0.88f));
+        meter = Words("Meter", t, font, 1608f, 314f, 268f, 292f, 18, TextAnchor.UpperLeft, Cream);
+        meter.horizontalOverflow = HorizontalWrapMode.Wrap;
         return hud;
+    }
+
+    /// <summary>
+    /// The pool of floating combat text: 32 small canvases in the world, each with one Text in
+    /// Edenward Strike. EwHud places, turns and fades them.
+    /// </summary>
+    private static void BuildNumbers(Transform root, Font strike, HudParts parts)
+    {
+        GameObject pool = new GameObject("CombatText");
+        pool.transform.SetParent(root, false);
+        for (int i = 0; i < parts.numberRoots.Length; i++)
+        {
+            GameObject go = new GameObject("Number" + i, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+            go.transform.SetParent(pool.transform, false);
+            go.layer = BodyLayer;
+            go.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+            go.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 2f;
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.sizeDelta = new Vector2(600f, 140f);
+            rt.localScale = new Vector3(0.002f, 0.002f, 0.002f);
+            Vector2 middle = new Vector2(0.5f, 0.5f);
+            Text text = Label("Text", rt, strike, middle, middle, Vector2.zero, new Vector2(600f, 140f), 96, TextAnchor.MiddleCenter);
+            text.gameObject.layer = BodyLayer;
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            Outline edge = text.GetComponent<Outline>();
+            if (edge != null)
+            {
+                edge.effectColor = Ink;
+                edge.effectDistance = new Vector2(5f, -5f);
+            }
+            parts.numberRoots[i] = go.transform;
+            parts.numberTexts[i] = text;
+            go.SetActive(false);
+        }
     }
 
     private static Text Label(string name, Transform parent, Font font, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size,

@@ -7,6 +7,7 @@
 - **Drop 5, 17 November 2026.** A Skip button in the black room, and a fade to black and back around every move to and from the room. See Test 4.
 - **Drop 6, 17 November 2026.** The first slice of the proving ground: telegraphs in the PlayStation-era style, projected onto uneven ground, the ability table, the Gunslinger against training dummies, and the personal combat meter. See Test 5.
 - **Drop 7, 17 November 2026.** Abilities on both arms: a wheel of five on each arm in VR and a hotbar of ten on desktop, with the weapon attack on an arm that has nothing picked. Thirteen of the Gunslinger's twenty wheel abilities are in the table. See Test 5.
+- **Drop 8, 18 November 2026.** The drawn combat display from the interface design: health and Charge bars, dash charges, the action bar with an icon for each ability, the hold bar, floating combat text in Edenward Strike, and a health bar on each dummy in its stance colour. The three Edenward typefaces and the icons are now in the project. See "The drawn display" under Test 5. Not yet compiled in Unity.
 
 **Status.** The cinematic and its black room, drops 2 to 4, ran in the owner's project on 17 November 2026. Everything newer is not yet compiled: I have no Unity or C# compiler where I work. The algorithms are checked against Python references (`Tools/ew_reference.py`, `Tools/cine/check_player.py`), and the C# is reviewed by hand and by a lint for UdonSharp's limits. A new drop's first import may still show compile errors. Send me the Console text and I will fix them.
 
@@ -176,7 +177,7 @@ Then build the prototype again from the menu. The tools need Python 3 with numpy
 The Gunslinger against training dummies, on a grey-box field, with abilities on both arms and telegraphs in the game's PlayStation-era style. Everything here is local to each player: nothing is synced yet, so a second player sees their own dummies and not your casts. Enemy sync is a later step of milestone 2.
 
 1. Open a new test scene with the VRCWorld prefab at the origin, apart from the cinematic's scene, since both builders put their object at the origin.
-2. Choose **Edenward > Build proving ground**. It makes `EwProvingGround`: a low-poly field of 64 m by 64 m, 64 telegraph projectors, seven dummies, the display and the combat manager. The materials and the ground's mesh go to `Assets/Edenward/Generated/ProvingGround`. The menu item also sets how Unity imports the twelve tiles.
+2. Choose **Edenward > Build proving ground**. It makes `EwProvingGround`: a low-poly field of 64 m by 64 m, 64 telegraph projectors, seven dummies, the drawn display, 32 floating numbers and the combat manager. The materials and the ground's mesh go to `Assets/Edenward/Generated/ProvingGround`. The menu item also sets how Unity imports the twelve tiles and the interface's pictures in `Assets/Edenward/Art/UI`.
 3. Press Play. You stand on the flat west side of the field. The east side rolls, and along the north runs a slope of exactly 45 degrees. A second and a half after the start, movement becomes 50% faster than VRChat's own: 3 m a second walking, 6 running and 3 sideways. `MOVE_SPEED` in `Data/tuning.csv` sets the factor.
 
 Abilities are on both arms. Each arm has a wheel of five abilities, and an arm with nothing picked uses the weapon's own attack, which for the Gunslinger is Quick Draw from that arm's pistol.
@@ -252,11 +253,26 @@ Please tell me:
 - whether Left Shift and R clash with VRChat's own keys on desktop. The keys are fields on the `Combat` object;
 - how the fight feels: whether the abilities now land with enough weight for their longer cooldowns, and whether Overdrive about every 50 seconds is right.
 
+### The drawn display
+
+Drop 8 replaces the line of words with the parts from the design canvas. Build the proving ground again from the Edenward menu to get it.
+
+- **Bars.** Health is green with its number on the left, and the last hit stays on the bar in red for a moment before it drains. Charge is gold with its number on the right. The two small bars over Charge are the dash charges.
+- **Action bar, desktop.** Fourteen slots: the two mouse buttons on the left, the keys 1 to 0 in two rows (the high row is the main arm, the low row the off arm), then Shift and R. Each slot shows its ability's icon in the colour of what it does: rose for damage, green for healing, blue for protection, violet for control, gold for Charge. A slot on cooldown darkens from the top and counts down in seconds, a slot you cannot afford goes grey, a held shot fills the slot from the bottom, and Mending Rounds and Overdrive say ON while they run.
+- **Hold bar.** Under the reticle while a shot is held, with the ability's name and the time.
+- **Floating combat text.** Your hits rise from the target in Edenward Strike: cream for a hit, gold and larger with an exclamation mark for a critical hit, green with a plus for healing. Numbers from the right arm drift right and numbers from the left arm drift left. Damage you take is red, starts by the health bar and moves down. ARMOR -1 and EXPOSED! appear over a target when an interrupt lands. You see only your own numbers.
+- **Dummy plates.** Each dummy with health has a bar under its name in its stance colour (green, yellow or red), and an amber bar under that while it casts.
+- **In VR.** The bars, the hold bar and the floating numbers are the same. The action bar is hidden, and the words for the two wheels stay until the wheels are drawn.
+- **The pictures.** `python3 Tools/ui/make_ui_art.py` draws the icons again from `Tools/ui/icons.json`.
+
+Please report: whether the Console shows errors for `EwHud`; whether the typefaces show (words in plain Arial mean the fonts did not import); whether the icons are sharp or blurry; whether the floating numbers are a readable size at 5 m and at 25 m; and a screenshot of the display on desktop.
+
 ### What this slice leaves out
 
 - **Sync.** Other players do not see your casts, and every player has dummies of their own.
 - **Real weapons, sights and the landing marker.** The pistols are blocks, only you see them, and a shot's telegraph starts at your feet and not at the muzzle.
-- **Sound, damage numbers in the world, icons and the health arc.** The display is words.
+- **Sound, the VR wrist display, the tablet and the party frames.** The drawn display has the bars, the action bar and the combat text; the rest of the interface is on the design canvas only.
+- **Shield numbers and words like MISS and DODGE.** Nothing in the proving ground has a shield or dodges yet.
 - **Parts of some abilities.** Slows, marks, damage over time, cleansing and reviving are not built. Perimeter is in the table but not on a wheel, and Deadeye, Adrenal Round and Second Wind do only their damage or healing.
 - **A drawn wheel.** The wheels have no picture yet: the display's words show what each holds.
 - **Deaths.** A downed player stands up after 3 seconds, and a defeated dummy resets.

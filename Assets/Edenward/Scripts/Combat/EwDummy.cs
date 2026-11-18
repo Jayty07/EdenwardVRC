@@ -45,6 +45,13 @@ public class EwDummy : UdonSharpBehaviour
     public int attack = 0;
     [Tooltip("The words above it: a UI Text on a small world-space canvas. Udon cannot write to a 3D TextMesh.")]
     public Text plate;
+    [Tooltip("The drawn health bar under the words. Its colour says how the dummy treats the player.")]
+    public Image healthFill;
+    [Tooltip("The bar's frame and track, hidden with it when the dummy has no health to show.")]
+    public GameObject healthBar;
+    [Tooltip("The enemy's cast, filling under the health bar.")]
+    public Image castFill;
+    public float castSeconds = 2f;
     [Tooltip("Its body, which squashes for a moment when it is hit. The harder the hit, the deeper.")]
     public Transform body;
 
@@ -204,6 +211,7 @@ public class EwDummy : UdonSharpBehaviour
             plateAt = now + 0.25f;
             ShowPlate();
         }
+        ShowBars();
         FacePlayer();
         if (body != null && jolt > 0f)
         {
@@ -225,6 +233,34 @@ public class EwDummy : UdonSharpBehaviour
         if (away.sqrMagnitude > 0.01f) plateRoot.rotation = Quaternion.LookRotation(away, Vector3.up);
     }
 
+    /// <summary>Green friendly, yellow neutral, red hostile or provoked.</summary>
+    private Color StanceColour()
+    {
+        if (disposition == Friendly) return new Color(0.48f, 0.89f, 0.54f, 1f);
+        if (disposition == Hostile || Time.time < provokedUntil) return new Color(0.94f, 0.38f, 0.3f, 1f);
+        return new Color(0.96f, 0.88f, 0.31f, 1f);
+    }
+
+    /// <summary>The drawn bars under the words, every frame so they move smoothly.</summary>
+    private void ShowBars()
+    {
+        if (healthBar != null)
+        {
+            bool shown = maxHealth > 0f;
+            if (healthBar.activeSelf != shown) healthBar.SetActive(shown);
+            if (shown && healthFill != null)
+            {
+                healthFill.fillAmount = Mathf.Clamp01(health / maxHealth);
+                healthFill.color = StanceColour();
+            }
+        }
+        if (castFill != null)
+        {
+            if (castFill.enabled != casting) castFill.enabled = casting;
+            if (casting && castSeconds > 0f) castFill.fillAmount = Mathf.Clamp01(1f - (castEnd - Time.time) / castSeconds);
+        }
+    }
+
     private void ShowPlate()
     {
         if (plate == null) return;
@@ -232,16 +268,10 @@ public class EwDummy : UdonSharpBehaviour
         // The word under the name says the same, so the colour is never the only sign.
         bool fighting = disposition == Hostile || (disposition == Neutral && Time.time < provokedUntil);
         string stance = disposition == Friendly ? "Friendly" : (fighting ? (disposition == Neutral ? "Neutral, provoked" : "Hostile") : "Neutral");
-        if (disposition == Friendly) plate.color = new Color(0.48f, 0.89f, 0.54f, 1f);
-        else if (fighting) plate.color = new Color(0.96f, 0.42f, 0.34f, 1f);
-        else plate.color = new Color(0.96f, 0.88f, 0.31f, 1f);
+        plate.color = StanceColour();
         string words = (rank == 0 ? "Minion: " : rank == 2 ? "Elite: " : rank == 3 ? "Champion: " : rank == 4 ? "Boss: " : "") + title;
         words += "\n" + stance;
-        if (armorPips > 0)
-        {
-            words += "  ";
-            for (int i = 0; i < armorPips; i++) words += i < pipsLeft ? "[#]" : "[ ]";
-        }
+        if (armorPips > 0) words += "   Armor " + pipsLeft.ToString() + " / " + armorPips.ToString();
         if (maxHealth > 0f)
         {
             words += "\n" + Mathf.CeilToInt(health).ToString() + " / " + Mathf.CeilToInt(maxHealth).ToString();

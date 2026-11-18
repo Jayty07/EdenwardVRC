@@ -43,6 +43,8 @@ public class EwCombat : UdonSharpBehaviour
     public Text barText;
     public Text statusText;
     public Text meterText;
+    [Tooltip("The drawn display: bars, the action bar with icons, and floating combat text. Without it the words above carry everything.")]
+    public EwHud ui;
 
     [Header("The test character: a level 6 Gunslinger in on-level Rare gear")]
     public int level = 6;
@@ -198,6 +200,9 @@ public class EwCombat : UdonSharpBehaviour
     private bool[] castFollows;
     private bool[] castHeals;
     private int[] castHand;
+    private float[] castSide;                  // which way its floating numbers drift
+    private float armSide = 1f;                // the side of the arm that is starting a cast
+    private float hitSide = 1f;                // the side of the hit being resolved
     private Vector3[] castOrigin;
     private float[] castYaw;
 
@@ -319,6 +324,7 @@ public class EwCombat : UdonSharpBehaviour
         castFollows = new bool[MaxCasts];
         castHeals = new bool[MaxCasts];
         castHand = new int[MaxCasts];
+        castSide = new float[MaxCasts];
         castOrigin = new Vector3[MaxCasts];
         castYaw = new float[MaxCasts];
 
@@ -326,6 +332,7 @@ public class EwCombat : UdonSharpBehaviour
         health = maxHealth;
         dashCharges = EwTuning.DASH_CHARGES;
         if (hud != null && inVR) hud.localScale = hud.localScale * 0.55f;
+        if (ui != null) ui._SetVR(inVR);
         ready = true;
         // the world sets the player's speeds as it loads, so read and raise them a moment later
         SendCustomEventDelayedSeconds("_ReadSpeeds", 1.5f);
@@ -368,6 +375,7 @@ public class EwCombat : UdonSharpBehaviour
         TickDummies();
         TickWheels();
         telegraphs._Tick();
+        if (ui != null) ui._Tick();
         TickMeter();
         if (now >= hudAt)
         {
@@ -545,6 +553,7 @@ public class EwCombat : UdonSharpBehaviour
         if (ab == EwAbilityTable.MENDING_ROUNDS) return ToggleMending();
         if (ab == EwAbilityTable.OVERDRIVE) return ToggleOverdrive();
         if ((abFlags[ab] & EwAbilityTable.FLAG_DASH) != 0) return Dash(ab);
+        armSide = SideOfArm(arm);
         return BeginCast(ab, HandOfArm(arm));
     }
 
@@ -678,6 +687,12 @@ public class EwCombat : UdonSharpBehaviour
     // aim
     // =====================================================================================
     /// <summary>The hand an arm aims with: 0 the view, 1 the right hand, 2 the left hand. On desktop everything aims with the view.</summary>
+    /// <summary>Which way an arm's floating numbers drift: the right arm's to the right, the left arm's to the left.</summary>
+    private float SideOfArm(int arm)
+    {
+        return ((arm == 0) == rightHanded) ? 1f : -1f;
+    }
+
     private int HandOfArm(int arm)
     {
         if (!inVR) return 0;
@@ -914,6 +929,7 @@ public class EwCombat : UdonSharpBehaviour
         fightTaken += dealt;
         fightBlocked += raw - dealt;
         health -= dealt;
+        if (ui != null) ui._Taken(dealt);
         Say(attacker + " hit you for " + Mathf.RoundToInt(dealt).ToString());
         if (health <= 0f)
         {
@@ -994,6 +1010,7 @@ public class EwCombat : UdonSharpBehaviour
                 float yaw = AimYaw(hand);
                 int t = telegraphs._Show(heals ? EwTelegraphs.SOURCE_HEAL : EwTelegraphs.SOURCE_OWN, abShape[ab], at, yaw, abA[ab], abB[ab]);
                 if (t >= 0) telegraphs._LandQuiet(t);
+                hitSide = SideOfArm(arm);
                 Resolve(ab, at, yaw, 0f, heals);
             }
         }
@@ -1058,6 +1075,7 @@ public class EwCombat : UdonSharpBehaviour
         nextShot[holdArm] = Time.time + 0.25f;
         FiredHard(holdArm);
         if (heldFor >= 0.5f) Burst(holdAbility, at, yaw, holdHeals);      // only a shot charged at least half way lands with a burst
+        hitSide = SideOfArm(holdArm);
         Resolve(holdAbility, at, yaw, heldFor, holdHeals);
     }
 
@@ -1122,6 +1140,7 @@ public class EwCombat : UdonSharpBehaviour
         castFollows[c] = !placed;
         castHeals[c] = heals;
         castHand[c] = hand;
+        castSide[c] = armSide;
         castOrigin[c] = at;
         castYaw[c] = yaw;
         return true;
@@ -1145,6 +1164,7 @@ public class EwCombat : UdonSharpBehaviour
             if (castLanded[c]) telegraphs._Pulse(castTelegraph[c]);
             castLanded[c] = true;
             Burst(ab, castOrigin[c], castYaw[c], castHeals[c]);
+            hitSide = castSide[c];
             Resolve(ab, castOrigin[c], castYaw[c], 0f, castHeals[c]);
             castPulsesLeft[c] = castPulsesLeft[c] - 1;
             if (castPulsesLeft[c] > 0) castLandAt[c] = castLandAt[c] + abPulseGap[ab];
@@ -1246,12 +1266,18 @@ public class EwCombat : UdonSharpBehaviour
         InCombat();
         fightDamage += dealt;
         damageBy[ab] += dealt;
+        if (ui != null)
+        {
+            ui._Hit(d.transform.position, dealt, crit, hitSide, d.maxHealth > 0f ? dealt / d.maxHealth : 0f);
+        }
         if (interrupts)
         {
             int result = d._Interrupt();
             if (result == 0) Say("Nothing to interrupt");
             else if (result == 1) Say("Armor pip removed");
             else Say("Cast broken: " + d.title + " is Exposed");
+            if (ui != null && result == 1) ui._Word(d.transform.position, "ARMOR -1", false);
+            if (ui != null && result == 2) ui._Word(d.transform.position, "EXPOSED!", true);
         }
     }
 
@@ -1261,6 +1287,7 @@ public class EwCombat : UdonSharpBehaviour
         if (crit) size *= 1f + EwTuning.CRIT_BONUS;
         float restored = d._Heal(size);
         if (restored <= 0f) return;
+        if (ui != null) ui._Healed(d.transform.position, restored, crit);
         InCombat();
         fightHealing += restored;
         healingBy[ab] += restored;
@@ -1331,6 +1358,7 @@ public class EwCombat : UdonSharpBehaviour
             telegraphs._Timed(t, abCast[ab], 0f);
             d.casting = true;
             d.castEnd = now + abCast[ab];
+            d.castSeconds = abCast[ab];
             d.castTelegraph = t;
             d.castYaw = yaw;
         }
@@ -1396,26 +1424,91 @@ public class EwCombat : UdonSharpBehaviour
                 int key = place * 2 + arm + 1;
                 label = key == 10 ? "0" : key.ToString();
             }
-            string entry = "[" + label + "] " + abName[ab] + StateOf(ab);
-            if (inVR && wheelOpen[arm] && wheelPick[arm] == place) entry = ">> " + entry + " <<";
-            else if (inVR && armed[arm] == ab) entry = "* " + entry + " *";
+            string entry = "(" + label + ") " + abName[ab] + StateOf(ab);
+            if (inVR && wheelOpen[arm] && wheelPick[arm] == place) entry = "PICK: " + entry;
+            else if (inVR && armed[arm] == ab) entry = "ARMED: " + entry;
             words += entry + "   ";
         }
         return words;
     }
 
+    /// <summary>One slot of the drawn action bar: what it holds and whether it is ready, armed, held, cooling, short of Charge or switched on.</summary>
+    private void FeedSlot(int slot, int ab, bool armedNow)
+    {
+        if (ab <= 0 || ab >= abilities)
+        {
+            ui._Slot(slot, 0, EwHud.Empty, 0f, 0f);
+            return;
+        }
+        int state = EwHud.Ready;
+        float fraction = 0f;
+        float seconds = 0f;
+        if (holding && holdAbility == ab)
+        {
+            state = EwHud.Held;
+            fraction = Mathf.Clamp01((now - holdStart) / HoldSeconds(ab));
+        }
+        else if ((ab == EwAbilityTable.MENDING_ROUNDS && mending) || (ab == EwAbilityTable.OVERDRIVE && overdrive))
+        {
+            state = EwHud.On;
+        }
+        else if (now < readyAt[ab])
+        {
+            state = EwHud.Cooling;
+            seconds = readyAt[ab] - now;
+            float total = EwCombatMath.Cooldown(abCooldown[ab], tempo);
+            fraction = total > 0f ? seconds / total : 0f;
+        }
+        else if (charge < abCost[ab])
+        {
+            state = EwHud.NoCharge;
+        }
+        else if (armedNow)
+        {
+            state = EwHud.Armed;
+        }
+        ui._Slot(slot, ab, state, fraction, seconds);
+    }
+
+    /// <summary>Tells the drawn display what to show this frame.</summary>
+    private void FeedUi()
+    {
+        ui._Vitals(health, maxHealth, charge, EwTuning.CHARGE_MAX, dashCharges);
+        for (int arm = 0; arm < Arms; arm++)
+        {
+            FeedSlot(arm, armed[arm] > 0 ? armed[arm] : weaponAttack[arm], armed[arm] > 0);
+        }
+        for (int k = 0; k < 10; k++)
+        {
+            // the keys alternate arms: 1, 3, 5, 7, 9 are the main arm's places and 2, 4, 6, 8, 0 the off arm's
+            int arm = k % 2;
+            int place = k / 2;
+            int ab = place < slotsPerArm ? wheels[arm * WheelSize + place] : 0;
+            FeedSlot(BtnHotbar + k, ab, ab > 0 && armed[arm] == ab);
+        }
+        FeedSlot(BtnMobility, mobility, false);
+        FeedSlot(BtnSignature, signature, false);
+        if (holding) ui._Hold(true, abName[holdAbility], now - holdStart, HoldSeconds(holdAbility));
+        else ui._Hold(false, "", 0f, 1f);
+    }
+
     private void ShowHud()
     {
-        if (barText != null)
+        if (ui != null) FeedUi();
+        if (barText != null && ui != null && !inVR)
+        {
+            barText.text = "";          // on desktop the drawn action bar says all of this
+        }
+        else if (barText != null)
         {
             string words = "Health " + Mathf.CeilToInt(health).ToString() + " / " + Mathf.CeilToInt(maxHealth).ToString()
                 + "      Charge " + Mathf.FloorToInt(charge).ToString() + " / " + Mathf.RoundToInt(EwTuning.CHARGE_MAX).ToString()
                 + "      Dash " + Mathf.FloorToInt(dashCharges + 0.001f).ToString() + " / " + Mathf.RoundToInt(EwTuning.DASH_CHARGES).ToString() + "\n";
             words += WheelWords(0) + "\n" + WheelWords(1) + "\n";
             string attack = weaponAttack[0] > 0 ? abName[weaponAttack[0]] : "nothing";
-            words += (inVR ? "[Triggers] " : "[Mouse buttons] ") + attack;
-            if (mobility > 0) words += "   " + (inVR ? "[Jump twice] " : "[Shift] ") + abName[mobility] + StateOf(mobility);
-            if (signature > 0) words += "   " + (inVR ? "[Both grips] " : "[R] ") + abName[signature] + StateOf(signature);
+            words += (inVR ? "(Triggers) " : "(Mouse buttons) ") + attack;
+            if (mobility > 0) words += "   " + (inVR ? "(Jump twice) " : "(Shift) ") + abName[mobility] + StateOf(mobility);
+            if (signature > 0) words += "   " + (inVR ? "(Both grips) " : "(R) ") + abName[signature] + StateOf(signature);
             barText.text = words;
         }
         if (statusText != null)
