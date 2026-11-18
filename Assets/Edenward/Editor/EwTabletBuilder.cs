@@ -38,7 +38,7 @@ public static partial class EwProvingGroundBuilder
         // the carried row and the comparison
         public GameObject dragRow, compareCard;
         public Image dragIcon;
-        public Text dragName, dragDoes, dragRole, compareAction;
+        public Text dragName, dragDoes, compareAction;
         public Image[] compareIcons = new Image[2];
         public Text[] compareNames = new Text[2], compareDoes = new Text[2], compareRoles = new Text[2], compareCooldowns = new Text[2],
             compareCharges = new Text[2], compareShapes = new Text[2], compareWords = new Text[2];
@@ -452,34 +452,24 @@ public static partial class EwProvingGroundBuilder
     }
 
     /// <summary>
-    /// The row that follows the pointer while an ability is carried: a copy of a row of the list,
-    /// tipped a little, with a shadow. EwTablet fills it with the carried ability.
+    /// What follows the pointer while an ability is carried: the row shrunk to its icon, name and
+    /// what it does, 264 by 76, without the tiers and the buy button, tipped a little, with a
+    /// shadow. EwTablet fills it with the carried ability.
     /// </summary>
     private static void DragRow(RectTransform board, Font font, Sprite white, TabletParts tp)
     {
-        RectTransform row = Group("DragRow", board, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(424f, 76f));
+        RectTransform row = Group("DragRow", board, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(264f, 76f));
         row.localRotation = Quaternion.Euler(0f, 0f, 1.5f);
-        Box("Shadow", row, white, 8f, 8f, 424f, 76f, ShadowColour);
-        Image frame = Box("Frame", row, white, 0f, 0f, 424f, 76f, Cream);
+        Box("Shadow", row, white, 8f, 8f, 264f, 76f, ShadowColour);
+        Image frame = Box("Frame", row, white, 0f, 0f, 264f, 76f, Cream);
         Transform r = frame.transform;
-        Box("Back", r, white, 2f, 2f, 420f, 72f, Ink2);
+        Box("Back", r, white, 2f, 2f, 260f, 72f, Ink2);
         Image slot = Box("Slot", r, white, 8f, 9f, 58f, 58f, Ink);
         Box("SlotBack", slot.transform, white, 3f, 3f, 52f, 52f, InkDeep);
         tp.dragIcon = Box("Icon", slot.transform, null, 11f, 11f, 36f, 36f, Cream);
         tp.dragIcon.preserveAspect = true;
         tp.dragName = Plain("Name", r, font, 78f, 14f, 176f, 24f, 20, TextAnchor.UpperLeft, Cream);
         tp.dragDoes = Plain("Does", r, font, 78f, 44f, 176f, 18f, 15, TextAnchor.UpperLeft, Cream);
-        tp.dragRole = Plain("Role", r, font, 78f, 44f, 176f, 18f, 15, TextAnchor.UpperRight, Mute);
-        for (int k = 0; k < 4; k++)
-        {
-            bool owned = k == 0;
-            Image tier = Box("Tier" + (k + 1), r, white, 255f + k * 27f, 26f, 24f, 24f, owned ? Cream : Ink3);
-            Box("Back", tier.transform, white, 2f, 2f, 20f, 20f, owned ? Cream : Ink2);
-            Plain("Number", tier.transform, font, 0f, 0f, 24f, 26f, 15, TextAnchor.MiddleCenter, owned ? Ink : Mute).text = (k + 1).ToString();
-        }
-        Image buy = Box("Buy", r, white, 372f, 16f, 44f, 44f, Ink3);
-        Box("Back", buy.transform, white, 2f, 2f, 40f, 40f, Ink2);
-        Plain("Plus", buy.transform, font, 0f, 0f, 44f, 46f, 30, TextAnchor.MiddleCenter, new Color(0.725f, 0.69f, 0.635f, 0.45f)).text = "+";
         tp.dragRow = row.gameObject;
         row.gameObject.SetActive(false);
     }
@@ -738,7 +728,6 @@ public static partial class EwProvingGroundBuilder
         tablet.dragIcon = tp.dragIcon;
         tablet.dragName = tp.dragName;
         tablet.dragDoes = tp.dragDoes;
-        tablet.dragRole = tp.dragRole;
         tablet.compareCard = tp.compareCard;
         tablet.compareIcons = tp.compareIcons;
         tablet.compareNames = tp.compareNames;

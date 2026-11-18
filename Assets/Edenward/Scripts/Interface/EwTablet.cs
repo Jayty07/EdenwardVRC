@@ -100,12 +100,11 @@ public class EwTablet : UdonSharpBehaviour
     public GameObject[] clipRoots;
     public Image[] clipOutlines;
     public Image[] clipFills;
-    [Header("The row that follows the pointer during a drag, on desktop")]
+    [Header("The shrunk row that follows the pointer during a drag, on desktop: icon, name and what it does")]
     public GameObject dragRow;
     public Image dragIcon;
     public Text dragName;
     public Text dragDoes;
-    public Text dragRole;
 
     [Header("The comparison: the carried ability beside the one in the place the pointer is on")]
     public GameObject compareCard;
@@ -147,7 +146,7 @@ public class EwTablet : UdonSharpBehaviour
     public const int PageSettings = 7;
 
     /// <summary>Raised whenever the builder has to make the tablet differently.</summary>
-    public const int Version = 3;
+    public const int Version = 4;
 
     private const string KeyMainArm = "ew_main_arm_right";
     private const string KeyPhoto = "ew_photosensitive";
@@ -524,7 +523,10 @@ public class EwTablet : UdonSharpBehaviour
         if (kind == KindRow && value >= 0 && value < rows && rowAbility[value] > 0)
         {
             pick = value;
+            // where on the row it was taken, kept inside the shrunk row that is carried, which is 264 by 76
             grabOffset = pointerAt - (SpotOf(KindRow, value) + new Vector3(212f, -38f, 0f));
+            grabOffset.x = Mathf.Clamp(grabOffset.x, -120f, 120f);
+            grabOffset.y = Mathf.Clamp(grabOffset.y, -30f, 30f);
         }
         else if (kind == KindPlace && pick < 0)
         {
@@ -551,7 +553,6 @@ public class EwTablet : UdonSharpBehaviour
             dragName.text = rowNames[pick];
             dragDoes.text = rowDoes[pick];
             dragDoes.color = rowColours[pick];
-            dragRole.text = rowRole[pick];
             ghostScale = 1.04f;
             dragRow.SetActive(true);
             MoveGhost();
