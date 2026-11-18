@@ -181,7 +181,7 @@ The Gunslinger's first eight abilities against training dummies, on a grey-box f
 | Slot | Ability | Desktop | VR |
 | --- | --- | --- | --- |
 | Primary 1 | Quick Draw: 2 shots a second while held. No cooldown | Left mouse button | Main-hand trigger |
-| Primary 2 | Line Shot: hold up to 1.5 s, fires on release. No cooldown | Right mouse button | Off-hand trigger |
+| Primary 2 | Line Shot: hold up to 1.5 s, fires on release. No cooldown, but at most one shot every 0.75 s, and a full hold is the best use | Right mouse button | Off-hand trigger |
 | Wheel 1 | Scatter Shot: a cone of 6 shots, costs 20 Charge, 6 s cooldown | 1 | Hold the off-hand grip, move the hand up, release |
 | Wheel 2 | Mending Rounds: the primaries heal. 1 s between swaps | 2 | The same, to the right |
 | Wheel 3 | Jolt Round: an interrupt that deals 3 shots, 12 s cooldown | 3 | The same, down |

@@ -16,6 +16,8 @@ public static class EwTuning
     public const float OVERDRIVE_LINE_SHOT_HOLD = 0.75f;
     // Movement speed as a multiple of the world's own walk run and strafe speeds: 1.5 is 50% faster
     public const float MOVE_SPEED = 1.5f;
+    // How a held shot grows from its tap value to its full value: 1 is a straight line and 2 rises slowly at first and fastest at the end so that a full hold is the best use
+    public const float HOLD_CURVE = 2f;
     // Share of movement speed lost while Line Shot is held
     public const float LINE_SHOT_SLOW = 0.3f;
     // Metres a Quickstep carries the player

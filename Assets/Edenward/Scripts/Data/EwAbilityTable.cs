@@ -148,7 +148,7 @@ public static class EwAbilityTable
     {
         return new float[]
         {
-            0f, 0.5f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
+            0f, 0.5f, 0.75f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f
         };
     }

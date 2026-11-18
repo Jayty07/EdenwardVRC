@@ -20,7 +20,8 @@ Columns of abilities.csv:
   range        0 for a shape at the caster; otherwise how far away it can be placed, in metres
   cast         seconds the telegraph fills before it lands
   hold         for a held ability: seconds to a full hold
-  repeat       for a held ability that keeps firing: seconds between shots
+  repeat       the shortest time between two shots, in seconds. An ability with no hold keeps firing at this
+               rate while its input is held. An ability with a hold cannot fire sooner than this after its last shot
   cooldown     seconds. Every wheel, mobility and signature ability needs one; the primaries are the main attack and have none
   cost         class resource spent
   gain         class resource gained by a hit; gain_full is the gain at a full hold
@@ -117,8 +118,8 @@ def abilities():
             fail('%s: a ring needs an outer radius in column b larger than its inner radius in column a.' % where)
         if r['hits'] != 'none' and r['shape'] == 'none':
             fail('%s: an ability that hits needs a shape.' % where)
-        if float(r['hold']) > 0 and float(r['repeat']) > 0:
-            fail('%s: an ability is held to charge or held to keep firing, not both.' % where)
+        if r['slot'] == 'primary' and float(r['repeat']) <= 0:
+            fail('%s: a primary has no cooldown, so it needs a repeat: the shortest time between two shots. Without one it can be fired as fast as the button is pressed.' % where)
         if int(r['pulses']) > 1 and float(r['pulse_gap']) <= 0:
             fail('%s: several pulses need a pulse_gap.' % where)
         if r['slot'] in ('wheel', 'mobility', 'signature') and float(r['cooldown']) <= 0:

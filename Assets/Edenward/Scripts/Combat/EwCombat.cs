@@ -408,12 +408,12 @@ public class EwCombat : UdonSharpBehaviour
         if (downed) return;
         int ab = actionSet[slot];
         if (ab <= 0) return;
-        if (abRepeat[ab] > 0f) return;                   // fires from the frame loop while it is held
         if (abHold[ab] > 0f)
         {
             BeginHold(slot, ab);
             return;
         }
+        if (abRepeat[ab] > 0f) return;                   // fires from the frame loop while it is held
         if (ab == EwAbilityTable.MENDING_ROUNDS)
         {
             ToggleMending();
@@ -782,7 +782,7 @@ public class EwCombat : UdonSharpBehaviour
         {
             if (!held[slot]) continue;
             int ab = actionSet[slot];
-            if (ab <= 0 || abRepeat[ab] <= 0f) continue;
+            if (ab <= 0 || abRepeat[ab] <= 0f || abHold[ab] > 0f) continue;
             if (now < nextShot[slot]) continue;
             float gap = abRepeat[ab];
             if (overdrive && ab == EwAbilityTable.QUICK_DRAW) gap = EwTuning.OVERDRIVE_QUICK_DRAW_REPEAT;
@@ -813,6 +813,16 @@ public class EwCombat : UdonSharpBehaviour
         return abHold[ab];
     }
 
+    /// <summary>
+    /// The shortest time between two shots of a held ability. Without it, a tap is worth its
+    /// full tap damage however fast the button is pressed. It shortens with the hold in Overdrive.
+    /// </summary>
+    private float RefireSeconds(int ab)
+    {
+        if (abHold[ab] <= 0f) return abRepeat[ab];
+        return abRepeat[ab] * HoldSeconds(ab) / abHold[ab];
+    }
+
     /// <summary>An ability held to charge, such as Line Shot: the telegraph fills while the input is held.</summary>
     private void BeginHold(int slot, int ab)
     {
@@ -839,6 +849,15 @@ public class EwCombat : UdonSharpBehaviour
             holdTelegraph = -1;
             return;
         }
+        if (Time.time < nextShot[holdSlot])
+        {
+            // released too soon after the last shot: nothing fires
+            telegraphs._Clear(holdTelegraph);
+            holdTelegraph = -1;
+            Say(abName[holdAbility] + " fires again in " + (nextShot[holdSlot] - Time.time).ToString("0.0") + " s");
+            return;
+        }
+        nextShot[holdSlot] = Time.time + RefireSeconds(holdAbility);
         float heldFor = Mathf.Clamp01((Time.time - holdStart) / HoldSeconds(holdAbility));
         Vector3 at = Feet();
         float yaw = AimYaw(HandOf(holdSlot));

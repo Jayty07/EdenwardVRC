@@ -54,9 +54,13 @@ public static class EwCombatMath
     }
 
     // The value between a tap and a full hold. held runs from 0 to 1.
+    // With a curve of 1 the value rises in a straight line, and then the shortest hold always
+    // gives the most for the time spent. A curve of 2 rises slowly at first and fastest at the
+    // end, which makes a full hold the best use of a held shot.
     public static float Held(float tap, float full, float held)
     {
-        return Mathf.Lerp(tap, full, Mathf.Clamp01(held));
+        held = Mathf.Clamp01(held);
+        return tap + (full - tap) * Mathf.Pow(held, EwTuning.HOLD_CURVE);
     }
 
     // Weapon damage and Armor from an item: 10 plus 2 for each item level, times the rarity's multiplier.

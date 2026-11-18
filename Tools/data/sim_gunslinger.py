@@ -42,7 +42,7 @@ def run(start_at, wheel=('scatter_shot', 'barrage', 'jolt_round'), seconds=600.0
             next_qd = t + (TU['OVERDRIVE_QUICK_DRAW_REPEAT'] if od else num('quick_draw', 'repeat'))
         hold += dt
         full = TU['OVERDRIVE_LINE_SHOT_HOLD'] if od else num('line_shot', 'hold')
-        if hold >= full:
+        if hold >= full:                              # every Line Shot is held to full, so the curve does not matter here
             shots['line_shot'] += num('line_shot', 'power_full')
             charge += ls_gain * gain
             hold = 0.0
@@ -84,3 +84,8 @@ if __name__ == '__main__':
     show('  Overdrive at a full bar, no wheel abilities', run(100, wheel=()))
     r = run(100)
     print('  where the damage comes from, at a full bar: ' + ', '.join('%s %.0f%%' % (k, v / sum(r['shots'].values()) * 100) for k, v in r['shots'].items()))
+    print('Line Shot by how long it is held, in shots a second (the shortest time between two shots is %g s):' % num('line_shot', 'repeat'))
+    tap, full, hold, gap = num('line_shot', 'power'), num('line_shot', 'power_full'), num('line_shot', 'hold'), num('line_shot', 'repeat')
+    for label, h in (('pressed as fast as it allows', 0.0), ('held for half the time', hold / 2), ('held for three quarters', hold * 0.75), ('held to full', hold)):
+        size = tap + (full - tap) * (h / hold) ** TU['HOLD_CURVE']
+        print('  %-30s %.2f shots a shot, %.2f a second' % (label, size, size / max(h, gap)))
