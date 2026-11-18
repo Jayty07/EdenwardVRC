@@ -176,7 +176,7 @@ The Gunslinger's first eight abilities against training dummies, on a grey-box f
 
 1. Open a new test scene with the VRCWorld prefab at the origin, apart from the cinematic's scene, since both builders put their object at the origin.
 2. Choose **Edenward > Build proving ground**. It makes `EwProvingGround`: a low-poly field of 64 m by 64 m, 64 telegraph projectors, six dummies, the display and the combat manager. The materials and the ground's mesh go to `Assets/Edenward/Generated/ProvingGround`. The menu item also sets how Unity imports the twelve tiles.
-3. Press Play. You stand on the flat west side of the field. The east side rolls, and along the north runs a slope of exactly 45 degrees.
+3. Press Play. You stand on the flat west side of the field. The east side rolls, and along the north runs a slope of exactly 45 degrees. A second and a half after the start, movement becomes 50% faster than VRChat's own: 3 m a second walking, 6 running and 3 sideways. `MOVE_SPEED` in `Data/tuning.csv` sets the factor.
 
 | Slot | Ability | Desktop | VR |
 | --- | --- | --- | --- |

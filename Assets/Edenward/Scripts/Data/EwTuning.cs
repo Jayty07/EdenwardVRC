@@ -14,6 +14,8 @@ public static class EwTuning
     public const float OVERDRIVE_QUICK_DRAW_REPEAT = 0.3333f;
     // Seconds for a full Line Shot hold in Overdrive
     public const float OVERDRIVE_LINE_SHOT_HOLD = 0.75f;
+    // Movement speed as a multiple of the world's own walk run and strafe speeds: 1.5 is 50% faster
+    public const float MOVE_SPEED = 1.5f;
     // Share of movement speed lost while Line Shot is held
     public const float LINE_SHOT_SLOW = 0.3f;
     // Metres a Quickstep carries the player

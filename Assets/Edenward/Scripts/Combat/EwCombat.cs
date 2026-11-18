@@ -124,6 +124,7 @@ public class EwCombat : UdonSharpBehaviour
     private float walkSpeed;
     private float runSpeed;
     private float strafeSpeed;
+    private bool speedsSet;
     private bool slowed;
 
     // ---- input ----
@@ -266,18 +267,29 @@ public class EwCombat : UdonSharpBehaviour
         dashCharges = EwTuning.DASH_CHARGES;
         if (hud != null && inVR) hud.localScale = hud.localScale * 0.55f;
         ready = true;
-        // the world sets the player's speeds as it loads, so read them a moment later
+        // the world sets the player's speeds as it loads, so read and raise them a moment later
         SendCustomEventDelayedSeconds("_ReadSpeeds", 1.5f);
         Debug.Log("[EwCombat] Ready. " + (inVR ? "VR" : "Desktop") + ", " + (dummies == null ? 0 : dummies.Length).ToString()
             + " dummies, one shot is " + EwCombatMath.HitSize(weaponDamage, power, 1f).ToString("0.0") + " damage.");
     }
 
+    /// <summary>
+    /// Reads the speeds the world gave the player and raises them by the game's own factor.
+    /// VRChat's own speeds are 2 m a second walking, 4 running and 2 sideways, so a factor of
+    /// 1.5 gives 3, 6 and 3. Every later change, such as Line Shot's slow, starts from these.
+    /// </summary>
     public void _ReadSpeeds()
     {
-        if (!Utilities.IsValid(me) || slowed) return;
-        walkSpeed = me.GetWalkSpeed();
-        runSpeed = me.GetRunSpeed();
-        strafeSpeed = me.GetStrafeSpeed();
+        if (!Utilities.IsValid(me) || slowed || speedsSet) return;
+        speedsSet = true;
+        walkSpeed = me.GetWalkSpeed() * EwTuning.MOVE_SPEED;
+        runSpeed = me.GetRunSpeed() * EwTuning.MOVE_SPEED;
+        strafeSpeed = me.GetStrafeSpeed() * EwTuning.MOVE_SPEED;
+        me.SetWalkSpeed(walkSpeed);
+        me.SetRunSpeed(runSpeed);
+        me.SetStrafeSpeed(strafeSpeed);
+        Debug.Log("[EwCombat] Movement speed: walk " + walkSpeed.ToString("0.0") + ", run " + runSpeed.ToString("0.0")
+            + ", sideways " + strafeSpeed.ToString("0.0") + " m a second.");
     }
 
     // =====================================================================================

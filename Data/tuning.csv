@@ -4,6 +4,7 @@ CHARGE_FADE,5,Charge lost each second out of combat
 OVERDRIVE_DRAIN,12,Charge drained each second while Overdrive is on
 OVERDRIVE_QUICK_DRAW_REPEAT,0.3333,Seconds between Quick Draw shots in Overdrive: 3 shots a second
 OVERDRIVE_LINE_SHOT_HOLD,0.75,Seconds for a full Line Shot hold in Overdrive
+MOVE_SPEED,1.5,Movement speed as a multiple of the world's own walk run and strafe speeds: 1.5 is 50% faster
 LINE_SHOT_SLOW,0.3,Share of movement speed lost while Line Shot is held
 QUICKSTEP_DISTANCE,6,Metres a Quickstep carries the player
 QUICKSTEP_BONUS,10,Charge gained when a Quickstep carries the player out of an enemy telegraph
