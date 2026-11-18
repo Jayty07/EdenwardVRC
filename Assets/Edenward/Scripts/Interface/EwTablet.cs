@@ -48,6 +48,18 @@ public class EwTablet : UdonSharpBehaviour
     public Text note;
     public GameObject takeOff;
 
+    [Header("The hover card: what an ability does, shown beside the row or place the pointer is on")]
+    public GameObject card;
+    public Image cardIcon;
+    [Tooltip("A second copy of the icon that fills while the placeholder animation plays.")]
+    public Image cardFill;
+    public Text cardName;
+    public Text cardRole;
+    public Text cardWords;
+    public Text cardNumbers;
+    [Tooltip("The picked-up ability's icon, which follows the reticle during a drag on desktop.")]
+    public Image dragGhost;
+
     [Header("Character and Settings pages")]
     public Text characterText;
     public Text[] settingValues;
@@ -84,6 +96,16 @@ public class EwTablet : UdonSharpBehaviour
     private bool open;
     private int page = PageAbilities;
     private int selected;                 // the ability picked up on the Abilities page, 0 for none
+    private int hoverKind = -1;           // the button the pointer is on: its kind, -1 for none
+    private int hoverValue = -1;
+    private float hoverSince;
+    private bool dragging;
+    private int dragKind = -1;            // where the drag began
+    private int dragValue = -1;
+    private bool dragHadPick;             // an ability was already picked up when the drag began
+    private string[] abWords;
+    private string[] abRole;
+    private string[] abShapeWords;
     private float refreshAt;
     private Vector3 baseScale;
     private string[] names;
@@ -118,6 +140,11 @@ public class EwTablet : UdonSharpBehaviour
         abCooldown = EwAbilityTable.Cooldown();
         abHold = EwAbilityTable.Hold();
         abCast = EwAbilityTable.Cast();
+        abWords = EwAbilityText.Describe();
+        abRole = EwAbilityText.Role();
+        abShapeWords = EwAbilityText.Shape();
+        if (card != null) card.SetActive(false);
+        if (dragGhost != null) dragGhost.enabled = false;
         pageNames = new string[] { "CHARACTER", "ABILITIES", "GRID", "INVENTORY", "QUESTS", "MAP", "GROUP", "SETTINGS" };
         placeKeys = new string[] { "1", "3", "5", "7", "9", "2", "4", "6", "8", "0" };
         placeNames = new string[] { "UP", "RIGHT", "LEFT", "DOWN RIGHT", "DOWN LEFT" };
@@ -147,6 +174,166 @@ public class EwTablet : UdonSharpBehaviour
             return;
         }
         if (Time.time >= refreshAt) Refresh();
+        if (card != null && card.activeSelf) PlayCard();
+        if (dragging) MoveGhost();
+    }
+
+    // ---- drag and drop ----------------------------------------------------------------------
+
+    /// <summary>
+    /// A drag began on an ability's row or on a place: that ability is picked up. Udon is not
+    /// told where the pointer goes, so the drop lands on whichever place the pointer last came
+    /// onto, which the hover events report.
+    /// </summary>
+    public void _DragStart(int kind, int value)
+    {
+        if (!open || page != PageAbilities) return;
+        dragging = true;
+        dragKind = kind;
+        dragValue = value;
+        dragHadPick = selected != 0;
+        if (kind == KindAbility && listAbility != null && value >= 0 && value < listAbility.Length)
+        {
+            selected = listAbility[value];
+        }
+        else if (kind == KindPlace && selected == 0 && combat != null && combat.wheels != null && value >= 0 && value < combat.wheels.Length)
+        {
+            selected = combat.wheels[value];
+        }
+        ShowGhost();
+        Refresh();
+    }
+
+    /// <summary>The drag was let go. Over a place, the picked-up ability goes there; anywhere else it stays picked up.</summary>
+    public void _DragEnd()
+    {
+        if (!dragging) return;
+        dragging = false;
+        if (dragGhost != null) dragGhost.enabled = false;
+        if (!open || page != PageAbilities) return;
+        if (hoverKind == KindPlace && selected != 0)
+        {
+            // a press that slipped on the place it began on is a click on that place, not a move
+            bool samePlace = dragKind == KindPlace && dragValue == hoverValue && !dragHadPick;
+            if (!samePlace) PlaceClicked(hoverValue);
+        }
+        Refresh();
+    }
+
+    private void ShowGhost()
+    {
+        if (dragGhost == null) return;
+        bool has = !inVR && ui != null && ui.icons != null && selected > 0 && selected < ui.icons.Length && ui.icons[selected] != null;
+        dragGhost.enabled = has;
+        if (!has) return;
+        dragGhost.sprite = ui.icons[selected];
+        dragGhost.color = ui.iconColours != null && selected < ui.iconColours.Length ? ui.iconColours[selected] : cream;
+        MoveGhost();
+    }
+
+    /// <summary>Desktop: the reticle is the middle of the view, so the icon sits where the view's middle meets the board.</summary>
+    private void MoveGhost()
+    {
+        if (dragGhost == null || !dragGhost.enabled || root == null) return;
+        VRCPlayerApi.TrackingData head = me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head);
+        Transform board = root.transform;
+        Vector3 look = head.rotation * Vector3.forward;
+        float along = Vector3.Dot(look, board.forward);
+        if (along < 0.001f) return;
+        Vector3 hit = head.position + look * (Vector3.Dot(board.position - head.position, board.forward) / along);
+        Vector3 local = board.InverseTransformPoint(hit);
+        dragGhost.transform.localPosition = new Vector3(local.x + 44f, local.y - 44f, 0f);
+    }
+
+    // ---- the hover card ---------------------------------------------------------------------
+
+    /// <summary>The pointer came onto, or left, an ability's row or a place. A repeat of the same news changes nothing.</summary>
+    public void _Hover(int kind, int value, bool on)
+    {
+        if (on)
+        {
+            if (hoverKind == kind && hoverValue == value) return;
+            hoverKind = kind;
+            hoverValue = value;
+            hoverSince = Time.time;
+        }
+        else
+        {
+            if (hoverKind != kind || hoverValue != value) return;
+            hoverKind = -1;
+            hoverValue = -1;
+        }
+        ShowCard();
+    }
+
+    private void ShowCard()
+    {
+        if (card == null) return;
+        int ab = 0;
+        Transform source = null;
+        bool beside = true;
+        if (open && page == PageAbilities && hoverKind == KindAbility && listAbility != null && hoverValue >= 0 && hoverValue < listAbility.Length)
+        {
+            ab = listAbility[hoverValue];
+            if (listFrames != null && hoverValue < listFrames.Length && listFrames[hoverValue] != null) source = listFrames[hoverValue].transform;
+        }
+        else if (open && page == PageAbilities && hoverKind == KindPlace && combat != null && combat.wheels != null && hoverValue >= 0 && hoverValue < combat.wheels.Length)
+        {
+            ab = combat.wheels[hoverValue];
+            if (placeFrames != null && hoverValue < placeFrames.Length && placeFrames[hoverValue] != null) source = placeFrames[hoverValue].transform;
+            beside = false;
+        }
+        bool show = ab > 0 && ab < names.Length && source != null;
+        if (card.activeSelf != show) card.SetActive(show);
+        if (!show) return;
+
+        // a row's card stands to its right; a place's card hangs under it. Both keep inside the board.
+        Vector3 at = source.localPosition;
+        float x = beside ? at.x + 336f : Mathf.Clamp(at.x - 170f, 248f, 1136f);
+        float top = beside ? Mathf.Clamp(-at.y - 10f, 150f, 676f) : -at.y + 132f;
+        card.transform.localPosition = new Vector3(x, -top, 0f);
+
+        Color colour = cream;
+        Sprite picture = null;
+        if (ui != null && ui.icons != null && ab < ui.icons.Length) picture = ui.icons[ab];
+        if (ui != null && ui.iconColours != null && ab < ui.iconColours.Length) colour = ui.iconColours[ab];
+        if (cardIcon != null)
+        {
+            cardIcon.sprite = picture;
+            cardIcon.color = new Color(colour.r, colour.g, colour.b, 0.3f);
+            cardIcon.enabled = picture != null;
+        }
+        if (cardFill != null)
+        {
+            cardFill.sprite = picture;
+            cardFill.color = colour;
+            cardFill.enabled = picture != null;
+        }
+        if (cardName != null) cardName.text = names[ab].ToUpper();
+        if (cardRole != null)
+        {
+            cardRole.text = abRole[ab] + (abShapeWords[ab].Length > 0 ? "   " + abShapeWords[ab] : "");
+            cardRole.color = colour;
+        }
+        if (cardWords != null) cardWords.text = abWords[ab];
+        if (cardNumbers != null)
+        {
+            string numbers = abCost[ab] > 0f ? "COSTS " + Mathf.RoundToInt(abCost[ab]).ToString() + " CHARGE" : "NO COST";
+            numbers += "     " + (abCooldown[ab] > 0f ? abCooldown[ab].ToString("0.#") + " S COOLDOWN" : "NO COOLDOWN");
+            numbers += "     LEVEL " + abLevel[ab].ToString();
+            cardNumbers.text = numbers;
+        }
+    }
+
+    /// <summary>
+    /// The card's placeholder animation: the ability's own shape fills over 1.2 seconds, holds,
+    /// and starts again. The recorded clip of the real ability goes here later.
+    /// </summary>
+    private void PlayCard()
+    {
+        if (cardFill == null) return;
+        float t = (Time.time - hoverSince) % 2f;
+        cardFill.fillAmount = Mathf.Clamp01(t / 1.2f);
     }
 
     /// <summary>A page's own key: opens the tablet on that page, or closes it when that page is already showing.</summary>
@@ -185,6 +372,11 @@ public class EwTablet : UdonSharpBehaviour
     {
         open = false;
         selected = 0;
+        hoverKind = -1;
+        hoverValue = -1;
+        dragging = false;
+        if (dragGhost != null) dragGhost.enabled = false;
+        if (card != null) card.SetActive(false);
         if (root != null) root.SetActive(false);
         if (combat != null) combat.uiOpen = false;
     }
@@ -194,6 +386,9 @@ public class EwTablet : UdonSharpBehaviour
         if (which < 0 || which >= 8) return;
         page = which;
         selected = 0;
+        hoverKind = -1;
+        hoverValue = -1;
+        if (card != null) card.SetActive(false);
         if (pages != null)
         {
             for (int i = 0; i < pages.Length; i++)
@@ -376,7 +571,11 @@ public class EwTablet : UdonSharpBehaviour
     private void Refresh()
     {
         refreshAt = Time.time + 0.25f;
-        if (page == PageAbilities) ShowAbilities();
+        if (page == PageAbilities)
+        {
+            ShowAbilities();
+            ShowCard();
+        }
         else if (page == PageCharacter) ShowCharacter();
         else if (page == PageSettings) ShowSettings();
     }
@@ -422,7 +621,7 @@ public class EwTablet : UdonSharpBehaviour
         {
             if (selected <= 0 || selected >= names.Length)
             {
-                detail.text = "PICK AN ABILITY FROM THE LIST, THEN A PLACE ON AN ARM.\nPICK A PLACE FIRST TO MOVE WHAT IT HOLDS.";
+                detail.text = "DRAG AN ABILITY ONTO A PLACE, OR CLICK IT AND THEN THE PLACE.\nDRAG OR CLICK A PLACE TO MOVE WHAT IT HOLDS.\nHOLD THE POINTER ON AN ABILITY TO SEE WHAT IT DOES.";
             }
             else
             {

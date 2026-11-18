@@ -3,6 +3,7 @@ using UdonSharpEditor;
 using UnityEditor;
 using UnityEditor.Events;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using VRC.Udon;
 
@@ -25,10 +26,13 @@ public static partial class EwProvingGroundBuilder
         public Image[] listFrames, placeFrames = new Image[10], placeIcons = new Image[10];
         public Text[] listTags, settingValues = new Text[4];
         public Text detail, note, characterText;
-        public GameObject takeOff;
+        public GameObject takeOff, card;
+        public Image cardIcon, cardFill, dragGhost;
+        public Text cardName, cardRole, cardWords, cardNumbers;
         public List<Button> buttons = new List<Button>();
         public List<int> kinds = new List<int>();
         public List<int> values = new List<int>();
+        public List<bool> hovers = new List<bool>();        // whether the pointer coming and going is told to the tablet
     }
 
     private static readonly Color Ink3 = new Color(0.271f, 0.243f, 0.302f, 1f);
@@ -57,6 +61,11 @@ public static partial class EwProvingGroundBuilder
     /// <summary>Turns a picture into a button. Its kind and number are kept for the wiring, where each button gets its own small script.</summary>
     private static Button Press(TabletParts tp, Image frame, int kind, int value)
     {
+        return Press(tp, frame, kind, value, false);
+    }
+
+    private static Button Press(TabletParts tp, Image frame, int kind, int value, bool hover)
+    {
         frame.raycastTarget = true;
         Button button = frame.gameObject.AddComponent<Button>();
         button.targetGraphic = frame;
@@ -74,6 +83,7 @@ public static partial class EwProvingGroundBuilder
         tp.buttons.Add(button);
         tp.kinds.Add(kind);
         tp.values.Add(value);
+        tp.hovers.Add(hover);
         return button;
     }
 
@@ -84,7 +94,7 @@ public static partial class EwProvingGroundBuilder
         Box("Rule", parent, white, x, top + 32f, w, 2f, Ink3);
     }
 
-    private static GameObject BuildTablet(Transform root, Font font, TabletParts tp)
+    private static GameObject BuildTablet(Transform root, Font font, Font body, TabletParts tp)
     {
         GameObject holder = new GameObject("Tablet");
         holder.transform.SetParent(root, false);
@@ -104,9 +114,9 @@ public static partial class EwProvingGroundBuilder
         if (shape != null) go.AddComponent(shape);
         else Debug.LogWarning("[Edenward] The VRC Ui Shape component was not found, so the tablet cannot be clicked. Add it to Tablet/Board by hand and tell Claude.");
         // Unity's interface needs one event system in the scene; VRChat brings its own in the game
-        if (Object.FindObjectOfType<UnityEngine.EventSystems.EventSystem>() == null)
+        if (Object.FindObjectOfType<EventSystem>() == null)
         {
-            GameObject events = new GameObject("EventSystem", typeof(UnityEngine.EventSystems.EventSystem), typeof(UnityEngine.EventSystems.StandaloneInputModule));
+            GameObject events = new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
             events.transform.SetParent(holder.transform, false);
         }
         BoxCollider hit = go.AddComponent<BoxCollider>();
@@ -141,13 +151,20 @@ public static partial class EwProvingGroundBuilder
             tp.pages[i] = page.gameObject;
         }
         CharacterPage(tp.pages[0].transform, font, white, tp);
-        AbilitiesPage(tp.pages[1].transform, font, white, tp);
+        AbilitiesPage(tp.pages[1].transform, font, body, white, tp);
         Later(tp.pages[2].transform, font, "THE PASSIVE GRID", "Three paths of twelve nodes and their keystones. It comes with levels and grid points.");
         Later(tp.pages[3].transform, font, "GEAR AND SUPPLIES", "The six gear slots with their trays, and the supplies bag. It comes with items.");
         Later(tp.pages[4].transform, font, "THE QUEST LOG", "The story, tasks and zone events you are on. It comes with the first quests.");
         Later(tp.pages[5].transform, font, "THE MAP", "The zone as you have explored it, with discoveries and survey points. It comes with the first zone.");
         Later(tp.pages[6].transform, font, "PARTY AND RAID", "Your party of five, ready checks and invites. It comes with sync.");
         SettingsPage(tp.pages[7].transform, font, white, tp);
+
+        // the icon that follows the reticle during a drag, over everything, measured from the board's middle
+        RectTransform ghost = Group("DragGhost", rect, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(64f, 64f));
+        tp.dragGhost = ghost.gameObject.AddComponent<Image>();
+        tp.dragGhost.raycastTarget = false;
+        tp.dragGhost.preserveAspect = true;
+        tp.dragGhost.enabled = false;
         return holder;
     }
 
@@ -171,7 +188,7 @@ public static partial class EwProvingGroundBuilder
             "NAME, CREST AND TITLE\nFACTION AND ORIGIN\nEXPERIENCE TO THE NEXT LEVEL\nSTANDING WITH YOUR FACTION\nOTHER CLASSES YOU HAVE TRAINED";
     }
 
-    private static void AbilitiesPage(Transform page, Font font, Sprite white, TabletParts tp)
+    private static void AbilitiesPage(Transform page, Font font, Font body, Sprite white, TabletParts tp)
     {
         // every ability that belongs on a wheel, in the table's order
         int[] slots = EwAbilityTable.Slot();
@@ -199,7 +216,7 @@ public static partial class EwProvingGroundBuilder
             icon.preserveAspect = true;
             Plain("Name", frame.transform, font, 56f, 0f, 200f, 56f, 22, TextAnchor.MiddleLeft, Cream).text = names[ab].ToUpper();
             Text placed = Plain("Placed", frame.transform, font, 222f, 0f, 96f, 56f, 18, TextAnchor.MiddleRight, Mute);
-            Press(tp, frame, EwTablet.KindAbility, k);
+            Press(tp, frame, EwTablet.KindAbility, k, true);
             tp.listFrames[k] = frame;
             tp.listTags[k] = placed;
         }
@@ -231,7 +248,7 @@ public static partial class EwProvingGroundBuilder
                 Image chip = Box("Key", frame.transform, white, -3f, -11f, 26f, 22f, Cream);
                 Plain("KeyText", chip.transform, font, 0f, 0f, 26f, 24f, 17, TextAnchor.MiddleCenter, Ink).text = keys[i];
                 Plain("PlaceName", page, font, x - 8f, top + 158f, 116f, 24f, 16, TextAnchor.UpperCenter, Mute).text = places[place];
-                Press(tp, frame, EwTablet.KindPlace, i);
+                Press(tp, frame, EwTablet.KindPlace, i, true);
                 tp.placeFrames[i] = frame;
                 tp.placeIcons[i] = icon;
             }
@@ -240,6 +257,27 @@ public static partial class EwProvingGroundBuilder
         tp.note.horizontalOverflow = HorizontalWrapMode.Wrap;
         Plain("Fixed", page, font, 980f, 760f, 580f, 120f, 20, TextAnchor.UpperLeft, Mute).text =
             "AN ARM WITH NOTHING PICKED FIRES QUICK DRAW.\nMOBILITY: QUICKSTEP.  SIGNATURE: OVERDRIVE.\nTIERS COME WITH LEVELS.";
+
+        // The hover card, made last so it draws over the page. Nothing on it takes the pointer,
+        // or it would steal the hover from the row beneath and flicker.
+        RectTransform card = Group("HoverCard", page, new Vector2(0f, 1f), new Vector2(600f, -200f), new Vector2(440f, 300f));
+        Box("Edge", card, white, 0f, 0f, 440f, 300f, Cream);
+        Box("Back", card, white, 3f, 3f, 434f, 294f, InkDeep);
+        tp.cardName = Plain("Name", card, font, 22f, 18f, 280f, 36f, 32, TextAnchor.UpperLeft, Cream);
+        tp.cardRole = Plain("Role", card, font, 22f, 58f, 280f, 24f, 18, TextAnchor.UpperLeft, Cream);
+        // the placeholder animation: the ability's own shape, dim, with a bright copy filling over it
+        Box("Stage", card, white, 318f, 18f, 100f, 100f, Ink2);
+        tp.cardIcon = Box("Shape", card, null, 332f, 32f, 72f, 72f, Cream);
+        tp.cardIcon.preserveAspect = true;
+        tp.cardFill = Fill(Box("ShapeFill", card, null, 332f, 32f, 72f, 72f, Cream), Image.FillMethod.Vertical, 0);
+        tp.cardFill.preserveAspect = true;
+        Plain("Placeholder", card, font, 300f, 122f, 136f, 20f, 13, TextAnchor.UpperCenter, Mute).text = "PLACEHOLDER CLIP";
+        tp.cardWords = Plain("Words", card, body, 22f, 104f, 280f, 130f, 20, TextAnchor.UpperLeft, Cream);
+        tp.cardWords.horizontalOverflow = HorizontalWrapMode.Wrap;
+        tp.cardWords.lineSpacing = 1.1f;
+        Box("Rule", card, white, 22f, 248f, 396f, 2f, Ink3);
+        tp.cardNumbers = Plain("Numbers", card, font, 22f, 258f, 396f, 24f, 16, TextAnchor.UpperLeft, Mute);
+        tp.card = card.gameObject;
     }
 
     private static void SettingsPage(Transform page, Font font, Sprite white, TabletParts tp)
@@ -314,6 +352,14 @@ public static partial class EwProvingGroundBuilder
         tablet.detail = tp.detail;
         tablet.note = tp.note;
         tablet.takeOff = tp.takeOff;
+        tablet.card = tp.card;
+        tablet.cardIcon = tp.cardIcon;
+        tablet.cardFill = tp.cardFill;
+        tablet.cardName = tp.cardName;
+        tablet.cardRole = tp.cardRole;
+        tablet.cardWords = tp.cardWords;
+        tablet.cardNumbers = tp.cardNumbers;
+        tablet.dragGhost = tp.dragGhost;
         tablet.characterText = tp.characterText;
         tablet.settingValues = tp.settingValues;
         EditorUtility.SetDirty(tablet);
@@ -327,6 +373,29 @@ public static partial class EwProvingGroundBuilder
             EditorUtility.SetDirty(script);
             UdonBehaviour backing = UdonSharpEditorUtility.GetBackingUdonBehaviour(script);
             UnityEventTools.AddStringPersistentListener(tp.buttons[i].onClick, backing.SendCustomEvent, "Click");
+            if (tp.hovers[i])
+            {
+                // the pointer coming onto and leaving the button, for the hover card
+                EventTrigger trigger = tp.buttons[i].gameObject.AddComponent<EventTrigger>();
+                EventTrigger.Entry enter = new EventTrigger.Entry();
+                enter.eventID = EventTriggerType.PointerEnter;
+                UnityEventTools.AddStringPersistentListener(enter.callback, backing.SendCustomEvent, "Enter");
+                trigger.triggers.Add(enter);
+                EventTrigger.Entry leave = new EventTrigger.Entry();
+                leave.eventID = EventTriggerType.PointerExit;
+                UnityEventTools.AddStringPersistentListener(leave.callback, backing.SendCustomEvent, "Leave");
+                trigger.triggers.Add(leave);
+                // and the start and end of a drag, for drag and drop
+                EventTrigger.Entry dragStart = new EventTrigger.Entry();
+                dragStart.eventID = EventTriggerType.BeginDrag;
+                UnityEventTools.AddStringPersistentListener(dragStart.callback, backing.SendCustomEvent, "DragStart");
+                trigger.triggers.Add(dragStart);
+                EventTrigger.Entry dragEnd = new EventTrigger.Entry();
+                dragEnd.eventID = EventTriggerType.EndDrag;
+                UnityEventTools.AddStringPersistentListener(dragEnd.callback, backing.SendCustomEvent, "DragEnd");
+                trigger.triggers.Add(dragEnd);
+                EditorUtility.SetDirty(trigger);
+            }
         }
 
         EwUiButton opener = post.AddUdonSharpComponent<EwUiButton>();

@@ -188,7 +188,9 @@ public static partial class EwProvingGroundBuilder
         guns[1] = Gun(gunRoot.transform, "Revolver_Off", metal, trim, wood, flashMaterial, out flashes[1], out drums[1]);
 
         TabletParts tabletParts = new TabletParts();
-        GameObject tabletObject = BuildTablet(root.transform, font, tabletParts);
+        Font body = AssetDatabase.LoadAssetAtPath<Font>("Assets/Edenward/Art/Fonts/EdenwardText-Regular.ttf");
+        if (body == null) body = font;                // sentences on the tablet use Edenward Text
+        GameObject tabletObject = BuildTablet(root.transform, font, body, tabletParts);
         GameObject tabletPost = TabletPost(root.transform);
 
         root.transform.SetPositionAndRotation(at, facing);
