@@ -16,7 +16,7 @@ using UnityEngine.UI;
 ///     Dummies/...            each with EwDummy and a plate of words on a small canvas
 ///     Telegraphs             EwTelegraphs, and under it one object for each Projector
 ///     Hud                    a world-space canvas that EwCombat keeps in front of the player
-///     Guns                   two placeholder pistols that EwCombat keeps in the hands, or in view on desktop
+///     Guns                   two placeholder revolvers that EwCombat keeps in the hands, or in view on desktop
 ///     Combat                 EwCombat
 ///
 /// The ground uses the same formula as Tools/telegraph/tele.py, so the preview pictures and
@@ -160,16 +160,18 @@ public static class EwProvingGroundBuilder
         GameObject combatObject = new GameObject("Combat");
         combatObject.transform.SetParent(root.transform, false);
 
-        // ---- the placeholder pistols ----
+        // ---- the placeholder revolvers ----
         GameObject gunRoot = new GameObject("Guns");
         gunRoot.transform.SetParent(root.transform, false);
-        Material metal = Flat("Gun_Metal", new Color(0.16f, 0.17f, 0.2f));
+        Material metal = Flat("Gun_Metal", new Color(0.4f, 0.42f, 0.46f));
         Material trim = Flat("Gun_Trim", new Color(0.35f, 0.7f, 0.95f));
+        Material wood = Flat("Gun_Grip", new Color(0.36f, 0.22f, 0.12f));
         Material flashMaterial = Unlit("Gun_Flash", new Color(1f, 0.93f, 0.62f));
         Transform[] guns = new Transform[2];
         Transform[] flashes = new Transform[2];
-        guns[0] = Gun(gunRoot.transform, "Gun_Main", metal, trim, flashMaterial, out flashes[0]);
-        guns[1] = Gun(gunRoot.transform, "Gun_Off", metal, trim, flashMaterial, out flashes[1]);
+        Transform[] drums = new Transform[2];
+        guns[0] = Gun(gunRoot.transform, "Revolver_Main", metal, trim, wood, flashMaterial, out flashes[0], out drums[0]);
+        guns[1] = Gun(gunRoot.transform, "Revolver_Off", metal, trim, wood, flashMaterial, out flashes[1], out drums[1]);
 
         root.transform.SetPositionAndRotation(at, facing);
 
@@ -228,6 +230,7 @@ public static class EwProvingGroundBuilder
             combat.groundLayers = ReceivingLayers;
             combat.guns = guns;
             combat.flashes = flashes;
+            combat.drums = drums;
             EditorUtility.SetDirty(combat);
         }
         catch (System.Exception e)
@@ -239,7 +242,7 @@ public static class EwProvingGroundBuilder
         EditorSceneManager.MarkSceneDirty(root.scene);
         Selection.activeGameObject = root;
         Debug.Log("[Edenward] Proving ground built: a 64 m field, " + count + " telegraph projectors (" + SmallCount + " small, " + LargeCount
-            + " large), 6 dummies, two placeholder pistols and the display. " + added + " Press Play: the left mouse button fires Quick Draw.");
+            + " large), 6 dummies, two placeholder revolvers and the display. " + added + " Press Play: the left mouse button fires Quick Draw.");
     }
 
     // ---- the ground ------------------------------------------------------------
@@ -392,37 +395,66 @@ public static class EwProvingGroundBuilder
     }
 
     /// <summary>
-    /// A placeholder pistol made of five blocks, 27 cm long. Its origin is at the top of the
-    /// grip, where the hand holds it, and it points along +Z. It has no collider and sits on
-    /// the layer that telegraphs do not paint. EwCombat moves it every frame. The flash at
-    /// the muzzle starts at no size and is grown for an instant when the pistol fires.
+    /// A placeholder revolver made of blocks and cylinders, 28 cm long: a frame, a long barrel
+    /// with a rod under it, a cylinder of six chambers that sticks out on both sides, a hammer
+    /// and a wooden grip. Its origin is at the top of the grip, where the hand holds it, and
+    /// it points along +Z. It has no collider and sits on the layer that telegraphs do not
+    /// paint. EwCombat moves it every frame, turns the cylinder one chamber for each shot, and
+    /// grows the flash at the muzzle for an instant.
     /// </summary>
-    private static Transform Gun(Transform under, string name, Material metal, Material trim, Material flashMaterial, out Transform flash)
+    private static Transform Gun(Transform under, string name, Material metal, Material trim, Material wood, Material flashMaterial,
+        out Transform flash, out Transform drum)
     {
         GameObject gun = new GameObject(name);
         gun.transform.SetParent(under, false);
         gun.layer = BodyLayer;
 
-        GameObject slide = Body(PrimitiveType.Cube, "Slide", gun.transform, metal);
-        slide.transform.localPosition = new Vector3(0f, 0.03f, 0.06f);
-        slide.transform.localScale = new Vector3(0.035f, 0.05f, 0.2f);
-        GameObject grip = Body(PrimitiveType.Cube, "Grip", gun.transform, metal);
-        grip.transform.localPosition = new Vector3(0f, -0.045f, -0.02f);
-        grip.transform.localRotation = Quaternion.Euler(-14f, 0f, 0f);
-        grip.transform.localScale = new Vector3(0.032f, 0.11f, 0.045f);
+        GameObject frame = Body(PrimitiveType.Cube, "Frame", gun.transform, metal);
+        frame.transform.localPosition = new Vector3(0f, 0.027f, 0.03f);
+        frame.transform.localScale = new Vector3(0.028f, 0.056f, 0.12f);
         GameObject barrel = Body(PrimitiveType.Cylinder, "Barrel", gun.transform, metal);
-        barrel.transform.localPosition = new Vector3(0f, 0.035f, 0.19f);
+        barrel.transform.localPosition = new Vector3(0f, 0.04f, 0.17f);
         barrel.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-        barrel.transform.localScale = new Vector3(0.02f, 0.035f, 0.02f);
-        GameObject strip = Body(PrimitiveType.Cube, "Strip", gun.transform, trim);
-        strip.transform.localPosition = new Vector3(0f, 0.03f, 0.06f);
-        strip.transform.localScale = new Vector3(0.038f, 0.012f, 0.14f);
+        barrel.transform.localScale = new Vector3(0.022f, 0.08f, 0.022f);
+        GameObject rod = Body(PrimitiveType.Cube, "Rod", gun.transform, metal);
+        rod.transform.localPosition = new Vector3(0f, 0.02f, 0.15f);
+        rod.transform.localScale = new Vector3(0.012f, 0.014f, 0.1f);
+        GameObject grip = Body(PrimitiveType.Cube, "Grip", gun.transform, wood);
+        grip.transform.localPosition = new Vector3(0f, -0.052f, -0.035f);
+        grip.transform.localRotation = Quaternion.Euler(-22f, 0f, 0f);
+        grip.transform.localScale = new Vector3(0.03f, 0.105f, 0.04f);
+        GameObject hammer = Body(PrimitiveType.Cube, "Hammer", gun.transform, metal);
+        hammer.transform.localPosition = new Vector3(0f, 0.066f, -0.028f);
+        hammer.transform.localRotation = Quaternion.Euler(-35f, 0f, 0f);
+        hammer.transform.localScale = new Vector3(0.009f, 0.03f, 0.012f);
+        GameObject guard = Body(PrimitiveType.Cube, "Guard", gun.transform, metal);
+        guard.transform.localPosition = new Vector3(0f, -0.012f, 0.03f);
+        guard.transform.localScale = new Vector3(0.007f, 0.006f, 0.055f);
         GameObject sight = Body(PrimitiveType.Cube, "Sight", gun.transform, trim);
-        sight.transform.localPosition = new Vector3(0f, 0.062f, -0.02f);
-        sight.transform.localScale = new Vector3(0.012f, 0.014f, 0.03f);
+        sight.transform.localPosition = new Vector3(0f, 0.057f, 0.24f);
+        sight.transform.localScale = new Vector3(0.006f, 0.012f, 0.014f);
+
+        // The cylinder turns about the barrel's direction. It is an empty object, so that the
+        // six flutes on it keep their shape while it turns.
+        GameObject drumObject = new GameObject("Cylinder");
+        drumObject.transform.SetParent(gun.transform, false);
+        drumObject.transform.localPosition = new Vector3(0f, 0.036f, 0.04f);
+        drumObject.layer = BodyLayer;
+        GameObject shell = Body(PrimitiveType.Cylinder, "Shell", drumObject.transform, metal);
+        shell.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        shell.transform.localScale = new Vector3(0.05f, 0.023f, 0.05f);
+        for (int i = 0; i < 6; i++)
+        {
+            float angle = i * 60f;
+            GameObject flute = Body(PrimitiveType.Cube, "Flute" + i, drumObject.transform, trim);
+            flute.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
+            flute.transform.localPosition = Quaternion.Euler(0f, 0f, angle) * new Vector3(0f, 0.0245f, 0f);
+            flute.transform.localScale = new Vector3(0.009f, 0.006f, 0.047f);
+        }
+        drum = drumObject.transform;
 
         GameObject flashObject = Body(PrimitiveType.Sphere, "Flash", gun.transform, flashMaterial);
-        flashObject.transform.localPosition = new Vector3(0f, 0.035f, 0.26f);
+        flashObject.transform.localPosition = new Vector3(0f, 0.04f, 0.27f);
         flashObject.transform.localScale = Vector3.zero;
         flash = flashObject.transform;
         return gun.transform;

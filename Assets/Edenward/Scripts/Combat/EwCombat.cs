@@ -99,6 +99,8 @@ public class EwCombat : UdonSharpBehaviour
     public Transform[] guns;
     [Tooltip("The flash at each pistol's muzzle. It shows for an instant when the pistol fires.")]
     public Transform[] flashes;
+    [Tooltip("Each revolver's cylinder. It turns one chamber, about its +Z, each time the revolver fires.")]
+    public Transform[] drums;
     [Tooltip("Desktop: where the main pistol sits, in metres from the eyes: right, up, forward. The off pistol mirrors it.")]
     public Vector3 desktopGunOffset = new Vector3(0.22f, -0.2f, 0.45f);
     [Tooltip("VR: where a pistol's grip sits, in metres from the hand's tracked point, in the hand's own directions. Tune it until the grip sits in the palm.")]
@@ -163,6 +165,8 @@ public class EwCombat : UdonSharpBehaviour
     private float[] readyAt;          // per ability: when its cooldown ends
     private float[] nextShot;         // per arm: the arm's weapon attack waits until this time after it used an ability
     private float[] kick;             // per arm: 1 as its pistol fires, falling to 0
+    private float[] drumTurn;         // per arm: how far the revolver's cylinder should have turned, in degrees
+    private float[] drumShown;        // per arm: how far it has turned
     private float lastShotAt = -100f; // when the weapon attack last fired, from either arm, on the shared beat
     private int lastShotArm = 1;      // which arm fired it
     private int[] armed;              // per arm: the ability picked from its wheel, 0 for none
@@ -288,6 +292,8 @@ public class EwCombat : UdonSharpBehaviour
         held = new bool[Buttons];
         nextShot = new float[Arms];
         kick = new float[Arms];
+        drumTurn = new float[Arms];
+        drumShown = new float[Arms];
         armed = new int[Arms];
         armPreview = new int[Arms];
         armPreview[0] = -1;
@@ -468,7 +474,7 @@ public class EwCombat : UdonSharpBehaviour
             int picked = armed[button];
             if (picked > 0 && Use(picked, button, button))
             {
-                if (abHold[picked] <= 0f) kick[button] = 1f;
+                if (abHold[picked] <= 0f) Fired(button);
                 Disarm(button);
                 nextShot[button] = now + 0.25f;       // a short breath before the weapon attack takes over
             }
@@ -490,7 +496,7 @@ public class EwCombat : UdonSharpBehaviour
         int place = key / 2;
         if (place >= slotsPerArm) return;
         int chosen = wheels[arm * WheelSize + place];
-        if (Use(chosen, arm, button) && chosen > 0 && abHold[chosen] <= 0f && abShape[chosen] >= 0) kick[arm] = 1f;
+        if (Use(chosen, arm, button) && chosen > 0 && abHold[chosen] <= 0f && abShape[chosen] >= 0) Fired(arm);
     }
 
     private void Release(int button)
@@ -945,7 +951,7 @@ public class EwCombat : UdonSharpBehaviour
             {
                 lastShotAt = (now - due < interval) ? due : now;
                 lastShotArm = arm;
-                kick[arm] = 1f;
+                Fired(arm);
 
                 // a shot lands the moment it fires: its telegraph shows for an instant along the aim
                 int hand = HandOfArm(arm);
@@ -1016,7 +1022,7 @@ public class EwCombat : UdonSharpBehaviour
         telegraphs._Land(holdTelegraph);
         holdTelegraph = -1;
         nextShot[holdArm] = Time.time + 0.25f;
-        kick[holdArm] = 1f;
+        Fired(holdArm);
         Resolve(holdAbility, at, yaw, heldFor, holdHeals);
     }
 
@@ -1422,11 +1428,17 @@ public class EwCombat : UdonSharpBehaviour
     }
 
     /// <summary>
-    /// The placeholder pistols. In VR each sits in its hand and points where that arm aims, so
+    /// The placeholder revolvers. In VR each sits in its hand and points where that arm aims, so
     /// it also shows what Aim Tilt is doing. On desktop there are no hands to follow, so the
     /// two sit at the lower corners of the view and point where the player looks. A pistol
-    /// kicks back and flashes at the muzzle for an instant when it fires.
+    /// kicks back, flashes at the muzzle and turns its cylinder one chamber when it fires.
     /// </summary>
+    private void Fired(int arm)
+    {
+        kick[arm] = 1f;
+        drumTurn[arm] += 60f;         // a revolver's cylinder has six chambers
+    }
+
     private void PlaceGuns(Vector3 headPosition, Quaternion headRotation)
     {
         if (guns == null || guns.Length < Arms) return;
@@ -1454,6 +1466,17 @@ public class EwCombat : UdonSharpBehaviour
                 position = headPosition + headRotation * new Vector3(desktopGunOffset.x * side, desktopGunOffset.y, desktopGunOffset.z);
             }
             gun.SetPositionAndRotation(position - (rotation * Vector3.forward) * (0.03f * k), rotation * Quaternion.Euler(-7f * k, 0f, 0f));
+
+            if (drums != null && drums.Length > arm && drums[arm] != null)
+            {
+                drumShown[arm] = Mathf.MoveTowards(drumShown[arm], drumTurn[arm], 720f * dt);
+                if (drumShown[arm] >= 360f && drumTurn[arm] >= 360f)
+                {
+                    drumShown[arm] -= 360f;
+                    drumTurn[arm] -= 360f;
+                }
+                drums[arm].localRotation = Quaternion.Euler(0f, 0f, drumShown[arm]);
+            }
 
             if (flashes != null && flashes.Length > arm && flashes[arm] != null)
             {
