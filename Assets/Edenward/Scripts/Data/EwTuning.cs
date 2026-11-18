@@ -33,7 +33,7 @@ public static class EwTuning
     // Sprint speed as a multiple of the running speed
     public const float SPRINT_SPEED = 1.4f;
     // Seconds of moving forward before sprint starts by itself. The Fleet origin starts it 1 second sooner
-    public const float SPRINT_DELAY = 2f;
+    public const float SPRINT_DELAY = 1f;
     // Degrees either side of where the player faces that still count as moving forward
     public const float SPRINT_ANGLE = 45f;
     // In combat: seconds of sprint a full sprint bar holds. Out of combat sprint is unlimited

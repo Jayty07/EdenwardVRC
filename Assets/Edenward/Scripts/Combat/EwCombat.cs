@@ -999,7 +999,7 @@ public class EwCombat : UdonSharpBehaviour
     }
 
     /// <summary>
-    /// Sprint starts by itself after SPRINT_DELAY seconds of moving forward, within SPRINT_ANGLE
+    /// Sprint starts by itself after SPRINT_DELAY seconds (1) of moving forward, within SPRINT_ANGLE
     /// degrees of where the player faces. Out of combat it is unlimited. In combat it drains the
     /// sprint bar, and a bar that runs dry stops it until it has filled back to SPRINT_RESUME.
     /// </summary>
