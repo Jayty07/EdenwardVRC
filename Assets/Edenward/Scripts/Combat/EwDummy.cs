@@ -43,8 +43,33 @@ public class EwDummy : UdonSharpBehaviour
     public int armorPips = 0;
     [Tooltip("The row of the ability table it attacks with. 0 for a dummy that does not attack.")]
     public int attack = 0;
-    [Tooltip("The words above it: a UI Text on a small world-space canvas. Udon cannot write to a 3D TextMesh.")]
+    [Tooltip("Phases a boss's bar is marked in. The plate says which phase it is in.")]
+    public int phases = 1;
+
+    [Header("The plate, built for its rank by Edenward > Build proving ground")]
+    [Tooltip("The plate's canvas, which turns to face the player.")]
+    public Transform plateRoot;
+    [Tooltip("The small line of test words under the bars: provoked, Exposed, health, damage taken and healed, notes. A UI Text, since Udon cannot write to a 3D TextMesh.")]
     public Text plate;
+    [Tooltip("Its name, in the colour of how it treats the player.")]
+    public Text nameText;
+    [Tooltip("The shape beside the name, in the same colour: a circle friendly, a square neutral, a triangle hostile.")]
+    public Image markImage;
+    public Text levelText;
+    [Tooltip("A boss's line under its name: its rank and phase.")]
+    public Text subtitleText;
+    [Tooltip("The last hit, which stays on the bar for a moment in cream and drains away.")]
+    public Image healthLag;
+    [Tooltip("The dark track behind the cast bar, shown with it.")]
+    public Image castTrack;
+    [Tooltip("The name of the attack it is casting, under the cast bar.")]
+    public Text castName;
+    [Tooltip("One diamond for each armor pip.")]
+    public Image[] pipImages;
+    [Tooltip("A boss's health as a percentage.")]
+    public Text percentText;
+    [Tooltip("The middle of a boss's crest, in the colour of how it treats the player.")]
+    public Image crestInner;
     [Tooltip("The drawn health bar under the words. Its colour says how the dummy treats the player.")]
     public Image healthFill;
     [Tooltip("The bar's frame and track, hidden with it when the dummy has no health to show.")]
@@ -79,7 +104,7 @@ public class EwDummy : UdonSharpBehaviour
     private string note = "";
     private float noteUntil;
     private float plateAt;
-    private Transform plateRoot;      // the plate's canvas, which turns to face the player
+    private float lagShown = 1f;      // the last-hit lag, as a share of health
     private Vector3 bodyScale;        // the body's size at rest
     private float jolt;               // 1 for the hardest hit, falling to 0
 
@@ -89,10 +114,17 @@ public class EwDummy : UdonSharpBehaviour
         pipsLeft = armorPips;
         nextAttack = Time.time + 4f;
         if (body != null) bodyScale = body.localScale;
-        if (plate != null)
+        if (plateRoot == null && plate != null)
         {
             plateRoot = plate.transform.parent;
             if (plateRoot == null) plateRoot = plate.transform;
+        }
+        if (levelText != null) levelText.text = level.ToString();
+        if (castName != null)
+        {
+            string[] names = EwAbilityTable.Name();
+            castName.text = attack > 0 && attack < names.Length ? names[attack].ToUpper() : "";
+            castName.enabled = false;
         }
         ShowPlate();
     }
@@ -241,17 +273,24 @@ public class EwDummy : UdonSharpBehaviour
         return new Color(0.96f, 0.88f, 0.31f, 1f);
     }
 
-    /// <summary>The drawn bars under the words, every frame so they move smoothly.</summary>
+    /// <summary>The drawn bars, every frame so they move smoothly: health in the stance colour, the last hit draining behind it, and the cast.</summary>
     private void ShowBars()
     {
         if (healthBar != null)
         {
             bool shown = maxHealth > 0f;
             if (healthBar.activeSelf != shown) healthBar.SetActive(shown);
-            if (shown && healthFill != null)
+            if (shown)
             {
-                healthFill.fillAmount = Mathf.Clamp01(health / maxHealth);
-                healthFill.color = StanceColour();
+                float share = Mathf.Clamp01(health / maxHealth);
+                if (healthFill != null)
+                {
+                    healthFill.fillAmount = share;
+                    healthFill.color = StanceColour();
+                }
+                if (share > lagShown) lagShown = share;
+                else lagShown = Mathf.MoveTowards(lagShown, share, Time.deltaTime * 0.35f);
+                if (healthLag != null) healthLag.fillAmount = lagShown;
             }
         }
         if (castFill != null)
@@ -259,32 +298,55 @@ public class EwDummy : UdonSharpBehaviour
             if (castFill.enabled != casting) castFill.enabled = casting;
             if (casting && castSeconds > 0f) castFill.fillAmount = Mathf.Clamp01(1f - (castEnd - Time.time) / castSeconds);
         }
+        if (castName != null && castName.enabled != casting) castName.enabled = casting;
+        if (castTrack != null && castTrack.enabled != casting) castTrack.enabled = casting;
+    }
+
+    /// <summary>A boss's phase, from its health: the bar is marked in equal parts.</summary>
+    private int Phase()
+    {
+        if (maxHealth <= 0f || phases < 2) return 1;
+        int p = Mathf.FloorToInt((1f - Mathf.Clamp01(health / maxHealth)) * phases) + 1;
+        return Mathf.Clamp(p, 1, phases);
+    }
+
+    private string Join(string words, string more)
+    {
+        return words.Length > 0 ? words + "   " + more : more;
     }
 
     private void ShowPlate()
     {
-        if (plate == null) return;
-        // the plate's colour says how it treats the player: green friendly, yellow neutral, red hostile.
-        // The word under the name says the same, so the colour is never the only sign.
-        bool fighting = disposition == Hostile || (disposition == Neutral && Time.time < provokedUntil);
-        string stance = disposition == Friendly ? "Friendly" : (fighting ? (disposition == Neutral ? "Neutral, provoked" : "Hostile") : "Neutral");
-        plate.color = StanceColour();
-        string words = (rank == 0 ? "Minion: " : rank == 2 ? "Elite: " : rank == 3 ? "Champion: " : rank == 4 ? "Boss: " : "") + title;
-        words += "\n" + stance;
-        if (armorPips > 0) words += "   Armor " + pipsLeft.ToString() + " / " + armorPips.ToString();
-        if (maxHealth > 0f)
+        // the colour says how it treats the player, and the mark's shape says the same without colour
+        Color colour = StanceColour();
+        if (nameText != null) nameText.color = colour;
+        if (markImage != null) markImage.color = colour;
+        if (crestInner != null) crestInner.color = colour;
+        if (pipImages != null)
         {
-            words += "\n" + Mathf.CeilToInt(health).ToString() + " / " + Mathf.CeilToInt(maxHealth).ToString();
+            for (int i = 0; i < pipImages.Length; i++)
+            {
+                if (pipImages[i] == null) continue;
+                pipImages[i].color = i < pipsLeft ? new Color(0.957f, 0.925f, 0.863f, 1f) : new Color(0.27f, 0.24f, 0.3f, 1f);
+            }
         }
-        if (Time.time < exposedUntil) words += "\nEXPOSED";
-        else if (casting) words += "\nCasting";
+        if (subtitleText != null) subtitleText.text = "BOSS, PHASE " + Phase().ToString() + " OF " + phases.ToString();
+        if (percentText != null) percentText.text = maxHealth > 0f ? Mathf.CeilToInt(Mathf.Clamp01(health / maxHealth) * 100f).ToString() + "%" : "";
+
+        if (plate == null) return;
+        string words = "";
+        if (disposition == Neutral && Time.time < provokedUntil) words = "PROVOKED";
+        if (Time.time < exposedUntil) words = Join(words, "EXPOSED");
+        else if (casting) words = Join(words, "CASTING");
+        if (maxHealth > 0f && percentText == null) words = Join(words, Mathf.CeilToInt(health).ToString() + " / " + Mathf.CeilToInt(maxHealth).ToString());
         if (taken > 0f)
         {
-            words += "\nTaken " + Mathf.RoundToInt(taken).ToString();
-            if (Time.time - lastHitAt < 1.5f) words += "   last " + Mathf.RoundToInt(lastHit).ToString() + (lastCrit ? "!" : "");
+            string hit = "TAKEN " + Mathf.RoundToInt(taken).ToString();
+            if (Time.time - lastHitAt < 1.5f) hit += "  LAST " + Mathf.RoundToInt(lastHit).ToString() + (lastCrit ? "!" : "");
+            words = Join(words, hit);
         }
-        if (healed > 0f) words += "\nHealed " + Mathf.RoundToInt(healed).ToString();
-        if (Time.time < noteUntil) words += "\n" + note;
+        if (healed > 0f) words = Join(words, "HEALED " + Mathf.RoundToInt(healed).ToString());
+        if (Time.time < noteUntil) words += (words.Length > 0 ? "\n" : "") + note;
         plate.text = words;
     }
 }

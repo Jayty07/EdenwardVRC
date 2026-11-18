@@ -148,7 +148,7 @@ public static partial class EwProvingGroundBuilder
         Material foe = Flat("Dummy_Foe", new Color(0.55f, 0.5f, 0.48f));
         Material friend = Flat("Dummy_Friend", new Color(0.46f, 0.6f, 0.5f));
         Material wary = Flat("Dummy_Neutral", new Color(0.62f, 0.58f, 0.36f));
-        GameObject[] dummyObjects = new GameObject[7];
+        GameObject[] dummyObjects = new GameObject[9];
         dummyObjects[0] = Dummy(dummyRoot.transform, font, wary, "Training dummy", -4f, 8f);
         dummyObjects[1] = Dummy(dummyRoot.transform, font, foe, "Sparring dummy", -12f, 12f);
         dummyObjects[2] = Dummy(dummyRoot.transform, font, foe, "Armoured dummy", -20f, 4f);
@@ -156,6 +156,15 @@ public static partial class EwProvingGroundBuilder
         dummyObjects[4] = Dummy(dummyRoot.transform, font, foe, "Sparring dummy on the hills", 14f, 10f);
         dummyObjects[5] = Dummy(dummyRoot.transform, font, foe, "Sparring dummy on the slope", -10f, 33f);
         dummyObjects[6] = Dummy(dummyRoot.transform, font, wary, "Wary dummy", -4f, 18f);
+        dummyObjects[7] = Dummy(dummyRoot.transform, font, wary, "Champion dummy", -18f, 20f);
+        dummyObjects[8] = Dummy(dummyRoot.transform, font, wary, "Boss dummy", -26f, 12f);
+        // the boss stands 70% taller and wider than the rest
+        foreach (string part in new[] { "Body", "Foot" })
+        {
+            Transform t = dummyObjects[8].transform.Find(part);
+            t.localScale = Vector3.Scale(t.localScale, new Vector3(1.7f, 1.7f, 1.7f));
+            t.localPosition = t.localPosition * 1.7f;
+        }
 
         // ---- the display ----
         Text barText;
@@ -227,14 +236,6 @@ public static partial class EwProvingGroundBuilder
             {
                 EwDummy d = dummyObjects[i].AddUdonSharpComponent<EwDummy>();
                 d.title = dummyObjects[i].name;
-                d.plate = dummyObjects[i].GetComponentInChildren<Text>(true);
-                Transform bars = dummyObjects[i].transform.Find("Plate/Bars");
-                if (bars != null)
-                {
-                    d.healthBar = bars.gameObject;
-                    d.healthFill = bars.Find("Health").GetComponent<Image>();
-                    d.castFill = bars.Find("Cast").GetComponent<Image>();
-                }
                 d.body = dummyObjects[i].transform.Find("Body");
                 dummies[i] = d;
             }
@@ -253,7 +254,26 @@ public static partial class EwProvingGroundBuilder
             dummies[3].maxHealth = 600f;
             dummies[3].bleed = 0.03f;
             dummies[4].attack = EwAbilityTable.DUMMY_SWEEP;
+            dummies[4].rank = 0;                                // a minion
+            dummies[7].disposition = EwDummy.Neutral;           // a champion that fights back once hit
+            dummies[7].rank = 3;
+            dummies[7].level = 7;
+            dummies[7].attack = EwAbilityTable.DUMMY_SWEEP;
+            dummies[7].armorPips = 2;
+            dummies[7].armor = 24f;
+            dummies[7].maxHealth = 4500f;
+            dummies[8].disposition = EwDummy.Neutral;           // a boss that fights back once hit, so it does not chase the player at the start
+            dummies[8].rank = 4;
+            dummies[8].level = 8;
+            dummies[8].attack = EwAbilityTable.DUMMY_SLAM;
+            dummies[8].armorPips = 3;
+            dummies[8].armor = 24f;
+            dummies[8].maxHealth = 9000f;
+            dummies[8].phases = 3;
+            dummies[8].radius = 1f;
             dummies[5].attack = EwAbilityTable.DUMMY_SLAM;
+            // each plate is built for its dummy's rank
+            for (int i = 0; i < dummies.Length; i++) BuildPlate(dummyObjects[i], dummies[i], font);
             for (int i = 0; i < dummies.Length; i++) EditorUtility.SetDirty(dummies[i]);
 
             EwCombat combat = combatObject.AddUdonSharpComponent<EwCombat>();
@@ -322,7 +342,8 @@ public static partial class EwProvingGroundBuilder
 
             // the tablet, with a script on every button
             Transform meterPanel = hud.transform.Find("Right");
-            WireTablet(tabletObject, tabletPost, tabletParts, combat, ui, telegraphs, mainArm, meterPanel != null ? meterPanel.gameObject : null);
+            EwHudEdit hudEdit = WireEdit(root.transform, parts, combat);
+            WireTablet(tabletObject, tabletPost, tabletParts, combat, ui, telegraphs, mainArm, meterPanel != null ? meterPanel.gameObject : null, hudEdit);
         }
         catch (System.Exception e)
         {
@@ -572,42 +593,7 @@ public static partial class EwProvingGroundBuilder
         foot.transform.localPosition = new Vector3(0f, 0.05f, 0f);
         foot.transform.localScale = new Vector3(1.2f, 0.05f, 1.2f);
 
-        // The plate is a UI Text on a small world-space canvas, 2.4 m wide, because Udon can write
-        // to a UI Text and cannot write to a 3D TextMesh. Its lowest line sits 2.3 m up and more
-        // lines grow upward. EwDummy turns the canvas to face the player.
-        GameObject plate = new GameObject("Plate", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
-        plate.transform.SetParent(go.transform, false);
-        plate.layer = BodyLayer;
-        Canvas canvas = plate.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.WorldSpace;
-        plate.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 3f;
-        RectTransform plateRect = plate.GetComponent<RectTransform>();
-        plateRect.sizeDelta = new Vector2(600f, 300f);
-        plateRect.pivot = new Vector2(0.5f, 0f);
-        plateRect.localScale = new Vector3(0.004f, 0.004f, 0.004f);
-        plateRect.localPosition = new Vector3(0f, 2.3f, 0f);
-
-        Vector2 bottom = new Vector2(0.5f, 0f);
-        Text words = Label("Words", plateRect, font, bottom, bottom, new Vector2(0f, 46f), new Vector2(600f, 300f), 40, TextAnchor.LowerCenter);
-        words.gameObject.layer = BodyLayer;
-        words.text = name;
-
-        // the drawn bars under the words: health in the stance colour, and the cast in amber under it
-        Sprite lean = UiSprite("EwUi_bar");
-        GameObject bars = new GameObject("Bars", typeof(RectTransform));
-        RectTransform barsRect = bars.GetComponent<RectTransform>();
-        barsRect.SetParent(plateRect, false);
-        barsRect.anchorMin = new Vector2(0f, 1f);
-        barsRect.anchorMax = new Vector2(0f, 1f);
-        barsRect.pivot = new Vector2(0f, 1f);
-        barsRect.anchoredPosition = new Vector2(0f, -258f);
-        barsRect.sizeDelta = new Vector2(600f, 42f);
-        Box("Frame", barsRect, lean, 150f, 0f, 300f, 26f, Ink);
-        Box("Track", barsRect, lean, 154f, 4f, 292f, 18f, InkDeep);
-        Fill(Box("Health", barsRect, lean, 154f, 4f, 292f, 18f, HurtRed), Image.FillMethod.Horizontal, 0);
-        Image cast = Fill(Box("Cast", barsRect, lean, 160f, 30f, 280f, 10f, new Color(1f, 0.69f, 0.19f, 1f)), Image.FillMethod.Horizontal, 0);
-        cast.enabled = false;
-        foreach (Transform child in barsRect.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = BodyLayer;
+        // its plate is made later by BuildPlate, once its rank and how it treats the player are set
         return go;
     }
 
@@ -682,6 +668,22 @@ public static partial class EwProvingGroundBuilder
         public Text healthText, chargeText, holdName, holdTime;
         public Image[] dashPips = new Image[2];
         public GameObject holdRoot, actionBar;
+        // edit mode
+        public RectTransform[] editParts = new RectTransform[5];
+        public Vector2[] editHalf = new Vector2[5];
+        public string[] editNames = new string[5];
+        public GameObject[] editFrames = new GameObject[5];
+        public Image[] editEdges = new Image[20];
+        public Text[] editLabels = new Text[5];
+        public GameObject editUi, editMenu;
+        public RectTransform editRect;
+        public System.Collections.Generic.List<RectTransform> editHot = new System.Collections.Generic.List<RectTransform>();
+        public System.Collections.Generic.List<int> editKinds = new System.Collections.Generic.List<int>();
+        public System.Collections.Generic.List<int> editValues = new System.Collections.Generic.List<int>();
+        public Text editMenuTitle, editSizeText, editShownText, editHiddenText;
+        public Image editShownBack, editHiddenBack, editSmallerBack, editLargerBack;
+        public Image[] editPresetBacks = new Image[3];
+        public Text[] editPresetTexts = new Text[3];
         public RectTransform canvasRect;
         // slots 0 to 13 are the action bar, 14 to 18 the main arm's wheel and 19 to 23 the off arm's
         public Image[] slotFrame = new Image[24], slotIcon = new Image[24], slotShade = new Image[24], slotHold = new Image[24];
@@ -819,44 +821,43 @@ public static partial class EwProvingGroundBuilder
         // bar hold to the bottom, the hold bar and messages to the middle, the meter to the right edge.
         // EwHud sizes the canvas to fill the screen on desktop.
         parts.canvasRect = rect;
-        RectTransform centre = Group("Centre", rect, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1920f, 1080f));
+        // Five parts that edit mode can move and size: each is a layer the size of the layout, held
+        // to its edge, with its pivot moved to the part's middle so a change of size grows it in place.
+        RectTransform v = Group("Vitals", rect, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(1920f, 1080f));
+        RectTransform actionRect = Group("ActionBar", rect, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(1920f, 1080f));
+        RectTransform holdLayer = Group("HoldBar", rect, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1920f, 1080f));
+        RectTransform messages = Group("Messages", rect, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1920f, 1080f));
         RectTransform right = Group("Right", rect, new Vector2(1f, 0.5f), new Vector2(-28f, 80f), new Vector2(300f, 320f));
         Transform t = Group("Bottom", rect, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(1920f, 1080f));
+        Transform centre = messages;
 
         // health, with the last hit draining behind it
-        Box("HealthFrame", t, lean, 570f, 911f, 452f, 36f, Ink);
-        Box("HealthTrack", t, lean, 576f, 916f, 440f, 26f, InkDeep);
-        parts.healthLag = Fill(Box("HealthLag", t, lean, 576f, 916f, 440f, 26f, HurtRed), Image.FillMethod.Horizontal, 0);
-        parts.healthFill = Fill(Box("HealthFill", t, lean, 576f, 916f, 440f, 26f, HealthGreen), Image.FillMethod.Horizontal, 0);
-        parts.healthText = Words("HealthText", t, font, 396f, 902f, 164f, 48f, 40, TextAnchor.MiddleRight, Cream);
+        Box("HealthFrame", v, lean, 570f, 911f, 452f, 36f, Ink);
+        Box("HealthTrack", v, lean, 576f, 916f, 440f, 26f, InkDeep);
+        parts.healthLag = Fill(Box("HealthLag", v, lean, 576f, 916f, 440f, 26f, HurtRed), Image.FillMethod.Horizontal, 0);
+        parts.healthFill = Fill(Box("HealthFill", v, lean, 576f, 916f, 440f, 26f, HealthGreen), Image.FillMethod.Horizontal, 0);
+        parts.healthText = Words("HealthText", v, font, 396f, 902f, 164f, 48f, 40, TextAnchor.MiddleRight, Cream);
 
         // Charge and the dash charges
-        Box("ChargeFrame", t, lean, 1034f, 911f, 300f, 36f, Ink);
-        Box("ChargeTrack", t, lean, 1040f, 916f, 288f, 26f, InkDeep);
-        parts.chargeFill = Fill(Box("ChargeFill", t, lean, 1040f, 916f, 288f, 26f, ChargeGold), Image.FillMethod.Horizontal, 0);
-        parts.chargeText = Words("ChargeText", t, font, 1342f, 902f, 70f, 48f, 40, TextAnchor.MiddleLeft, ChargeGold);
-        Words("ChargeLabel", t, font, 1410f, 914f, 120f, 30f, 20, TextAnchor.MiddleLeft, Cream).text = "CHARGE";
+        Box("ChargeFrame", v, lean, 1034f, 911f, 300f, 36f, Ink);
+        Box("ChargeTrack", v, lean, 1040f, 916f, 288f, 26f, InkDeep);
+        parts.chargeFill = Fill(Box("ChargeFill", v, lean, 1040f, 916f, 288f, 26f, ChargeGold), Image.FillMethod.Horizontal, 0);
+        parts.chargeText = Words("ChargeText", v, font, 1342f, 902f, 70f, 48f, 40, TextAnchor.MiddleLeft, ChargeGold);
+        Words("ChargeLabel", v, font, 1410f, 914f, 120f, 30f, 20, TextAnchor.MiddleLeft, Cream).text = "CHARGE";
         for (int i = 0; i < 2; i++)
         {
-            Box("DashFrame" + i, t, lean, 1038f + i * 52f, 896f, 48f, 16f, Ink);
-            parts.dashPips[i] = Box("Dash" + i, t, lean, 1040f + i * 52f, 898f, 44f, 12f, Cream);
+            Box("DashFrame" + i, v, lean, 1038f + i * 52f, 896f, 48f, 16f, Ink);
+            parts.dashPips[i] = Box("Dash" + i, v, lean, 1040f + i * 52f, 898f, 44f, 12f, Cream);
         }
         // the sprint bar beside the dash charges, so the two things that move the player sit together.
         // The space over the health bar is kept for the shield bar.
-        Box("SprintFrame", t, lean, 1142f, 896f, 190f, 16f, Ink);
-        Box("SprintTrack", t, lean, 1144f, 898f, 186f, 12f, InkDeep);
-        parts.sprintFill = Fill(Box("SprintFill", t, lean, 1144f, 898f, 186f, 12f, Cream), Image.FillMethod.Horizontal, 0);
+        Box("SprintFrame", v, lean, 1142f, 896f, 190f, 16f, Ink);
+        Box("SprintTrack", v, lean, 1144f, 898f, 186f, 12f, InkDeep);
+        parts.sprintFill = Fill(Box("SprintFill", v, lean, 1144f, 898f, 186f, 12f, Cream), Image.FillMethod.Horizontal, 0);
 
         // the action bar: the high row is the main arm and the low row is the off arm
-        GameObject actionBar = new GameObject("ActionBar", typeof(RectTransform));
-        RectTransform actionRect = actionBar.GetComponent<RectTransform>();
-        actionRect.SetParent(t, false);
-        actionRect.anchorMin = new Vector2(0f, 1f);
-        actionRect.anchorMax = new Vector2(0f, 1f);
-        actionRect.pivot = new Vector2(0f, 1f);
-        actionRect.anchoredPosition = Vector2.zero;
-        actionRect.sizeDelta = new Vector2(1920f, 1080f);
-        parts.actionBar = actionBar;
+        // in VR EwHud hides the keyboard's slots one by one, so the action bar itself stays a part
+        parts.actionBar = null;
         string[] keys = { "LMB", "RMB", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "SHIFT", "R" };
         for (int i = 0; i < 14; i++)
         {
@@ -869,7 +870,7 @@ public static partial class EwProvingGroundBuilder
         // the bar under the reticle that fills while a shot is held
         GameObject hold = new GameObject("Hold", typeof(RectTransform));
         RectTransform holdRect = hold.GetComponent<RectTransform>();
-        holdRect.SetParent(centre, false);
+        holdRect.SetParent(holdLayer, false);
         holdRect.anchorMin = new Vector2(0f, 1f);
         holdRect.anchorMax = new Vector2(0f, 1f);
         holdRect.pivot = new Vector2(0f, 1f);
@@ -885,7 +886,7 @@ public static partial class EwProvingGroundBuilder
         // damage you take: four numbers by the health bar
         for (int i = 0; i < 4; i++)
         {
-            Text taken = Words("Taken" + i, t, strike, 620f + i * 96f, 826f, 140f, 60f, 50, TextAnchor.MiddleCenter, HurtRed);
+            Text taken = Words("Taken" + i, v, strike, 620f + i * 96f, 826f, 140f, 60f, 50, TextAnchor.MiddleCenter, HurtRed);
             parts.takenRoots[i] = taken.rectTransform;
             parts.takenTexts[i] = taken;
         }
@@ -896,6 +897,23 @@ public static partial class EwProvingGroundBuilder
         Box("MeterPanel", right, white, 0f, 0f, 300f, 320f, new Color(0.122f, 0.106f, 0.133f, 0.88f));
         meter = Words("Meter", right, font, 16f, 14f, 268f, 292f, 18, TextAnchor.UpperLeft, Cream);
         meter.horizontalOverflow = HorizontalWrapMode.Wrap;
+
+        // the five parts, each with the box that edit mode outlines and the name on its chip
+        RectTransform[] layers = { v, actionRect, holdLayer, messages, right };
+        string[] names = { "VITALS", "ACTION BAR", "HOLD BAR", "MESSAGES", "COMBAT METER" };
+        float[,] boxes = { { 390f, 880f, 1150f, 66f }, { 396f, 948f, 1128f, 108f }, { 790f, 668f, 340f, 64f }, { 460f, 730f, 1000f, 90f }, { 0f, 0f, 300f, 320f } };
+        for (int i = 0; i < 5; i++)
+        {
+            RectTransform layer = layers[i];
+            float bx = boxes[i, 0], by = boxes[i, 1], bw = boxes[i, 2], bh = boxes[i, 3];
+            Vector2 size = layer.sizeDelta;
+            Repivot(layer, new Vector2((bx + bw * 0.5f) / size.x, 1f - (by + bh * 0.5f) / size.y));
+            EditFrame(parts, i, layer, font, white, bx, by, bw, bh, names[i]);
+            parts.editParts[i] = layer;
+            parts.editHalf[i] = new Vector2(bw * 0.5f, bh * 0.5f);
+            parts.editNames[i] = names[i];
+        }
+        BuildEditUi(rect, font, white, parts);
         return hud;
     }
 

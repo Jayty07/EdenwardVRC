@@ -46,7 +46,8 @@ public class EwCombat : UdonSharpBehaviour
     public Text meterText;
     [Tooltip("The drawn display: bars, the action bar with icons, and floating combat text. Without it the words above carry everything.")]
     public EwHud ui;
-    [HideInInspector] public bool uiOpen;      // the tablet is open: the triggers and the mouse buttons point at it and do not fire
+    [HideInInspector] public bool uiOpen;      // the tablet or edit mode is open: the triggers and the mouse buttons point at it and do not fire
+    [HideInInspector] public bool hudFrozen;   // edit mode: the display stays where it is, so the reticle can move across it
     [Tooltip("Each ability's tier, 0 to 4, by its number in the ability table. The tablet sets these.")]
     public int[] tiers;
 
@@ -1915,7 +1916,7 @@ public class EwCombat : UdonSharpBehaviour
             PlaceGuns(eye, look);
             if (hud == null) return;
             if (ui != null) ui._Fit(fov, aspect, HudDistance);
-            hud.SetPositionAndRotation(eye + look * new Vector3(0f, 0f, HudDistance), look);
+            if (!hudFrozen) hud.SetPositionAndRotation(eye + look * new Vector3(0f, 0f, HudDistance), look);
             return;
         }
         PlaceGuns(head.position, head.rotation);

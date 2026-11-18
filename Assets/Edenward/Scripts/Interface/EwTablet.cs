@@ -33,6 +33,8 @@ public class EwTablet : UdonSharpBehaviour
     public EwMainArmSwitch mainArmSwitch;
     [Tooltip("The combat meter's panel on the display, for the setting that hides it.")]
     public GameObject meterPanel;
+    [Tooltip("Edit mode for the display, which the Settings page opens.")]
+    public EwHudEdit hudEdit;
     [Tooltip("Written by the builder. If it is not this script's own number, the proving ground was built by an older version.")]
     public int builtVersion;
 
@@ -163,7 +165,7 @@ public class EwTablet : UdonSharpBehaviour
     public const int PageSettings = 7;
 
     /// <summary>Raised whenever the builder has to make the tablet differently.</summary>
-    public const int Version = 5;
+    public const int Version = 6;
 
     private const string KeyMainArm = "ew_main_arm_right";
     private const string KeyPhoto = "ew_photosensitive";
@@ -319,6 +321,7 @@ public class EwTablet : UdonSharpBehaviour
     private void Update()
     {
         if (!Utilities.IsValid(me) || root == null) return;
+        if (hudEdit != null && hudEdit._IsEditing()) return;
         if (!inVR)
         {
             if (Input.GetKeyDown(openKey)) Toggle();
@@ -1129,6 +1132,13 @@ public class EwTablet : UdonSharpBehaviour
             ui.showNumbers = !ui.showNumbers;
             PlayerData.SetBool(KeyNumbersOff, !ui.showNumbers);
         }
+        else if (which == 4)
+        {
+            // edit mode works over the game, so the tablet goes away first
+            if (hudEdit == null || inVR) return;
+            Close();
+            hudEdit._Begin();
+        }
     }
 
     private void SetPhoto(bool on)
@@ -1230,5 +1240,6 @@ public class EwTablet : UdonSharpBehaviour
         if (settingValues[1] != null) settingValues[1].text = telegraphs != null && telegraphs.photosensitive ? "ON" : "OFF";
         if (settingValues[2] != null) settingValues[2].text = meterPanel != null && !meterPanel.activeSelf ? "HIDDEN" : "SHOWN";
         if (settingValues[3] != null) settingValues[3].text = ui != null && !ui.showNumbers ? "OFF" : "ON";
+        if (settingValues.Length > 4 && settingValues[4] != null) settingValues[4].text = inVR ? "DESKTOP ONLY" : "EDIT";
     }
 }

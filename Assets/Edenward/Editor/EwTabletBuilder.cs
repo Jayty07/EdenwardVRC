@@ -55,7 +55,7 @@ public static partial class EwProvingGroundBuilder
         public Image[] clipOutlines = new Image[6], clipFills = new Image[6];
         // the other pages
         public Text characterText;
-        public Text[] settingValues = new Text[4];
+        public Text[] settingValues = new Text[5];
         // everything that can be pointed at
         public List<RectTransform> hotSpots = new List<RectTransform>();
         public List<int> hotKinds = new List<int>();
@@ -635,15 +635,16 @@ public static partial class EwProvingGroundBuilder
     private static void SettingsPage(Transform page, Font font, Sprite white, TabletParts tp)
     {
         Head(page, font, white, 248f, 150f, 900f, "SETTINGS THAT WORK IN THE PROVING GROUND");
-        string[] names = { "MAIN ARM", "PHOTOSENSITIVITY MODE", "COMBAT METER", "FLOATING COMBAT TEXT" };
+        string[] names = { "MAIN ARM", "PHOTOSENSITIVITY MODE", "COMBAT METER", "FLOATING COMBAT TEXT", "INTERFACE" };
         string[] helps =
         {
             "THE ARM ON THE LEFT MOUSE BUTTON AND THE ODD KEYS. IN VR, YOUR STRONGER HAND.",
             "NO FLASH WHEN A TELEGRAPH LANDS, NO MUZZLE FLASH, AND NO POP ON A CRITICAL HIT.",
             "THE PANEL ON THE RIGHT EDGE WITH YOUR DAMAGE, HEALING AND DAMAGE TAKEN.",
-            "THE NUMBERS THAT RISE FROM A TARGET, AND THE DAMAGE YOU TAKE BY THE HEALTH BAR."
+            "THE NUMBERS THAT RISE FROM A TARGET, AND THE DAMAGE YOU TAKE BY THE HEALTH BAR.",
+            "EDIT MODE: MOVE, SIZE AND HIDE EACH PART OF THE DISPLAY, WITH THREE PRESETS. DESKTOP ONLY FOR NOW."
         };
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < 5; i++)
         {
             float top = 204f + i * 110f;
             Box("Row" + i, page, white, 248f, top, 900f, 96f, Ink2);
@@ -654,7 +655,7 @@ public static partial class EwProvingGroundBuilder
             tp.settingValues[i] = Plain("Text", value.transform, font, 0f, 0f, 220f, 58f, 26, TextAnchor.MiddleCenter, Ink);
             Hot(tp, value, EwTablet.KindSetting, i, true);
         }
-        Plain("Note", page, font, 248f, 660f, 900f, 80f, 20, TextAnchor.UpperLeft, Mute).text =
+        Plain("Note", page, font, 248f, 770f, 900f, 80f, 20, TextAnchor.UpperLeft, Mute).text =
             "EACH SETTING IS SAVED FOR YOUR NEXT VISIT. THE REST OF THE SETTINGS ON THE DESIGN CANVAS COME AS THEIR SYSTEMS ARE BUILT.";
     }
 
@@ -684,7 +685,7 @@ public static partial class EwProvingGroundBuilder
     /// an Event Trigger that tells that script when the pointer comes, goes, presses and lets go.
     /// </summary>
     private static void WireTablet(GameObject holder, GameObject post, TabletParts tp, EwCombat combat, EwHud ui, EwTelegraphs telegraphs,
-        EwMainArmSwitch mainArm, GameObject meterPanel)
+        EwMainArmSwitch mainArm, GameObject meterPanel, EwHudEdit hudEdit)
     {
         EwProgramAssets.Ensure(typeof(EwTablet));
         EwProgramAssets.Ensure(typeof(EwUiButton));
@@ -695,6 +696,7 @@ public static partial class EwProvingGroundBuilder
         tablet.telegraphs = telegraphs;
         tablet.mainArmSwitch = mainArm;
         tablet.meterPanel = meterPanel;
+        tablet.hudEdit = hudEdit;
         tablet.root = tp.canvas;
         tablet.title = tp.title;
         tablet.vitals = tp.vitals;

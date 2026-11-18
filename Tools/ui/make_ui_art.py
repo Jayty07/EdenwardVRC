@@ -182,4 +182,7 @@ if __name__ == '__main__':
     disc().save(os.path.join(OUT, 'EwUi_disc.png'))
     cone().save(os.path.join(OUT, 'EwUi_cone.png'))
     ring().save(os.path.join(OUT, 'EwUi_ring.png'))
+    import plate_art
+    for name, picture in plate_art.all_pictures().items():
+        picture.save(os.path.join(OUT, name + '.png'))
     print('wrote', len(icons), 'icons, the bar, the square, the disc, the cone and the ring to', OUT)
