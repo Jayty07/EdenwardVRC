@@ -30,6 +30,18 @@ public static class EwTuning
     public const float DASH_CHARGES = 2f;
     // Seconds for one dash charge to return
     public const float DASH_RECHARGE = 6f;
+    // Sprint speed as a multiple of the running speed
+    public const float SPRINT_SPEED = 1.4f;
+    // Seconds of moving forward before sprint starts by itself. The Fleet origin starts it 1 second sooner
+    public const float SPRINT_DELAY = 2f;
+    // Degrees either side of where the player faces that still count as moving forward
+    public const float SPRINT_ANGLE = 45f;
+    // In combat: seconds of sprint a full sprint bar holds. Out of combat sprint is unlimited
+    public const float SPRINT_SECONDS = 6f;
+    // Seconds for an empty sprint bar to fill again while not sprinting
+    public const float SPRINT_REFILL = 3f;
+    // In combat: an emptied sprint bar must fill back to this share before sprint starts again
+    public const float SPRINT_RESUME = 0.25f;
     // A double jump's upward speed as a share of the world's jump impulse. It uses one dash charge
     public const float DOUBLE_JUMP = 1f;
     // VR: a second jump press sooner than this many seconds after the first is a Quickstep; a later one in the air is a double jump

@@ -165,6 +165,11 @@ public class EwCombat : UdonSharpBehaviour
     private float strafeSpeed;
     private bool speedsSet;
     private bool slowed;
+    private bool sprinting;
+    private float sprintBar = 1f;     // 0 to 1; it drains only in combat
+    private bool sprintSpent;         // in combat the bar ran dry: no sprint until it fills to SPRINT_RESUME
+    private float forwardFor;         // seconds of moving forward without a break
+    private float offForwardFor;      // seconds since the player stopped moving forward, so a glance away does not end a sprint
 
     // ---- input ----
     private bool[] held;              // per button
@@ -370,9 +375,7 @@ public class EwCombat : UdonSharpBehaviour
         walkSpeed = me.GetWalkSpeed() * EwTuning.MOVE_SPEED;
         runSpeed = me.GetRunSpeed() * EwTuning.MOVE_SPEED;
         strafeSpeed = me.GetStrafeSpeed() * EwTuning.MOVE_SPEED;
-        me.SetWalkSpeed(walkSpeed);
-        me.SetRunSpeed(runSpeed);
-        me.SetStrafeSpeed(strafeSpeed);
+        ApplySpeeds();
         Debug.Log("[EwCombat] Movement speed: walk " + walkSpeed.ToString("0.0") + ", run " + runSpeed.ToString("0.0")
             + ", sideways " + strafeSpeed.ToString("0.0") + " m a second.");
     }
@@ -943,6 +946,7 @@ public class EwCombat : UdonSharpBehaviour
         }
 
         if (doubleJumped && me.IsPlayerGrounded()) doubleJumped = false;
+        TickSprint(dt, inCombat);
 
         if (dashCharges < EwTuning.DASH_CHARGES)
         {
@@ -979,10 +983,81 @@ public class EwCombat : UdonSharpBehaviour
     {
         if (walkSpeed <= 0f || on == slowed) return;
         slowed = on;
-        float factor = on ? 1f - EwTuning.LINE_SHOT_SLOW : 1f;
-        me.SetWalkSpeed(walkSpeed * factor);
-        me.SetRunSpeed(runSpeed * factor);
-        me.SetStrafeSpeed(strafeSpeed * factor);
+        if (on) sprinting = false;        // holding a shot ends a sprint
+        ApplySpeeds();
+    }
+
+    /// <summary>The player's speeds from the base speeds: slower while a shot is held, faster forward while sprinting.</summary>
+    private void ApplySpeeds()
+    {
+        if (walkSpeed <= 0f) return;
+        float slow = slowed ? 1f - EwTuning.LINE_SHOT_SLOW : 1f;
+        float forward = sprinting ? EwTuning.SPRINT_SPEED : 1f;
+        me.SetWalkSpeed(walkSpeed * slow * forward);
+        me.SetRunSpeed(runSpeed * slow * forward);
+        me.SetStrafeSpeed(strafeSpeed * slow);
+    }
+
+    /// <summary>
+    /// Sprint starts by itself after SPRINT_DELAY seconds of moving forward, within SPRINT_ANGLE
+    /// degrees of where the player faces. Out of combat it is unlimited. In combat it drains the
+    /// sprint bar, and a bar that runs dry stops it until it has filled back to SPRINT_RESUME.
+    /// </summary>
+    private void TickSprint(float dt, bool inCombat)
+    {
+        bool forward = false;
+        if (!downed && !slowed && walkSpeed > 0f)
+        {
+            Vector3 velocity = me.GetVelocity();
+            velocity.y = 0f;
+            Vector3 facing = me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).rotation * Vector3.forward;
+            facing.y = 0f;
+            if (velocity.magnitude > walkSpeed * 0.5f && facing.sqrMagnitude > 0.0001f)
+            {
+                forward = Vector3.Angle(velocity, facing) <= EwTuning.SPRINT_ANGLE;
+            }
+        }
+        if (forward)
+        {
+            forwardFor += dt;
+            offForwardFor = 0f;
+        }
+        else
+        {
+            offForwardFor += dt;
+            if (offForwardFor > 0.25f) forwardFor = 0f;
+        }
+
+        if (!inCombat) sprintSpent = false;
+        if (sprintSpent && sprintBar >= EwTuning.SPRINT_RESUME) sprintSpent = false;
+        bool want = forwardFor >= EwTuning.SPRINT_DELAY && !sprintSpent && !downed && !slowed;
+        if (sprinting && inCombat)
+        {
+            sprintBar -= dt / EwTuning.SPRINT_SECONDS;
+            if (sprintBar <= 0f)
+            {
+                sprintBar = 0f;
+                sprintSpent = true;
+                want = false;
+                Say("Out of sprint");
+            }
+        }
+        else if (!sprinting && sprintBar < 1f)
+        {
+            sprintBar += dt / EwTuning.SPRINT_REFILL;
+            if (sprintBar > 1f) sprintBar = 1f;
+        }
+        if (!inCombat && sprinting && sprintBar < 1f)
+        {
+            // out of combat sprint is unlimited, and the bar fills even while sprinting
+            sprintBar += dt / EwTuning.SPRINT_REFILL;
+            if (sprintBar > 1f) sprintBar = 1f;
+        }
+        if (want != sprinting)
+        {
+            sprinting = want;
+            ApplySpeeds();
+        }
     }
 
     private bool ToggleMending()
@@ -1708,6 +1783,7 @@ public class EwCombat : UdonSharpBehaviour
     private void FeedUi()
     {
         ui._Vitals(health, maxHealth, charge, EwTuning.CHARGE_MAX, dashCharges);
+        ui._Sprint(sprintBar, now - lastCombat < EwTuning.COMBAT_TIMEOUT, sprinting, sprintSpent);
         for (int arm = 0; arm < Arms; arm++)
         {
             FeedSlot(arm, armed[arm] > 0 ? armed[arm] : weaponAttack[arm], armed[arm] > 0);

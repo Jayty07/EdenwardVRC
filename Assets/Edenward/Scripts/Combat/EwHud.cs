@@ -25,6 +25,8 @@ public class EwHud : UdonSharpBehaviour
     public Text chargeText;
     [Tooltip("One picture for each dash charge.")]
     public Image[] dashPips;
+    [Tooltip("The sprint bar beside the dash charges.")]
+    public Image sprintFill;
 
     [Header("The bar under the reticle, for a held shot")]
     public GameObject holdRoot;
@@ -283,6 +285,19 @@ public class EwHud : UdonSharpBehaviour
                 if (dashPips[i] != null) dashPips[i].color = dashes >= i + 0.999f ? cream : new Color(0.08f, 0.07f, 0.09f, 1f);
             }
         }
+    }
+
+    /// <summary>
+    /// The sprint bar. Out of combat sprint is unlimited, so the bar sits full and dim. In combat
+    /// it is bright and drains while sprinting; a bar that has run dry shows red until it may be used again.
+    /// </summary>
+    public void _Sprint(float fraction, bool limited, bool active, bool spent)
+    {
+        if (sprintFill == null) return;
+        sprintFill.fillAmount = Mathf.Clamp01(fraction);
+        Color c = spent ? red : cream;
+        c.a = limited || active ? 1f : 0.35f;
+        sprintFill.color = c;
     }
 
     /// <summary>One slot of the action bar. fraction is what is left of a cooldown, or how far a hold has filled.</summary>

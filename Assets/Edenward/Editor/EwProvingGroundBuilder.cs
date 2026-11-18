@@ -276,6 +276,7 @@ public static partial class EwProvingGroundBuilder
             ui.healthText = parts.healthText;
             ui.chargeText = parts.chargeText;
             ui.dashPips = parts.dashPips;
+            ui.sprintFill = parts.sprintFill;
             ui.holdRoot = parts.holdRoot;
             ui.actionBar = parts.actionBar;
             ui.canvasRect = parts.canvasRect;
@@ -677,7 +678,7 @@ public static partial class EwProvingGroundBuilder
     /// <summary>The parts of the drawn display that EwHud needs, gathered while they are built.</summary>
     private class HudParts
     {
-        public Image healthFill, healthLag, chargeFill, holdFill;
+        public Image healthFill, healthLag, chargeFill, holdFill, sprintFill;
         public Text healthText, chargeText, holdName, holdTime;
         public Image[] dashPips = new Image[2];
         public GameObject holdRoot, actionBar;
@@ -840,6 +841,11 @@ public static partial class EwProvingGroundBuilder
             Box("DashFrame" + i, t, lean, 1038f + i * 52f, 896f, 48f, 16f, Ink);
             parts.dashPips[i] = Box("Dash" + i, t, lean, 1040f + i * 52f, 898f, 44f, 12f, Cream);
         }
+        // the sprint bar beside the dash charges, so the two things that move the player sit together.
+        // The space over the health bar is kept for the shield bar.
+        Box("SprintFrame", t, lean, 1142f, 896f, 190f, 16f, Ink);
+        Box("SprintTrack", t, lean, 1144f, 898f, 186f, 12f, InkDeep);
+        parts.sprintFill = Fill(Box("SprintFill", t, lean, 1144f, 898f, 186f, 12f, Cream), Image.FillMethod.Horizontal, 0);
 
         // the action bar: the high row is the main arm and the low row is the off arm
         GameObject actionBar = new GameObject("ActionBar", typeof(RectTransform));

@@ -12,6 +12,12 @@ QUICKSTEP_DISTANCE,6,Metres a Quickstep carries the player
 QUICKSTEP_BONUS,10,Charge gained when a Quickstep carries the player out of an enemy telegraph
 DASH_CHARGES,2,Dash charges a player holds
 DASH_RECHARGE,6,Seconds for one dash charge to return
+SPRINT_SPEED,1.4,Sprint speed as a multiple of the running speed
+SPRINT_DELAY,2,Seconds of moving forward before sprint starts by itself. The Fleet origin starts it 1 second sooner
+SPRINT_ANGLE,45,Degrees either side of where the player faces that still count as moving forward
+SPRINT_SECONDS,6,In combat: seconds of sprint a full sprint bar holds. Out of combat sprint is unlimited
+SPRINT_REFILL,3,Seconds for an empty sprint bar to fill again while not sprinting
+SPRINT_RESUME,0.25,In combat: an emptied sprint bar must fill back to this share before sprint starts again
 DOUBLE_JUMP,1,A double jump's upward speed as a share of the world's jump impulse. It uses one dash charge
 DOUBLE_JUMP_TAP,0.35,VR: a second jump press sooner than this many seconds after the first is a Quickstep; a later one in the air is a double jump
 EXPOSED_SECONDS,4,How long an enemy stays Exposed after its cast is broken
