@@ -151,7 +151,9 @@ public class EwCombat : UdonSharpBehaviour
     // ---- input ----
     private bool[] held;              // per button
     private float[] readyAt;          // per ability: when its cooldown ends
-    private float[] nextShot;         // per arm: when its weapon attack fires again
+    private float[] nextShot;         // per arm: the arm's weapon attack waits until this time after it used an ability
+    private float lastShotAt = -100f; // when the weapon attack last fired, from either arm, on the shared beat
+    private int lastShotArm = 1;      // which arm fired it
     private int[] armed;              // per arm: the ability picked from its wheel, 0 for none
     private int[] armPreview;         // per arm: the telegraph that shows the picked ability along the aim, -1 for none
     private bool[] grip;              // per arm
@@ -886,50 +888,59 @@ public class EwCombat : UdonSharpBehaviour
         return mending && (flags & EwAbilityTable.FLAG_MEND) != 0;
     }
 
+    /// <summary>True when an arm would fire its weapon attack now: its trigger is held, nothing is picked on it, and it is not busy.</summary>
+    private bool ArmFires(int arm)
+    {
+        if (!held[arm] || armed[arm] > 0) return false;
+        if (holding && holdArm == arm) return false;          // this arm is charging a held shot
+        if (now < nextShot[arm]) return false;                // a short breath after it used an ability
+        int ab = weaponAttack[arm];
+        if (ab <= 0 || abRepeat[ab] <= 0f) return false;
+        if (arm == 1 && EwTuning.SECOND_PISTOL_RATE <= 0f) return false;
+        return true;
+    }
+
     /// <summary>
     /// The weapon attack: an arm with nothing picked fires it for as long as its trigger is held.
-    /// Both arms fire on their own, so holding both triggers doubles the fire, the two pistols
-    /// alternating and each along its own aim. An arm that is charging a held shot waits.
+    ///
+    /// Both arms share one beat. With one trigger held the pistol fires at its own rate. With
+    /// both held the two pistols take turns on a beat twice as fast, so the shots are evenly
+    /// spaced whichever trigger was pressed first and whenever the second one joined. A shot
+    /// counts as fired on its beat even when the frame it lands on is a little late, so the
+    /// spacing never drifts.
     /// </summary>
     private void TickHeld()
     {
         if (downed) return;
-        for (int arm = 0; arm < Arms; arm++)
+        bool main = ArmFires(0);
+        bool off = ArmFires(1);
+        if (main || off)
         {
-            if (!held[arm] || armed[arm] > 0) continue;
-            if (holding && holdArm == arm) continue;
+            int arm;
+            if (main && off) arm = 1 - lastShotArm;           // take turns
+            else arm = main ? 0 : 1;
             int ab = weaponAttack[arm];
-            if (ab <= 0 || abRepeat[ab] <= 0f) continue;
-            if (now < nextShot[arm]) continue;
             float gap = abRepeat[ab];
             if (overdrive && ab == EwAbilityTable.QUICK_DRAW) gap = EwTuning.OVERDRIVE_QUICK_DRAW_REPEAT;
-            if (arm == 1)
-            {
-                if (EwTuning.SECOND_PISTOL_RATE <= 0f) continue;
-                gap = gap / EwTuning.SECOND_PISTOL_RATE;
-            }
-            int other = 1 - arm;
-            if (now - nextShot[arm] > gap * 0.5f && held[other] && nextShot[other] > now)
-            {
-                // starting beside a pistol that is already firing: fall in half a beat behind it,
-                // so the two alternate
-                float between = nextShot[other] - gap * 0.5f;
-                if (between > now)
-                {
-                    nextShot[arm] = between;
-                    continue;
-                }
-            }
-            nextShot[arm] = now + gap;
+            float interval = gap;
+            if (main && off) interval = gap / (1f + EwTuning.SECOND_PISTOL_RATE);
+            else if (arm == 1) interval = gap / EwTuning.SECOND_PISTOL_RATE;
 
-            // a shot lands the moment it fires: its telegraph shows for an instant along the aim
-            int hand = HandOfArm(arm);
-            bool heals = Heals(ab);
-            Vector3 at = Feet();
-            float yaw = AimYaw(hand);
-            int t = telegraphs._Show(heals ? EwTelegraphs.SOURCE_HEAL : EwTelegraphs.SOURCE_OWN, abShape[ab], at, yaw, abA[ab], abB[ab]);
-            if (t >= 0) telegraphs._Land(t);
-            Resolve(ab, at, yaw, 0f, heals);
+            float due = lastShotAt + interval;
+            if (now >= due)
+            {
+                lastShotAt = (now - due < interval) ? due : now;
+                lastShotArm = arm;
+
+                // a shot lands the moment it fires: its telegraph shows for an instant along the aim
+                int hand = HandOfArm(arm);
+                bool heals = Heals(ab);
+                Vector3 at = Feet();
+                float yaw = AimYaw(hand);
+                int t = telegraphs._Show(heals ? EwTelegraphs.SOURCE_HEAL : EwTelegraphs.SOURCE_OWN, abShape[ab], at, yaw, abA[ab], abB[ab]);
+                if (t >= 0) telegraphs._Land(t);
+                Resolve(ab, at, yaw, 0f, heals);
+            }
         }
 
         if (holding)

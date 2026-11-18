@@ -183,7 +183,7 @@ Abilities are on both arms. Each arm has a wheel of five abilities, and an arm w
 
 - **In VR:** hold an arm's grip to open its wheel, move the hand from where the grip closed toward a place, and let go to pick that ability. Its telegraph then shows along that arm's aim. Pull that arm's trigger to use it, once; the arm then goes back to Quick Draw. Letting go in the middle puts the arm back on Quick Draw without using anything. The display names what each grip's wheel holds and marks what the hand is over.
 - **On desktop:** the ten places are a hotbar on the keys 1 to 0, used at once at the reticle. Odd keys are the main arm's places and even keys the off arm's. The mouse buttons are the two arms' weapon attacks.
-- **Both pistols:** holding both triggers, or both mouse buttons, fires Quick Draw from both pistols, 4 shots a second. An arm that is charging Line Shot stops firing until the shot is away.
+- **Both pistols:** holding both triggers, or both mouse buttons, fires Quick Draw from both pistols, 4 shots a second. The two take turns on one shared beat, so the shots are evenly spaced whichever trigger you pressed first. An arm that is charging Line Shot stops firing until the shot is away.
 
 | Wheel place | Main arm | Key | Off arm | Key |
 | --- | --- | --- | --- | --- |
