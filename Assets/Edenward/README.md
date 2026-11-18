@@ -181,7 +181,7 @@ The Gunslinger's first eight abilities against training dummies, on a grey-box f
 | Slot | Ability | Desktop | VR |
 | --- | --- | --- | --- |
 | Primary 1 | Quick Draw: 2 shots a second while held. No cooldown | Left mouse button | Main-hand trigger |
-| Primary 2 | Line Shot: hold up to 1.5 s, fires on release. No cooldown, but at most one shot every 0.75 s, and a full hold is the best use | Right mouse button | Off-hand trigger |
+| Primary 2 | Line Shot: hold up to 3 s, fires on release. 2 shots on a tap, 16 at a full hold. 5 s cooldown from the shot | Right mouse button | Off-hand trigger |
 | Wheel 1 | Scatter Shot: a cone of 6 shots, costs 20 Charge, 6 s cooldown | 1 | Hold the off-hand grip, move the hand up, release |
 | Wheel 2 | Mending Rounds: the primaries heal. 1 s between swaps | 2 | The same, to the right |
 | Wheel 3 | Jolt Round: an interrupt that deals 3 shots, 12 s cooldown | 3 | The same, down |
@@ -200,7 +200,7 @@ The six dummies:
 | Sparring dummy on the hills | The same cone, on rolling ground |
 | Sparring dummy on the slope | The same circle, half-way up the 45 degree slope |
 
-The display shows health, Charge, dash charges and the action set with cooldowns along the bottom, messages in the middle, and the combat meter on the right: damage, healing and damage taken for the current fight and the last one, with a line for each ability. A fight ends after 5 seconds without dealing or taking damage. Every ability has a cooldown except the two primaries, which are the main attack, and Tempo shortens each of them. On paper the full rotation is about 8.3 shots a second, which is about 240 damage a second with this test character, and the three damaging wheel abilities bring 28% of it: `python3 Tools/data/sim_gunslinger.py` shows the working.
+The display shows health, Charge, dash charges and the action set with cooldowns along the bottom, messages in the middle, and the combat meter on the right: damage, healing and damage taken for the current fight and the last one, with a line for each ability. A fight ends after 5 seconds without dealing or taking damage. Every ability has a cooldown except Quick Draw, which is the main attack, and Tempo shortens each of them. If you keep a button held, Line Shot starts its next hold by itself when its cooldown ends. On paper the full rotation is about 6.4 shots a second, which is about 185 damage a second with this test character. A full Line Shot is about 440 damage, a third of the total comes from it, and a third from the wheel abilities: `python3 Tools/data/sim_gunslinger.py` shows the working.
 
 ### The telegraphs
 

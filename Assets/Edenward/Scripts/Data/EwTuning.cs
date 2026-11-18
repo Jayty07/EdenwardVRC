@@ -12,8 +12,8 @@ public static class EwTuning
     public const float OVERDRIVE_DRAIN = 12f;
     // Seconds between Quick Draw shots in Overdrive: 3 shots a second
     public const float OVERDRIVE_QUICK_DRAW_REPEAT = 0.3333f;
-    // Seconds for a full Line Shot hold in Overdrive
-    public const float OVERDRIVE_LINE_SHOT_HOLD = 0.75f;
+    // Seconds for a full Line Shot hold in Overdrive: half the usual 3
+    public const float OVERDRIVE_LINE_SHOT_HOLD = 1.5f;
     // Movement speed as a multiple of the world's own walk run and strafe speeds: 1.5 is 50% faster
     public const float MOVE_SPEED = 1.5f;
     // How a held shot grows from its tap value to its full value: 1 is a straight line and 2 rises slowly at first and fastest at the end so that a full hold is the best use

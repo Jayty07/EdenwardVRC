@@ -3,7 +3,7 @@ CHARGE_MAX,100,The Gunslinger's Charge bar runs from 0 to this
 CHARGE_FADE,5,Charge lost each second out of combat
 OVERDRIVE_DRAIN,12,Charge drained each second while Overdrive is on
 OVERDRIVE_QUICK_DRAW_REPEAT,0.3333,Seconds between Quick Draw shots in Overdrive: 3 shots a second
-OVERDRIVE_LINE_SHOT_HOLD,0.75,Seconds for a full Line Shot hold in Overdrive
+OVERDRIVE_LINE_SHOT_HOLD,1.5,Seconds for a full Line Shot hold in Overdrive: half the usual 3
 MOVE_SPEED,1.5,Movement speed as a multiple of the world's own walk run and strafe speeds: 1.5 is 50% faster
 HOLD_CURVE,2,How a held shot grows from its tap value to its full value: 1 is a straight line and 2 rises slowly at first and fastest at the end so that a full hold is the best use
 LINE_SHOT_SLOW,0.3,Share of movement speed lost while Line Shot is held

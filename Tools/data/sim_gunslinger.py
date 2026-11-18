@@ -29,7 +29,7 @@ def run(start_at, wheel=('scatter_shot', 'barrage', 'jolt_round'), seconds=600.0
     ls_gain = num('line_shot', 'gain_full') if ls_gain_full is None else ls_gain_full
     charge, od, t = 0.0, False, 0.0
     lock = 0.0
-    next_qd, hold = 0.0, 0.0
+    next_qd, hold, ls_ready = 0.0, 0.0, 0.0
     ready = {k: 0.0 for k in wheel}
     pulses = []                                  # (time, shots)
     shots = {k: 0.0 for k in ('quick_draw', 'line_shot') + tuple(wheel)}
@@ -40,12 +40,14 @@ def run(start_at, wheel=('scatter_shot', 'barrage', 'jolt_round'), seconds=600.0
             shots['quick_draw'] += num('quick_draw', 'power')
             charge += qd_gain * gain
             next_qd = t + (TU['OVERDRIVE_QUICK_DRAW_REPEAT'] if od else num('quick_draw', 'repeat'))
-        hold += dt
+        if t >= ls_ready:
+            hold += dt                                # the hold starts when Line Shot's cooldown is over
         full = TU['OVERDRIVE_LINE_SHOT_HOLD'] if od else num('line_shot', 'hold')
         if hold >= full:                              # every Line Shot is held to full, so the curve does not matter here
             shots['line_shot'] += num('line_shot', 'power_full')
             charge += ls_gain * gain
             hold = 0.0
+            ls_ready = t + num('line_shot', 'cooldown') / (1.0 + tempo / 100.0)
         for k in wheel:
             if t >= ready[k] and charge >= num(k, 'cost'):
                 charge -= num(k, 'cost')
@@ -84,8 +86,8 @@ if __name__ == '__main__':
     show('  Overdrive at a full bar, no wheel abilities', run(100, wheel=()))
     r = run(100)
     print('  where the damage comes from, at a full bar: ' + ', '.join('%s %.0f%%' % (k, v / sum(r['shots'].values()) * 100) for k, v in r['shots'].items()))
-    print('Line Shot by how long it is held, in shots a second (the shortest time between two shots is %g s):' % num('line_shot', 'repeat'))
-    tap, full, hold, gap = num('line_shot', 'power'), num('line_shot', 'power_full'), num('line_shot', 'hold'), num('line_shot', 'repeat')
-    for label, h in (('pressed as fast as it allows', 0.0), ('held for half the time', hold / 2), ('held for three quarters', hold * 0.75), ('held to full', hold)):
+    tap, full, hold, cool = num('line_shot', 'power'), num('line_shot', 'power_full'), num('line_shot', 'hold'), num('line_shot', 'cooldown')
+    print('Line Shot by how long it is held (%g s to full, %g s cooldown from the shot, before Tempo):' % (hold, cool))
+    for label, h in (('a tap', 0.0), ('held for half the time', hold / 2), ('held for three quarters', hold * 0.75), ('held to full', hold)):
         size = tap + (full - tap) * (h / hold) ** TU['HOLD_CURVE']
-        print('  %-30s %.2f shots a shot, %.2f a second' % (label, size, size / max(h, gap)))
+        print('  %-26s %5.2f shots a shot, one every %4.1f s, %.2f a second' % (label, size, h + cool, size / max(h + cool, 0.1)))

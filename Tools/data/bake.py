@@ -22,7 +22,8 @@ Columns of abilities.csv:
   hold         for a held ability: seconds to a full hold
   repeat       the shortest time between two shots, in seconds. An ability with no hold keeps firing at this
                rate while its input is held. An ability with a hold cannot fire sooner than this after its last shot
-  cooldown     seconds. Every wheel, mobility and signature ability needs one; the primaries are the main attack and have none
+  cooldown     seconds. Every wheel, mobility and signature ability needs one. A primary needs a cooldown or a repeat.
+               The cooldown of an ability with a hold starts when its shot fires
   cost         class resource spent
   gain         class resource gained by a hit; gain_full is the gain at a full hold
   power        the size of the hit in shots; power_full is the size at a full hold
@@ -118,12 +119,12 @@ def abilities():
             fail('%s: a ring needs an outer radius in column b larger than its inner radius in column a.' % where)
         if r['hits'] != 'none' and r['shape'] == 'none':
             fail('%s: an ability that hits needs a shape.' % where)
-        if r['slot'] == 'primary' and float(r['repeat']) <= 0:
-            fail('%s: a primary has no cooldown, so it needs a repeat: the shortest time between two shots. Without one it can be fired as fast as the button is pressed.' % where)
+        if r['slot'] == 'primary' and float(r['repeat']) <= 0 and float(r['cooldown']) <= 0:
+            fail('%s: a primary needs a repeat (the shortest time between two shots) or a cooldown. Without one it can be fired as fast as the button is pressed.' % where)
         if int(r['pulses']) > 1 and float(r['pulse_gap']) <= 0:
             fail('%s: several pulses need a pulse_gap.' % where)
         if r['slot'] in ('wheel', 'mobility', 'signature') and float(r['cooldown']) <= 0:
-            fail('%s: every ability has a cooldown, except the primaries, which are the main attack.' % where)
+            fail('%s: every ability has a cooldown, except the main attack, which is a primary that keeps firing.' % where)
         if float(r['power_full']) < float(r['power']) or float(r['gain_full']) < float(r['gain']):
             fail('%s: the full-hold values must not be smaller than the tap values.' % where)
 

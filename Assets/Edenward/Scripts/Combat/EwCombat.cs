@@ -15,8 +15,8 @@ using VRC.Udon.Common;
 ///   - reads the action set's inputs on desktop and in VR;
 ///   - runs the Gunslinger's first eight abilities from the ability table: Quick Draw, Line
 ///     Shot, Quickstep, Scatter Shot, Mending Rounds, Jolt Round, Overdrive and Barrage;
-///   - keeps health, Charge, cooldowns and dash charges. Every ability has a cooldown except the
-///     two primaries, which are the main attack;
+///   - keeps health, Charge, cooldowns and dash charges. Every ability has a cooldown except
+///     Quick Draw, which is the main attack;
 ///   - draws every cast as a telegraph and works out what it hit, with EwGeo, on the map;
 ///   - tests the player's own position against the dummies' telegraphs as they land;
 ///   - counts damage, healing and damage taken for the current fight and the last one.
@@ -798,6 +798,15 @@ public class EwCombat : UdonSharpBehaviour
             Resolve(ab, at, yaw, 0f, heals);
         }
 
+        // an input that is still held when a held shot's cooldown ends starts the next hold by itself
+        for (int slot = 0; slot < 2; slot++)
+        {
+            if (holding || !held[slot]) continue;
+            int ab = actionSet[slot];
+            if (ab <= 0 || abHold[ab] <= 0f || abCooldown[ab] <= 0f || now < readyAt[ab]) continue;
+            BeginHold(slot, ab);
+        }
+
         if (holding)
         {
             int hand = HandOf(holdSlot);
@@ -827,6 +836,11 @@ public class EwCombat : UdonSharpBehaviour
     private void BeginHold(int slot, int ab)
     {
         if (holding) return;
+        if (now < readyAt[ab])
+        {
+            Say(abName[ab] + " is ready in " + (readyAt[ab] - now).ToString("0.0") + " s");
+            return;
+        }
         holdHeals = Heals(ab);
         holdTelegraph = telegraphs._Show(holdHeals ? EwTelegraphs.SOURCE_HEAL : EwTelegraphs.SOURCE_OWN, abShape[ab],
             Feet(), AimYaw(HandOf(slot)), abA[ab], abB[ab]);
@@ -858,6 +872,7 @@ public class EwCombat : UdonSharpBehaviour
             return;
         }
         nextShot[holdSlot] = Time.time + RefireSeconds(holdAbility);
+        readyAt[holdAbility] = Time.time + EwCombatMath.Cooldown(abCooldown[holdAbility], tempo);      // its cooldown starts with the shot
         float heldFor = Mathf.Clamp01((Time.time - holdStart) / HoldSeconds(holdAbility));
         Vector3 at = Feet();
         float yaw = AimYaw(HandOf(holdSlot));

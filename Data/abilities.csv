@@ -1,7 +1,7 @@
 id,key,name,class,slot,level,shape,a,b,range,cast,hold,repeat,cooldown,cost,gain,gain_full,power,power_full,pulses,pulse_gap,linger,hits,flags,note
 0,none,None,none,none,0,none,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,none,,Row 0 means no ability
 1,quick_draw,Quick Draw,gunslinger,primary,1,rect,25,0.6,0,0,0,0.5,0,0,3,3,1,1,0,0,0,first,mend,The main attack: no cooldown. 2 shots a second while held. 1 shot to the first enemy in the line
-2,line_shot,Line Shot,gunslinger,primary,1,rect,30,1.2,0,0,1.5,0.75,0,0,4,10,1.5,5,0,0,0,first,mend,The main attack: no cooldown but at most one shot every 0.75 s. Hold up to 1.5 s and fire on release. 1.5 shots on a tap rising to 5 at a full hold
+2,line_shot,Line Shot,gunslinger,primary,1,rect,30,1.2,0,0,3,0,5,0,4,20,2,16,0,0,0,first,mend,The heavy shot. Hold up to 3 s and fire on release. 2 shots on a tap rising to 16 at a full hold. 5 s cooldown from the shot
 3,quickstep,Quickstep,gunslinger,mobility,1,none,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,none,dash,A 6 m blink that uses one dash charge. 1 s between blinks
 4,scatter_shot,Scatter Shot,gunslinger,wheel,2,cone,8,60,0,0.4,0,0,6,20,0,0,6,6,0,0,0,all,,6 shots to every enemy in the cone
 5,mending_rounds,Mending Rounds,gunslinger,wheel,3,none,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,none,toggle,Both primaries heal allies and stop damaging enemies. 1 s between swaps
