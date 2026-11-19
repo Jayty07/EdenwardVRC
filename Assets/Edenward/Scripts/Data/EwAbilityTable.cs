@@ -422,9 +422,9 @@ public static class EwAbilityTable
             0f, 0f, 30f, 0f, 20f, 20f, 0f, 0f, 0f, 0f, 0f, 0f,
             30f, 35f, 30f, 50f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 1f, 2f, 1f, 2f, 0f, 1f, 0f, 0f, 1f, 1f,
-            2f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 0f, 1f, 1f,
-            2f, 2f, 2f, 2f, 2f, 0f, 1f, 2f, 1f, 2f, 2f, 0f,
-            0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 0f, 1f, 2f,
+            2f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 0f, 0.15f, 0.15f,
+            0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0f, 0.15f, 0.3f, 0.15f, 0.3f, 0.3f, 0f,
+            0f, 0f, 0f, 0f, 0.15f, 0f, 0f, 0f, 0f, 0f, 1f, 2f,
             1f, 0f, 3f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 25f, 0f, 20f, 30f, 0f, 15f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 40f, 0f
