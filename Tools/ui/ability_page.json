@@ -17,7 +17,8 @@
   "tier2Built": true,
   "tier4Built": true,
   "class": "gunslinger",
-  "arm": "either"
+  "arm": "either",
+  "tierKind": "damage"
  },
  {
   "id": "scatter_shot",
@@ -37,7 +38,8 @@
   "tier2Built": false,
   "tier4Built": true,
   "class": "gunslinger",
-  "arm": "either"
+  "arm": "either",
+  "tierKind": "damage"
  },
  {
   "id": "barrage",
@@ -57,7 +59,8 @@
   "tier2Built": false,
   "tier4Built": true,
   "class": "gunslinger",
-  "arm": "either"
+  "arm": "either",
+  "tierKind": "damage"
  },
  {
   "id": "fan_fire",
@@ -77,7 +80,8 @@
   "tier2Built": false,
   "tier4Built": false,
   "class": "gunslinger",
-  "arm": "either"
+  "arm": "either",
+  "tierKind": "damage"
  },
  {
   "id": "ricochet_round",
@@ -97,7 +101,8 @@
   "tier2Built": false,
   "tier4Built": false,
   "class": "gunslinger",
-  "arm": "either"
+  "arm": "either",
+  "tierKind": "damage"
  },
  {
   "id": "burning_round",
@@ -117,7 +122,8 @@
   "tier2Built": false,
   "tier4Built": false,
   "class": "gunslinger",
-  "arm": "either"
+  "arm": "either",
+  "tierKind": "damage"
  },
  {
   "id": "deadeye",
@@ -137,7 +143,8 @@
   "tier2Built": false,
   "tier4Built": false,
   "class": "gunslinger",
-  "arm": "either"
+  "arm": "either",
+  "tierKind": "damage"
  },
  {
   "id": "bullet_storm",
@@ -157,7 +164,8 @@
   "tier2Built": false,
   "tier4Built": false,
   "class": "gunslinger",
-  "arm": "either"
+  "arm": "either",
+  "tierKind": "damage"
  },
  {
   "id": "mending_rounds",
@@ -177,7 +185,8 @@
   "tier2Built": false,
   "tier4Built": false,
   "class": "gunslinger",
-  "arm": "either"
+  "arm": "either",
+  "tierKind": "healing"
  },
  {
   "id": "field_dressing",
@@ -197,7 +206,8 @@
   "tier2Built": true,
   "tier4Built": true,
   "class": "gunslinger",
-  "arm": "either"
+  "arm": "either",
+  "tierKind": "healing"
  },
  {
   "id": "adrenal_round",
@@ -217,7 +227,8 @@
   "tier2Built": false,
   "tier4Built": false,
   "class": "gunslinger",
-  "arm": "either"
+  "arm": "either",
+  "tierKind": "healing"
  },
  {
   "id": "suture_spray",
@@ -237,7 +248,8 @@
   "tier2Built": false,
   "tier4Built": false,
   "class": "gunslinger",
-  "arm": "either"
+  "arm": "either",
+  "tierKind": "healing"
  },
  {
   "id": "slow_drip",
@@ -257,7 +269,8 @@
   "tier2Built": false,
   "tier4Built": false,
   "class": "gunslinger",
-  "arm": "either"
+  "arm": "either",
+  "tierKind": "healing"
  },
  {
   "id": "kevlar_mist",
@@ -277,7 +290,8 @@
   "tier2Built": false,
   "tier4Built": false,
   "class": "gunslinger",
-  "arm": "either"
+  "arm": "either",
+  "tierKind": "shield"
  },
  {
   "id": "second_wind",
@@ -297,7 +311,8 @@
   "tier2Built": false,
   "tier4Built": false,
   "class": "gunslinger",
-  "arm": "either"
+  "arm": "either",
+  "tierKind": "healing"
  },
  {
   "id": "jolt_round",
@@ -317,7 +332,8 @@
   "tier2Built": true,
   "tier4Built": true,
   "class": "gunslinger",
-  "arm": "either"
+  "arm": "either",
+  "tierKind": "cooldown"
  },
  {
   "id": "smoke_shell",
@@ -337,7 +353,8 @@
   "tier2Built": false,
   "tier4Built": false,
   "class": "gunslinger",
-  "arm": "either"
+  "arm": "either",
+  "tierKind": "cooldown"
  },
  {
   "id": "perimeter",
@@ -357,7 +374,8 @@
   "tier2Built": false,
   "tier4Built": false,
   "class": "gunslinger",
-  "arm": "either"
+  "arm": "either",
+  "tierKind": "cooldown"
  },
  {
   "id": "bounty_mark",
@@ -377,7 +395,8 @@
   "tier2Built": false,
   "tier4Built": false,
   "class": "gunslinger",
-  "arm": "either"
+  "arm": "either",
+  "tierKind": "cooldown"
  },
  {
   "id": "hot_reload",
@@ -397,7 +416,8 @@
   "tier2Built": false,
   "tier4Built": false,
   "class": "gunslinger",
-  "arm": "either"
+  "arm": "either",
+  "tierKind": "cooldown"
  },
  {
   "id": "teeth_in",
@@ -417,7 +437,8 @@
   "tier2": "Builds 10 more Momentum",
   "tier4": "Double against an Exposed foe",
   "tier2Built": false,
-  "tier4Built": false
+  "tier4Built": false,
+  "tierKind": "damage"
  },
  {
   "id": "sawtooth_arc",
@@ -437,7 +458,8 @@
   "tier2": "Slows foes hit by 20% for 3 s",
   "tier4": "A second circle 0.5 s later for half",
   "tier2Built": false,
-  "tier4Built": false
+  "tier4Built": false,
+  "tierKind": "damage"
  },
  {
   "id": "overhead_rip",
@@ -457,7 +479,8 @@
   "tier2": "Removes an interrupt armor pip",
   "tier4": "The line deals 3 more hits 1 s later",
   "tier2Built": false,
-  "tier4Built": false
+  "tier4Built": false,
+  "tierKind": "damage"
  },
  {
   "id": "plasma_lance",
@@ -477,7 +500,8 @@
   "tier2": "The line burns: 4 hits over 4 s",
   "tier4": "Hits Exposed foes for double",
   "tier2Built": false,
-  "tier4Built": false
+  "tier4Built": false,
+  "tierKind": "damage"
  },
  {
   "id": "bury_the_blade",
@@ -497,7 +521,8 @@
   "tier2": "Refunds 20 Momentum if it kills",
   "tier4": "Passes through to a second foe",
   "tier2Built": false,
-  "tier4Built": false
+  "tier4Built": false,
+  "tierKind": "damage"
  },
  {
   "id": "revving_slash",
@@ -517,7 +542,8 @@
   "tier2": "A full hold hits every foe on the line",
   "tier4": "A full hold readies Teeth In",
   "tier2Built": false,
-  "tier4Built": false
+  "tier4Built": false,
+  "tierKind": "damage"
  },
  {
   "id": "serrate",
@@ -537,7 +563,8 @@
   "tier2": "Rend spreads to one nearby foe",
   "tier4": "A Rended foe takes 10% more from swings",
   "tier2Built": false,
-  "tier4Built": false
+  "tier4Built": false,
+  "tierKind": "damage"
  },
  {
   "id": "faultline",
@@ -557,7 +584,8 @@
   "tier2": "The wind-up is 0.5 s",
   "tier4": "The line burns: 10 hits over 5 s",
   "tier2Built": false,
-  "tier4Built": false
+  "tier4Built": false,
+  "tierKind": "damage"
  },
  {
   "id": "hold_the_line",
@@ -577,7 +605,8 @@
   "tier2": "Swings build 2 more Momentum while it is on",
   "tier4": "A guarded hit heals 1% of health",
   "tier2Built": false,
-  "tier4Built": false
+  "tier4Built": false,
+  "tierKind": "guard"
  },
  {
   "id": "challenge_flare",
@@ -597,7 +626,8 @@
   "tier2": "Taunts every foe on the line",
   "tier4": "Taunted foes deal 10% less damage for 6 s",
   "tier2Built": false,
-  "tier4Built": false
+  "tier4Built": false,
+  "tierKind": "duration"
  },
  {
   "id": "brace",
@@ -617,7 +647,8 @@
   "tier2": "Lasts 8 s",
   "tier4": "Ends with a circle of 4 m: 1 hit for each hit taken",
   "tier2Built": false,
-  "tier4Built": false
+  "tier4Built": false,
+  "tierKind": "guard"
  },
  {
   "id": "snarl",
@@ -637,7 +668,8 @@
   "tier2": "Also taunts the strongest foe hit",
   "tier4": "The circle is 8 m",
   "tier2Built": false,
-  "tier4Built": false
+  "tier4Built": false,
+  "tierKind": "damage"
  },
  {
   "id": "grit",
@@ -657,7 +689,8 @@
   "tier2": "20% of health",
   "tier4": "Damage absorbed builds Momentum",
   "tier2Built": false,
-  "tier4Built": false
+  "tier4Built": false,
+  "tierKind": "shield"
  },
  {
   "id": "steel_curtain",
@@ -677,7 +710,8 @@
   "tier2": "Lasts 12 s",
   "tier4": "Allies inside cannot be knocked down",
   "tier2Built": false,
-  "tier4Built": false
+  "tier4Built": false,
+  "tierKind": "guard"
  },
  {
   "id": "unbroken",
@@ -697,7 +731,8 @@
   "tier2": "Heals 20% of health over its time",
   "tier4": "Taunts every foe within 8 m when it starts",
   "tier2Built": false,
-  "tier4Built": false
+  "tier4Built": false,
+  "tierKind": "guard"
  },
  {
   "id": "concussion_round",
@@ -717,7 +752,8 @@
   "tier2": "Breaking a cast gives 25 Momentum",
   "tier4": "Breaking a cast resets the cooldown",
   "tier2Built": false,
-  "tier4Built": false
+  "tier4Built": false,
+  "tierKind": "cooldown"
  },
  {
   "id": "tether_shot",
@@ -737,7 +773,8 @@
   "tier2": "Roots for 1.5 s first",
   "tier4": "Pulls the foe 4 m toward the Vanguard",
   "tier2Built": false,
-  "tier4Built": false
+  "tier4Built": false,
+  "tierKind": "cooldown"
  },
  {
   "id": "prime_the_engine",
@@ -757,7 +794,8 @@
   "tier2": "Also refills a dash charge",
   "tier4": "The next spender costs nothing",
   "tier2Built": false,
-  "tier4Built": false
+  "tier4Built": false,
+  "tierKind": "cooldown"
  },
  {
   "id": "break_free",
@@ -777,7 +815,8 @@
   "tier2": "Also a 3 m dash",
   "tier4": "Also clears one damage over time",
   "tier2Built": false,
-  "tier4Built": false
+  "tier4Built": false,
+  "tierKind": "cooldown"
  },
  {
   "id": "marking_flare",
@@ -797,6 +836,7 @@
   "tier2": "Lasts 16 s",
   "tier4": "Marks every foe on the line",
   "tier2Built": false,
-  "tier4Built": false
+  "tier4Built": false,
+  "tierKind": "cooldown"
  }
 ]

@@ -142,4 +142,10 @@ public static class EwTuning
     public const float REDLINE_BONUS = 0.3f;
     // Ripcord: seconds after the dash in which the next swing counts as full
     public const float RIPCORD_WINDOW = 1f;
+    // A Chop's line: metres forward (1.2 m wide)
+    public const float SWING_CHOP_LENGTH = 5f;
+    // A Sweep's cone: metres out (110 degrees wide)
+    public const float SWING_SWEEP_RADIUS = 4.375f;
+    // A Thrust's line: metres forward (0.8 m wide)
+    public const float SWING_THRUST_LENGTH = 5.625f;
 }

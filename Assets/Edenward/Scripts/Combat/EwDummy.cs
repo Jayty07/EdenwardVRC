@@ -172,6 +172,12 @@ public class EwDummy : UdonSharpBehaviour
         if (disposition != Friendly) tauntedUntil = until;
     }
 
+    /// <summary>Whether a taunt is on it now.</summary>
+    public bool _Taunted()
+    {
+        return Time.time < tauntedUntil;
+    }
+
     /// <summary>Damage lands. Returns what it took after its Armor and the Exposed bonus.</summary>
     public float _Hit(float amount, int attackerLevel, bool crit)
     {

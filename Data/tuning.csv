@@ -68,3 +68,6 @@ FINISHER_LOW,0.3,Bury the Blade: hits a foe below this share of its health for d
 REDLINE_SECONDS,10,Redline: how long the chain runs flat out
 REDLINE_BONUS,0.3,Redline: swings deal this much more
 RIPCORD_WINDOW,1,Ripcord: seconds after the dash in which the next swing counts as full
+SWING_CHOP_LENGTH,5,A Chop's line: metres forward (1.2 m wide)
+SWING_SWEEP_RADIUS,4.375,A Sweep's cone: metres out (110 degrees wide)
+SWING_THRUST_LENGTH,5.625,A Thrust's line: metres forward (0.8 m wide)

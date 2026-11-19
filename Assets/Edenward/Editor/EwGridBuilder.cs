@@ -14,7 +14,8 @@ public static partial class EwProvingGroundBuilder
         public Image[] nodeRings = new Image[36], nodeEdges = new Image[36], nodeInners = new Image[36];
         public Text[] nodeNumbers = new Text[36], keyNames = new Text[9], pathCounts = new Text[3];
         public Image[] trackFills = new Image[3];
-        public Color[] pathColours = new Color[3];
+        public Color[] pathColours = new Color[6];
+        public Text[] pathNames = new Text[3], pathRoles = new Text[3], pathRules = new Text[3], statNames = new Text[3];
         public Image pointsFrame, pointsBack;
         public Text pointsText, classText;
         public Image[] loadoutFrames = new Image[4], loadoutBacks = new Image[4];
@@ -58,13 +59,18 @@ public static partial class EwProvingGroundBuilder
     {
         Sprite disc = UiSprite("EwUi_disc");
         Sprite diamond = UiSprite("EwUi_diamond");
-        string[] pathNames = EwGridData.PathName();
-        string[] roles = EwGridData.PathRole();
-        string[] keyNames = EwGridData.KeyName();
-        string[] rules = { "+1.5% DAMAGE A SMALL NODE", "+1.5% HEALING A SMALL NODE", "+0.75% OF EACH A SMALL NODE" };
+        // drawn with the Gunslinger's words; EwTablet rewrites them for the class in play
+        string[] pathNames = EwGridData.PathName(0);
+        string[] roles = EwGridData.PathRole(0);
+        string[] keyNames = EwGridData.KeyName(0);
+        string[] rules = EwGridData.RuleText(0);
         gp.pathColours[0] = KindColour("line_shot");
         gp.pathColours[1] = KindColour("suture_spray");
         gp.pathColours[2] = Cream;
+        // the Vanguard's: Assault in rose, Bulwark in the guards' blue, Versatile in cream
+        gp.pathColours[3] = KindColour("teeth_in");
+        gp.pathColours[4] = KindColour("hold_the_line");
+        gp.pathColours[5] = Cream;
 
         // along the top: the class and level, the points left, the reset, and the four loadouts
         Image inside;
@@ -91,10 +97,13 @@ public static partial class EwProvingGroundBuilder
         {
             float y0 = GridRowY[p];
             float cy = y0 + GridTrackDy;
-            Plain("Path" + p, page, font, 248f, y0 + 22f, 240f, 40f, 36, TextAnchor.UpperLeft, gp.pathColours[p]).text = pathNames[p];
-            Plain("Role" + p, page, font, 248f, y0 + 66f, 240f, 20f, 17, TextAnchor.UpperLeft, Mute).text = roles[p];
+            gp.pathNames[p] = Plain("Path" + p, page, font, 248f, y0 + 22f, 240f, 40f, 36, TextAnchor.UpperLeft, gp.pathColours[p]);
+            gp.pathNames[p].text = pathNames[p];
+            gp.pathRoles[p] = Plain("Role" + p, page, font, 248f, y0 + 66f, 240f, 20f, 17, TextAnchor.UpperLeft, Mute);
+            gp.pathRoles[p].text = roles[p];
             gp.pathCounts[p] = Plain("Count" + p, page, font, 248f, y0 + 92f, 240f, 30f, 26, TextAnchor.UpperLeft, Cream);
-            Wrapped("Rule" + p, page, font, 248f, y0 + 128f, 236f, 40f, 15, TextAnchor.UpperLeft, Mute).text = rules[p];
+            gp.pathRules[p] = Wrapped("Rule" + p, page, font, 248f, y0 + 128f, 236f, 40f, 15, TextAnchor.UpperLeft, Mute);
+            gp.pathRules[p].text = rules[p];
 
             Box("Track" + p, page, white, GridNodeX, cy - 3f, 11f * GridNodeStep, 6f, Ink3);
             gp.trackFills[p] = Fill(Box("Bought" + p, page, white, GridNodeX, cy - 3f, 11f * GridNodeStep, 6f, gp.pathColours[p]), Image.FillMethod.Horizontal, 0);
@@ -142,7 +151,8 @@ public static partial class EwProvingGroundBuilder
             float x = 270f + s * 188f;
             stats[s] = Plain("Stat" + s, page, font, x, 760f, 180f, 50f, 44, TextAnchor.UpperLeft, statColours[s]);
             stats[s].text = "+0%";
-            Plain("StatName" + s, page, font, x, 812f, 180f, 20f, 17, TextAnchor.UpperLeft, Mute).text = statNames[s];
+            gp.statNames[s] = Plain("StatName" + s, page, font, x, 812f, 180f, 20f, 17, TextAnchor.UpperLeft, Mute);
+            gp.statNames[s].text = statNames[s];
         }
         gp.damage = stats[0];
         gp.healing = stats[1];
@@ -188,6 +198,10 @@ public static partial class EwProvingGroundBuilder
         tablet.pathCounts = gp.pathCounts;
         tablet.trackFills = gp.trackFills;
         tablet.pathColours = gp.pathColours;
+        tablet.pathNameTexts = gp.pathNames;
+        tablet.pathRoleTexts = gp.pathRoles;
+        tablet.pathRuleTexts = gp.pathRules;
+        tablet.statNameTexts = gp.statNames;
         tablet.gridPointsFrame = gp.pointsFrame;
         tablet.gridPointsBack = gp.pointsBack;
         tablet.gridPointsText = gp.pointsText;

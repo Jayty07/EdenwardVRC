@@ -533,6 +533,15 @@ public static class EwAbilityPage
         };
     }
 
+    /// <summary>What tiers 1 and 3 each raise by 10%, as EwAbilityTable's TIER_ constants: 1 damage, 2 healing, 3 shield, 4 guard, 5 duration, 6 cooldown.</summary>
+    public static int[] TierKind()
+    {
+        return new int[]
+        {
+            1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 2, 6, 6, 6, 6, 6, 1, 1, 1, 1, 1, 1, 1, 1, 4, 5, 4, 1, 3, 4, 4, 6, 6, 6, 6, 6
+        };
+    }
+
     /// <summary>The hover card's placeholder clip: 0 line, 1 cone, 2 circle round the player, 3 placed circle, 4 ring, 5 no shape.</summary>
     public static int[] Clip()
     {

@@ -147,7 +147,13 @@ public class EwTablet : UdonSharpBehaviour
     public Text[] pathCounts;
     [Tooltip("The bought part of each path's line.")]
     public Image[] trackFills;
+    [Tooltip("Each path's colour, the Gunslinger's three then the Vanguard's three.")]
     public Color[] pathColours;
+    [Tooltip("Each path's name, role and rule, and the three stat names under THIS BUILD GIVES. The page rewrites them for the class in play.")]
+    public Text[] pathNameTexts;
+    public Text[] pathRoleTexts;
+    public Text[] pathRuleTexts;
+    public Text[] statNameTexts;
     public Image gridPointsFrame;
     public Image gridPointsBack;
     public Text gridPointsText;
@@ -233,7 +239,7 @@ public class EwTablet : UdonSharpBehaviour
     public const int PageSettings = 7;
 
     /// <summary>Raised whenever the builder has to make the tablet differently.</summary>
-    public const int Version = 11;
+    public const int Version = 12;
 
     private const string KeyMainArm = "ew_main_arm_right";
     private const string KeyPhoto = "ew_photosensitive";
@@ -243,6 +249,8 @@ public class EwTablet : UdonSharpBehaviour
     private const string KeyPlaceVanguard = "ew_pg_vplace_";   // the Vanguard's loadout, the same way
     private const string KeyTier = "ew_pg_tier_";       // the proving ground's tiers, one number for each ability, by its key
     private const string KeyGrid = "ew_pg_grid_";       // nodes bought, by loadout and path: ew_pg_grid_0_2 is loadout 1's Versatile
+    private const string KeyGridVanguard = "ew_pg_vgrid_";     // the Vanguard's, the same way
+    private const string KeyGridLoadoutVanguard = "ew_pg_vgrid_loadout";
     private const string KeyGridLoadout = "ew_pg_grid_loadout";
     private const string KeySetting = "ew_set_";           // each setting's choice, by its key
 
@@ -296,6 +304,7 @@ public class EwTablet : UdonSharpBehaviour
     private int[] rowGroup;
     private int[] rowClass;                  // 0 Gunslinger, 1 Vanguard
     private int[] rowArm;                    // 0 either wheel, 1 the main arm only, 2 the off arm only
+    private int[] rowTierKind;               // what tiers 1 and 3 raise: EwAbilityTable's TIER_ constants
     private int shownClass = -1;             // the class whose rows the page shows
     private string notice = "";              // a refusal the page shows until the next pick
     private int clipShown = -1;
@@ -310,9 +319,10 @@ public class EwTablet : UdonSharpBehaviour
     private Color mute;
     private Color gold;
     private Color green;
-    // the grid: each loadout's split, three numbers each, and the loadout shown
+    // the grid: each class's four loadouts' splits, three numbers each, and each class's loadout in use
     private int[] splits;
-    private int loadout;
+    private int[] loadouts;
+    private int gridShownClass = -1;         // the class whose words the Grid page shows
     private string[] gridPathNames;
     private string[] gridSmall;
     private string[] gridKeyNames;
@@ -343,12 +353,13 @@ public class EwTablet : UdonSharpBehaviour
         names = EwAbilityTable.Name();
         pageNames = new string[] { "CHARACTER", "ABILITIES", "GRID", "INVENTORY", "QUESTS", "MAP", "GROUP", "SETTINGS" };
         placeKeys = new string[] { "1", "3", "5", "7", "9", "2", "4", "6", "8", "0" };
-        splits = new int[4 * EwGridData.Paths];
-        gridPathNames = EwGridData.PathName();
-        gridSmall = EwGridData.SmallText();
-        gridKeyNames = EwGridData.KeyName();
-        gridKeyTexts = EwGridData.KeyText();
-        gridKeyBuilt = EwGridData.KeyBuilt();
+        splits = new int[EwGridData.Classes * 4 * EwGridData.Paths];
+        loadouts = new int[EwGridData.Classes];
+        gridPathNames = EwGridData.PathName(0);
+        gridSmall = EwGridData.SmallText(0);
+        gridKeyNames = EwGridData.KeyName(0);
+        gridKeyTexts = EwGridData.KeyText(0);
+        gridKeyBuilt = EwGridData.KeyBuilt(0);
         settingDefault = EwSettingsData.Default();
         settingKeys = EwSettingsData.Key();
         settingBuilt = EwSettingsData.Built();
@@ -384,6 +395,7 @@ public class EwTablet : UdonSharpBehaviour
         rowGroup = EwAbilityPage.Group();
         rowClass = EwAbilityPage.ClassOf();
         rowArm = EwAbilityPage.Arm();
+        rowTierKind = EwAbilityPage.TierKind();
         rowTier = new int[rows];
         rowScale = new float[rows];
         for (int row = 0; row < rows; row++) rowScale[row] = 1f;
@@ -1125,15 +1137,13 @@ public class EwTablet : UdonSharpBehaviour
     /// <summary>The foot of the hover card: what the next tier does, or that all four are bought.</summary>
     private string NextTierWords(int row)
     {
-        if (rowAbility[row] <= 0) return "Tiers 1 and 3 raise its numbers. Tiers 2 and 4 change how it works.";
+        if (rowAbility[row] <= 0) return "Tiers 1 and 3: " + TierRaise(row) + " Tiers 2 and 4 change how it works.";
         int next = rowTier[row] + 1;
         if (next > 4) return "All four tiers bought.";
         string words;
         if (next == 1 || next == 3)
         {
-            if (rowGroup[row] == 2) words = "10% shorter cooldown.";
-            else if (rowDoes[row] == "HEALING") words = "10% more healing.";
-            else words = "10% more damage.";
+            words = TierRaise(row);
         }
         else
         {
@@ -1143,6 +1153,18 @@ public class EwTablet : UdonSharpBehaviour
             words = words + "." + (built ? "" : " Not built yet.");
         }
         return "Next, tier " + next.ToString() + ": " + words;
+    }
+
+    /// <summary>What each of tiers 1 and 3 adds, in words: always 10% more of the ability's main number.</summary>
+    private string TierRaise(int row)
+    {
+        int kind = rowTierKind[row];
+        if (kind == EwAbilityTable.TIER_HEALING) return "10% more healing.";
+        if (kind == EwAbilityTable.TIER_SHIELD) return "a 10% larger shield.";
+        if (kind == EwAbilityTable.TIER_GUARD) return "a 10% stronger damage cut, so 40% becomes 44%.";
+        if (kind == EwAbilityTable.TIER_DURATION) return "its effect lasts 10% longer.";
+        if (kind == EwAbilityTable.TIER_COOLDOWN) return "10% shorter cooldown.";
+        return "10% more damage.";
     }
 
     // ---- the hover card ---------------------------------------------------------------------
@@ -1306,9 +1328,22 @@ public class EwTablet : UdonSharpBehaviour
         return combat.level / 2 + Mathf.Clamp(combat.gridFound, 0, 10);
     }
 
+    /// <summary>Where a class's loadout starts in splits.</summary>
+    private int GridBase(int cls, int lo)
+    {
+        return ((cls == 1 ? 1 : 0) * 4 + lo) * EwGridData.Paths;
+    }
+
+    /// <summary>Nodes bought on a path, in the class in play's loadout in use.</summary>
     private int GridHave(int path)
     {
-        return splits[loadout * EwGridData.Paths + path];
+        int cls = ClassNow();
+        return splits[GridBase(cls, loadouts[cls]) + path];
+    }
+
+    private string GridKeyOf(int cls)
+    {
+        return cls == 1 ? KeyGridVanguard : KeyGrid;
     }
 
     private int GridLeft()
@@ -1328,8 +1363,9 @@ public class EwTablet : UdonSharpBehaviour
         if (i == have && GridLeft() > 0) have += 1;
         else if (i == have - 1) have -= 1;
         else return;
-        splits[loadout * EwGridData.Paths + path] = have;
-        PlayerData.SetInt(KeyGrid + loadout.ToString() + "_" + path.ToString(), have);
+        int cls = ClassNow();
+        splits[GridBase(cls, loadouts[cls]) + path] = have;
+        PlayerData.SetInt(GridKeyOf(cls) + loadouts[cls].ToString() + "_" + path.ToString(), have);
         ApplyGrid();
     }
 
@@ -1337,25 +1373,98 @@ public class EwTablet : UdonSharpBehaviour
     private void SetLoadout(int which)
     {
         if (Locked() || which < 0 || which > 3) return;
-        loadout = which;
-        PlayerData.SetInt(KeyGridLoadout, loadout);
+        int cls = ClassNow();
+        loadouts[cls] = which;
+        PlayerData.SetInt(cls == 1 ? KeyGridLoadoutVanguard : KeyGridLoadout, which);
         ApplyGrid();
     }
 
     private void ResetGrid()
     {
         if (Locked()) return;
+        int cls = ClassNow();
         for (int p = 0; p < EwGridData.Paths; p++)
         {
-            splits[loadout * EwGridData.Paths + p] = 0;
-            PlayerData.SetInt(KeyGrid + loadout.ToString() + "_" + p.ToString(), 0);
+            splits[GridBase(cls, loadouts[cls]) + p] = 0;
+            PlayerData.SetInt(GridKeyOf(cls) + loadouts[cls].ToString() + "_" + p.ToString(), 0);
         }
         ApplyGrid();
     }
 
+    /// <summary>The class in play's split goes to the combat manager.</summary>
     private void ApplyGrid()
     {
-        if (combat != null) combat._SetGrid(GridHave(0), GridHave(1), GridHave(2));
+        ApplyGridOf(ClassNow());
+    }
+
+    /// <summary>A class's loadout in use goes to the combat manager, which keeps each class's grid.</summary>
+    private void ApplyGridOf(int cls)
+    {
+        if (combat == null) return;
+        int at = GridBase(cls, loadouts[cls]);
+        combat._SetClassGrid(cls, splits[at], splits[at + 1], splits[at + 2]);
+    }
+
+    /// <summary>
+    /// The Grid page's words change to the class in play: the second path is Remedy for the
+    /// Gunslinger and Bulwark for the Vanguard, and a class that cannot heal shows no healing.
+    /// </summary>
+    private void ShowGridClass(int cls)
+    {
+        gridShownClass = cls;
+        gridPathNames = EwGridData.PathName(cls);
+        gridSmall = EwGridData.SmallText(cls);
+        gridKeyNames = EwGridData.KeyName(cls);
+        gridKeyTexts = EwGridData.KeyText(cls);
+        gridKeyBuilt = EwGridData.KeyBuilt(cls);
+        string[] roles = EwGridData.PathRole(cls);
+        string[] rules = EwGridData.RuleText(cls);
+        for (int p = 0; p < EwGridData.Paths; p++)
+        {
+            Color colour = PathColour(p);
+            if (pathNameTexts != null && p < pathNameTexts.Length && pathNameTexts[p] != null)
+            {
+                pathNameTexts[p].text = gridPathNames[p];
+                pathNameTexts[p].color = colour;
+            }
+            if (pathRoleTexts != null && p < pathRoleTexts.Length && pathRoleTexts[p] != null) pathRoleTexts[p].text = roles[p];
+            if (pathRuleTexts != null && p < pathRuleTexts.Length && pathRuleTexts[p] != null) pathRuleTexts[p].text = rules[p];
+            if (trackFills != null && p < trackFills.Length && trackFills[p] != null) trackFills[p].color = colour;
+        }
+        if (keyNames != null)
+        {
+            for (int k = 0; k < keyNames.Length && k < gridKeyNames.Length; k++)
+            {
+                if (keyNames[k] == null) continue;
+                string name = gridKeyNames[k];
+                int space = name.IndexOf(' ');
+                keyNames[k].text = space > 0 ? name.Substring(0, space) + "\n" + name.Substring(space + 1) : name;
+            }
+        }
+        // THIS BUILD GIVES: damage, healing and health, or for a class that cannot heal damage and health
+        bool heals = EwGridData.Heals(cls);
+        if (statNameTexts != null && statNameTexts.Length >= 3)
+        {
+            if (statNameTexts[0] != null) statNameTexts[0].text = "DAMAGE";
+            if (statNameTexts[1] != null) statNameTexts[1].text = heals ? "HEALING" : "HEALTH";
+            if (statNameTexts[2] != null) statNameTexts[2].text = heals ? "HEALTH" : "";
+        }
+        if (gridDamageText != null) gridDamageText.color = PathColour(0);
+        if (gridHealingText != null) gridHealingText.color = PathColour(1);
+        if (gridHealthText != null)
+        {
+            gridHealthText.color = cream;
+            gridHealthText.enabled = heals;
+        }
+    }
+
+    /// <summary>A path's colour for the class in play.</summary>
+    private Color PathColour(int path)
+    {
+        int i = ClassNow() * EwGridData.Paths + path;
+        if (pathColours != null && i < pathColours.Length) return pathColours[i];
+        if (pathColours != null && path < pathColours.Length) return pathColours[path];
+        return cream;
     }
 
     private string Percent(float value)
@@ -1377,12 +1486,14 @@ public class EwTablet : UdonSharpBehaviour
     private void ShowGrid()
     {
         if (combat == null || splits == null) return;
+        int cls = ClassNow();
+        if (cls != gridShownClass) ShowGridClass(cls);
         int left = GridLeft();
         bool locked = Locked();
         for (int p = 0; p < EwGridData.Paths; p++)
         {
             int have = GridHave(p);
-            Color colour = pathColours != null && p < pathColours.Length ? pathColours[p] : cream;
+            Color colour = PathColour(p);
             for (int i = 0; i < EwGridData.Nodes; i++)
             {
                 int n = p * EwGridData.Nodes + i;
@@ -1412,16 +1523,19 @@ public class EwTablet : UdonSharpBehaviour
         if (gridPointsBack != null) gridPointsBack.color = left > 0 ? gold : ink;
         for (int b = 0; b < 4; b++)
         {
-            bool on = b == loadout;
-            bool used = splits[b * 3] + splits[b * 3 + 1] + splits[b * 3 + 2] > 0;
+            bool on = b == loadouts[cls];
+            int at = GridBase(cls, b);
+            bool used = splits[at] + splits[at + 1] + splits[at + 2] > 0;
             if (loadoutFrames != null && b < loadoutFrames.Length && loadoutFrames[b] != null) loadoutFrames[b].color = on ? cream : ink3;
             if (loadoutBacks != null && b < loadoutBacks.Length && loadoutBacks[b] != null) loadoutBacks[b].color = on ? cream : (used ? new Color(0.173f, 0.153f, 0.192f, 1f) : ink);
             if (loadoutTexts != null && b < loadoutTexts.Length && loadoutTexts[b] != null) loadoutTexts[b].color = on ? ink : (used ? cream : mute);
         }
 
+        bool heals = EwGridData.Heals(cls);
         if (gridDamageText != null) gridDamageText.text = Percent(combat._GridPercent(0));
-        if (gridHealingText != null) gridHealingText.text = Percent(combat._GridPercent(1));
-        if (gridHealthText != null) gridHealthText.text = Percent(combat._GridPercent(2));
+        // a class that cannot heal shows health in the middle and nothing after it
+        if (gridHealingText != null) gridHealingText.text = Percent(combat._GridPercent(heals ? 1 : 2));
+        if (gridHealthText != null) gridHealthText.text = heals ? Percent(combat._GridPercent(2)) : "";
         if (gridKeysText != null)
         {
             string keys = "";
@@ -1436,8 +1550,9 @@ public class EwTablet : UdonSharpBehaviour
         if (gridRoleText != null)
         {
             int role = GridRole();
-            gridRoleText.text = role == 0 ? "DAMAGE" : (role == 1 ? "HEALER" : (role == 2 ? "ALL-ROUNDER" : "NONE YET"));
-            gridRoleText.color = (role == 0 || role == 1) && pathColours != null && role < pathColours.Length ? pathColours[role] : cream;
+            string[] roleNames = EwGridData.RoleName(cls);
+            gridRoleText.text = role >= 0 ? roleNames[role] : "NONE YET";
+            gridRoleText.color = role == 0 || role == 1 ? PathColour(role) : cream;
         }
         int found = Mathf.Clamp(combat.gridFound, 0, 10);
         int total = GridTotal();
@@ -1473,7 +1588,7 @@ public class EwTablet : UdonSharpBehaviour
         float tipLeft = Mathf.Clamp(x - 170f, 248f, 1560f - 340f);
         float tipTop = path < 2 ? cy + 84f : cy - 56f - 200f;
         gridTip.anchoredPosition = new Vector2(tipLeft, -tipTop);
-        Color colour = pathColours != null && path < pathColours.Length ? pathColours[path] : cream;
+        Color colour = PathColour(path);
         if (tipTitle != null) tipTitle.color = colour;
         if (key)
         {
@@ -1694,25 +1809,29 @@ public class EwTablet : UdonSharpBehaviour
         }
         // the grid: each loadout's split, taken only if it fits the points this character has
         int points = GridTotal();
-        for (int lo = 0; lo < 4; lo++)
+        for (int gc = 0; gc < EwGridData.Classes; gc++)
         {
-            int used = 0;
-            for (int p = 0; p < EwGridData.Paths; p++)
+            for (int lo = 0; lo < 4; lo++)
             {
-                int bought;
-                int have = 0;
-                if (PlayerData.TryGetInt(player, KeyGrid + lo.ToString() + "_" + p.ToString(), out bought)) have = Mathf.Clamp(bought, 0, EwGridData.Nodes);
-                splits[lo * EwGridData.Paths + p] = have;
-                used += have;
+                int used = 0;
+                int at = GridBase(gc, lo);
+                for (int p = 0; p < EwGridData.Paths; p++)
+                {
+                    int bought;
+                    int have = 0;
+                    if (PlayerData.TryGetInt(player, GridKeyOf(gc) + lo.ToString() + "_" + p.ToString(), out bought)) have = Mathf.Clamp(bought, 0, EwGridData.Nodes);
+                    splits[at + p] = have;
+                    used += have;
+                }
+                if (used > points)
+                {
+                    for (int p = 0; p < EwGridData.Paths; p++) splits[at + p] = 0;
+                }
             }
-            if (used > points)
-            {
-                for (int p = 0; p < EwGridData.Paths; p++) splits[lo * EwGridData.Paths + p] = 0;
-            }
+            int savedLoadout;
+            if (PlayerData.TryGetInt(player, gc == 1 ? KeyGridLoadoutVanguard : KeyGridLoadout, out savedLoadout)) loadouts[gc] = Mathf.Clamp(savedLoadout, 0, 3);
+            ApplyGridOf(gc);
         }
-        int savedLoadout;
-        if (PlayerData.TryGetInt(player, KeyGridLoadout, out savedLoadout)) loadout = Mathf.Clamp(savedLoadout, 0, 3);
-        ApplyGrid();
         if (combat != null && combat.wheels != null)
         {
             int[] slots = EwAbilityTable.Slot();
@@ -1779,8 +1898,12 @@ public class EwTablet : UdonSharpBehaviour
         }
         if (statGrid != null)
         {
-            statGrid.text = "THE GRID ADDS " + Percent(combat._GridPercent(0)) + " DAMAGE, " + Percent(combat._GridPercent(1))
-                + " HEALING, " + Percent(combat._GridPercent(2)) + " HEALTH";
+            if (EwGridData.Heals(ClassNow()))
+            {
+                statGrid.text = "THE GRID ADDS " + Percent(combat._GridPercent(0)) + " DAMAGE, " + Percent(combat._GridPercent(1))
+                    + " HEALING, " + Percent(combat._GridPercent(2)) + " HEALTH";
+            }
+            else statGrid.text = "THE GRID ADDS " + Percent(combat._GridPercent(0)) + " DAMAGE, " + Percent(combat._GridPercent(2)) + " HEALTH";
         }
     }
 

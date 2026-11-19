@@ -34,6 +34,10 @@ Columns of abilities.csv:
   hits         none, first (the nearest target in the shape) or all
   flags        any of: mend (heals while Mending Rounds is on), heal, interrupt, toggle, dash, slow, taunt, sword (the Vanguard's
                main-arm wheel only), cannon (the Vanguard's off-arm wheel only), finisher. Separate with spaces
+  tier         for a wheel ability, the number its tiers 1 and 3 each raise by 10%: damage, healing, shield (the size
+               of a shield), guard (the share of damage a guard or stance cuts), duration (how long its effect lasts)
+               or cooldown (10% shorter). An attack raises damage, a heal healing, a utility ability its cooldown.
+               none for everything that is not on a wheel
 """
 import csv
 import os
@@ -50,6 +54,7 @@ GROUPS = ['none', 'assault', 'support', 'utility']
 SHAPES = ['circle', 'cone', 'rect', 'ring']                                       # EwGeo's shape numbers
 HITS = ['none', 'first', 'all']
 FLAGS = ['mend', 'heal', 'interrupt', 'toggle', 'dash', 'slow', 'taunt', 'sword', 'cannon', 'finisher']
+TIERS = ['none', 'damage', 'healing', 'shield', 'guard', 'duration', 'cooldown']
 NUMBERS = ['a', 'b', 'range', 'cast', 'hold', 'repeat', 'cooldown', 'cost', 'gain', 'gain_full', 'power', 'power_full',
            'pulse_gap', 'linger']
 
@@ -106,6 +111,14 @@ def abilities():
         for flag in r['flags'].split():
             if flag not in FLAGS:
                 fail('%s: unknown flag %s.' % (where, flag))
+        if r['tier'] not in TIERS:
+            fail('%s: tier must be one of %s.' % (where, ', '.join(TIERS)))
+        if (r['slot'] == 'wheel') != (r['tier'] != 'none'):
+            fail('%s: every wheel ability says what its tiers raise, and nothing else does.' % where)
+        if r['tier'] == 'damage' and float(r['power']) <= 0 and 'finisher' not in r['flags'].split():
+            fail('%s: tiers that raise damage need an ability that deals damage.' % where)
+        if r['tier'] == 'healing' and 'heal' not in r['flags'].split() and 'mend' not in r['flags'].split() and r['key'] != 'mending_rounds':
+            fail('%s: tiers that raise healing need an ability that heals.' % where)
         for col in NUMBERS:
             try:
                 v = float(r[col])
@@ -170,6 +183,9 @@ def abilities():
              'cannon': "only on the Vanguard's off-arm wheel", 'finisher': 'spends all of the resource'}
     for n, fl in enumerate(FLAGS):
         L.append('    public const int FLAG_%s = %d;%s// %s' % (fl.upper(), 1 << n, ' ' * (12 - len(fl) - len(str(1 << n))), notes[fl]))
+    L += ['', '    // What tiers 1 and 3 of a wheel ability each raise by 10%, in TierKind().']
+    for n, t in enumerate(TIERS):
+        L.append('    public const int TIER_%s = %d;' % (t.upper(), n))
     L.append('')
     L += array('string', 'Name', [q(r['name']) for r in rows], 'What players see.', 6)
     L += array('int', 'ClassId', [cls(r) for r in rows], 'The class, as the save numbers them: 0 Gunslinger to 5 Tinkerer. -1 none, -2 an enemy.')
@@ -195,6 +211,7 @@ def abilities():
     L += array('float', 'Linger', [f(r['linger']) for r in rows], 'Seconds the telegraph stays after it first lands.')
     L += array('int', 'Hits', [str(HITS.index(r['hits'])) for r in rows], 'What it hits: one of the HITS_ constants.')
     L += array('int', 'Flags', [flags(r) for r in rows], 'The FLAG_ constants that apply, added together.')
+    L += array('int', 'TierKind', [str(TIERS.index(r['tier'])) for r in rows], 'What tiers 1 and 3 raise: one of the TIER_ constants.')
     while L[-1] == '':
         L.pop()
     L.append('}')

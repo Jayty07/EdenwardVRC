@@ -162,6 +162,8 @@ public class EwVanguard : UdonSharpBehaviour
         if (off > 60f) return 1f;
         combat._AddResource(EwTuning.GUARD_MOMENTUM);
         combat._Word(combat._Feet() + Vector3.up * 1.4f, "GUARDED", false);
+        // Set Feet, a grid keystone: the guard turns 60% instead of 50%
+        if (combat._VanguardKey(EwGridData.SET_FEET)) return 0.4f;
         return EwTuning.GUARD_CUT;
     }
 
@@ -446,13 +448,14 @@ public class EwVanguard : UdonSharpBehaviour
         Vector3 at = combat._Feet();
         int swing = EwAbilityTable.CHAIN_SWING;
         int reached;
-        if (kind == Chop) reached = combat._MeleeShape(swing, EwGeo.SHAPE_RECT, at, yaw, 4f, 1.2f, 1.5f * scale, 0);
-        else if (kind == Sweep) reached = combat._MeleeShape(swing, EwGeo.SHAPE_CONE, at, yaw, 3.5f, 110f, 1f * scale, 0);
-        else reached = combat._MeleeShape(swing, EwGeo.SHAPE_RECT, at, yaw, 4.5f, 0.8f, 1.2f * scale, 2);
+        if (kind == Chop) reached = combat._MeleeShape(swing, EwGeo.SHAPE_RECT, at, yaw, EwTuning.SWING_CHOP_LENGTH, 1.2f, 1.5f * scale, 0);
+        else if (kind == Sweep) reached = combat._MeleeShape(swing, EwGeo.SHAPE_CONE, at, yaw, EwTuning.SWING_SWEEP_RADIUS, 110f, 1f * scale, 0);
+        else reached = combat._MeleeShape(swing, EwGeo.SHAPE_RECT, at, yaw, EwTuning.SWING_THRUST_LENGTH, 0.8f, 1.2f * scale, 2);
         if (reached > 0)
         {
             float momentum = Mathf.Min(reached, 3) * EwTuning.SWING_MOMENTUM;
             if (isFull) momentum += 3f;
+            if (isFull && combat._VanguardKey(EwGridData.HEAVY_TEETH)) momentum += 4f;     // Heavy Teeth, a grid keystone
             if (twoHands) momentum += 2f;
             combat._AddResource(momentum);
             if (chain != null) chain._Kick();

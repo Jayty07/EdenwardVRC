@@ -6,14 +6,17 @@ Abilities page lists them, with the words of the hover card. The page shows the 
 The rows come from Tools/ui/ability_page.json, which is the design canvas's ability list. Change the
 words there and on the canvas together, then run this again.
 """
+import csv
 import json
 import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.normpath(os.path.join(HERE, '..', '..', 'Assets', 'Edenward', 'Scripts', 'Data', 'EwAbilityPage.cs'))
 GROUPS = ('assault', 'support', 'utility')
 CLASSES = ('gunslinger', 'vanguard')
 ARMS = ('either', 'sword', 'cannon')
+TIERS = ('none', 'damage', 'healing', 'shield', 'guard', 'duration', 'cooldown')   # as bake.py numbers them
 
 
 def variant(shape, where):
@@ -44,6 +47,12 @@ def method(kind, name, summary, body):
 
 if __name__ == '__main__':
     rows = json.load(open(os.path.join(HERE, 'ability_page.json')))
+    # what tiers 1 and 3 raise must agree with the game's table for every ability that is in it
+    table = os.path.normpath(os.path.join(HERE, '..', '..', 'Data', 'abilities.csv'))
+    for t in csv.DictReader(open(table, newline='')):
+        for r in rows:
+            if t['slot'] == 'wheel' and t['name'].upper() == r['name'] and t['tier'] != r['tierKind']:
+                sys.exit('make_ability_page.py: %s raises %s on the page but %s in Data/abilities.csv.' % (r['name'], r['tierKind'], t['tier']))
     rows.sort(key=lambda r: (CLASSES.index(r['class']), GROUPS.index(r['group'])))   # a stable sort: the canvas's order inside each group
     parts = [
         method('string', 'Key', "The ability's key, as in its icon's file name.", strings(r['id'] for r in rows)),
@@ -63,6 +72,8 @@ if __name__ == '__main__':
         method('string', 'Tier4', 'What tier 4 does, from the design document; empty when it is not designed yet.', strings(r['tier4'] for r in rows)),
         method('int', 'TierBuilt', 'Which of tiers 2 and 4 the game does now: 1 for tier 2, 2 for tier 4, 3 for both.',
                numbers((1 if r['tier2Built'] else 0) + (2 if r['tier4Built'] else 0) for r in rows)),
+        method('int', 'TierKind', "What tiers 1 and 3 each raise by 10%, as EwAbilityTable's TIER_ constants: 1 damage, 2 healing, 3 shield, 4 guard, 5 duration, 6 cooldown.",
+               numbers(TIERS.index(r['tierKind']) for r in rows)),
         method('int', 'Clip', "The hover card's placeholder clip: 0 line, 1 cone, 2 circle round the player, 3 placed circle, 4 ring, 5 no shape.",
                numbers(variant(r['shape'], r['where']) for r in rows)),
     ]

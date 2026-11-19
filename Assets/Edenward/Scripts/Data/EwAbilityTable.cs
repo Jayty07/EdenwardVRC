@@ -67,6 +67,15 @@ public static class EwAbilityTable
     public const int FLAG_CANNON = 256;   // only on the Vanguard's off-arm wheel
     public const int FLAG_FINISHER = 512; // spends all of the resource
 
+    // What tiers 1 and 3 of a wheel ability each raise by 10%, in TierKind().
+    public const int TIER_NONE = 0;
+    public const int TIER_DAMAGE = 1;
+    public const int TIER_HEALING = 2;
+    public const int TIER_SHIELD = 3;
+    public const int TIER_GUARD = 4;
+    public const int TIER_DURATION = 5;
+    public const int TIER_COOLDOWN = 6;
+
     // What players see.
     public static string[] Name()
     {
@@ -142,7 +151,7 @@ public static class EwAbilityTable
         return new float[]
         {
             0f, 25f, 30f, 0f, 12f, 0f, 25f, 0f, 7f, 7f, 5f, 7f,
-            4f, 14f, 32f, 12f, 12f, 30f, 14f, 3.5f, 20f, 0f, 0f, 4f,
+            4f, 14f, 32f, 12f, 12f, 30f, 14f, 4.375f, 20f, 0f, 0f, 4f,
             4f, 7f, 20f, 4f, 12f, 0f, 25f, 0f, 6f, 15f
         };
     }
@@ -320,6 +329,17 @@ public static class EwAbilityTable
             0, 1, 1, 16, 0, 8, 4, 8, 0, 2, 32, 0,
             0, 0, 0, 0, 2, 2, 2, 128, 256, 16, 0, 128,
             128, 128, 256, 640, 128, 8, 320, 0, 128, 260
+        };
+    }
+
+    // What tiers 1 and 3 raise: one of the TIER_ constants.
+    public static int[] TierKind()
+    {
+        return new int[]
+        {
+            0, 0, 1, 0, 1, 2, 6, 0, 1, 2, 6, 0,
+            0, 1, 1, 1, 2, 2, 2, 0, 0, 0, 0, 1,
+            1, 1, 1, 1, 1, 4, 5, 4, 1, 6
         };
     }
 }

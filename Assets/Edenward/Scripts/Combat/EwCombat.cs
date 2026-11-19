@@ -163,6 +163,7 @@ public class EwCombat : UdonSharpBehaviour
     private float[] abLinger;
     private int[] abHits;
     private int[] abFlags;
+    private int[] abTierKind;                 // what tiers 1 and 3 raise: EwAbilityTable's TIER_ constants
 
     // ---- the player ----
     private float health;
@@ -178,7 +179,8 @@ public class EwCombat : UdonSharpBehaviour
     private float redlineUntil = -10f;
     private float ripcordUntil = -10f;
     // the passive grid: nodes bought on each path, what they add, and which keystones are owned
-    private int[] gridSplit;
+    private int[] gridSplit;                  // the class in play's split
+    private int[] gridSplits;                 // both classes' splits: the Gunslinger's three, then the Vanguard's
     private bool[] gridKeys;
     private float gridDamagePercent;
     private float gridHealingPercent;
@@ -263,7 +265,6 @@ public class EwCombat : UdonSharpBehaviour
     private float[] castHeld;                  // per cast: how far its shot was held, 0 to 1
     private float[] castScale;                 // per cast: a share of the usual hit
     private int[] abGroup;
-    private const int GroupUtility = 3;        // the ability table's group for utility abilities
     private const float HudDistance = 0.8f;    // desktop: how far ahead of the camera the display is held
     private float viewTan = 0.577f;            // desktop: the tangent of half the camera's field of view
     private float viewAspect = 1.778f;         // desktop: the screen's width over its height
@@ -322,6 +323,7 @@ public class EwCombat : UdonSharpBehaviour
         abLinger = EwAbilityTable.Linger();
         abHits = EwAbilityTable.Hits();
         abFlags = EwAbilityTable.Flags();
+        abTierKind = EwAbilityTable.TierKind();
 
         if (weaponAttack == null || weaponAttack.Length != Arms)
         {
@@ -577,6 +579,7 @@ public class EwCombat : UdonSharpBehaviour
             signature = EwAbilityTable.OVERDRIVE;
         }
         if (vanguard != null) vanguard._Equip(isVanguard);
+        ApplyGrid();                                       // each class has its own grid
         string resource = "CHARGE";
         Color barColour = new Color(1f, 0.769f, 0.18f, 1f);
         string words = "Gunslinger: the revolvers";
@@ -732,21 +735,41 @@ public class EwCombat : UdonSharpBehaviour
         return tiers[ab];
     }
 
-    /// <summary>Tiers 1 and 3 each add 10% to an ability's damage or healing; a utility ability gets a shorter cooldown instead.</summary>
-    private float TierPower(int ab)
+    /// <summary>
+    /// What tiers 1 and 3 do: each raises the ability's main number by 10%. Which number that is
+    /// comes from the table's tier column: damage for an attack, healing for a heal, the share of
+    /// damage cut for a guard or a stance, the time for a taunt, the cooldown for a utility ability.
+    /// 1, 1.1 or 1.2 when the ability's tiers raise that kind of number, else 1.
+    /// </summary>
+    private float TierScale(int ab, int kind)
     {
-        if (ab <= 0 || abGroup[ab] == GroupUtility) return 1f;
+        if (ab <= 0 || ab >= abilities || abTierKind[ab] != kind) return 1f;
         int t = TierOf(ab);
         return 1f + (t >= 1 ? 0.1f : 0f) + (t >= 3 ? 0.1f : 0f);
     }
 
-    /// <summary>An ability's cooldown after Tempo, and after tiers 1 and 3 for a utility ability, which each cut it by 10%.</summary>
+    /// <summary>Tiers 1 and 3 each add 10% to an attack's damage or a heal's healing, and nothing to an ability whose tiers raise another number.</summary>
+    private float TierPower(int ab)
+    {
+        if (ab <= 0 || ab >= abilities) return 1f;
+        int kind = abTierKind[ab];
+        if (kind == EwAbilityTable.TIER_HEALING) return TierScale(ab, kind);
+        return TierScale(ab, EwAbilityTable.TIER_DAMAGE);
+    }
+
+    /// <summary>An ability's cooldown after Tempo, and after tiers 1 and 3 when they cut its cooldown, by 10% each.</summary>
     private float CooldownOf(int ab)
     {
         float seconds = EwCombatMath.Cooldown(abCooldown[ab], tempo);
-        if (abGroup[ab] != GroupUtility) return seconds;
-        int t = TierOf(ab);
-        return seconds * (1f - (t >= 1 ? 0.1f : 0f) - (t >= 3 ? 0.1f : 0f));
+        float scale = TierScale(ab, EwAbilityTable.TIER_COOLDOWN);
+        if (scale <= 1f) return seconds;
+        return seconds * (2f - scale);
+    }
+
+    /// <summary>A guard's or a stance's share of damage cut, made 10% stronger by each of tiers 1 and 3. Returns the share that gets through.</summary>
+    private float GuardLets(int ab, float cut)
+    {
+        return 1f - cut * TierScale(ab, EwAbilityTable.TIER_GUARD);
     }
 
     /// <summary>
@@ -1297,7 +1320,7 @@ public class EwCombat : UdonSharpBehaviour
         if (overdrive)
         {
             // Hot Barrels, a grid keystone: Overdrive drains 25% slower while Mending Rounds is off
-            float drain = (!mending && GridKey(EwGridData.HOT_BARRELS)) ? 0.75f : 1f;
+            float drain = (!mending && GunKey(EwGridData.HOT_BARRELS)) ? 0.75f : 1f;
             charge -= EwTuning.OVERDRIVE_DRAIN * drain * dt;
             if (charge <= 0f)
             {
@@ -1511,7 +1534,8 @@ public class EwCombat : UdonSharpBehaviour
         }
         stance = !stance;
         readyAt[ab] = now + abCooldown[ab];
-        Say(stance ? "Hold the Line: 15% less damage taken, 10% less dealt. Threat is not built yet" : "Hold the Line off");
+        float cut = 1f - GuardLets(ab, 1f - EwTuning.STANCE_TAKEN);
+        Say(stance ? "Hold the Line: " + Mathf.RoundToInt(cut * 100f).ToString() + "% less damage taken, 10% less dealt. Threat is not built yet" : "Hold the Line off");
         return true;
     }
 
@@ -1526,7 +1550,8 @@ public class EwCombat : UdonSharpBehaviour
         }
         braceUntil = now + EwTuning.BRACE_SECONDS;
         readyAt[ab] = now + CooldownOf(ab);
-        Say("Brace: " + Mathf.RoundToInt((1f - EwTuning.BRACE_CUT) * 100f).ToString() + "% less damage for " + EwTuning.BRACE_SECONDS.ToString("0") + " s");
+        float cut = 1f - GuardLets(ab, 1f - EwTuning.BRACE_CUT);
+        Say("Brace: " + Mathf.RoundToInt(cut * 100f).ToString() + "% less damage for " + EwTuning.BRACE_SECONDS.ToString("0") + " s");
         return true;
     }
 
@@ -1541,6 +1566,7 @@ public class EwCombat : UdonSharpBehaviour
             return false;
         }
         redlineUntil = now + EwTuning.REDLINE_SECONDS;
+        if (VanguardKey(EwGridData.RUNNING_HOT)) redlineUntil += 3f;           // Running Hot, a grid keystone
         readyAt[ab] = redlineUntil + CooldownOf(ab);
         Say("Redline: swings 30% harder, Momentum twice as fast, no overheating");
         return true;
@@ -1564,6 +1590,12 @@ public class EwCombat : UdonSharpBehaviour
     private string ResourceWord()
     {
         return playerClass == 1 ? " Momentum" : " Charge";
+    }
+
+    /// <summary>Bury the Blade's low-health line: FINISHER_LOW, or 40% with Headsman, a grid keystone.</summary>
+    private float FinisherLow()
+    {
+        return VanguardKey(EwGridData.HEADSMAN) ? 0.4f : EwTuning.FINISHER_LOW;
     }
 
     /// <summary>For EwVanguard: whether Redline is running.</summary>
@@ -1688,11 +1720,11 @@ public class EwCombat : UdonSharpBehaviour
         float dealt = EwCombatMath.AfterArmor(raw, armor, attackerLevel);
         // the Vanguard's raised blade turns a hit from the front
         if (playerClass == 1 && vanguard != null) dealt *= vanguard._GuardFactor(from);
-        if (playerClass == 1 && stance) dealt *= EwTuning.STANCE_TAKEN;          // Hold the Line
+        if (playerClass == 1 && stance) dealt *= GuardLets(EwAbilityTable.HOLD_THE_LINE, 1f - EwTuning.STANCE_TAKEN);   // Hold the Line
         if (playerClass == 1 && now < braceUntil)
         {
             // Brace: less from every side, and each hit taken builds Momentum
-            dealt *= EwTuning.BRACE_CUT;
+            dealt *= GuardLets(EwAbilityTable.BRACE, 1f - EwTuning.BRACE_CUT);
             AddCharge(EwTuning.BRACE_MOMENTUM);
         }
         if (InsideDressing()) dealt *= 0.9f;
@@ -1799,7 +1831,7 @@ public class EwCombat : UdonSharpBehaviour
     {
         float seconds = (overdrive && ab == EwAbilityTable.LINE_SHOT) ? EwTuning.OVERDRIVE_LINE_SHOT_HOLD : abHold[ab];
         // Steady Hands, a grid keystone: Line Shot holds fill 15% faster
-        if (ab == EwAbilityTable.LINE_SHOT && GridKey(EwGridData.STEADY_HANDS)) seconds /= 1.15f;
+        if (ab == EwAbilityTable.LINE_SHOT && GunKey(EwGridData.STEADY_HANDS)) seconds /= 1.15f;
         return seconds;
     }
 
@@ -1851,7 +1883,7 @@ public class EwCombat : UdonSharpBehaviour
         if (heldFor >= 0.5f) Burst(holdAbility, at, yaw, holdHeals);      // only a shot charged at least half way lands with a burst
         hitSide = SideOfArm(holdArm);
         // Dead Centre, a grid keystone: a full-hold Line Shot always lands a critical hit
-        sureCrit = holdAbility == EwAbilityTable.LINE_SHOT && heldFor >= 0.999f && GridKey(EwGridData.DEAD_CENTRE);
+        sureCrit = holdAbility == EwAbilityTable.LINE_SHOT && heldFor >= 0.999f && GunKey(EwGridData.DEAD_CENTRE);
         Resolve(holdAbility, at, yaw, heldFor, holdHeals);
         sureCrit = false;
         // Line Shot, tier 4: a full hold fires an echo along the same line 0.5 s later for half damage
@@ -1908,7 +1940,7 @@ public class EwCombat : UdonSharpBehaviour
         int pulses = abPulses[ab];
         if (pulses < 1) pulses = 1;
         // Long Dressing, a grid keystone: Field Dressing lasts 2 seconds longer
-        if (ab == EwAbilityTable.FIELD_DRESSING && GridKey(EwGridData.LONG_DRESSING) && abPulseGap[ab] > 0f) pulses += Mathf.RoundToInt(2f / abPulseGap[ab]);
+        if (ab == EwAbilityTable.FIELD_DRESSING && GunKey(EwGridData.LONG_DRESSING) && abPulseGap[ab] > 0f) pulses += Mathf.RoundToInt(2f / abPulseGap[ab]);
         float stay = (pulses - 1) * abPulseGap[ab];
         if (abLinger[ab] > stay) stay = abLinger[ab];
         telegraphs._Timed(t, abCast[ab], stay);
@@ -2092,7 +2124,7 @@ public class EwCombat : UdonSharpBehaviour
         int flags = abFlags[ab];
         // Bury the Blade: double on an Exposed foe or one low on health
         if ((flags & EwAbilityTable.FLAG_FINISHER) != 0
-            && (Time.time < d.exposedUntil || (d.maxHealth > 0f && d.health < d.maxHealth * EwTuning.FINISHER_LOW))) size *= 2f;
+            && (Time.time < d.exposedUntil || (d.maxHealth > 0f && d.health < d.maxHealth * FinisherLow()))) size *= 2f;
         if (size > 0f)
         {
             bool crit = sureCrit || Random.value * 100f < precision;
@@ -2109,9 +2141,10 @@ public class EwCombat : UdonSharpBehaviour
         if ((flags & EwAbilityTable.FLAG_TAUNT) != 0)
         {
             // Challenge Flare. There is no threat table yet, so a taunted dummy is provoked and fights back
-            d._Taunt(EwTuning.TAUNT_SECONDS);
+            float taunt = EwTuning.TAUNT_SECONDS * TierScale(ab, EwAbilityTable.TIER_DURATION);
+            d._Taunt(taunt);
             if (ui != null) ui._Word(TextAt(d), "TAUNTED", true);
-            Say(d.title + " is taunted for " + EwTuning.TAUNT_SECONDS.ToString("0") + " s");
+            Say(d.title + " is taunted for " + taunt.ToString("0.#") + " s");
         }
         if (interrupts)
         {
@@ -2133,7 +2166,7 @@ public class EwCombat : UdonSharpBehaviour
     private void Mend(EwDummy d, int ab, float size)
     {
         // Triage, a grid keystone: mending shots heal 25% more on allies below 40% health
-        if (GridKey(EwGridData.TRIAGE) && mending && (abFlags[ab] & EwAbilityTable.FLAG_MEND) != 0
+        if (GunKey(EwGridData.TRIAGE) && mending && (abFlags[ab] & EwAbilityTable.FLAG_MEND) != 0
             && d.maxHealth > 0f && d.health < d.maxHealth * 0.4f) size *= 1.25f;
         bool crit = sureCrit || Random.value * 100f < precision;
         if (crit) size *= 1f + EwTuning.CRIT_BONUS;
@@ -2151,12 +2184,33 @@ public class EwCombat : UdonSharpBehaviour
     private void GridArrays()
     {
         if (gridSplit == null) gridSplit = new int[EwGridData.Paths];
+        if (gridSplits == null) gridSplits = new int[EwGridData.Classes * EwGridData.Paths];
         if (gridKeys == null) gridKeys = new bool[EwGridData.Paths * 3];
     }
 
+    /// <summary>
+    /// Whether a keystone of the class in play is owned. The numbers mean different keystones for
+    /// each class (EwGridData's constants), so a check for one class's keystone says which class.
+    /// </summary>
     private bool GridKey(int key)
     {
         return gridKeys != null && key >= 0 && key < gridKeys.Length && gridKeys[key];
+    }
+
+    private bool GunKey(int key)
+    {
+        return playerClass == 0 && GridKey(key);
+    }
+
+    private bool VanguardKey(int key)
+    {
+        return playerClass == 1 && GridKey(key);
+    }
+
+    /// <summary>For EwVanguard: whether one of the Vanguard's keystones is owned.</summary>
+    public bool _VanguardKey(int key)
+    {
+        return VanguardKey(key);
     }
 
     /// <summary>The small nodes among the first n of a path: nodes 4, 8 and 12 are keystones.</summary>
@@ -2169,17 +2223,38 @@ public class EwCombat : UdonSharpBehaviour
         return small;
     }
 
+    /// <summary>The tablet's Grid page sets how many nodes are bought on each path, for the class in play.</summary>
+    public void _SetGrid(int assault, int second, int versatile)
+    {
+        _SetClassGrid(playerClass, assault, second, versatile);
+    }
+
     /// <summary>
-    /// The tablet's Grid page sets how many nodes are bought on each path. Small nodes add damage,
-    /// healing or health, and a keystone is owned once its path reaches 4, 8 or 12.
+    /// Sets a class's split, whether or not that class is in play: 0 the Gunslinger, 1 the
+    /// Vanguard. Each class has its own grid, and the one in play counts.
     /// </summary>
-    public void _SetGrid(int assault, int remedy, int versatile)
+    public void _SetClassGrid(int cls, int assault, int second, int versatile)
+    {
+        GridArrays();
+        int c = cls == 1 ? 1 : 0;
+        gridSplits[c * EwGridData.Paths] = Mathf.Clamp(assault, 0, EwGridData.Nodes);
+        gridSplits[c * EwGridData.Paths + 1] = Mathf.Clamp(second, 0, EwGridData.Nodes);
+        gridSplits[c * EwGridData.Paths + 2] = Mathf.Clamp(versatile, 0, EwGridData.Nodes);
+        if (c == playerClass) ApplyGrid();
+    }
+
+    /// <summary>
+    /// The class in play's split takes effect. Small nodes add damage, healing or health, and a
+    /// keystone is owned once its path reaches 4, 8 or 12. The Gunslinger's second path, Remedy,
+    /// adds healing; the Vanguard's, Bulwark, adds health. A class that cannot heal gets damage and
+    /// health from Versatile and Broad Training, and no healing.
+    /// </summary>
+    private void ApplyGrid()
     {
         GridArrays();
         if (baseHealth <= 0f) baseHealth = maxHealth;
-        gridSplit[0] = Mathf.Clamp(assault, 0, EwGridData.Nodes);
-        gridSplit[1] = Mathf.Clamp(remedy, 0, EwGridData.Nodes);
-        gridSplit[2] = Mathf.Clamp(versatile, 0, EwGridData.Nodes);
+        int c = playerClass == 1 ? 1 : 0;
+        for (int p = 0; p < EwGridData.Paths; p++) gridSplit[p] = gridSplits[c * EwGridData.Paths + p];
         int deep = 0;
         for (int p = 0; p < EwGridData.Paths; p++)
         {
@@ -2188,9 +2263,18 @@ public class EwCombat : UdonSharpBehaviour
         for (int k = 0; k < gridKeys.Length; k++) gridKeys[k] = gridSplit[k / 3] >= 4 * (k % 3 + 1);
         float broad = gridKeys[EwGridData.BROAD_TRAINING] ? 3f * deep : 0f;
         float each = 0.75f * SmallNodes(gridSplit[2]);
+        bool heals = EwGridData.Heals(c);
         gridDamagePercent = 1.5f * SmallNodes(gridSplit[0]) + each + broad;
-        gridHealingPercent = 1.5f * SmallNodes(gridSplit[1]) + each + broad;
-        gridHealthPercent = each + broad;
+        if (heals)
+        {
+            gridHealingPercent = 1.5f * SmallNodes(gridSplit[1]) + each + broad;
+            gridHealthPercent = each + broad;
+        }
+        else
+        {
+            gridHealingPercent = 0f;
+            gridHealthPercent = 1.5f * SmallNodes(gridSplit[1]) + each + broad;
+        }
         gridDamage = 1f + gridDamagePercent / 100f;
         gridHealing = 1f + gridHealingPercent / 100f;
         // more health keeps the same share of it
@@ -2236,6 +2320,8 @@ public class EwCombat : UdonSharpBehaviour
                 if (!downed && EwGeo.Contains(abShape[ab], feet, source, d.castYaw, abA[ab], abB[ab], EwTuning.BODY_RADIUS))
                 {
                     float raw = EwCombatMath.HitSize(EwCombatMath.FixedValue(d.level, 2), 0f, abPower[ab]);
+                    // Grudge, a grid keystone: a foe the Vanguard taunted deals 10% less to them
+                    if (VanguardKey(EwGridData.GRUDGE) && d._Taunted()) raw *= 0.9f;
                     TakeHit(raw, d.level, d.title, source);
                 }
                 d._CastDone();
