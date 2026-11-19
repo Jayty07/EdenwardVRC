@@ -162,8 +162,6 @@ public class EwVanguard : UdonSharpBehaviour
         if (off > 60f) return 1f;
         combat._AddResource(EwTuning.GUARD_MOMENTUM);
         combat._Word(combat._Feet() + Vector3.up * 1.4f, "GUARDED", false);
-        // Set Feet, a grid keystone: the guard turns 60% instead of 50%
-        if (combat._VanguardKey(EwGridData.SET_FEET)) return 0.4f;
         return EwTuning.GUARD_CUT;
     }
 
@@ -455,7 +453,6 @@ public class EwVanguard : UdonSharpBehaviour
         {
             float momentum = Mathf.Min(reached, 3) * EwTuning.SWING_MOMENTUM;
             if (isFull) momentum += 3f;
-            if (isFull && combat._VanguardKey(EwGridData.HEAVY_TEETH)) momentum += 4f;     // Heavy Teeth, a grid keystone
             if (twoHands) momentum += 2f;
             combat._AddResource(momentum);
             if (chain != null) chain._Kick();

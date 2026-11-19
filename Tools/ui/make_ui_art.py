@@ -4,7 +4,8 @@
 
 Writes to Assets/Edenward/Art/UI: one white icon for each ability (EwIcon_<key>.png, tinted in the game),
 a leaning bar (EwUi_bar.png), a plain white square (EwUi_white.png), a disc (EwUi_disc.png), and a cone and a ring for the
-hover card's placeholder clips (EwUi_cone.png, EwUi_ring.png). Needs Pillow.
+hover card's placeholder clips (EwUi_cone.png, EwUi_ring.png), and the Grid page's hexagon and one of its
+sections (EwUi_hexgrid.png, EwUi_wedge.png). Needs Pillow.
 icons.json holds each icon as one SVG path on a 24 by 24 grid, drawn with a stroke 2 wide.
 """
 import json
@@ -172,6 +173,43 @@ def ring(size=256, over=4):
     return white
 
 
+def hexgrid(width=1024, over=2, line=3):
+    """The Grid page's hexagon, flat at the top and bottom: its outline, the tier 1 and tier 2 rings
+    inside it at 50% and 76% of its size, and the six spokes from the middle to its corners. White
+    lines on a faint white fill, tinted in the game. As wide as two radii and as tall as two apothems."""
+    height = int(round(width * math.sqrt(3) / 2))
+    W, H = width * over, height * over
+    img = Image.new('L', (W, H), 0)
+    draw = ImageDraw.Draw(img)
+    cx, cy, r = W / 2.0, H / 2.0, W / 2.0 - line * over
+
+    def corners(k):
+        return [(cx + r * k * math.cos(math.radians(60 * i)), cy - r * k * math.sin(math.radians(60 * i))) for i in range(6)]
+
+    draw.polygon(corners(1.0), fill=26)
+    w = line * over
+    for k in (1.0, 0.76, 0.5):
+        pts = corners(k)
+        draw.line(pts + [pts[0]], fill=255, width=w if k == 1.0 else max(1, w * 2 // 3), joint='curve')
+    for x, y in corners(1.0):
+        draw.line([(cx, cy), (x, y)], fill=150, width=max(1, w // 2))
+    white = Image.new('RGBA', (width, height), (255, 255, 255, 0))
+    white.putalpha(img.resize((width, height), Image.LANCZOS))
+    return white
+
+
+def wedge(width=512, over=4):
+    """One section of the hexagon: a triangle with its point at the middle of the bottom edge and the
+    hexagon's edge along the top. EwTablet tints it and turns it to its section."""
+    height = int(round(width * math.sqrt(3) / 2))
+    W, H = width * over, height * over
+    img = Image.new('L', (W, H), 0)
+    ImageDraw.Draw(img).polygon([(W / 2.0, H), (0, 0), (W, 0)], fill=255)
+    white = Image.new('RGBA', (width, height), (255, 255, 255, 0))
+    white.putalpha(img.resize((width, height), Image.LANCZOS))
+    return white
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     icons = json.load(open(os.path.join(HERE, 'icons.json')))
@@ -182,6 +220,8 @@ if __name__ == '__main__':
     disc().save(os.path.join(OUT, 'EwUi_disc.png'))
     cone().save(os.path.join(OUT, 'EwUi_cone.png'))
     ring().save(os.path.join(OUT, 'EwUi_ring.png'))
+    hexgrid().save(os.path.join(OUT, 'EwUi_hexgrid.png'))
+    wedge().save(os.path.join(OUT, 'EwUi_wedge.png'))
     import plate_art
     for name, picture in plate_art.all_pictures().items():
         picture.save(os.path.join(OUT, name + '.png'))

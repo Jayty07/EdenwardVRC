@@ -164,6 +164,8 @@ public class EwCombat : UdonSharpBehaviour
     private int[] abHits;
     private int[] abFlags;
     private int[] abTierKind;                 // what tiers 1 and 3 raise: EwAbilityTable's TIER_ constants
+    private const int GroupAssault = 1;       // the ability table's groups
+    private const int GroupSupport = 2;
 
     // ---- the player ----
     private float health;
@@ -178,15 +180,37 @@ public class EwCombat : UdonSharpBehaviour
     private float braceUntil = -10f;
     private float redlineUntil = -10f;
     private float ripcordUntil = -10f;
-    // the passive grid: nodes bought on each path, what they add, and which keystones are owned
-    private int[] gridSplit;                  // the class in play's split
-    private int[] gridSplits;                 // both classes' splits: the Gunslinger's three, then the Vanguard's
-    private bool[] gridKeys;
+    // the passive grid (EwGridData): each node's ranks, and what the stat nodes add up to
+    private int[] ampRanks;                   // both classes' grids: the Gunslinger's 45 nodes, then the Vanguard's
+    private int[] amp;                        // the class in play's
     private float gridDamagePercent;
     private float gridHealingPercent;
     private float gridHealthPercent;
-    private float gridDamage = 1f;
-    private float gridHealing = 1f;
+    private float gridDamage = 1f;            // Assault Power
+    private float gridHealing = 1f;           // Support Power: healing, damage cuts and support abilities' damage
+    private float gridCrit;                   // added to Precision, in percent
+    private float gridSeverity;               // added to a critical hit's bonus
+    private float gridDeflect;                // chance in percent that an enemy hit misses
+    private float gridTaken = 1f;             // Toughness
+    private float gridCooldown = 1f;
+    private float gridDash = 1f;              // how fast dash charges return
+    private float gridRegen = 1f;
+    private float gridLifesteal;              // share of damage dealt that heals
+    private float gridFlow;                   // added to Flow, in percent
+    private float gridPierce;                 // share of a foe's Armor ignored
+    private float gridOpportunist;            // more damage to Exposed foes
+    private float gridExposure;               // share of EXPOSED_SECONDS added to a broken foe
+    // the AMPs' timers
+    private float assaultBoostUntil = -10f;   // Battle Trance, after a support ability
+    private float supportBoostUntil = -10f;   // Battle Trance, after an assault ability
+    private float openingUntil = -10f;
+    private float hitRunUntil = -10f;
+    private float guardianUntil = -10f;
+    private int guardianStacks;
+    private float steadfastAt = -10f;
+    private float lastHitTakenAt = -100f;
+    private float critMassAt = -10f;
+    private bool unyieldingUsed;
     private float baseHealth;
     private bool sureCrit;                 // Dead Centre: the shot being resolved always crits
     // a smooth dash under way
@@ -760,7 +784,9 @@ public class EwCombat : UdonSharpBehaviour
     /// <summary>An ability's cooldown after Tempo, and after tiers 1 and 3 when they cut its cooldown, by 10% each.</summary>
     private float CooldownOf(int ab)
     {
-        float seconds = EwCombatMath.Cooldown(abCooldown[ab], tempo);
+        float seconds = EwCombatMath.Cooldown(abCooldown[ab], tempo) * gridCooldown;
+        if (Has(EwGridData.SECOND_LINE) && abGroup[ab] == GroupSupport) seconds *= 0.9f;
+        if (Has(EwGridData.DISRUPTOR) && (abFlags[ab] & EwAbilityTable.FLAG_INTERRUPT) != 0) seconds *= 0.8f;
         float scale = TierScale(ab, EwAbilityTable.TIER_COOLDOWN);
         if (scale <= 1f) return seconds;
         return seconds * (2f - scale);
@@ -769,7 +795,8 @@ public class EwCombat : UdonSharpBehaviour
     /// <summary>A guard's or a stance's share of damage cut, made 10% stronger by each of tiers 1 and 3. Returns the share that gets through.</summary>
     private float GuardLets(int ab, float cut)
     {
-        return 1f - cut * TierScale(ab, EwAbilityTable.TIER_GUARD);
+        // a guard or stance is a support ability, so Support Power makes its cut stronger too
+        return 1f - Mathf.Min(0.9f, cut * TierScale(ab, EwAbilityTable.TIER_GUARD) * SupportScale());
     }
 
     /// <summary>
@@ -1065,6 +1092,13 @@ public class EwCombat : UdonSharpBehaviour
     /// <summary>Uses an ability from an arm. True when it started.</summary>
     private bool Use(int ab, int arm, int button)
     {
+        if (!UseNow(ab, arm, button)) return false;
+        GridOnUse(ab);
+        return true;
+    }
+
+    private bool UseNow(int ab, int arm, int button)
+    {
         if (ab <= 0 || ab >= abilities) return false;
         if (abHold[ab] > 0f) return BeginHold(button, arm, ab);
         if (ab == EwAbilityTable.MENDING_ROUNDS) return ToggleMending();
@@ -1312,16 +1346,14 @@ public class EwCombat : UdonSharpBehaviour
         }
         else if (!inCombat && health < maxHealth)
         {
-            health += maxHealth * EwTuning.HEALTH_REGEN * dt;
+            health += maxHealth * EwTuning.HEALTH_REGEN * gridRegen * dt;
             if (health > maxHealth) health = maxHealth;
         }
 
         if (redlineUntil > 0f && now >= redlineUntil) redlineUntil = -10f;     // its cooldown was set when it started
         if (overdrive)
         {
-            // Hot Barrels, a grid keystone: Overdrive drains 25% slower while Mending Rounds is off
-            float drain = (!mending && GunKey(EwGridData.HOT_BARRELS)) ? 0.75f : 1f;
-            charge -= EwTuning.OVERDRIVE_DRAIN * drain * dt;
+            charge -= EwTuning.OVERDRIVE_DRAIN * dt;
             if (charge <= 0f)
             {
                 charge = 0f;
@@ -1341,7 +1373,7 @@ public class EwCombat : UdonSharpBehaviour
 
         if (dashCharges < EwTuning.DASH_CHARGES)
         {
-            dashCharges += dt / EwTuning.DASH_RECHARGE;
+            dashCharges += dt * gridDash / EwTuning.DASH_RECHARGE;
             if (dashCharges > EwTuning.DASH_CHARGES) dashCharges = EwTuning.DASH_CHARGES;
         }
     }
@@ -1350,7 +1382,7 @@ public class EwCombat : UdonSharpBehaviour
     {
         if (overdrive) return;                           // Charge does not build while Overdrive is on
         if (playerClass == 1 && now < redlineUntil) amount *= 2f;      // Redline: Momentum twice as fast
-        charge += EwCombatMath.ResourceGain(amount, flow);
+        charge += EwCombatMath.ResourceGain(amount, flow + gridFlow);
         if (charge > EwTuning.CHARGE_MAX) charge = EwTuning.CHARGE_MAX;
     }
 
@@ -1566,7 +1598,6 @@ public class EwCombat : UdonSharpBehaviour
             return false;
         }
         redlineUntil = now + EwTuning.REDLINE_SECONDS;
-        if (VanguardKey(EwGridData.RUNNING_HOT)) redlineUntil += 3f;           // Running Hot, a grid keystone
         readyAt[ab] = redlineUntil + CooldownOf(ab);
         Say("Redline: swings 30% harder, Momentum twice as fast, no overheating");
         return true;
@@ -1592,10 +1623,10 @@ public class EwCombat : UdonSharpBehaviour
         return playerClass == 1 ? " Momentum" : " Charge";
     }
 
-    /// <summary>Bury the Blade's low-health line: FINISHER_LOW, or 40% with Headsman, a grid keystone.</summary>
+    /// <summary>Bury the Blade's low-health line.</summary>
     private float FinisherLow()
     {
-        return VanguardKey(EwGridData.HEADSMAN) ? 0.4f : EwTuning.FINISHER_LOW;
+        return EwTuning.FINISHER_LOW;
     }
 
     /// <summary>For EwVanguard: whether Redline is running.</summary>
@@ -1658,7 +1689,7 @@ public class EwCombat : UdonSharpBehaviour
         if (dashAimSet) direction = dashAim;                  // VR: the way the stick was flicked
         else if (direction.sqrMagnitude > 0.25f) direction = direction.normalized;
         else direction = EwGeo.Forward(AimYaw(0));
-        Vector3 landing = start + direction * EwTuning.QUICKSTEP_DISTANCE;
+        Vector3 landing = start + direction * EwTuning.QUICKSTEP_DISTANCE * (Has(EwGridData.LONG_STEP) ? 1.25f : 1f);
         landing.y = GroundHeight(landing, start.y);
 
         bool wasInside = telegraphs._InsideAny(EwTelegraphs.SOURCE_ENEMY, start, EwTuning.BODY_RADIUS);
@@ -1676,6 +1707,7 @@ public class EwCombat : UdonSharpBehaviour
         if (wasInside && !telegraphs._InsideAny(EwTelegraphs.SOURCE_ENEMY, landing, EwTuning.BODY_RADIUS))
         {
             AddCharge(EwTuning.QUICKSTEP_BONUS);
+            if (Has(EwGridData.SLIP)) AddCharge(10f);          // Slip, on the grid
             Say("Dodged: Charge gained");
         }
         return true;
@@ -1696,6 +1728,7 @@ public class EwCombat : UdonSharpBehaviour
         if (dashFromDanger && !telegraphs._InsideAny(EwTelegraphs.SOURCE_ENEMY, Feet(), EwTuning.BODY_RADIUS))
         {
             AddCharge(EwTuning.QUICKSTEP_BONUS);
+            if (Has(EwGridData.SLIP)) AddCharge(10f);          // Slip, on the grid
             Say("Dodged: Charge gained");
         }
         dashFromDanger = false;
@@ -1717,6 +1750,17 @@ public class EwCombat : UdonSharpBehaviour
     private void TakeHit(float raw, int attackerLevel, string attacker, Vector3 from)
     {
         if (downed) return;
+        // Deflect, on the grid: the hit misses
+        float deflect = gridDeflect;
+        if (Has(EwGridData.IRON_WILL) && health < maxHealth * 0.3f) deflect *= 2f;
+        if (deflect > 0f && Random.value * 100f < deflect)
+        {
+            InCombat();
+            lastHitTakenAt = now;
+            Say(attacker + " missed: deflected");
+            if (ui != null) ui._Word(Feet() + Vector3.up * 1.4f, "DEFLECT", false);
+            return;
+        }
         float dealt = EwCombatMath.AfterArmor(raw, armor, attackerLevel);
         // the Vanguard's raised blade turns a hit from the front
         if (playerClass == 1 && vanguard != null) dealt *= vanguard._GuardFactor(from);
@@ -1728,6 +1772,21 @@ public class EwCombat : UdonSharpBehaviour
             AddCharge(EwTuning.BRACE_MOMENTUM);
         }
         if (InsideDressing()) dealt *= 0.9f;
+        dealt *= GridTaken();
+        lastHitTakenAt = now;
+        // Unyielding, on the grid: once a fight, a hit that would down the player leaves 1 health
+        if (Has(EwGridData.UNYIELDING) && !unyieldingUsed && health > 1f && health - dealt <= 0f)
+        {
+            dealt = health - 1f;
+            unyieldingUsed = true;
+            Say("Unyielding: still standing");
+        }
+        // Steadfast, on the grid: a hit below half health readies the mobility ability sooner
+        if (Has(EwGridData.STEADFAST) && health - dealt < maxHealth * 0.5f && now >= steadfastAt && mobility > 0 && mobility < abilities)
+        {
+            steadfastAt = now + 6f;
+            readyAt[mobility] -= 2f;
+        }
         InCombat();
         fightTaken += dealt;
         fightBlocked += raw - dealt;
@@ -1831,7 +1890,6 @@ public class EwCombat : UdonSharpBehaviour
     {
         float seconds = (overdrive && ab == EwAbilityTable.LINE_SHOT) ? EwTuning.OVERDRIVE_LINE_SHOT_HOLD : abHold[ab];
         // Steady Hands, a grid keystone: Line Shot holds fill 15% faster
-        if (ab == EwAbilityTable.LINE_SHOT && GunKey(EwGridData.STEADY_HANDS)) seconds /= 1.15f;
         return seconds;
     }
 
@@ -1883,7 +1941,7 @@ public class EwCombat : UdonSharpBehaviour
         if (heldFor >= 0.5f) Burst(holdAbility, at, yaw, holdHeals);      // only a shot charged at least half way lands with a burst
         hitSide = SideOfArm(holdArm);
         // Dead Centre, a grid keystone: a full-hold Line Shot always lands a critical hit
-        sureCrit = holdAbility == EwAbilityTable.LINE_SHOT && heldFor >= 0.999f && GunKey(EwGridData.DEAD_CENTRE);
+        sureCrit = false;
         Resolve(holdAbility, at, yaw, heldFor, holdHeals);
         sureCrit = false;
         // Line Shot, tier 4: a full hold fires an echo along the same line 0.5 s later for half damage
@@ -1940,20 +1998,21 @@ public class EwCombat : UdonSharpBehaviour
         int pulses = abPulses[ab];
         if (pulses < 1) pulses = 1;
         // Long Dressing, a grid keystone: Field Dressing lasts 2 seconds longer
-        if (ab == EwAbilityTable.FIELD_DRESSING && GunKey(EwGridData.LONG_DRESSING) && abPulseGap[ab] > 0f) pulses += Mathf.RoundToInt(2f / abPulseGap[ab]);
         float stay = (pulses - 1) * abPulseGap[ab];
         if (abLinger[ab] > stay) stay = abLinger[ab];
-        telegraphs._Timed(t, abCast[ab], stay);
+        float castTime = abCast[ab] * (Has(EwGridData.QUICK_CAST) ? 0.85f : 1f);      // Quick Cast, on the grid
+        telegraphs._Timed(t, castTime, stay);
 
         // a finisher, Bury the Blade, spends all of it, not only what it costs
         bool finisher = (abFlags[ab] & EwAbilityTable.FLAG_FINISHER) != 0;
         float spent = finisher ? charge : abCost[ab];
         charge -= spent;
+        if (Has(EwGridData.RESOURCEFUL) && spent > 0f) charge += spent * 0.1f;     // Resourceful, on the grid
         readyAt[ab] = now + CooldownOf(ab);
         castUsed[c] = true;
         castAbility[c] = ab;
         castTelegraph[c] = t;
-        castLandAt[c] = now + abCast[ab];
+        castLandAt[c] = now + castTime;
         castPulsesLeft[c] = pulses;
         castLanded[c] = false;
         castFollows[c] = !placed;
@@ -2034,7 +2093,7 @@ public class EwCombat : UdonSharpBehaviour
         // tiers 1 and 3; a mending shot takes Mending Rounds' tiers
         int tiered = (heals && mending && (abFlags[ab] & EwAbilityTable.FLAG_MEND) != 0) ? EwAbilityTable.MENDING_ROUNDS : ab;
         size *= TierPower(tiered) * resolveScale;
-        size *= heals ? gridHealing : gridDamage;          // the passive grid's small nodes and Broad Training
+        size *= heals ? SupportScale() : gridDamage;      // the grid: Support Power for heals, Assault Power for damage
         if (!heals && playerClass == 1 && stance) size *= EwTuning.STANCE_DEALT;      // Hold the Line
         bool interrupts = (abFlags[ab] & EwAbilityTable.FLAG_INTERRUPT) != 0;
         int reached = 0;
@@ -2127,15 +2186,21 @@ public class EwCombat : UdonSharpBehaviour
             && (Time.time < d.exposedUntil || (d.maxHealth > 0f && d.health < d.maxHealth * FinisherLow()))) size *= 2f;
         if (size > 0f)
         {
-            bool crit = sureCrit || Random.value * 100f < precision;
-            if (crit) size *= 1f + EwTuning.CRIT_BONUS;
-            float dealt = d._Hit(size, level, crit);
+            size *= AmpDamage(ab, d);
+            bool crit = sureCrit || Random.value * 100f < precision + gridCrit;
+            if (crit)
+            {
+                size *= 1f + EwTuning.CRIT_BONUS + gridSeverity;
+                if (Has(EwGridData.PINPOINT) && Time.time < d.exposedUntil) size *= 1.2f;
+            }
+            float dealt = d._Hit(size, level, crit, gridPierce);
             fightDamage += dealt;
             damageBy[ab] += dealt;
             if (ui != null)
             {
                 ui._Hit(TextAt(d), dealt, crit, hitSide, d.maxHealth > 0f ? dealt / d.maxHealth : 0f);
             }
+            GridOnHit(dealt, crit);
         }
         InCombat();
         if ((flags & EwAbilityTable.FLAG_TAUNT) != 0)
@@ -2154,6 +2219,7 @@ public class EwCombat : UdonSharpBehaviour
             else Say("Cast broken: " + d.title + " is Exposed");
             if (ui != null && result == 1) ui._Word(TextAt(d), "ARMOR -1", false);
             if (ui != null && result == 2) ui._Word(TextAt(d), "EXPOSED!", true);
+            if (result == 2) GridOnBreak(d, ab);
             if (result == 2 && ab == EwAbilityTable.JOLT_ROUND)
             {
                 // Jolt Round, tier 2: breaking a cast returns 30 Charge; tier 4: it also resets the cooldown
@@ -2165,11 +2231,8 @@ public class EwCombat : UdonSharpBehaviour
 
     private void Mend(EwDummy d, int ab, float size)
     {
-        // Triage, a grid keystone: mending shots heal 25% more on allies below 40% health
-        if (GunKey(EwGridData.TRIAGE) && mending && (abFlags[ab] & EwAbilityTable.FLAG_MEND) != 0
-            && d.maxHealth > 0f && d.health < d.maxHealth * 0.4f) size *= 1.25f;
-        bool crit = sureCrit || Random.value * 100f < precision;
-        if (crit) size *= 1f + EwTuning.CRIT_BONUS;
+        bool crit = sureCrit || Random.value * 100f < precision + gridCrit;
+        if (crit) size *= 1f + EwTuning.CRIT_BONUS + gridSeverity;
         float restored = d._Heal(size);
         if (restored <= 0f) return;
         if (ui != null) ui._Healed(TextAt(d), restored, crit);
@@ -2183,112 +2246,184 @@ public class EwCombat : UdonSharpBehaviour
     // =====================================================================================
     private void GridArrays()
     {
-        if (gridSplit == null) gridSplit = new int[EwGridData.Paths];
-        if (gridSplits == null) gridSplits = new int[EwGridData.Classes * EwGridData.Paths];
-        if (gridKeys == null) gridKeys = new bool[EwGridData.Paths * 3];
+        if (ampRanks == null || ampRanks.Length != EwGridData.Classes * EwGridData.Count) ampRanks = new int[EwGridData.Classes * EwGridData.Count];
+        if (amp == null || amp.Length != EwGridData.Count) amp = new int[EwGridData.Count];
+    }
+
+    /// <summary>A node's ranks for the class in play: 0 to 3 for a stat node, 0 or 1 for an AMP.</summary>
+    private int Amp(int node)
+    {
+        if (amp == null || node < 0 || node >= amp.Length) return 0;
+        return amp[node];
+    }
+
+    private bool Has(int node)
+    {
+        return Amp(node) > 0;
+    }
+
+    /// <summary>For EwVanguard and the tablet: whether the class in play owns a node.</summary>
+    public bool _HasAmp(int node)
+    {
+        return Has(node);
     }
 
     /// <summary>
-    /// Whether a keystone of the class in play is owned. The numbers mean different keystones for
-    /// each class (EwGridData's constants), so a check for one class's keystone says which class.
+    /// The tablet sets a class's grid, whether or not that class is in play: 0 the Gunslinger, 1
+    /// the Vanguard. ranks holds each node's ranks, as EwGridData numbers them. Every class has
+    /// the same grid and spends its own points on it; the class in play's counts.
     /// </summary>
-    private bool GridKey(int key)
-    {
-        return gridKeys != null && key >= 0 && key < gridKeys.Length && gridKeys[key];
-    }
-
-    private bool GunKey(int key)
-    {
-        return playerClass == 0 && GridKey(key);
-    }
-
-    private bool VanguardKey(int key)
-    {
-        return playerClass == 1 && GridKey(key);
-    }
-
-    /// <summary>For EwVanguard: whether one of the Vanguard's keystones is owned.</summary>
-    public bool _VanguardKey(int key)
-    {
-        return VanguardKey(key);
-    }
-
-    /// <summary>The small nodes among the first n of a path: nodes 4, 8 and 12 are keystones.</summary>
-    private int SmallNodes(int n)
-    {
-        int small = n;
-        if (n >= 4) small -= 1;
-        if (n >= 8) small -= 1;
-        if (n >= 12) small -= 1;
-        return small;
-    }
-
-    /// <summary>The tablet's Grid page sets how many nodes are bought on each path, for the class in play.</summary>
-    public void _SetGrid(int assault, int second, int versatile)
-    {
-        _SetClassGrid(playerClass, assault, second, versatile);
-    }
-
-    /// <summary>
-    /// Sets a class's split, whether or not that class is in play: 0 the Gunslinger, 1 the
-    /// Vanguard. Each class has its own grid, and the one in play counts.
-    /// </summary>
-    public void _SetClassGrid(int cls, int assault, int second, int versatile)
+    public void _SetClassAmps(int cls, int[] ranks)
     {
         GridArrays();
         int c = cls == 1 ? 1 : 0;
-        gridSplits[c * EwGridData.Paths] = Mathf.Clamp(assault, 0, EwGridData.Nodes);
-        gridSplits[c * EwGridData.Paths + 1] = Mathf.Clamp(second, 0, EwGridData.Nodes);
-        gridSplits[c * EwGridData.Paths + 2] = Mathf.Clamp(versatile, 0, EwGridData.Nodes);
+        for (int i = 0; i < EwGridData.Count; i++)
+        {
+            int r = ranks != null && i < ranks.Length ? ranks[i] : 0;
+            ampRanks[c * EwGridData.Count + i] = Mathf.Clamp(r, 0, 3);
+        }
         if (c == playerClass) ApplyGrid();
     }
 
-    /// <summary>
-    /// The class in play's split takes effect. Small nodes add damage, healing or health, and a
-    /// keystone is owned once its path reaches 4, 8 or 12. The Gunslinger's second path, Remedy,
-    /// adds healing; the Vanguard's, Bulwark, adds health. A class that cannot heal gets damage and
-    /// health from Versatile and Broad Training, and no healing.
-    /// </summary>
+    /// <summary>The class in play's grid takes effect: the stat nodes' totals. The AMPs are read where they act.</summary>
     private void ApplyGrid()
     {
         GridArrays();
         if (baseHealth <= 0f) baseHealth = maxHealth;
         int c = playerClass == 1 ? 1 : 0;
-        for (int p = 0; p < EwGridData.Paths; p++) gridSplit[p] = gridSplits[c * EwGridData.Paths + p];
-        int deep = 0;
-        for (int p = 0; p < EwGridData.Paths; p++)
-        {
-            if (gridSplit[p] >= 4) deep += 1;
-        }
-        for (int k = 0; k < gridKeys.Length; k++) gridKeys[k] = gridSplit[k / 3] >= 4 * (k % 3 + 1);
-        float broad = gridKeys[EwGridData.BROAD_TRAINING] ? 3f * deep : 0f;
-        float each = 0.75f * SmallNodes(gridSplit[2]);
-        bool heals = EwGridData.Heals(c);
-        gridDamagePercent = 1.5f * SmallNodes(gridSplit[0]) + each + broad;
-        if (heals)
-        {
-            gridHealingPercent = 1.5f * SmallNodes(gridSplit[1]) + each + broad;
-            gridHealthPercent = each + broad;
-        }
-        else
-        {
-            gridHealingPercent = 0f;
-            gridHealthPercent = 1.5f * SmallNodes(gridSplit[1]) + each + broad;
-        }
+        for (int i = 0; i < EwGridData.Count; i++) amp[i] = ampRanks[c * EwGridData.Count + i];
+        gridDamagePercent = 2f * Amp(EwGridData.ASSAULT_POWER);
+        gridHealingPercent = 2f * Amp(EwGridData.SUPPORT_POWER);
+        gridHealthPercent = 2f * Amp(EwGridData.VITALITY);
         gridDamage = 1f + gridDamagePercent / 100f;
         gridHealing = 1f + gridHealingPercent / 100f;
+        gridCrit = 1.5f * Amp(EwGridData.CRITICAL_HIT);
+        gridSeverity = 0.05f * Amp(EwGridData.CRITICAL_SEVERITY);
+        gridDeflect = 1.5f * Amp(EwGridData.DEFLECT);
+        gridTaken = 1f - 0.015f * Amp(EwGridData.TOUGHNESS);
+        gridCooldown = 1f - 0.03f * Amp(EwGridData.COOLDOWNS);
+        gridDash = 1f + 0.06f * Amp(EwGridData.DASH_REGEN);
+        gridRegen = 1f + 0.15f * Amp(EwGridData.RECOVERY);
+        gridLifesteal = 0.01f * Amp(EwGridData.LIFESTEAL);
+        gridFlow = 3f * Amp(EwGridData.FLOW);
+        gridPierce = 0.08f * Amp(EwGridData.ARMOR_PIERCE);
+        gridOpportunist = 0.03f * Amp(EwGridData.OPPORTUNIST);
+        gridExposure = 0.08f * Amp(EwGridData.EXPOSURE);
         // more health keeps the same share of it
         float share = maxHealth > 0f ? health / maxHealth : 1f;
         maxHealth = baseHealth * (1f + gridHealthPercent / 100f);
         if (!downed) health = share * maxHealth;
     }
 
-    /// <summary>What the grid adds, in percent: 0 damage, 1 healing, 2 health.</summary>
+    /// <summary>What the grid's stat nodes add, in percent: 0 damage, 1 support power, 2 health.</summary>
     public float _GridPercent(int which)
     {
         if (which == 0) return gridDamagePercent;
         if (which == 1) return gridHealingPercent;
         return gridHealthPercent;
+    }
+
+    /// <summary>Support Power, with Holdfast below 40% health and Battle Trance after an assault ability.</summary>
+    private float SupportScale()
+    {
+        float k = gridHealing;
+        if (Has(EwGridData.HOLDFAST) && maxHealth > 0f && health < maxHealth * 0.4f) k *= 1.2f;
+        if (Has(EwGridData.BATTLE_TRANCE) && now < supportBoostUntil) k *= 1.1f;
+        return k;
+    }
+
+    /// <summary>The AMPs that change a hit on a foe, by what the ability is and the state of the foe and the player.</summary>
+    private float AmpDamage(int ab, EwDummy d)
+    {
+        float k = 1f;
+        if (ab > 0 && ab < abilities)
+        {
+            int g = abGroup[ab];
+            if (g != 0)
+            {
+                if (Has(EwGridData.BUILDERS_RHYTHM) && abGain[ab] > 0f && abCost[ab] <= 0f) k *= 1.1f;
+                if (Has(EwGridData.SPENDERS_EDGE) && abCost[ab] > 0f) k *= 1.1f;
+                if (Has(EwGridData.HEAVY_HITTER) && abCooldown[ab] >= 30f) k *= 1.15f;
+            }
+            if (g == GroupAssault && Has(EwGridData.BATTLE_TRANCE) && now < assaultBoostUntil) k *= 1.1f;
+            if (g == GroupSupport) k *= SupportScale();
+        }
+        if (Has(EwGridData.EXECUTIONER) && d.maxHealth > 0f && d.health < d.maxHealth * 0.3f) k *= 1.15f;
+        if (Time.time < d.exposedUntil) k *= 1f + gridOpportunist;
+        if (Has(EwGridData.OPENING) && now < openingUntil) k *= 1.15f;
+        if (Has(EwGridData.HIT_AND_RUN) && now < hitRunUntil) k *= 1.15f;
+        if (Has(EwGridData.EQUILIBRIUM) && charge >= 30f && charge <= 70f) k *= 1.08f;
+        return k;
+    }
+
+    /// <summary>After a hit lands: Lifesteal, Bloodbound, Siphon and Critical Mass.</summary>
+    private void GridOnHit(float dealt, bool crit)
+    {
+        if (downed) return;
+        float heal = dealt * gridLifesteal;
+        if (Has(EwGridData.BLOODBOUND) && health < maxHealth * 0.5f) heal *= 2f;
+        if (crit && Has(EwGridData.SIPHON)) heal += maxHealth * 0.01f;
+        if (heal > 0f) HealSelf(heal);
+        if (crit && Has(EwGridData.CRITICAL_MASS) && now >= critMassAt)
+        {
+            critMassAt = now + 1f;
+            AddCharge(5f);
+        }
+    }
+
+    /// <summary>A cast broken: Exposure and Expose Weakness, Breakaway, Clean Getaway and Opening.</summary>
+    private void GridOnBreak(EwDummy d, int ab)
+    {
+        float extra = EwTuning.EXPOSED_SECONDS * gridExposure + (Has(EwGridData.EXPOSE_WEAKNESS) ? 2f : 0f);
+        if (extra > 0f) d.exposedUntil += extra;
+        if (Has(EwGridData.BREAKAWAY) && ab > 0 && ab < abilities && readyAt[ab] > now) readyAt[ab] = now + (readyAt[ab] - now) * 0.7f;
+        if (Has(EwGridData.CLEAN_GETAWAY))
+        {
+            dashCharges += 1f;
+            if (dashCharges > EwTuning.DASH_CHARGES) dashCharges = EwTuning.DASH_CHARGES;
+        }
+        if (Has(EwGridData.OPENING)) openingUntil = now + 5f;
+    }
+
+    /// <summary>After an ability is used: Battle Trance, Reserve, Rally, Guardian and Hit and Run. A toggle switching counts for none of them.</summary>
+    private void GridOnUse(int ab)
+    {
+        if (ab <= 0 || ab >= abilities) return;
+        if ((abFlags[ab] & EwAbilityTable.FLAG_DASH) != 0 && Has(EwGridData.HIT_AND_RUN)) hitRunUntil = now + 2f;
+        if ((abFlags[ab] & EwAbilityTable.FLAG_TOGGLE) != 0) return;
+        int g = abGroup[ab];
+        if (g == GroupAssault) supportBoostUntil = now + 6f;
+        if (g != GroupSupport) return;
+        assaultBoostUntil = now + 6f;
+        if (Has(EwGridData.RESERVE)) AddCharge(8f);
+        if (Has(EwGridData.RALLY)) HealSelf(maxHealth * 0.03f);
+        if (Has(EwGridData.GUARDIAN))
+        {
+            guardianStacks = now < guardianUntil ? Mathf.Min(guardianStacks + 1, 3) : 1;
+            guardianUntil = now + 6f;
+        }
+    }
+
+    /// <summary>The share of an enemy hit that gets through the grid: Toughness, Stand Firm, Shrug Off, Guardian and Equilibrium.</summary>
+    private float GridTaken()
+    {
+        float k = gridTaken;
+        if (Has(EwGridData.STAND_FIRM) && moving.sqrMagnitude < 0.25f) k *= 0.94f;
+        if (Has(EwGridData.SHRUG_OFF) && now - lastHitTakenAt >= 6f) k *= 0.8f;
+        if (Has(EwGridData.GUARDIAN) && now < guardianUntil) k *= 1f - 0.05f * guardianStacks;
+        if (Has(EwGridData.EQUILIBRIUM) && charge >= 30f && charge <= 70f) k *= 0.92f;
+        return k;
+    }
+
+    /// <summary>Heals the player, up to full health.</summary>
+    private void HealSelf(float amount)
+    {
+        if (downed || amount <= 0f) return;
+        float room = maxHealth - health;
+        if (room <= 0f) return;
+        float got = amount < room ? amount : room;
+        health += got;
+        fightHealing += got;
     }
 
     /// <summary>The health from gear and level, before the grid.</summary>
@@ -2320,8 +2455,6 @@ public class EwCombat : UdonSharpBehaviour
                 if (!downed && EwGeo.Contains(abShape[ab], feet, source, d.castYaw, abA[ab], abB[ab], EwTuning.BODY_RADIUS))
                 {
                     float raw = EwCombatMath.HitSize(EwCombatMath.FixedValue(d.level, 2), 0f, abPower[ab]);
-                    // Grudge, a grid keystone: a foe the Vanguard taunted deals 10% less to them
-                    if (VanguardKey(EwGridData.GRUDGE) && d._Taunted()) raw *= 0.9f;
                     TakeHit(raw, d.level, d.title, source);
                 }
                 d._CastDone();
@@ -2378,6 +2511,7 @@ public class EwCombat : UdonSharpBehaviour
         if (!inFight) return;
         if (now - lastCombat < EwTuning.COMBAT_TIMEOUT) return;
         inFight = false;
+        unyieldingUsed = false;
         lastFight = MeterWords("Last fight", lastCombat - fightStart);
     }
 

@@ -178,8 +178,8 @@ public class EwDummy : UdonSharpBehaviour
         return Time.time < tauntedUntil;
     }
 
-    /// <summary>Damage lands. Returns what it took after its Armor and the Exposed bonus.</summary>
-    public float _Hit(float amount, int attackerLevel, bool crit)
+    /// <summary>Damage lands. Returns what it took after its Armor and the Exposed bonus. pierce is the share of its Armor the attacker ignores.</summary>
+    public float _Hit(float amount, int attackerLevel, bool crit, float pierce)
     {
         if (disposition == Neutral)
         {
@@ -187,7 +187,7 @@ public class EwDummy : UdonSharpBehaviour
             if (Time.time >= provokedUntil && nextAttack < Time.time + 1f) nextAttack = Time.time + 1f;
             provokedUntil = Time.time + EwTuning.NEUTRAL_CALM;
         }
-        float dealt = EwCombatMath.AfterArmor(amount, armor, attackerLevel);
+        float dealt = EwCombatMath.AfterArmor(amount, armor * (1f - Mathf.Clamp01(pierce)), attackerLevel);
         if (Time.time < exposedUntil) dealt *= 1f + EwTuning.EXPOSED_BONUS;
         taken += dealt;
         // a weapon attack makes it twitch, and a heavy ability flattens it
