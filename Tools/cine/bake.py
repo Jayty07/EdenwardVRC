@@ -67,8 +67,7 @@ def bake(S):
     for ln in S.lines:
         if ln[2] not in speakers:
             speakers.append(ln[2])
-    tracks = [n for n in S.nodes if n.keys]
-    assert all(tracks[i].set <= tracks[i + 1].set for i in range(len(tracks) - 1)), 'tracks must be grouped by set'
+    tracks = sorted((n for n in S.nodes if n.keys), key=lambda n: n.set)     # grouped by set, in the order they were made
     set_start, set_count = [], []
     for si in range(len(S.sets)):
         ix = [k for k, n in enumerate(tracks) if n.set == si]
@@ -124,6 +123,8 @@ def bake(S):
     out.append(array('float', 'ShotShake', [f(s.shake) for s in S.shots], 12))
     out.append('    /// <summary>Two per shot: field of view at the start and at the end.</summary>\n')
     out.append(array('float', 'ShotFov', [f(x) for s in S.shots for x in s.fov], 12))
+    out.append(array('float', 'ShotRoll', [f(x) for s in S.shots for x in s.roll], 12))
+    out.append(array('float', 'ShotOrbit', [f(s.orbit) for s in S.shots], 12))
     out.append('    /// <summary>Four per shot: position and look-at point at the start, then at the end.</summary>\n')
     out.append(array('Vector3', 'ShotCam', [v3(c) for s in S.shots for c in s.cam], 4))
     out.append(array('Color', 'ShotSky', [col(s.bg) for s in S.shots], 3))
@@ -139,6 +140,13 @@ def bake(S):
     out.append(array('Vector3', 'KeyRot', [v3(k[2]) for k in keys], 3))
     out.append(array('Vector3', 'KeyScl', [v3(k[3]) for k in keys], 3))
     out.append(array('int', 'KeyEase', [str(k[4]) for k in keys], 40))
+    # 1 where the step that ends at this key changes nothing, so the player can skip it once it has set it
+    still = []
+    for n in tracks:
+        for j, k in enumerate(n.keys):
+            p = n.keys[j - 1] if j > 0 else None
+            still.append('1' if p is not None and p[1] == k[1] and p[2] == k[2] and p[3] == k[3] else '0')
+    out.append(array('int', 'KeyStill', still, 40))
     out.append('\n    // ---- words on the screen ----\n')
     out.append(array('string', 'SpeakerName', [cs(s) for s in speakers], 4))
     out.append(array('Color', 'SpeakerColour', [col(cine01.speaker_colour(s)) for s in speakers], 3))

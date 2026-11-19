@@ -5,7 +5,9 @@ Cutscene 01 of Episode 0, The Last Garden, as data. Two files describe the cinem
 | File | What it is |
 | --- | --- |
 | `cine01.py` | The cinematic: materials, the eight blockout sets of the screenplay, its shots, movement, subtitles, notes, cards and fades, and the list of cuts |
-| `prologue.py` | The animated prologue, "A Brief History of Terrible Decisions": a ninth set of flat shapes on a parchment wall, and the 38 shots that open the timeline |
+| `prologue.py` | The animated prologue, "A Brief History of Terrible Decisions": a set of flat shapes on a parchment wall, and the 38 shots that open the timeline |
+| `prologue_fx.py` | The prologue's high-budget pass: ink sparks, debris, smoke, rings, embers and light that leave the paper, and the camera direction (orbits, Dutch angles, pushes) laid over its shots |
+| `battle.py` | Acts III and IV, the battle for Feronia, staged from the owner's fight choreography (version 5.1, Scenes 12 to 20): the `brawl` set, the six class fighters, the Wardens, telegraphs, effects and the 78 shots from the shell to the title |
 | `cinelib.py` | The data model. Everything is a function of time, so any frame can be drawn alone |
 | `render.py` | A small flat-shaded renderer that draws what the Unity player shows |
 | `bake.py` | Writes `EwCine01Data.cs`, `EwCine01Build.cs` and `shotlist.md` |
@@ -28,16 +30,31 @@ python3 check_room.py                   # check that the black room stays out of
 
 ## One timeline, several cuts
 
-All 128 shots sit on one timeline, 9 minutes 31 seconds long. A cut is a list of the parts of that timeline to play, so the same shots serve every version:
+All 156 shots sit on one timeline, 10 minutes 51 seconds long. A cut is a list of the parts of that timeline to play, so the same shots serve every version:
 
 | Cut | What it plays | Length |
 | --- | --- | --- |
-| 0 | The prologue, then the battle: sequences P and F to L | 5:50 |
-| 1 | The prologue, then the whole original: everything | 9:31 |
-| 2 | The original alone: sequences A to L without the three bridge shots | 7:23 |
-| 3 | The original's short cut: cut 2 without the shots marked extended | 4:54 |
+| 0 | The prologue, then the battle: sequences P, Q and R | 7:09 |
+| 1 | The prologue, then the whole story: everything | 10:51 |
+| 2 | The story without the prologue: sequences A to R | 8:51 |
+| 3 | The short cut: cut 2 without the shots marked extended | 7:35 |
 
-The cuts are defined at the end of `cine01.py`. Shots F1a, F1b and F1c are the bridge: the three battlefield beats that the prologue's last page asks for. They play only in the cuts that hold the prologue, and everything they use is hidden outside them.
+The cuts are defined at the end of `cine01.py`. Sequence letters: P is the prologue, A to E are the original screenplay's opening (six lights, Feronia, the camps, the Ashcloak bastion), Q is Act III (Scenes 12 to 16) and R is Act IV (Scenes 17 to 20). A shot's name carries its scene number, so `Q13f` is a shot of Scene 13.
+
+## The battle
+
+`battle.py` follows the choreography beat by beat, and every spoken line is the owner's, word for word. What it adds:
+
+- **Telegraphs** fill before they land, as they do in play: `Tele.circle`, `Tele.cone` and `Tele.rect` show an edge at once and grow a fill until the attack lands, and return the landing time so the hit, the dodge and the cut can be placed on it. Orange is an enemy attack, violet the Weaver's drawn shapes, green the Mender's healing cones.
+- **Effects** are made where and when they are needed (`Fx`): sparks, debris, smoke, blasts, dust, bolts, the Line Shot beam and streams of motes. Sparks are made at half the count asked, because every key is Udon data.
+- **Freeze frames** introduce each class with a name card and a line, the fighter on the left third, clear of the card.
+- **Close-ups** are aimed with `near()`, which works out where a point on a fighter is at that moment (`wpos()`), so an insert of a pistol's chamber or a Heat gauge follows the fighter wherever the fight has taken them.
+- The Wardens are hidden until they rise from the soil in Scene 17, and the Groundskeeper until Scene 19.
+- `tidy()` makes sure only one subtitle, note and card shows at a time, as the player expects.
+
+## The camera
+
+Each shot has a start and an end camera (position and look-at point), a field of view at each end, an easing curve and a shake. Two more are optional: `roll`, a Dutch angle in degrees at the start and the end, and `orbit`, a swing of that many degrees round the look-at point. A key that repeats the one before it is marked still in the baked data, so the player sets that object once and skips it until it moves again.
 
 ## The prologue's flat pictures
 

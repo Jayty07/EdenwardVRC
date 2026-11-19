@@ -79,7 +79,7 @@ class Node:
 
 
 class Shot:
-    __slots__ = ('sid', 't0', 'dur', 'set', 'slate', 'bg', 'core', 'cam', 'fov', 'ease', 'shake')
+    __slots__ = ('sid', 't0', 'dur', 'set', 'slate', 'bg', 'core', 'cam', 'fov', 'ease', 'shake', 'roll', 'orbit')
 
 
 class _Ctx:
@@ -283,14 +283,16 @@ class Scene:
         assert t >= self.fades[-1][0] - 1e-6, 'fade keys go forward in time'
         self.fades.append((float(t), tuple(rgb), float(a)))
 
-    def end(self, cam, fov=45.0, ease='io', shake=0.0):
-        """Close the open shot. cam is (posA, lookA, posB, lookB)."""
+    def end(self, cam, fov=45.0, ease='io', shake=0.0, roll=0.0, orbit=0.0):
+        """Close the open shot. cam is (posA, lookA, posB, lookB). roll tilts the picture, in degrees, at the start and the end (a Dutch angle)."""
         sh = self._open
         sh.dur = self.now - sh.t0
         assert sh.dur > 0.05, 'shot %s has no length' % sh.sid
         sh.cam = tuple(v3(c) for c in cam)
         sh.fov = (float(fov), float(fov)) if isinstance(fov, (int, float)) else (float(fov[0]), float(fov[1]))
         sh.ease, sh.shake = EASE[ease], float(shake)
+        sh.orbit = float(orbit)
+        sh.roll = (float(roll), float(roll)) if isinstance(roll, (int, float)) else (float(roll[0]), float(roll[1]))
         self.shots.append(sh)
         self._open = None
 
@@ -320,12 +322,18 @@ class Scene:
         """Camera position, look-at point and field of view at time t."""
         _, sh = self.shot_at(t)
         u = ease(sh.ease, (t - sh.t0) / sh.dur)
-        pos = lerp3(sh.cam[0], sh.cam[2], u)
         look = lerp3(sh.cam[1], sh.cam[3], u)
+        pos = orbit_pos(sh, u, look)
         fov = sh.fov[0] + (sh.fov[1] - sh.fov[0]) * u
         if sh.shake > 0.0:
             pos = add3(pos, shake_offset(t - sh.t0, sh.shake))     # counted from the shot's start, so a shot looks the same wherever it sits
         return pos, look, fov
+
+    def roll_at(self, t):
+        """How far the camera is rolled about its view at time t, in degrees, as Unity's positive z turns it: the picture leans the other way."""
+        _, sh = self.shot_at(t)
+        u = ease(sh.ease, (t - sh.t0) / sh.dur)
+        return sh.roll[0] + (sh.roll[1] - sh.roll[0]) * u
 
     def fade_at(self, t):
         f = self.fades
@@ -347,6 +355,21 @@ class Scene:
             if c[0] <= t < c[0] + c[1]:
                 hit = c
         return hit
+
+
+def orbit_pos(sh, u, look):
+    """Where the camera stands a share u through a shot. With an orbit, it swings that many degrees round
+    the point it looks at (about Y, as Unity's positive yaw turns), its offset from that point going from
+    the start's to the end's; without one, it moves in a straight line."""
+    import math
+    if abs(sh.orbit) < 1e-6:
+        return lerp3(sh.cam[0], sh.cam[2], u)
+    oa = (sh.cam[0][0] - sh.cam[1][0], sh.cam[0][1] - sh.cam[1][1], sh.cam[0][2] - sh.cam[1][2])
+    ob = (sh.cam[2][0] - sh.cam[3][0], sh.cam[2][1] - sh.cam[3][1], sh.cam[2][2] - sh.cam[3][2])
+    o = lerp3(oa, ob, u)
+    a = math.radians(sh.orbit * u)
+    c, s = math.cos(a), math.sin(a)
+    return (look[0] + o[0] * c + o[2] * s, look[1] + o[1], look[2] - o[0] * s + o[2] * c)
 
 
 def shake_offset(t, amp):

@@ -68,6 +68,8 @@ def outside_by(S, t, point):
     x, y, z = sum(d[i] * r[i] for i in range(3)), sum(d[i] * up[i] for i in range(3)), sum(d[i] * f[i] for i in range(3))
     if z <= 0.0:
         return 90.0                              # behind the camera
+    roll = math.radians(S.roll_at(t))               # a Dutch angle turns the picture about the view
+    x, y = x * math.cos(roll) + y * math.sin(roll), y * math.cos(roll) - x * math.sin(roll)
     half_v = fov / 2.0
     half_h = math.degrees(math.atan(math.tan(math.radians(half_v)) * ASPECT))
     return max(math.degrees(math.atan2(abs(x), z)) - half_h, math.degrees(math.atan2(abs(y), z)) - half_v)

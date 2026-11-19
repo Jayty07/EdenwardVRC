@@ -234,6 +234,9 @@ class Renderer:
         r = np.cross(np.array([0.0, 1.0, 0.0]), f)
         r = r / np.linalg.norm(r)
         u = np.cross(f, r)
+        roll = math.radians(s.roll_at(t))
+        if abs(roll) > 1e-6:                        # a Dutch angle: turn right and up about the view
+            r, u = r * math.cos(roll) + u * math.sin(roll), u * math.cos(roll) - r * math.sin(roll)
         basis = np.stack([r, u, f], axis=1)
         sw, shh = self.w * self.ss, self.h * self.ss
         img = Image.new('RGB', (sw, shh), sh.bg)

@@ -20,7 +20,7 @@ class Player:
 
     def __init__(self, S):
         self.S = S
-        tracks = [n for n in S.nodes if n.keys]
+        tracks = sorted((n for n in S.nodes if n.keys), key=lambda n: n.set)
         self.tracks = tracks
         self.set_track_start, self.set_track_count = [], []
         for si in range(len(S.sets)):
@@ -28,11 +28,13 @@ class Player:
             self.set_track_start.append(ix[0] if ix else 0)
             self.set_track_count.append(len(ix))
         self.track_key_start, self.track_key_count = [], []
-        self.key_time, self.key_pos, self.key_rot, self.key_scl, self.key_ease = [], [], [], [], []
+        self.key_time, self.key_pos, self.key_rot, self.key_scl, self.key_ease, self.key_still = [], [], [], [], [], []
         for n in tracks:
             self.track_key_start.append(len(self.key_time))
             self.track_key_count.append(len(n.keys))
-            for k in n.keys:
+            for j, k in enumerate(n.keys):
+                p = n.keys[j - 1] if j > 0 else None
+                self.key_still.append(p is not None and p[1] == k[1] and p[2] == k[2] and p[3] == k[3])
                 self.key_time.append(k[0])
                 self.key_pos.append(k[1])
                 self.key_rot.append(k[2])
@@ -110,13 +112,22 @@ class Player:
         sh = S.shots[self.shot_ix]
         self.active_set = sh.set
         u = ease(sh.ease, (t - sh.t0) / sh.dur)
-        pos = [sh.cam[0][i] + (sh.cam[2][i] - sh.cam[0][i]) * u for i in range(3)]
         look = [sh.cam[1][i] + (sh.cam[3][i] - sh.cam[1][i]) * u for i in range(3)]
+        if abs(sh.orbit) > 1e-6:
+            # the player turns the offset with Quaternion.Euler(0, orbit * u, 0)
+            oa = [sh.cam[0][i] - sh.cam[1][i] for i in range(3)]
+            ob = [sh.cam[2][i] - sh.cam[3][i] for i in range(3)]
+            o = [oa[i] + (ob[i] - oa[i]) * u for i in range(3)]
+            a = math.radians(sh.orbit * u)
+            pos = [look[0] + o[0] * math.cos(a) + o[2] * math.sin(a), look[1] + o[1], look[2] - o[0] * math.sin(a) + o[2] * math.cos(a)]
+        else:
+            pos = [sh.cam[0][i] + (sh.cam[2][i] - sh.cam[0][i]) * u for i in range(3)]
         if sh.shake > 0:
             a = sh.shake
             ts = t - sh.t0
             pos = [pos[0] + a * math.sin(ts * 37.0), pos[1] + a * math.sin(ts * 29.0 + 1.3), pos[2] + a * 0.5 * math.sin(ts * 23.0 + 2.1)]
         self.cam = (tuple(pos), tuple(look), sh.fov[0] + (sh.fov[1] - sh.fov[0]) * u)
+        self.roll = sh.roll[0] + (sh.roll[1] - sh.roll[0]) * u
 
         k0 = self.set_track_start[self.active_set]
         for k in range(k0, k0 + self.set_track_count[self.active_set]):
@@ -139,6 +150,14 @@ class Player:
             c = self.track_cursor[k]
             while c + 1 < last and self.key_time[c + 1] <= t:
                 c += 1
+            if self.key_still[c + 1]:
+                # the player sets a step that changes nothing once, then leaves it
+                if state == 3 and c == self.track_cursor[k]:
+                    continue
+                self.track_cursor[k] = c
+                self.track_state[k] = 3
+                self.applied[k] = (self.key_pos[c], self.key_rot[c], self.key_scl[c])
+                continue
             self.track_cursor[k] = c
             self.track_state[k] = 0
             span = self.key_time[c + 1] - self.key_time[c]
@@ -205,7 +224,7 @@ def run(S, label, cut, start_at, fps):
                 if bad < 5:
                     print('   track', p.tracks[k].name, 'at', round(t, 3), got, want)
         cpos, clook, cfov = S.camera_at(t)
-        if not (close(p.cam[0], cpos) and close(p.cam[1], clook) and abs(p.cam[2] - cfov) < 1e-6):
+        if not (close(p.cam[0], cpos) and close(p.cam[1], clook) and abs(p.cam[2] - cfov) < 1e-6 and abs(p.roll - S.roll_at(t)) < 1e-6):
             bad += 1
         fc, fa = S.fade_at(t)
         if abs(fa - p.fade[1]) > 1e-6 or (fa > 0.001 and not close(fc, p.fade[0], 1e-4)):

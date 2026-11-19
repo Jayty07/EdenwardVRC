@@ -129,6 +129,9 @@ public class EwCinePlayer : UdonSharpBehaviour
     private Vector3[] keyRot;
     private Vector3[] keyScl;
     private int[] keyEase;
+    private int[] keyStill;                   // 1 where the step ending at that key changes nothing
+    private float[] shotRoll;
+    private float[] shotOrbit;                // degrees a shot's camera swings round the point it looks at                 // the Dutch angle at each shot's start and end, in degrees
     private string[] speakerName;
     private Color[] speakerColour;
     private float[] lineStart;
@@ -348,6 +351,9 @@ public class EwCinePlayer : UdonSharpBehaviour
         keyRot = EwCine01Data.KeyRot();
         keyScl = EwCine01Data.KeyScl();
         keyEase = EwCine01Data.KeyEase();
+        keyStill = EwCine01Data.KeyStill();
+        shotRoll = EwCine01Data.ShotRoll();
+        shotOrbit = EwCine01Data.ShotOrbit();
         speakerName = EwCine01Data.SpeakerName();
         speakerColour = EwCine01Data.SpeakerColour();
         lineStart = EwCine01Data.LineStart();
@@ -807,8 +813,15 @@ public class EwCinePlayer : UdonSharpBehaviour
 
         // ---- the camera ----
         float u = Ease(shotEase[i], (t - shotStart[i]) / shotLength[i]);
-        Vector3 pos = Vector3.Lerp(shotCam[i * 4], shotCam[i * 4 + 2], u);
         Vector3 look = Vector3.Lerp(shotCam[i * 4 + 1], shotCam[i * 4 + 3], u);
+        Vector3 pos;
+        if (shotOrbit[i] != 0f)
+        {
+            // an orbit: the offset from the point looked at turns about Y as the shot runs
+            Vector3 offset = Vector3.Lerp(shotCam[i * 4] - shotCam[i * 4 + 1], shotCam[i * 4 + 2] - shotCam[i * 4 + 3], u);
+            pos = look + Quaternion.Euler(0f, shotOrbit[i] * u, 0f) * offset;
+        }
+        else pos = Vector3.Lerp(shotCam[i * 4], shotCam[i * 4 + 2], u);
         float amp = shotShake[i];
         if (amp > 0f)
         {
@@ -817,7 +830,7 @@ public class EwCinePlayer : UdonSharpBehaviour
             pos = pos + new Vector3(amp * Mathf.Sin(ts * 37f), amp * Mathf.Sin(ts * 29f + 1.3f), amp * 0.5f * Mathf.Sin(ts * 23f + 2.1f));
         }
         camT.localPosition = pos;
-        camT.localRotation = Quaternion.LookRotation(look - pos, Vector3.up);
+        camT.localRotation = Quaternion.LookRotation(look - pos, Vector3.up) * Quaternion.Euler(0f, 0f, Mathf.Lerp(shotRoll[i * 2], shotRoll[i * 2 + 1], u));
         cam.fieldOfView = Mathf.Lerp(shotFov[i * 2], shotFov[i * 2 + 1], u);
 
         // ---- the moving objects of this set ----
@@ -856,6 +869,18 @@ public class EwCinePlayer : UdonSharpBehaviour
             }
             int c = trackCursor[k];
             while (c + 1 < last && keyTime[c + 1] <= t) c++;
+            if (keyStill[c + 1] == 1)
+            {
+                // a step that changes nothing, such as an effect waiting at no size: set it once and leave it
+                if (state == 3 && c == trackCursor[k]) continue;
+                trackCursor[k] = c;
+                trackState[k] = 3;
+                Transform held = trackT[k];
+                held.localPosition = keyPos[c];
+                held.localRotation = Quaternion.Euler(keyRot[c]);
+                held.localScale = keyScl[c];
+                continue;
+            }
             trackCursor[k] = c;
             trackState[k] = 0;
             float span = keyTime[c + 1] - keyTime[c];
