@@ -8,6 +8,7 @@
 - **Drop 6, 17 November 2026.** The first slice of the proving ground: telegraphs in the PlayStation-era style, projected onto uneven ground, the ability table, the Gunslinger against training dummies, and the personal combat meter. See Test 5.
 - **Drop 7, 17 November 2026.** Abilities on both arms: a wheel of five on each arm in VR and a hotbar of ten on desktop, with the weapon attack on an arm that has nothing picked. Thirteen of the Gunslinger's twenty wheel abilities are in the table. See Test 5.
 - **Drop 8, 18 November 2026.** The drawn combat display from the interface design: health and Charge bars, dash charges, the action bar with an icon for each ability, the hold bar, floating combat text in Edenward Strike, and a health bar on each dummy in its stance colour. The three Edenward typefaces and the icons are now in the project. See "The drawn display" under Test 5. The owner ran it on desktop the same day: the display fits the screen and the combat numbers are a good size.
+- **Drop 20, 18 November 2026.** The Vanguard, first part: take the chain-greatsword from its stand to play the Vanguard. Real swings in VR (a flick of the wrist does not count, full swings and two hands pay more), mouse-picked swings on desktop, Momentum, the raised-blade guard, the grind, and the arm cannon's Arc Shot. See "The Vanguard" under Test 5. Not yet compiled in Unity or tried in VR.
 - **Drop 19, 18 November 2026.** The Vanguard's chain-greatsword as a placeholder of blocks, with a running chain, on a stand beside the tablet post. See "The chain-greatsword" under Test 5. Not yet compiled in Unity.
 - **Drop 18, 18 November 2026.** VR: the off-hand display on the forearm (party and raid grid on the inner wrist, quick slots on the outer wrist, quest tracker with the palm up), edit mode in VR with the main hand, the starting layout (display on the body or the head), and VR controls for jump and dash: two flicks of the movement stick dash that way, and the jump button does jump and double jump only. Not yet compiled in Unity or tried in VR.
 - **Drop 17, 18 November 2026.** The full Character page as on the design canvas. Health bars get a small notch every 100 health and a large one every 1000, on your bar, the party frames and friendly plates. The raid cells show each member's name, and boss bars show current and largest health. Not yet compiled in Unity.
@@ -300,9 +301,30 @@ Please report from VR: whether the wheel appears at the hand and is readable; wh
 
 Please report: whether the Console shows errors for `EwHud`; whether the typefaces show (words in plain Arial mean the fonts did not import); whether the icons are sharp or blurry; whether the floating numbers are a readable size at 5 m and at 25 m; and a screenshot of the display on desktop.
 
+### The Vanguard
+
+Drop 20 makes the chain-greatsword's stand the Vanguard's class change, as the design document's "class by weapon" rule says. Use the stand (point and click on desktop, reach or point and pull the trigger in VR) to take the sword and play the Vanguard; use it again to put the sword back and play the Gunslinger. The revolvers go away, the sword sits in your main hand, an arm cannon straps to your off forearm, and the Charge bar turns orange and says MOMENTUM.
+
+- **Swinging in VR.** Swing the sword for real. A swing starts when the tip passes 2.5 m/s and ends when it slows, and then it is judged:
+  - **A flick of the wrist does not count.** Your hand has to travel at least 25 cm during the swing. A flick draws nothing, and the first few times the screen says SWING FROM THE ARM.
+  - **Longer swings hit harder:** 50% at 25 cm of hand travel, 100% at 60 cm. Swinging faster than 5 m/s adds nothing.
+  - **A full swing,** with 60 cm of hand travel and the blade sweeping 100 degrees or more, deals 20% more, builds 3 more Momentum and shows FULL SWING.
+  - **Two hands:** bring your off hand to the grip behind your main hand (within 12 cm, no button) and the sword is held in both hands: the blade points from your off hand through your main hand, and swings deal 30% more and build 2 more Momentum.
+  - **The kind** comes from the tip's path: down is a Chop (a 4 m by 1.2 m line for 1.5 hits), sideways a Sweep (a 3.5 m cone of 110 degrees, 1 hit to each foe), forward along the blade a Thrust (a 4.5 m line for 1.2 hits that passes into a second foe). Each flashes its telegraph.
+  - The next swing counts 0.45 s after the last.
+- **Swinging on desktop.** Left click swings, always two-handed. Move the mouse sideways just before letting go for a Sweep, down for a Chop, or keep it still for a Thrust. Hold the button 0.6 s before letting go for a full swing. The sword plays a short swing in view.
+- **Momentum** fills by 6 for each foe a swing hits (up to three), and fades out of combat. The wheel abilities that spend it come in the next part.
+- **Guard.** In VR raise the blade: hand above your chest, blade near level, held still for a moment; the screen says GUARD UP. On desktop hold the right mouse button. A hit from the front is halved and gives 8 Momentum, and GUARDED shows. You cannot swing while guarding.
+- **Grind.** Hold the main trigger (desktop: F) and the chain revs. Press the revving blade into a dummy and it deals 2 hits a second and builds 12 Momentum a second, and your hand buzzes hard. After 3 seconds in a dummy the chain overheats and needs 2 seconds to cool.
+- **Arc Shot.** The off trigger (desktop: middle mouse button) fires a light bolt from the arm cannon along your off arm (desktop: along your view), 20 m, one every 1.2 s, 3 Momentum when it hits.
+- **Quickstep** still works as the Vanguard's dash. The Vanguard's wheel abilities, Ripcord, Redline and threat come next; until then the grips open no wheel, the number keys and R do nothing, and the action bar still shows the Gunslinger's abilities.
+- `Data/tuning.csv` holds every number above, from `SWING_START` to `ARC_SHOT_MOMENTUM`.
+
+Please report from VR: whether ordinary swings count and flicks do not; whether a full swing is easy to land on purpose; whether two hands is detected when you hold the grip and lets go when you take the hand away; whether the guard comes up when you mean it and not by accident; whether the sword sits in your hand the right way round; and whether the cannon sits on your forearm. From desktop: whether the mouse picks the swing you meant.
+
 ### The chain-greatsword
 
-Drop 19 adds the Vanguard's weapon as a placeholder, before the Vanguard itself. It stands upright on a low stand 1.8 m from the tablet post, on the side away from the main arm switch.
+Drop 19 added the Vanguard's weapon as a placeholder. Drop 20 replaced its pickup with the class change above; the notes below are about the model.
 
 - **What it is.** A 1.55 m greatsword of blocks: a leather grip long enough for two hands, a pommel, a steel guard, a yellow motor housing with an exhaust and a drive wheel on each face, and a 1.1 m blade with a rounded nose. A chain of 56 teeth runs round the blade's edge: up one side, round the tip, down the other and back through the housing. Every fourth tooth is orange, so you can see it run.
 - **Pick it up.** In VR grab it with a grip; it stays in your hand until you grip again to drop it. On desktop click it. The revolver in that hand is put away while you hold it (on desktop both are), and that hand's trigger and grip do nothing for the Gunslinger.

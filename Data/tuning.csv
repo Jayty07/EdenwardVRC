@@ -35,3 +35,25 @@ IMPACT_BURST,1.15,When an ability lands a second flash bursts out around it. Thi
 IMPACT_KICK,2,How hard a pistol kicks when it fires an ability as a multiple of a weapon attack's kick
 TELEGRAPH_CLEAR,0.3,Seconds a telegraph takes to clear
 NEUTRAL_CALM,8,Seconds a neutral creature keeps fighting after it was last hit. A starting value
+VANGUARD_HIT,2.5,The Vanguard's unit: one hit is this many Gunslinger shots at the same Power
+SWING_START,2.5,VR: metres a second the blade tip must pass for a swing to start (scaled by avatar height)
+SWING_END,1.2,VR: a swing ends when the tip slows below this many metres a second
+SWING_LONGEST,0.7,VR: a swing ends after this many seconds however fast it still is
+SWING_RECOVER,0.45,Seconds after a swing before the next counts: the weapon attack's rate
+SWING_FLICK,0.25,VR: metres the main hand must travel in a swing; less is a flick of the wrist and does not count
+SWING_FULL_TRAVEL,0.6,VR: metres of hand travel for full strength and for a full swing
+SWING_FULL_ARC,100,VR: degrees the blade must sweep through for a full swing
+SWING_FULL_BONUS,0.2,A full swing deals this much more
+TWO_HAND_REACH,0.12,VR: metres from the grip behind the main hand within which the off hand holds the sword
+TWO_HAND_BONUS,0.3,A two-handed swing deals this much more
+SWING_MOMENTUM,6,Momentum for each foe a swing hits counting up to three
+SWING_MOUSE,1.5,Desktop: how far the mouse must move in the 0.15 s before a click to pick a Sweep or a Chop
+GRIND_HITS,2,Hits a second while the revving chain is pressed into an enemy
+GRIND_MOMENTUM,12,Momentum a second while grinding
+GRIND_SECONDS,3,Seconds of grinding before the chain overheats
+GRIND_COOL,2,Seconds an overheated chain needs to cool
+GUARD_CUT,0.5,A raised-blade guard lets through this share of damage from the front
+GUARD_MOMENTUM,8,Momentum for each hit guarded
+ARC_SHOT_RATE,1.2,Seconds between Arc Shots from the arm cannon
+ARC_SHOT_HITS,0.6,Hits an Arc Shot deals to the first foe on its line
+ARC_SHOT_MOMENTUM,3,Momentum an Arc Shot builds when it hits

@@ -76,4 +76,48 @@ public static class EwTuning
     public const float TELEGRAPH_CLEAR = 0.3f;
     // Seconds a neutral creature keeps fighting after it was last hit. A starting value
     public const float NEUTRAL_CALM = 8f;
+    // The Vanguard's unit: one hit is this many Gunslinger shots at the same Power
+    public const float VANGUARD_HIT = 2.5f;
+    // VR: metres a second the blade tip must pass for a swing to start (scaled by avatar height)
+    public const float SWING_START = 2.5f;
+    // VR: a swing ends when the tip slows below this many metres a second
+    public const float SWING_END = 1.2f;
+    // VR: a swing ends after this many seconds however fast it still is
+    public const float SWING_LONGEST = 0.7f;
+    // Seconds after a swing before the next counts: the weapon attack's rate
+    public const float SWING_RECOVER = 0.45f;
+    // VR: metres the main hand must travel in a swing; less is a flick of the wrist and does not count
+    public const float SWING_FLICK = 0.25f;
+    // VR: metres of hand travel for full strength and for a full swing
+    public const float SWING_FULL_TRAVEL = 0.6f;
+    // VR: degrees the blade must sweep through for a full swing
+    public const float SWING_FULL_ARC = 100f;
+    // A full swing deals this much more
+    public const float SWING_FULL_BONUS = 0.2f;
+    // VR: metres from the grip behind the main hand within which the off hand holds the sword
+    public const float TWO_HAND_REACH = 0.12f;
+    // A two-handed swing deals this much more
+    public const float TWO_HAND_BONUS = 0.3f;
+    // Momentum for each foe a swing hits counting up to three
+    public const float SWING_MOMENTUM = 6f;
+    // Desktop: how far the mouse must move in the 0.15 s before a click to pick a Sweep or a Chop
+    public const float SWING_MOUSE = 1.5f;
+    // Hits a second while the revving chain is pressed into an enemy
+    public const float GRIND_HITS = 2f;
+    // Momentum a second while grinding
+    public const float GRIND_MOMENTUM = 12f;
+    // Seconds of grinding before the chain overheats
+    public const float GRIND_SECONDS = 3f;
+    // Seconds an overheated chain needs to cool
+    public const float GRIND_COOL = 2f;
+    // A raised-blade guard lets through this share of damage from the front
+    public const float GUARD_CUT = 0.5f;
+    // Momentum for each hit guarded
+    public const float GUARD_MOMENTUM = 8f;
+    // Seconds between Arc Shots from the arm cannon
+    public const float ARC_SHOT_RATE = 1.2f;
+    // Hits an Arc Shot deals to the first foe on its line
+    public const float ARC_SHOT_HITS = 0.6f;
+    // Momentum an Arc Shot builds when it hits
+    public const float ARC_SHOT_MOMENTUM = 3f;
 }

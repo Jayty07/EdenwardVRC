@@ -7,10 +7,9 @@ using VRC.SDKBase;
 /// along its edge (design document, section 9). The chain is a loop of teeth that runs up one
 /// edge, round the tip, down the other edge and back through the motor housing.
 ///
-/// For now it is a pickup on a stand in the proving ground. Held, the chain idles; held with Use
-/// pulled (the trigger in VR, the left mouse button on desktop) it revs, the housing shakes and,
-/// in VR, the hand buzzes. Let go, it goes back to its stand after a few seconds. While it is
-/// held, the Gunslinger's revolver in that hand is put away and its trigger and grip do nothing.
+/// Two ways to drive it. As a pickup, Use revs it and letting go sends it home after a few
+/// seconds. Scripted, EwVanguard holds and revs it: the Vanguard's sword in the hand.
+/// Held, the chain idles; revved, it runs fast, the housing shakes and, in VR, the hand buzzes.
 ///
 /// The loop lies in the blade's plane: the blade points along local +Z and its edges are at +Y
 /// and -Y, as the builder makes it.
@@ -40,6 +39,8 @@ public class EwChainBlade : UdonSharpBehaviour
     public Transform shaker;
     [Tooltip("Seconds after it is let go before it goes back to its stand.")]
     public float homeAfter = 4f;
+    [Tooltip("Driven by EwVanguard, not picked up.")]
+    public bool scripted;
 
     private const int Samples = 512;
     private Vector3[] along;
@@ -57,6 +58,8 @@ public class EwChainBlade : UdonSharpBehaviour
     private float sprocketTurn;
     private VRC_Pickup pickup;
     private VRCPlayerApi me;
+    private bool rightHand = true;    // scripted: the hand that buzzes
+    private bool biting;              // scripted: the blade is in an enemy, so the buzz is harder
 
     private void Start()
     {
@@ -142,7 +145,7 @@ public class EwChainBlade : UdonSharpBehaviour
         speed = Mathf.MoveTowards(speed, target, spinUp * dt);
 
         // let go: back to its stand after a while
-        if (!held && droppedAt > 0f && Time.time - droppedAt > homeAfter)
+        if (!scripted && !held && droppedAt > 0f && Time.time - droppedAt > homeAfter)
         {
             droppedAt = -100f;
             transform.SetPositionAndRotation(homePosition, homeRotation);
@@ -170,12 +173,36 @@ public class EwChainBlade : UdonSharpBehaviour
         }
 
         // the hand buzzes while the chain runs, harder as it revs
-        if (held && pickup != null && Utilities.IsValid(me) && me.IsUserInVR() && Time.time >= buzzAt)
+        if (held && (scripted || pickup != null) && Utilities.IsValid(me) && me.IsUserInVR() && Time.time >= buzzAt)
         {
             buzzAt = Time.time + 0.1f;
             float strength = Mathf.Clamp01(speed / Mathf.Max(revSpeed, 0.01f));
-            me.PlayHapticEventInHand(pickup.currentHand, 0.11f, 0.08f + 0.3f * strength, 60f + 160f * strength);
+            if (biting) strength = 1f;
+            VRC_Pickup.PickupHand hand = scripted ? (rightHand ? VRC_Pickup.PickupHand.Right : VRC_Pickup.PickupHand.Left) : pickup.currentHand;
+            me.PlayHapticEventInHand(hand, 0.11f, 0.08f + (biting ? 0.6f : 0.3f) * strength, 60f + 160f * strength);
         }
+    }
+
+    /// <summary>Scripted: the sword is in the hand, or put away. rightHand is the hand that buzzes.</summary>
+    public void _Hold(bool on, bool right)
+    {
+        held = on;
+        rightHand = right;
+        revving = false;
+        biting = false;
+    }
+
+    /// <summary>Scripted: the trigger revs the chain, and whether the blade is in an enemy.</summary>
+    public void _Rev(bool on, bool inEnemy)
+    {
+        revving = on;
+        biting = on && inEnemy;
+    }
+
+    /// <summary>Scripted: a swing landed, so the chain jumps to full speed for a moment.</summary>
+    public void _Kick()
+    {
+        speed = revSpeed;
     }
 
     public override void OnPickup()

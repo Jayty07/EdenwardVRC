@@ -23,6 +23,8 @@ public class EwHud : UdonSharpBehaviour
     public Image chargeFill;
     public Text healthText;
     public Text chargeText;
+    [Tooltip("The resource's name beside its bar: CHARGE for the Gunslinger, MOMENTUM for the Vanguard.")]
+    public Text chargeLabel;
     [Tooltip("One picture for each dash charge.")]
     public Image[] dashPips;
     [Tooltip("The sprint bar beside the dash charges.")]
@@ -404,6 +406,13 @@ public class EwHud : UdonSharpBehaviour
     /// In VR the keyboard's twelve slots go, since the wheels take their place. Mobility and
     /// signature stay, and their chips say how the hands use them.
     /// </summary>
+    /// <summary>The class's resource: its name beside the bar and the bar's colour.</summary>
+    public void _Resource(string label, Color colour)
+    {
+        if (chargeLabel != null) chargeLabel.text = label;
+        if (chargeFill != null) chargeFill.color = colour;
+    }
+
     /// <summary>The Settings page's reticle: shape 0 dot, 1 ring, 2 cross; size as a scale; and its colour.</summary>
     public void _Reticle(int shape, float size, Color colour)
     {

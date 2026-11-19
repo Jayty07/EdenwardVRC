@@ -46,6 +46,10 @@ public class EwCombat : UdonSharpBehaviour
     public Text meterText;
     [Tooltip("The drawn display: bars, the action bar with icons, and floating combat text. Without it the words above carry everything.")]
     public EwHud ui;
+    [Tooltip("The Vanguard's weapons: the chain-greatsword and the arm cannon.")]
+    public EwVanguard vanguard;
+    [Tooltip("The class in play: 0 Gunslinger, 1 Vanguard. The sword's stand changes it.")]
+    public int playerClass = 0;
     [HideInInspector] public bool uiOpen;      // the tablet or edit mode is open: the triggers and the mouse buttons point at it and do not fire
     [HideInInspector] public bool hudFrozen;   // edit mode: the display stays where it is, so the reticle can move across it
     [Tooltip("Each ability's tier, 0 to 4, by its number in the ability table. The tablet sets these.")]
@@ -450,20 +454,22 @@ public class EwCombat : UdonSharpBehaviour
     {
         // holding a pickup, such as the chain-greatsword, the mouse buttons are the pickup's
         bool handsFull = HoldsPickup(true) || HoldsPickup(false);
-        Button(0, !uiOpen && !handsFull && Input.GetMouseButton(0));
-        Button(1, !uiOpen && !handsFull && Input.GetMouseButton(1));
-        Button(BtnHotbar, Input.GetKey(hotbarKey1));
-        Button(BtnHotbar + 1, Input.GetKey(hotbarKey2));
-        Button(BtnHotbar + 2, Input.GetKey(hotbarKey3));
-        Button(BtnHotbar + 3, Input.GetKey(hotbarKey4));
-        Button(BtnHotbar + 4, Input.GetKey(hotbarKey5));
-        Button(BtnHotbar + 5, Input.GetKey(hotbarKey6));
-        Button(BtnHotbar + 6, Input.GetKey(hotbarKey7));
-        Button(BtnHotbar + 7, Input.GetKey(hotbarKey8));
-        Button(BtnHotbar + 8, Input.GetKey(hotbarKey9));
-        Button(BtnHotbar + 9, Input.GetKey(hotbarKey10));
+        // the Vanguard reads its own mouse buttons; its wheel abilities and signature come in the next slice
+        bool gun = playerClass == 0;
+        Button(0, gun && !uiOpen && !handsFull && Input.GetMouseButton(0));
+        Button(1, gun && !uiOpen && !handsFull && Input.GetMouseButton(1));
+        Button(BtnHotbar, gun && Input.GetKey(hotbarKey1));
+        Button(BtnHotbar + 1, gun && Input.GetKey(hotbarKey2));
+        Button(BtnHotbar + 2, gun && Input.GetKey(hotbarKey3));
+        Button(BtnHotbar + 3, gun && Input.GetKey(hotbarKey4));
+        Button(BtnHotbar + 4, gun && Input.GetKey(hotbarKey5));
+        Button(BtnHotbar + 5, gun && Input.GetKey(hotbarKey6));
+        Button(BtnHotbar + 6, gun && Input.GetKey(hotbarKey7));
+        Button(BtnHotbar + 7, gun && Input.GetKey(hotbarKey8));
+        Button(BtnHotbar + 8, gun && Input.GetKey(hotbarKey9));
+        Button(BtnHotbar + 9, gun && Input.GetKey(hotbarKey10));
         Button(BtnMobility, Input.GetKey(mobilityKey));
-        Button(BtnSignature, Input.GetKey(signatureKey));
+        Button(BtnSignature, gun && Input.GetKey(signatureKey));
     }
 
     private void Button(int button, bool down)
@@ -500,6 +506,125 @@ public class EwCombat : UdonSharpBehaviour
     public bool _Gripping(int arm)
     {
         return grip != null && arm >= 0 && arm < grip.Length && grip[arm];
+    }
+
+    // =====================================================================================
+    // the class in play, and what the Vanguard asks of the combat manager
+    // =====================================================================================
+
+    /// <summary>
+    /// Changes the class in play: 0 Gunslinger, 1 Vanguard. The resource starts empty, anything
+    /// picked or held is let go, and the weapons change.
+    /// </summary>
+    public void _SetClass(int c)
+    {
+        int next = c == 1 ? 1 : 0;
+        if (next == playerClass) return;
+        CancelHold();
+        CloseWheel(0, false);
+        CloseWheel(1, false);
+        Disarm(0);
+        Disarm(1);
+        if (overdrive) EndOverdrive();
+        mending = false;
+        held[0] = false;
+        held[1] = false;
+        charge = 0f;
+        playerClass = next;
+        if (vanguard != null) vanguard._SetActive(next == 1);
+        if (ui != null) ui._Resource(next == 1 ? "MOMENTUM" : "CHARGE", next == 1 ? new Color(1f, 0.42f, 0.2f, 1f) : new Color(1f, 0.769f, 0.18f, 1f));
+        Say(next == 1 ? "Vanguard: the chain-greatsword and the arm cannon" : "Gunslinger: the revolvers");
+    }
+
+    public Vector3 _Feet()
+    {
+        return Feet();
+    }
+
+    /// <summary>Where the player looks, on the map, in degrees.</summary>
+    public float _HeadYaw()
+    {
+        return AimYaw(0);
+    }
+
+    public Quaternion _AimRotArm(int arm)
+    {
+        return AimRotation(HandOfArm(arm));
+    }
+
+    /// <summary>Momentum for the Vanguard, by the same rule as the Gunslinger's Charge.</summary>
+    public void _AddResource(float amount)
+    {
+        AddCharge(amount);
+    }
+
+    public void _Say(string words)
+    {
+        Say(words);
+    }
+
+    /// <summary>A word over a point, in the combat text.</summary>
+    public void _Word(Vector3 at, string word, bool loud)
+    {
+        if (ui != null) ui._Word(at, word, loud);
+    }
+
+    /// <summary>
+    /// A Vanguard swing or shot lands: its telegraph flashes, and it hits each enemy in the shape,
+    /// nearest first, up to `most` of them (0 for all). `hits` is in the Vanguard's unit. Returns
+    /// how many it hit.
+    /// </summary>
+    public int _MeleeShape(int shape, Vector3 at, float yaw, float a, float b, float hits, int most)
+    {
+        int t = telegraphs != null ? telegraphs._Show(EwTelegraphs.SOURCE_OWN, shape, at, yaw, a, b) : -1;
+        if (t >= 0) telegraphs._Land(t);
+        if (dummies == null) return 0;
+        float size = MeleeSize(hits);
+        int reached = 0;
+        bool[] done = new bool[dummies.Length];
+        int limit = most > 0 ? most : dummies.Length;
+        while (reached < limit)
+        {
+            // the nearest enemy in the shape not hit yet
+            int best = -1;
+            float bestDistance = 0f;
+            for (int i = 0; i < dummies.Length; i++)
+            {
+                EwDummy d = dummies[i];
+                if (done[i] || d == null || d.disposition == EwDummy.Friendly) continue;
+                Vector3 p = d.transform.position;
+                if (!EwGeo.Contains(shape, p, at, yaw, a, b, d.radius)) continue;
+                float dx = p.x - at.x;
+                float dz = p.z - at.z;
+                float distance = dx * dx + dz * dz;
+                if (best < 0 || distance < bestDistance)
+                {
+                    best = i;
+                    bestDistance = distance;
+                }
+            }
+            if (best < 0) break;
+            done[best] = true;
+            hitSide = 1f;
+            Strike(dummies[best], 0, size, false);
+            reached++;
+        }
+        return reached;
+    }
+
+    /// <summary>The grind: one enemy, struck where the chain is in it. True if it was struck.</summary>
+    public bool _StrikeOne(EwDummy d, float hits)
+    {
+        if (d == null || d.disposition == EwDummy.Friendly) return false;
+        hitSide = 1f;
+        Strike(d, 0, MeleeSize(hits), false);
+        return true;
+    }
+
+    /// <summary>A Vanguard hit's size: hits in its unit, with Power, the grid and nothing of the Gunslinger's tiers.</summary>
+    private float MeleeSize(float hits)
+    {
+        return EwCombatMath.HitSize(weaponDamage, power, hits * EwTuning.VANGUARD_HIT) * gridDamage;
     }
 
     /// <summary>Whether a hand holds a pickup, such as the chain-greatsword. On desktop the pickup is in the right hand.</summary>
@@ -651,6 +776,11 @@ public class EwCombat : UdonSharpBehaviour
         bool right = args.handType == HandType.RIGHT;
         if (HoldsPickup(right) && value) return;          // that hand's trigger belongs to what it holds
         int arm = (right == rightHanded) ? 0 : 1;
+        if (playerClass == 1)
+        {
+            if (vanguard != null) vanguard._Trigger(arm, value);
+            return;
+        }
         if (value) Press(arm); else Release(arm);
     }
 
@@ -660,6 +790,7 @@ public class EwCombat : UdonSharpBehaviour
         if (!ready || !inVR) return;
         bool right = args.handType == HandType.RIGHT;
         if (HoldsPickup(right) && value) return;          // a grip that drops what the hand holds opens no wheel
+        if (playerClass == 1) return;                     // the Vanguard's wheels come in the next slice
         int arm = (right == rightHanded) ? 0 : 1;
         int other = 1 - arm;
         float t = Time.time;
@@ -1321,10 +1452,12 @@ public class EwCombat : UdonSharpBehaviour
         return false;
     }
 
-    private void TakeHit(float raw, int attackerLevel, string attacker)
+    private void TakeHit(float raw, int attackerLevel, string attacker, Vector3 from)
     {
         if (downed) return;
         float dealt = EwCombatMath.AfterArmor(raw, armor, attackerLevel);
+        // the Vanguard's raised blade turns a hit from the front
+        if (playerClass == 1 && vanguard != null) dealt *= vanguard._GuardFactor(from);
         if (InsideDressing()) dealt *= 0.9f;
         InCombat();
         fightTaken += dealt;
@@ -1845,7 +1978,7 @@ public class EwCombat : UdonSharpBehaviour
                 if (!downed && EwGeo.Contains(abShape[ab], feet, source, d.castYaw, abA[ab], abB[ab], EwTuning.BODY_RADIUS))
                 {
                     float raw = EwCombatMath.HitSize(EwCombatMath.FixedValue(d.level, 2), 0f, abPower[ab]);
-                    TakeHit(raw, d.level, d.title);
+                    TakeHit(raw, d.level, d.title, source);
                 }
                 d._CastDone();
                 d.castTelegraph = -1;
@@ -2225,6 +2358,7 @@ public class EwCombat : UdonSharpBehaviour
             if (gun == null) continue;
             // a hand that holds a pickup puts its revolver away; on desktop both go
             bool away = inVR ? HoldsPickup(HandOfArm(arm) == 1) : (HoldsPickup(true) || HoldsPickup(false));
+            if (playerClass != 0) away = true;            // the Vanguard has the sword and the cannon instead
             if (gun.gameObject.activeSelf == away) gun.gameObject.SetActive(!away);
             if (away) continue;
             float k = kick[arm] - dt * 8f;

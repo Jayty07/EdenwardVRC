@@ -233,7 +233,8 @@ public static partial class EwProvingGroundBuilder
         if (body == null) body = font;                // sentences on the tablet use Edenward Text
         GameObject tabletObject = BuildTablet(root.transform, font, body, tabletParts);
         GameObject tabletPost = TabletPost(root.transform);
-        SwordStand(root.transform);
+        EwSwordStand swordStand = SwordStand(root.transform);
+        EwVanguard vanguard = VanguardWeapons(root.transform);
 
         root.transform.SetPositionAndRotation(at, facing);
 
@@ -412,6 +413,7 @@ public static partial class EwProvingGroundBuilder
             ui.raidMembers = new EwDummy[15];
             for (int i = 0; i < 15; i++) ui.raidMembers[i] = dummies[13 + i];
             ui.holdRoot = parts.holdRoot;
+            ui.chargeLabel = parts.chargeLabel;
             ui.reticleRoot = parts.reticleRoot;
             ui.reticleScale = parts.reticleScale;
             ui.reticleDot = parts.reticleDot;
@@ -463,6 +465,13 @@ public static partial class EwProvingGroundBuilder
             Transform meterPanel = hud.transform.Find("Right");
             EwHudEdit hudEdit = WireEdit(root.transform, parts, combat, ui);
             BuildWrist(root.transform, font, body, combat, ui);
+            // the Vanguard: the stand changes the class, and its weapons answer to the combat manager
+            combat.vanguard = vanguard;
+            vanguard.combat = combat;
+            swordStand.combat = combat;
+            EditorUtility.SetDirty(vanguard);
+            EditorUtility.SetDirty(swordStand);
+            EditorUtility.SetDirty(combat);
             // the raid boss dummy shows its bar on the screen
             dummies[9].raidHud = ui;
             EditorUtility.SetDirty(dummies[9]);
@@ -788,7 +797,7 @@ public static partial class EwProvingGroundBuilder
     private class HudParts
     {
         public Image healthFill, healthLag, chargeFill, holdFill, sprintFill;
-        public Text healthText, chargeText, holdName, holdTime;
+        public Text healthText, chargeText, holdName, holdTime, chargeLabel;
         public Image[] dashPips = new Image[2];
         public GameObject holdRoot, actionBar;
         // the reticle
@@ -997,7 +1006,8 @@ public static partial class EwProvingGroundBuilder
         Box("ChargeTrack", v, lean, 1040f, 916f, 288f, 26f, InkDeep);
         parts.chargeFill = Fill(Box("ChargeFill", v, lean, 1040f, 916f, 288f, 26f, ChargeGold), Image.FillMethod.Horizontal, 0);
         parts.chargeText = Words("ChargeText", v, font, 1342f, 902f, 70f, 48f, 40, TextAnchor.MiddleLeft, ChargeGold);
-        Words("ChargeLabel", v, font, 1410f, 914f, 120f, 30f, 20, TextAnchor.MiddleLeft, Cream).text = "CHARGE";
+        parts.chargeLabel = Words("ChargeLabel", v, font, 1410f, 914f, 160f, 30f, 20, TextAnchor.MiddleLeft, Cream);
+        parts.chargeLabel.text = "CHARGE";
         for (int i = 0; i < 2; i++)
         {
             Box("DashFrame" + i, v, lean, 1038f + i * 52f, 896f, 48f, 16f, Ink);
