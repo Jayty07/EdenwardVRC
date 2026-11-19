@@ -18,3 +18,18 @@ id,key,name,class,slot,group,level,shape,a,b,range,cast,hold,repeat,cooldown,cos
 16,suture_spray,Suture Spray,gunslinger,wheel,support,14,cone,12,70,0,0.4,0,0,12,20,0,0,6,6,0,0,0,all,heal,A wide cone that heals every ally in it for 6 shots
 17,adrenal_round,Adrenal Round,gunslinger,wheel,support,11,rect,30,2,0,0.3,0,0,15,20,0,0,12,12,0,0,0,all,heal,A heavy mending shot of 12 shots along a line. Clearing a slow or root is not built yet
 18,second_wind,Second Wind,gunslinger,wheel,support,30,circle,14,0,0,1,0,0,150,0,0,0,16,16,0,0,0,all,heal,The big heal. 16 shots to every ally within 14 m. Reviving a downed ally is not built yet
+19,chain_swing,Chain Swing,vanguard,weapon,none,1,cone,3.5,110,0,0,0,0.45,0,0,6,6,2.5,2.5,0,0,0,all,sword,The Vanguard's weapon attack: real swings read by EwVanguard. A Sweep is shown; a Chop and a Thrust are lines. 1 hit is 2.5 shots
+20,arc_shot,Arc Shot,vanguard,weapon,none,1,rect,20,0.6,0,0,0,1.2,0,0,3,3,1.5,1.5,0,0,0,first,cannon,The arm cannon's light bolt with nothing picked on the off arm: 0.6 hits to the first foe on the line
+21,ripcord,Ripcord,vanguard,mobility,none,1,none,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,none,dash,A 6 m dash with a dash charge. The next swing within 1 s counts as full
+22,redline,Redline,vanguard,signature,none,5,none,0,0,0,0,0,0,50,0,0,0,0,0,0,0,0,none,,10 s with the chain flat out: swings 30% harder and Momentum twice as fast. The cooldown starts when it ends
+23,teeth_in,Teeth In,vanguard,wheel,assault,1,cone,4,100,0,0.2,0,0,10,0,25,25,10,10,0,0,0,all,sword,A builder: 4 hits to each foe in a wide cone and 25 Momentum
+24,sawtooth_arc,Sawtooth Arc,vanguard,wheel,assault,3,circle,4,0,0,0.3,0,0,10,30,0,0,15,15,0,0,0,all,sword,A spender: 6 hits to every foe within 4 m
+25,overhead_rip,Overhead Rip,vanguard,wheel,assault,6,rect,7,1.5,0,0.4,0,0,12,35,0,0,22.5,22.5,0,0,0,all,sword,A spender: 9 hits along a 7 m line
+26,plasma_lance,Plasma Lance,vanguard,wheel,assault,8,rect,20,1,0,0.3,0,0,12,30,0,0,17.5,17.5,0,0,0,all,cannon,The cannon's spender: 7 hits to every foe on a 20 m line
+27,bury_the_blade,Bury the Blade,vanguard,wheel,assault,10,rect,4,1,0,0.5,0,0,18,50,0,0,1,1,0,0,0,first,sword finisher,The finisher: spends all Momentum (at least 50) for 0.25 hits each; double on an Exposed foe or one below 30% health
+28,faultline,Faultline,vanguard,wheel,assault,26,rect,12,3,0,0.8,0,0,60,0,30,30,75,75,0,0,0,all,sword,The big strike: 30 hits along a 12 m by 3 m line after 0.8 s. The knockdown is not built yet
+29,hold_the_line,Hold the Line,vanguard,wheel,support,2,none,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,none,toggle,The tank stance: 15% less damage taken and 10% less dealt while on. Triple threat waits for threat. 3 s between swaps
+30,challenge_flare,Challenge Flare,vanguard,wheel,support,5,rect,25,1.5,0,0.2,0,0,12,0,0,0,0,0,0,0,0,first,cannon taunt,The taunt: the first foe on a 25 m line attacks the Vanguard for 4 s
+31,brace,Brace,vanguard,wheel,support,7,none,0,0,0,0,0,0,20,0,0,0,0,0,0,0,0,none,,The guard: 6 s with 40% less damage from every side; each hit taken gives 6 Momentum
+32,snarl,Snarl,vanguard,wheel,support,12,circle,6,0,0,0.2,0,0,10,0,10,10,7.5,7.5,0,0,0,all,sword,3 hits to every foe within 6 m and 10 Momentum. Its 250% threat waits for threat
+33,concussion_round,Concussion Round,vanguard,wheel,utility,4,rect,15,1,0,0.2,0,0,16,0,0,0,5,5,0,0,0,first,cannon interrupt,The cannon's interrupt: 2 hits to the first foe on a 15 m line. The stun is not built yet

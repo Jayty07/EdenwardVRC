@@ -76,6 +76,8 @@ public class EwTablet : UdonSharpBehaviour
     public Text pointsText;
     public Text classText;
     public GameObject[] rowKeyChips;
+    [Tooltip("The Abilities page's rows of each class: 0 the Gunslinger's, 1 the Vanguard's. The page shows the class in play.")]
+    public GameObject[] classRows;
     public Text[] rowKeyTexts;
     public Sprite[] rowIcons;
     public Color[] rowColours;
@@ -231,13 +233,14 @@ public class EwTablet : UdonSharpBehaviour
     public const int PageSettings = 7;
 
     /// <summary>Raised whenever the builder has to make the tablet differently.</summary>
-    public const int Version = 10;
+    public const int Version = 11;
 
     private const string KeyMainArm = "ew_main_arm_right";
     private const string KeyPhoto = "ew_photosensitive";
     private const string KeyMeterHidden = "ew_meter_hidden";
     private const string KeyNumbersOff = "ew_numbers_off";
     private const string KeyPlace = "ew_pg_place_";     // the proving ground's loadout, one number for each place
+    private const string KeyPlaceVanguard = "ew_pg_vplace_";   // the Vanguard's loadout, the same way
     private const string KeyTier = "ew_pg_tier_";       // the proving ground's tiers, one number for each ability, by its key
     private const string KeyGrid = "ew_pg_grid_";       // nodes bought, by loadout and path: ew_pg_grid_0_2 is loadout 1's Versatile
     private const string KeyGridLoadout = "ew_pg_grid_loadout";
@@ -291,6 +294,10 @@ public class EwTablet : UdonSharpBehaviour
     private string[] rowTier4;
     private int[] rowTierBuilt;
     private int[] rowGroup;
+    private int[] rowClass;                  // 0 Gunslinger, 1 Vanguard
+    private int[] rowArm;                    // 0 either wheel, 1 the main arm only, 2 the off arm only
+    private int shownClass = -1;             // the class whose rows the page shows
+    private string notice = "";              // a refusal the page shows until the next pick
     private int clipShown = -1;
 
     private string[] names;
@@ -375,6 +382,8 @@ public class EwTablet : UdonSharpBehaviour
         rowTier4 = EwAbilityPage.Tier4();
         rowTierBuilt = EwAbilityPage.TierBuilt();
         rowGroup = EwAbilityPage.Group();
+        rowClass = EwAbilityPage.ClassOf();
+        rowArm = EwAbilityPage.Arm();
         rowTier = new int[rows];
         rowScale = new float[rows];
         for (int row = 0; row < rows; row++) rowScale[row] = 1f;
@@ -636,6 +645,53 @@ public class EwTablet : UdonSharpBehaviour
         return combat == null || combat._InFight();
     }
 
+    /// <summary>The class in play: 0 the Gunslinger, 1 the Vanguard.</summary>
+    private int ClassNow()
+    {
+        return combat != null && combat.playerClass == 1 ? 1 : 0;
+    }
+
+    private string ClassName(int cls)
+    {
+        return cls == 1 ? "VANGUARD" : "GUNSLINGER";
+    }
+
+    /// <summary>Whether a row may go on an arm's wheel: a sword ability only on the main arm, a cannon ability only on the off arm.</summary>
+    private bool ArmAllows(int row, int arm)
+    {
+        if (row < 0 || row >= rows) return true;
+        if (rowArm[row] == 1) return arm == 0;
+        if (rowArm[row] == 2) return arm == 1;
+        return true;
+    }
+
+    /// <summary>Whether an ability may go in a class's place, by the page's rows: right class, right arm, or nothing.</summary>
+    private bool PlaceAllows(int cls, int place, int ab)
+    {
+        if (ab == 0) return true;
+        if (ab < 0 || ab >= rowOfAbility.Length) return false;
+        int row = rowOfAbility[ab];
+        if (row < 0) return false;
+        return rowClass[row] == cls && ArmAllows(row, place / 5);
+    }
+
+    /// <summary>The page changes to the class in play: its rows show, the other class's hide, and nothing stays picked up.</summary>
+    private void ShowClass(int cls)
+    {
+        shownClass = cls;
+        pick = -1;
+        carrying = false;
+        notice = "";
+        if (classRows != null)
+        {
+            for (int c = 0; c < classRows.Length; c++)
+            {
+                if (classRows[c] != null) classRows[c].SetActive(c == cls);
+            }
+        }
+        SetWheel(-1);
+    }
+
     /// <summary>Which of the ten places holds an ability, -1 for none.</summary>
     private int PlaceOf(int ab)
     {
@@ -669,6 +725,7 @@ public class EwTablet : UdonSharpBehaviour
         if (kind == KindRow && value >= 0 && value < rows && rowAbility[value] > 0)
         {
             pick = value;
+            notice = "";
             // where on the row it was taken, kept inside the shrunk row that is carried, which is 264 by 76
             grabOffset = pointerAt - (SpotOf(KindRow, value) + new Vector3(212f, -38f, 0f));
             grabOffset.x = Mathf.Clamp(grabOffset.x, -120f, 120f);
@@ -853,9 +910,15 @@ public class EwTablet : UdonSharpBehaviour
             int ab = rowAbility[pick];
             int held = combat.wheels[place];
             int from = PlaceOf(ab);
-            if (ab > 0 && from != place)
+            if (!ArmAllows(pick, place / 5))
             {
-                if (from >= 0) combat._SetPlace(from, held);
+                // the Vanguard's sword abilities stay on the main arm and its cannon abilities on the off arm
+                notice = rowArm[pick] == 1 ? rowNames[pick] + " IS A SWORD ABILITY: IT GOES ON THE MAIN ARM."
+                    : rowNames[pick] + " FIRES FROM THE ARM CANNON: IT GOES ON THE OFF ARM.";
+            }
+            else if (ab > 0 && from != place)
+            {
+                if (from >= 0) combat._SetPlace(from, PlaceAllows(ClassNow(), from, held) ? held : 0);
                 combat._SetPlace(place, ab);
                 SaveLoadout();
             }
@@ -882,12 +945,14 @@ public class EwTablet : UdonSharpBehaviour
     private void ShowAbilities()
     {
         if (combat == null || combat.wheels == null) return;
+        int cls = ClassNow();
+        if (cls != shownClass) ShowClass(cls);
         bool locked = Locked();
         int pickAb = pick >= 0 ? rowAbility[pick] : 0;
         int pickPlace = PlaceOf(pickAb);
 
         int left = PointsLeft();
-        if (classText != null) classText.text = "GUNSLINGER, LEVEL " + combat.level.ToString();
+        if (classText != null) classText.text = ClassName(cls) + ", LEVEL " + combat.level.ToString();
         if (pointsText != null)
         {
             pointsText.text = left.ToString() + (left == 1 ? " TIER POINT TO SPEND" : " TIER POINTS TO SPEND");
@@ -897,6 +962,7 @@ public class EwTablet : UdonSharpBehaviour
         }
         for (int row = 0; row < rows; row++)
         {
+            if (rowClass[row] != cls) continue;          // the other class's rows are hidden
             bool built = rowAbility[row] > 0;
             bool canBuy = CanBuy(row);
             for (int n = 1; n <= 4; n++)
@@ -964,10 +1030,12 @@ public class EwTablet : UdonSharpBehaviour
             if (wheelTitles != null && arm < wheelTitles.Length && wheelTitles[arm] != null) wheelTitles[arm].text = (arm == 0 ? "MAIN ARM, " : "OFF ARM, ") + side;
             if (handHints != null && arm < handHints.Length && handHints[arm] != null)
             {
+                bool fits = pick < 0 || ArmAllows(pick, arm);
                 if (locked) handHints[arm].text = "LOCKED IN COMBAT";
+                else if (pick >= 0 && !fits) handHints[arm].text = arm == 0 ? "CANNON: OFF ARM ONLY" : "SWORD: MAIN ARM ONLY";
                 else if (pick >= 0) handHints[arm].text = "DROP IT HERE";
                 else handHints[arm].text = filled.ToString() + " OF 5 FILLED";
-                handHints[arm].color = (locked || pick >= 0) ? gold : mute;
+                handHints[arm].color = locked || (pick >= 0 && fits) ? gold : mute;
             }
         }
 
@@ -981,6 +1049,11 @@ public class EwTablet : UdonSharpBehaviour
                 words = "IN COMBAT: THE ACTION SET IS LOCKED UNTIL THE FIGHT ENDS.";
                 colour = gold;
                 edge = gold;
+            }
+            else if (notice.Length > 0 && pick < 0)
+            {
+                words = notice;
+                colour = gold;
             }
             else if (pick >= 0 && pickPlace >= 0)
             {
@@ -1009,14 +1082,18 @@ public class EwTablet : UdonSharpBehaviour
     private int PointsLeft()
     {
         int spent = 0;
-        for (int row = 0; row < rows; row++) spent += rowTier[row];
+        int cls = ClassNow();
+        for (int row = 0; row < rows; row++)
+        {
+            if (rowClass[row] == cls) spent += rowTier[row];
+        }
         int level = combat != null ? combat.level : 0;
         return level - spent;
     }
 
     private bool CanBuy(int row)
     {
-        return row >= 0 && row < rows && rowAbility[row] > 0 && rowTier[row] < 4 && PointsLeft() > 0 && !Locked();
+        return row >= 0 && row < rows && rowClass[row] == ClassNow() && rowAbility[row] > 0 && rowTier[row] < 4 && PointsLeft() > 0 && !Locked();
     }
 
     private void BuyTier(int row)
@@ -1030,9 +1107,10 @@ public class EwTablet : UdonSharpBehaviour
     private void ResetTiers()
     {
         if (Locked()) return;
+        int cls = ClassNow();
         for (int row = 0; row < rows; row++)
         {
-            if (rowTier[row] > 0) SetRowTier(row, 0);
+            if (rowClass[row] == cls && rowTier[row] > 0) SetRowTier(row, 0);
         }
         ShowCard();
     }
@@ -1324,7 +1402,7 @@ public class EwTablet : UdonSharpBehaviour
             if (pathCounts != null && p < pathCounts.Length && pathCounts[p] != null) pathCounts[p].text = have.ToString() + " OF 12";
         }
 
-        if (gridClassText != null) gridClassText.text = "GUNSLINGER, LEVEL " + combat.level.ToString();
+        if (gridClassText != null) gridClassText.text = ClassName(ClassNow()) + ", LEVEL " + combat.level.ToString();
         if (gridPointsText != null)
         {
             gridPointsText.text = left.ToString() + (left == 1 ? " GRID POINT TO SPEND" : " GRID POINTS TO SPEND");
@@ -1575,9 +1653,10 @@ public class EwTablet : UdonSharpBehaviour
     private void SaveLoadout()
     {
         if (combat == null || combat.wheels == null) return;
+        string key = ClassNow() == 1 ? KeyPlaceVanguard : KeyPlace;
         for (int i = 0; i < combat.wheels.Length && i < 10; i++)
         {
-            PlayerData.SetInt(KeyPlace + i.ToString(), combat.wheels[i]);
+            PlayerData.SetInt(key + i.ToString(), combat.wheels[i]);
         }
     }
 
@@ -1598,18 +1677,18 @@ public class EwTablet : UdonSharpBehaviour
             if (ChoiceWaits(k, choice[k])) choice[k] = settingDefault[k];
             ApplySetting(k);
         }
-        // tiers: taken only if the saved total fits the points this character has
+        // tiers: each class's taken only if its saved total fits the points this character has
         int[] saved = new int[rows];
-        int total = 0;
+        int[] total = new int[2];
         for (int row = 0; row < rows; row++)
         {
             int tier;
             if (rowAbility[row] > 0 && PlayerData.TryGetInt(player, KeyTier + rowKey[row], out tier)) saved[row] = Mathf.Clamp(tier, 0, 4);
-            total += saved[row];
+            total[rowClass[row] == 1 ? 1 : 0] += saved[row];
         }
-        bool fits = combat != null && total <= combat.level;
         for (int row = 0; row < rows; row++)
         {
+            bool fits = combat != null && total[rowClass[row] == 1 ? 1 : 0] <= combat.level;
             rowTier[row] = fits ? saved[row] : 0;
             if (combat != null && rowAbility[row] > 0) combat._SetTier(rowAbility[row], rowTier[row]);
         }
@@ -1637,14 +1716,19 @@ public class EwTablet : UdonSharpBehaviour
         if (combat != null && combat.wheels != null)
         {
             int[] slots = EwAbilityTable.Slot();
-            for (int i = 0; i < combat.wheels.Length && i < 10; i++)
+            for (int cls = 0; cls < 2; cls++)
             {
-                int ab;
-                if (!PlayerData.TryGetInt(player, KeyPlace + i.ToString(), out ab)) continue;
-                // only an ability that belongs on a wheel, or nothing
-                if (ab < 0 || ab >= slots.Length) continue;
-                if (ab > 0 && slots[ab] != EwAbilityTable.SLOT_WHEEL) continue;
-                combat._SetPlace(i, ab);
+                string key = cls == 1 ? KeyPlaceVanguard : KeyPlace;
+                for (int i = 0; i < 10; i++)
+                {
+                    int ab;
+                    if (!PlayerData.TryGetInt(player, key + i.ToString(), out ab)) continue;
+                    // only an ability of that class that belongs on a wheel and on that arm, or nothing
+                    if (ab < 0 || ab >= slots.Length) continue;
+                    if (ab > 0 && slots[ab] != EwAbilityTable.SLOT_WHEEL) continue;
+                    if (!PlaceAllows(cls, i, ab)) continue;
+                    combat._SetClassPlace(cls, i, ab);
+                }
             }
         }
         if (open) Refresh();
@@ -1659,7 +1743,7 @@ public class EwTablet : UdonSharpBehaviour
         if (vitals != null && combat != null)
         {
             vitals.text = "HEALTH " + Mathf.CeilToInt(combat._Health()).ToString() + " / " + Mathf.RoundToInt(combat.maxHealth).ToString()
-                + "\nCHARGE " + Mathf.FloorToInt(combat._Charge()).ToString();
+                + (ClassNow() == 1 ? "\nMOMENTUM " : "\nCHARGE ") + Mathf.FloorToInt(combat._Charge()).ToString();
         }
         if (page == PageAbilities)
         {
@@ -1677,7 +1761,7 @@ public class EwTablet : UdonSharpBehaviour
         string name = Utilities.IsValid(me) ? me.displayName : "PLAYER ONE";
         if (charName != null) charName.text = name.ToUpper();
         if (charRowName != null) charRowName.text = name.ToUpper();
-        if (charRowLine != null) charRowLine.text = "Gunslinger " + combat.level.ToString() + ", Driftborn";
+        if (charRowLine != null) charRowLine.text = (ClassNow() == 1 ? "Vanguard " : "Gunslinger ") + combat.level.ToString() + ", Driftborn";
         if (charLevel != null) charLevel.text = "LEVEL " + combat.level.ToString();
         if (charClassLevel != null) charClassLevel.text = "LEVEL " + combat.level.ToString();
         if (charToLevel != null) charToLevel.text = "TO LEVEL " + (combat.level + 1).ToString();

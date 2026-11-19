@@ -87,6 +87,8 @@ public class EwCombat : UdonSharpBehaviour
     public int mobility = EwAbilityTable.QUICKSTEP;
     [Tooltip("The signature ability: both grips together in VR.")]
     public int signature = EwAbilityTable.OVERDRIVE;
+    [Tooltip("The Vanguard's two wheels, laid out as wheels. Sword abilities go on the main arm's places, cannon abilities on the off arm's. Filled with the proving ground's set when empty.")]
+    public int[] vanguardWheels;
 
     [Header("Desktop keys. The mouse buttons are the two arms' weapon attacks")]
     [Tooltip("The hotbar. Keys 1, 3, 5, 7 and 9 are the main arm's five places and keys 2, 4, 6, 8 and 0 the off arm's, so a newly opened place never moves an old key.")]
@@ -168,6 +170,13 @@ public class EwCombat : UdonSharpBehaviour
     private float dashCharges;
     private bool overdrive;
     private bool mending;
+    // the Vanguard's own states
+    private int[] gunWheels;                  // the Gunslinger's wheels while the Vanguard's are in play
+    private int pendingClass = -1;            // a class to change to once everything is set up
+    private bool stance;                      // Hold the Line
+    private float braceUntil = -10f;
+    private float redlineUntil = -10f;
+    private float ripcordUntil = -10f;
     // the passive grid: nodes bought on each path, what they add, and which keystones are owned
     private int[] gridSplit;
     private bool[] gridKeys;
@@ -342,6 +351,14 @@ public class EwCombat : UdonSharpBehaviour
         {
             if (wheels[w] < 0 || wheels[w] >= abilities) wheels[w] = 0;
         }
+        gunWheels = wheels;
+        VanguardWheels();
+        if (playerClass == 1)
+        {
+            // built as a Vanguard: start with the Vanguard's set, and the class change below does the rest
+            playerClass = 0;
+            pendingClass = 1;
+        }
         for (int w = 0; w < Arms; w++)
         {
             if (weaponAttack[w] < 0 || weaponAttack[w] >= abilities) weaponAttack[w] = 0;
@@ -396,6 +413,11 @@ public class EwCombat : UdonSharpBehaviour
         if (ui != null) ui._SetVR(inVR);
         if (ui != null) ui._PartyOnDisplay(!inVR || vrLayout == 2);
         ready = true;
+        if (pendingClass == 1)
+        {
+            pendingClass = -1;
+            _SetClass(1);
+        }
         // the world sets the player's speeds as it loads, so read and raise them a moment later
         SendCustomEventDelayedSeconds("_ReadSpeeds", 1.5f);
         Debug.Log("[EwCombat] Ready. " + (inVR ? "VR" : "Desktop") + ", " + (dummies == null ? 0 : dummies.Length).ToString()
@@ -454,22 +476,22 @@ public class EwCombat : UdonSharpBehaviour
     {
         // holding a pickup, such as the chain-greatsword, the mouse buttons are the pickup's
         bool handsFull = HoldsPickup(true) || HoldsPickup(false);
-        // the Vanguard reads its own mouse buttons; its wheel abilities and signature come in the next slice
+        // the Vanguard reads its own mouse buttons; the number keys, Shift and R are the same for every class
         bool gun = playerClass == 0;
         Button(0, gun && !uiOpen && !handsFull && Input.GetMouseButton(0));
         Button(1, gun && !uiOpen && !handsFull && Input.GetMouseButton(1));
-        Button(BtnHotbar, gun && Input.GetKey(hotbarKey1));
-        Button(BtnHotbar + 1, gun && Input.GetKey(hotbarKey2));
-        Button(BtnHotbar + 2, gun && Input.GetKey(hotbarKey3));
-        Button(BtnHotbar + 3, gun && Input.GetKey(hotbarKey4));
-        Button(BtnHotbar + 4, gun && Input.GetKey(hotbarKey5));
-        Button(BtnHotbar + 5, gun && Input.GetKey(hotbarKey6));
-        Button(BtnHotbar + 6, gun && Input.GetKey(hotbarKey7));
-        Button(BtnHotbar + 7, gun && Input.GetKey(hotbarKey8));
-        Button(BtnHotbar + 8, gun && Input.GetKey(hotbarKey9));
-        Button(BtnHotbar + 9, gun && Input.GetKey(hotbarKey10));
+        Button(BtnHotbar, Input.GetKey(hotbarKey1));
+        Button(BtnHotbar + 1, Input.GetKey(hotbarKey2));
+        Button(BtnHotbar + 2, Input.GetKey(hotbarKey3));
+        Button(BtnHotbar + 3, Input.GetKey(hotbarKey4));
+        Button(BtnHotbar + 4, Input.GetKey(hotbarKey5));
+        Button(BtnHotbar + 5, Input.GetKey(hotbarKey6));
+        Button(BtnHotbar + 6, Input.GetKey(hotbarKey7));
+        Button(BtnHotbar + 7, Input.GetKey(hotbarKey8));
+        Button(BtnHotbar + 8, Input.GetKey(hotbarKey9));
+        Button(BtnHotbar + 9, Input.GetKey(hotbarKey10));
         Button(BtnMobility, Input.GetKey(mobilityKey));
-        Button(BtnSignature, gun && Input.GetKey(signatureKey));
+        Button(BtnSignature, Input.GetKey(signatureKey));
     }
 
     private void Button(int button, bool down)
@@ -527,11 +549,33 @@ public class EwCombat : UdonSharpBehaviour
         Disarm(1);
         if (overdrive) EndOverdrive();
         mending = false;
+        stance = false;
+        braceUntil = -10f;
+        if (now < redlineUntil) EndRedline();
+        ripcordUntil = -10f;
         held[0] = false;
         held[1] = false;
         charge = 0f;
         playerClass = next;
         bool isVanguard = next == 1;
+        // the action set: weapon attacks, wheels, mobility and signature all belong to the class
+        if (isVanguard)
+        {
+            VanguardWheels();
+            wheels = vanguardWheels;
+            weaponAttack[0] = EwAbilityTable.CHAIN_SWING;
+            weaponAttack[1] = EwAbilityTable.ARC_SHOT;
+            mobility = EwAbilityTable.RIPCORD;
+            signature = EwAbilityTable.REDLINE;
+        }
+        else
+        {
+            wheels = gunWheels;
+            weaponAttack[0] = EwAbilityTable.QUICK_DRAW;
+            weaponAttack[1] = EwAbilityTable.QUICK_DRAW;
+            mobility = EwAbilityTable.QUICKSTEP;
+            signature = EwAbilityTable.OVERDRIVE;
+        }
         if (vanguard != null) vanguard._Equip(isVanguard);
         string resource = "CHARGE";
         Color barColour = new Color(1f, 0.769f, 0.18f, 1f);
@@ -584,7 +628,7 @@ public class EwCombat : UdonSharpBehaviour
     /// nearest first, up to `most` of them (0 for all). `hits` is in the Vanguard's unit. Returns
     /// how many it hit.
     /// </summary>
-    public int _MeleeShape(int shape, Vector3 at, float yaw, float a, float b, float hits, int most)
+    public int _MeleeShape(int ab, int shape, Vector3 at, float yaw, float a, float b, float hits, int most)
     {
         int t = telegraphs != null ? telegraphs._Show(EwTelegraphs.SOURCE_OWN, shape, at, yaw, a, b) : -1;
         if (t >= 0) telegraphs._Land(t);
@@ -616,25 +660,27 @@ public class EwCombat : UdonSharpBehaviour
             if (best < 0) break;
             done[best] = true;
             hitSide = 1f;
-            Strike(dummies[best], 0, size, false);
+            Strike(dummies[best], ab, size, false);
             reached++;
         }
         return reached;
     }
 
     /// <summary>The grind: one enemy, struck where the chain is in it. True if it was struck.</summary>
-    public bool _StrikeOne(EwDummy d, float hits)
+    public bool _StrikeOne(int ab, EwDummy d, float hits)
     {
         if (d == null || d.disposition == EwDummy.Friendly) return false;
         hitSide = 1f;
-        Strike(d, 0, MeleeSize(hits), false);
+        Strike(d, ab, MeleeSize(hits), false);
         return true;
     }
 
     /// <summary>A Vanguard hit's size: hits in its unit, with Power, the grid and nothing of the Gunslinger's tiers.</summary>
     private float MeleeSize(float hits)
     {
-        return EwCombatMath.HitSize(weaponDamage, power, hits * EwTuning.VANGUARD_HIT) * gridDamage;
+        float size = EwCombatMath.HitSize(weaponDamage, power, hits * EwTuning.VANGUARD_HIT) * gridDamage;
+        if (stance) size *= EwTuning.STANCE_DEALT;          // Hold the Line
+        return size;
     }
 
     /// <summary>Whether a hand holds a pickup, such as the chain-greatsword. On desktop the pickup is in the right hand.</summary>
@@ -740,16 +786,55 @@ public class EwCombat : UdonSharpBehaviour
         return true;
     }
 
-    /// <summary>Puts an ability, or nothing, in one of the ten places: 0 to 4 on the main arm, 5 to 9 on the off arm.</summary>
+    /// <summary>Puts an ability, or nothing, in one of the class in play's ten places: 0 to 4 on the main arm, 5 to 9 on the off arm.</summary>
     public void _SetPlace(int index, int ab)
     {
-        if (wheels == null || index < 0 || index >= wheels.Length) return;
+        _SetClassPlace(playerClass, index, ab);
+    }
+
+    /// <summary>
+    /// Puts an ability, or nothing, in one of a class's ten places, whether or not that class is
+    /// in play: 0 the Gunslinger, 1 the Vanguard. The tablet loads both classes' saved wheels.
+    /// </summary>
+    public void _SetClassPlace(int cls, int index, int ab)
+    {
+        if (cls == 1) VanguardWheels();
+        int[] target = cls == 1 ? vanguardWheels : gunWheels;
+        if (target == null) target = cls == 1 ? null : wheels;      // before Start: the Gunslinger's wheels are the public ones
+        if (target == null || index < 0 || index >= target.Length) return;
         if (ab < 0 || ab >= EwAbilityTable.COUNT) ab = 0;
-        wheels[index] = ab;
-        if (!ready) return;
+        target[index] = ab;
+        if (!ready || cls != playerClass) return;
         int arm = index / WheelSize;
         CloseWheel(arm, false);
         Disarm(arm);
+    }
+
+    /// <summary>A class's wheels, for the tablet: the ten places of 0 the Gunslinger or 1 the Vanguard.</summary>
+    public int[] _ClassWheels(int cls)
+    {
+        return cls == 1 ? vanguardWheels : (gunWheels != null ? gunWheels : wheels);
+    }
+
+    /// <summary>
+    /// The Vanguard's proving-ground set, made once: the main arm (the sword) has the damage and
+    /// the finisher, the off arm (the arm cannon) the interrupt, the taunt, the lance and the two
+    /// that may go on either arm.
+    /// </summary>
+    private void VanguardWheels()
+    {
+        if (vanguardWheels != null && vanguardWheels.Length == Arms * WheelSize) return;
+        vanguardWheels = new int[Arms * WheelSize];
+        vanguardWheels[0] = EwAbilityTable.TEETH_IN;
+        vanguardWheels[1] = EwAbilityTable.SAWTOOTH_ARC;
+        vanguardWheels[2] = EwAbilityTable.OVERHEAD_RIP;
+        vanguardWheels[3] = EwAbilityTable.BURY_THE_BLADE;
+        vanguardWheels[4] = EwAbilityTable.FAULTLINE;
+        vanguardWheels[5] = EwAbilityTable.CONCUSSION_ROUND;
+        vanguardWheels[6] = EwAbilityTable.CHALLENGE_FLARE;
+        vanguardWheels[7] = EwAbilityTable.PLASMA_LANCE;
+        vanguardWheels[8] = EwAbilityTable.HOLD_THE_LINE;
+        vanguardWheels[9] = EwAbilityTable.BRACE;
     }
 
     /// <summary>
@@ -788,6 +873,9 @@ public class EwCombat : UdonSharpBehaviour
         int arm = (right == rightHanded) ? 0 : 1;
         if (playerClass == 1)
         {
+            // a picked ability goes first: the main trigger as well as a swing uses it, the off trigger
+            // fires it from the cannon; with nothing picked the trigger is the grind or Arc Shot
+            if (value && _UsePicked(arm)) return;
             if (vanguard != null) vanguard._Trigger(arm, value);
             return;
         }
@@ -800,8 +888,9 @@ public class EwCombat : UdonSharpBehaviour
         if (!ready || !inVR) return;
         bool right = args.handType == HandType.RIGHT;
         if (HoldsPickup(right) && value) return;          // a grip that drops what the hand holds opens no wheel
-        if (playerClass == 1) return;                     // the Vanguard's wheels come in the next slice
         int arm = (right == rightHanded) ? 0 : 1;
+        // the Vanguard's off hand on the sword's grip holds the blade, and opens no wheel
+        if (playerClass == 1 && arm == 1 && value && vanguard != null && vanguard._TwoHanded()) return;
         int other = 1 - arm;
         float t = Time.time;
         grip[arm] = value;
@@ -941,7 +1030,7 @@ public class EwCombat : UdonSharpBehaviour
         int place = key / 2;
         if (place >= slotsPerArm) return;
         int chosen = wheels[arm * WheelSize + place];
-        if (Use(chosen, arm, button) && chosen > 0 && abHold[chosen] <= 0f && abShape[chosen] >= 0) FiredHard(arm);
+        if (Use(chosen, arm, button) && chosen > 0 && abHold[chosen] <= 0f && abShape[chosen] >= 0 && playerClass == 0) FiredHard(arm);
     }
 
     private void Release(int button)
@@ -957,7 +1046,16 @@ public class EwCombat : UdonSharpBehaviour
         if (abHold[ab] > 0f) return BeginHold(button, arm, ab);
         if (ab == EwAbilityTable.MENDING_ROUNDS) return ToggleMending();
         if (ab == EwAbilityTable.OVERDRIVE) return ToggleOverdrive();
-        if ((abFlags[ab] & EwAbilityTable.FLAG_DASH) != 0) return Dash(ab);
+        if (ab == EwAbilityTable.HOLD_THE_LINE) return ToggleStance();
+        if (ab == EwAbilityTable.BRACE) return BeginBrace();
+        if (ab == EwAbilityTable.REDLINE) return BeginRedline();
+        if ((abFlags[ab] & EwAbilityTable.FLAG_DASH) != 0)
+        {
+            if (!Dash(ab)) return false;
+            // Ripcord: the next swing soon after counts as full
+            if (ab == EwAbilityTable.RIPCORD) ripcordUntil = now + EwTuning.RIPCORD_WINDOW;
+            return true;
+        }
         armSide = SideOfArm(arm);
         return BeginCast(ab, HandOfArm(arm));
     }
@@ -1024,16 +1122,17 @@ public class EwCombat : UdonSharpBehaviour
         }
         if (charge < abCost[ab])
         {
-            Say(abName[ab] + " needs " + Mathf.RoundToInt(abCost[ab]).ToString() + " Charge");
+            Say(abName[ab] + " needs " + Mathf.RoundToInt(abCost[ab]).ToString() + ResourceWord());
             return;
         }
         armed[arm] = ab;
         if (abShape[ab] >= 0)
         {
             armPreview[arm] = telegraphs._Show(Heals(ab) ? EwTelegraphs.SOURCE_HEAL : EwTelegraphs.SOURCE_OWN, abShape[ab],
-                Feet(), AimYaw(HandOfArm(arm)), abA[ab], abB[ab]);
+                Feet(), AbilityYaw(ab, HandOfArm(arm)), abA[ab], abB[ab]);
         }
-        Say(abName[ab] + " picked: pull the trigger");
+        if (playerClass == 1 && arm == 0) Say(abName[ab] + " picked: swing, or pull the trigger");
+        else Say(abName[ab] + " picked: pull the trigger");
     }
 
     /// <summary>Puts an arm back on the weapon attack.</summary>
@@ -1083,7 +1182,7 @@ public class EwCombat : UdonSharpBehaviour
                 int ab = armed[arm];
                 int hand = HandOfArm(arm);
                 if (abRange[ab] > 0f) telegraphs._Place(armPreview[arm], PlacePoint(hand, abRange[ab]), 0f);
-                else telegraphs._Place(armPreview[arm], Feet(), AimYaw(hand));
+                else telegraphs._Place(armPreview[arm], Feet(), AbilityYaw(ab, hand));
             }
         }
     }
@@ -1194,6 +1293,7 @@ public class EwCombat : UdonSharpBehaviour
             if (health > maxHealth) health = maxHealth;
         }
 
+        if (redlineUntil > 0f && now >= redlineUntil) redlineUntil = -10f;     // its cooldown was set when it started
         if (overdrive)
         {
             // Hot Barrels, a grid keystone: Overdrive drains 25% slower while Mending Rounds is off
@@ -1205,7 +1305,7 @@ public class EwCombat : UdonSharpBehaviour
                 EndOverdrive();
             }
         }
-        else if (!inCombat && charge > 0f)
+        else if (!inCombat && charge > 0f && !(playerClass == 1 && now < redlineUntil))
         {
             charge -= EwTuning.CHARGE_FADE * dt;
             if (charge < 0f) charge = 0f;
@@ -1226,6 +1326,7 @@ public class EwCombat : UdonSharpBehaviour
     private void AddCharge(float amount)
     {
         if (overdrive) return;                           // Charge does not build while Overdrive is on
+        if (playerClass == 1 && now < redlineUntil) amount *= 2f;      // Redline: Momentum twice as fast
         charge += EwCombatMath.ResourceGain(amount, flow);
         if (charge > EwTuning.CHARGE_MAX) charge = EwTuning.CHARGE_MAX;
     }
@@ -1386,6 +1487,125 @@ public class EwCombat : UdonSharpBehaviour
         Say("Overdrive ends");
     }
 
+    // ---- the Vanguard's own abilities ----
+
+    /// <summary>Whether an ability is switched on now, for the display.</summary>
+    private bool IsOn(int ab)
+    {
+        if (ab == EwAbilityTable.MENDING_ROUNDS) return mending;
+        if (ab == EwAbilityTable.OVERDRIVE) return overdrive;
+        if (ab == EwAbilityTable.HOLD_THE_LINE) return stance;
+        if (ab == EwAbilityTable.BRACE) return now < braceUntil;
+        if (ab == EwAbilityTable.REDLINE) return now < redlineUntil;
+        return false;
+    }
+
+    /// <summary>Hold the Line, the tank stance: on and off, with 3 s between swaps.</summary>
+    private bool ToggleStance()
+    {
+        int ab = EwAbilityTable.HOLD_THE_LINE;
+        if (now < readyAt[ab])
+        {
+            Say(abName[ab] + " can swap in " + (readyAt[ab] - now).ToString("0.0") + " s");
+            return false;
+        }
+        stance = !stance;
+        readyAt[ab] = now + abCooldown[ab];
+        Say(stance ? "Hold the Line: 15% less damage taken, 10% less dealt. Threat is not built yet" : "Hold the Line off");
+        return true;
+    }
+
+    /// <summary>Brace: a few seconds of less damage from every side, and Momentum for each hit taken.</summary>
+    private bool BeginBrace()
+    {
+        int ab = EwAbilityTable.BRACE;
+        if (now < readyAt[ab])
+        {
+            Say(abName[ab] + " is ready in " + (readyAt[ab] - now).ToString("0.0") + " s");
+            return false;
+        }
+        braceUntil = now + EwTuning.BRACE_SECONDS;
+        readyAt[ab] = now + CooldownOf(ab);
+        Say("Brace: " + Mathf.RoundToInt((1f - EwTuning.BRACE_CUT) * 100f).ToString() + "% less damage for " + EwTuning.BRACE_SECONDS.ToString("0") + " s");
+        return true;
+    }
+
+    /// <summary>Redline, the Vanguard's signature: the chain flat out for a while. Its cooldown starts when it ends.</summary>
+    private bool BeginRedline()
+    {
+        int ab = EwAbilityTable.REDLINE;
+        if (now < redlineUntil) return false;
+        if (now < readyAt[ab])
+        {
+            Say(abName[ab] + " is ready in " + (readyAt[ab] - now).ToString("0.0") + " s");
+            return false;
+        }
+        redlineUntil = now + EwTuning.REDLINE_SECONDS;
+        readyAt[ab] = redlineUntil + CooldownOf(ab);
+        Say("Redline: swings 30% harder, Momentum twice as fast, no overheating");
+        return true;
+    }
+
+    private void EndRedline()
+    {
+        int ab = EwAbilityTable.REDLINE;
+        redlineUntil = -10f;
+        readyAt[ab] = now + CooldownOf(ab);
+    }
+
+    /// <summary>Which way an ability aims: a sword ability where the player looks, anything else along its arm.</summary>
+    private float AbilityYaw(int ab, int hand)
+    {
+        if (ab > 0 && ab < abilities && (abFlags[ab] & EwAbilityTable.FLAG_SWORD) != 0) return AimYaw(0);
+        return AimYaw(hand);
+    }
+
+    /// <summary>The resource's name in a sentence, after a number.</summary>
+    private string ResourceWord()
+    {
+        return playerClass == 1 ? " Momentum" : " Charge";
+    }
+
+    /// <summary>For EwVanguard: whether Redline is running.</summary>
+    public bool _Redline()
+    {
+        return playerClass == 1 && now < redlineUntil;
+    }
+
+    /// <summary>For EwVanguard: true once, for the first swing soon after Ripcord, which then counts as full.</summary>
+    public bool _RipcordFresh()
+    {
+        if (now >= ripcordUntil) return false;
+        ripcordUntil = -10f;
+        return true;
+    }
+
+    /// <summary>
+    /// For EwVanguard, VR: a swing, or the main trigger, uses the ability picked on the main arm.
+    /// True when one was used, and the swing itself then does nothing more.
+    /// </summary>
+    public bool _UsePicked(int arm)
+    {
+        if (!ready || downed || arm < 0 || arm >= Arms) return false;
+        int ab = armed[arm];
+        if (ab <= 0) return false;
+        if (!Use(ab, arm, arm)) return false;
+        Disarm(arm);
+        return true;
+    }
+
+    /// <summary>For EwVanguard: whether an arm's wheel is open in VR.</summary>
+    public bool _WheelOpen(int arm)
+    {
+        return wheelOpen != null && arm >= 0 && arm < Arms && wheelOpen[arm];
+    }
+
+    /// <summary>For EwVanguard: whether an ability is picked on an arm.</summary>
+    public bool _HasPicked(int arm)
+    {
+        return armed != null && arm >= 0 && arm < Arms && armed[arm] > 0;
+    }
+
     /// <summary>Quickstep: a blink in the direction of movement that uses one dash charge.</summary>
     private bool Dash(int ab)
     {
@@ -1468,6 +1688,13 @@ public class EwCombat : UdonSharpBehaviour
         float dealt = EwCombatMath.AfterArmor(raw, armor, attackerLevel);
         // the Vanguard's raised blade turns a hit from the front
         if (playerClass == 1 && vanguard != null) dealt *= vanguard._GuardFactor(from);
+        if (playerClass == 1 && stance) dealt *= EwTuning.STANCE_TAKEN;          // Hold the Line
+        if (playerClass == 1 && now < braceUntil)
+        {
+            // Brace: less from every side, and each hit taken builds Momentum
+            dealt *= EwTuning.BRACE_CUT;
+            AddCharge(EwTuning.BRACE_MOMENTUM);
+        }
         if (InsideDressing()) dealt *= 0.9f;
         InCombat();
         fightTaken += dealt;
@@ -1504,6 +1731,7 @@ public class EwCombat : UdonSharpBehaviour
     private bool ArmFires(int arm)
     {
         if (!held[arm] || armed[arm] > 0) return false;
+        if (playerClass == 1) return false;                    // the Vanguard's swings and Arc Shot are EwVanguard's
         if (holding && holdArm == arm) return false;          // this arm is charging a held shot
         if (now < nextShot[arm]) return false;                // a short breath after it used an ability
         int ab = weaponAttack[arm];
@@ -1653,7 +1881,7 @@ public class EwCombat : UdonSharpBehaviour
         }
         if (charge < abCost[ab])
         {
-            Say(abName[ab] + " needs " + Mathf.RoundToInt(abCost[ab]).ToString() + " Charge");
+            Say(abName[ab] + " needs " + Mathf.RoundToInt(abCost[ab]).ToString() + ResourceWord());
             return false;
         }
         int c = -1;
@@ -1670,7 +1898,7 @@ public class EwCombat : UdonSharpBehaviour
         bool heals = Heals(ab);
         bool placed = abRange[ab] > 0f;
         Vector3 at = placed ? PlacePoint(hand, abRange[ab]) : Feet();
-        float yaw = placed ? 0f : AimYaw(hand);
+        float yaw = placed ? 0f : AbilityYaw(ab, hand);
         int t = telegraphs._Show(heals ? EwTelegraphs.SOURCE_HEAL : EwTelegraphs.SOURCE_OWN, abShape[ab], at, yaw, abA[ab], abB[ab]);
         if (t < 0)
         {
@@ -1685,7 +1913,10 @@ public class EwCombat : UdonSharpBehaviour
         if (abLinger[ab] > stay) stay = abLinger[ab];
         telegraphs._Timed(t, abCast[ab], stay);
 
-        charge -= abCost[ab];
+        // a finisher, Bury the Blade, spends all of it, not only what it costs
+        bool finisher = (abFlags[ab] & EwAbilityTable.FLAG_FINISHER) != 0;
+        float spent = finisher ? charge : abCost[ab];
+        charge -= spent;
         readyAt[ab] = now + CooldownOf(ab);
         castUsed[c] = true;
         castAbility[c] = ab;
@@ -1701,6 +1932,8 @@ public class EwCombat : UdonSharpBehaviour
         castYaw[c] = yaw;
         castHeld[c] = 0f;
         castScale[c] = 1f;
+        // its power column is 1 shot: scaled to FINISHER_HITS hits for each point spent
+        if (finisher && abPower[ab] > 0f) castScale[c] = spent * EwTuning.FINISHER_HITS * EwTuning.VANGUARD_HIT / abPower[ab];
         // Scatter Shot, tier 4: a second cone 0.3 s later while Overdrive is on
         if (ab == EwAbilityTable.SCATTER_SHOT && TierOf(ab) >= 4 && overdrive)
         {
@@ -1719,7 +1952,7 @@ public class EwCombat : UdonSharpBehaviour
             {
                 // a shape at the caster follows the caster and the aim until it lands
                 castOrigin[c] = Feet();
-                castYaw[c] = AimYaw(castHand[c]);
+                castYaw[c] = AbilityYaw(ab, castHand[c]);
                 telegraphs._Place(castTelegraph[c], castOrigin[c], castYaw[c]);
             }
             if (now < castLandAt[c]) continue;
@@ -1770,6 +2003,7 @@ public class EwCombat : UdonSharpBehaviour
         int tiered = (heals && mending && (abFlags[ab] & EwAbilityTable.FLAG_MEND) != 0) ? EwAbilityTable.MENDING_ROUNDS : ab;
         size *= TierPower(tiered) * resolveScale;
         size *= heals ? gridHealing : gridDamage;          // the passive grid's small nodes and Broad Training
+        if (!heals && playerClass == 1 && stance) size *= EwTuning.STANCE_DEALT;      // Hold the Line
         bool interrupts = (abFlags[ab] & EwAbilityTable.FLAG_INTERRUPT) != 0;
         int reached = 0;
 
@@ -1855,15 +2089,29 @@ public class EwCombat : UdonSharpBehaviour
 
     private void Strike(EwDummy d, int ab, float size, bool interrupts)
     {
-        bool crit = sureCrit || Random.value * 100f < precision;
-        if (crit) size *= 1f + EwTuning.CRIT_BONUS;
-        float dealt = d._Hit(size, level, crit);
-        InCombat();
-        fightDamage += dealt;
-        damageBy[ab] += dealt;
-        if (ui != null)
+        int flags = abFlags[ab];
+        // Bury the Blade: double on an Exposed foe or one low on health
+        if ((flags & EwAbilityTable.FLAG_FINISHER) != 0
+            && (Time.time < d.exposedUntil || (d.maxHealth > 0f && d.health < d.maxHealth * EwTuning.FINISHER_LOW))) size *= 2f;
+        if (size > 0f)
         {
-            ui._Hit(TextAt(d), dealt, crit, hitSide, d.maxHealth > 0f ? dealt / d.maxHealth : 0f);
+            bool crit = sureCrit || Random.value * 100f < precision;
+            if (crit) size *= 1f + EwTuning.CRIT_BONUS;
+            float dealt = d._Hit(size, level, crit);
+            fightDamage += dealt;
+            damageBy[ab] += dealt;
+            if (ui != null)
+            {
+                ui._Hit(TextAt(d), dealt, crit, hitSide, d.maxHealth > 0f ? dealt / d.maxHealth : 0f);
+            }
+        }
+        InCombat();
+        if ((flags & EwAbilityTable.FLAG_TAUNT) != 0)
+        {
+            // Challenge Flare. There is no threat table yet, so a taunted dummy is provoked and fights back
+            d._Taunt(EwTuning.TAUNT_SECONDS);
+            if (ui != null) ui._Word(TextAt(d), "TAUNTED", true);
+            Say(d.title + " is taunted for " + EwTuning.TAUNT_SECONDS.ToString("0") + " s");
         }
         if (interrupts)
         {
@@ -2071,8 +2319,7 @@ public class EwCombat : UdonSharpBehaviour
     /// <summary>What the display shows after an ability's name: on, charging, or the seconds left on its cooldown.</summary>
     private string StateOf(int ab)
     {
-        if (ab == EwAbilityTable.MENDING_ROUNDS && mending) return " ON";
-        if (ab == EwAbilityTable.OVERDRIVE && overdrive) return " ON";
+        if (IsOn(ab)) return " ON";
         if (holding && holdAbility == ab) return " " + Mathf.RoundToInt(Mathf.Clamp01((now - holdStart) / HoldSeconds(ab)) * 100f).ToString() + "%";
         if (now < readyAt[ab]) return " " + (readyAt[ab] - now).ToString("0.0");
         return "";
@@ -2123,7 +2370,7 @@ public class EwCombat : UdonSharpBehaviour
             fedState = EwHud.Held;
             fedFraction = Mathf.Clamp01((now - holdStart) / HoldSeconds(ab));
         }
-        else if ((ab == EwAbilityTable.MENDING_ROUNDS && mending) || (ab == EwAbilityTable.OVERDRIVE && overdrive))
+        else if (IsOn(ab))
         {
             fedState = EwHud.On;
         }

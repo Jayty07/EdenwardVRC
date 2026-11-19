@@ -5,7 +5,7 @@
 
 public static class EwAbilityTable
 {
-    public const int COUNT = 19;
+    public const int COUNT = 34;
 
     public const int NONE = 0;
     public const int QUICK_DRAW = 1;
@@ -26,6 +26,21 @@ public static class EwAbilityTable
     public const int SUTURE_SPRAY = 16;
     public const int ADRENAL_ROUND = 17;
     public const int SECOND_WIND = 18;
+    public const int CHAIN_SWING = 19;
+    public const int ARC_SHOT = 20;
+    public const int RIPCORD = 21;
+    public const int REDLINE = 22;
+    public const int TEETH_IN = 23;
+    public const int SAWTOOTH_ARC = 24;
+    public const int OVERHEAD_RIP = 25;
+    public const int PLASMA_LANCE = 26;
+    public const int BURY_THE_BLADE = 27;
+    public const int FAULTLINE = 28;
+    public const int HOLD_THE_LINE = 29;
+    public const int CHALLENGE_FLARE = 30;
+    public const int BRACE = 31;
+    public const int SNARL = 32;
+    public const int CONCUSSION_ROUND = 33;
 
     // Slot kinds.
     public const int SLOT_NONE = 0;
@@ -47,6 +62,10 @@ public static class EwAbilityTable
     public const int FLAG_TOGGLE = 8;     // switches on and off
     public const int FLAG_DASH = 16;      // moves the player and uses a dash charge
     public const int FLAG_SLOW = 32;      // slows enemies
+    public const int FLAG_TAUNT = 64;     // makes the foe attack the user
+    public const int FLAG_SWORD = 128;    // only on the Vanguard's main-arm wheel
+    public const int FLAG_CANNON = 256;   // only on the Vanguard's off-arm wheel
+    public const int FLAG_FINISHER = 512; // spends all of the resource
 
     // What players see.
     public static string[] Name()
@@ -56,7 +75,9 @@ public static class EwAbilityTable
             "None", "Quick Draw", "Line Shot", "Quickstep", "Scatter Shot", "Mending Rounds",
             "Jolt Round", "Overdrive", "Barrage", "Field Dressing", "Perimeter", "Sweep",
             "Slam", "Fan Fire", "Deadeye", "Bullet Storm", "Suture Spray", "Adrenal Round",
-            "Second Wind"
+            "Second Wind", "Chain Swing", "Arc Shot", "Ripcord", "Redline", "Teeth In",
+            "Sawtooth Arc", "Overhead Rip", "Plasma Lance", "Bury the Blade", "Faultline", "Hold the Line",
+            "Challenge Flare", "Brace", "Snarl", "Concussion Round"
         };
     }
 
@@ -66,7 +87,8 @@ public static class EwAbilityTable
         return new int[]
         {
             -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -2,
-            -2, 0, 0, 0, 0, 0, 0
+            -2, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1,
+            1, 1, 1, 1, 1, 1, 1, 1, 1, 1
         };
     }
 
@@ -76,7 +98,8 @@ public static class EwAbilityTable
         return new int[]
         {
             0, 1, 2, 3, 2, 2, 2, 4, 2, 2, 2, 5,
-            5, 2, 2, 2, 2, 2, 2
+            5, 2, 2, 2, 2, 2, 2, 1, 1, 3, 4, 2,
+            2, 2, 2, 2, 2, 2, 2, 2, 2, 2
         };
     }
 
@@ -86,7 +109,8 @@ public static class EwAbilityTable
         return new int[]
         {
             0, 0, 1, 0, 1, 2, 3, 0, 1, 2, 3, 0,
-            0, 1, 1, 1, 2, 2, 2
+            0, 1, 1, 1, 2, 2, 2, 0, 0, 0, 0, 1,
+            1, 1, 1, 1, 1, 2, 2, 2, 2, 3
         };
     }
 
@@ -96,7 +120,8 @@ public static class EwAbilityTable
         return new int[]
         {
             0, 1, 1, 1, 2, 3, 4, 5, 6, 8, 10, 1,
-            1, 7, 22, 28, 14, 11, 30
+            1, 7, 22, 28, 14, 11, 30, 1, 1, 1, 5, 1,
+            3, 6, 8, 10, 26, 2, 5, 7, 12, 4
         };
     }
 
@@ -106,7 +131,8 @@ public static class EwAbilityTable
         return new int[]
         {
             -1, 2, 2, -1, 1, -1, 2, -1, 0, 0, 3, 1,
-            0, 1, 2, 0, 1, 2, 0
+            0, 1, 2, 0, 1, 2, 0, 1, 2, -1, -1, 1,
+            0, 2, 2, 2, 2, -1, 2, -1, 0, 2
         };
     }
 
@@ -116,7 +142,8 @@ public static class EwAbilityTable
         return new float[]
         {
             0f, 25f, 30f, 0f, 12f, 0f, 25f, 0f, 7f, 7f, 5f, 7f,
-            4f, 14f, 32f, 12f, 12f, 30f, 14f
+            4f, 14f, 32f, 12f, 12f, 30f, 14f, 3.5f, 20f, 0f, 0f, 4f,
+            4f, 7f, 20f, 4f, 12f, 0f, 25f, 0f, 6f, 15f
         };
     }
 
@@ -126,7 +153,8 @@ public static class EwAbilityTable
         return new float[]
         {
             0f, 0.6f, 1.2f, 0f, 70f, 0f, 2f, 0f, 0f, 0f, 10f, 90f,
-            0f, 50f, 2f, 0f, 70f, 2f, 0f
+            0f, 50f, 2f, 0f, 70f, 2f, 0f, 110f, 0.6f, 0f, 0f, 100f,
+            0f, 1.5f, 1f, 1f, 3f, 0f, 1.5f, 0f, 0f, 1f
         };
     }
 
@@ -136,7 +164,8 @@ public static class EwAbilityTable
         return new float[]
         {
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 25f, 20f, 0f, 0f,
-            0f, 0f, 0f, 0f, 0f, 0f, 0f
+            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
+            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f
         };
     }
 
@@ -146,7 +175,8 @@ public static class EwAbilityTable
         return new float[]
         {
             0f, 0f, 0f, 0f, 0.4f, 0f, 0.2f, 0f, 1f, 0.5f, 0.6f, 2.5f,
-            2f, 0.2f, 1f, 0.5f, 0.4f, 0.3f, 1f
+            2f, 0.2f, 1f, 0.5f, 0.4f, 0.3f, 1f, 0f, 0f, 0f, 0f, 0.2f,
+            0.3f, 0.4f, 0.3f, 0.5f, 0.8f, 0f, 0.2f, 0f, 0.2f, 0.2f
         };
     }
 
@@ -156,7 +186,8 @@ public static class EwAbilityTable
         return new float[]
         {
             0f, 0f, 3f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
-            0f, 0f, 0f, 0f, 0f, 0f, 0f
+            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
+            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f
         };
     }
 
@@ -166,7 +197,8 @@ public static class EwAbilityTable
         return new float[]
         {
             0f, 0.5f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
-            0f, 0f, 0f, 0f, 0f, 0f, 0f
+            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.45f, 1.2f, 0f, 0f, 0f,
+            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f
         };
     }
 
@@ -176,7 +208,8 @@ public static class EwAbilityTable
         return new float[]
         {
             0f, 0f, 5f, 2f, 10f, 3f, 16f, 45f, 24f, 30f, 25f, 8f,
-            8f, 12f, 30f, 90f, 12f, 15f, 150f
+            8f, 12f, 30f, 90f, 12f, 15f, 150f, 0f, 0f, 2f, 50f, 10f,
+            10f, 12f, 12f, 18f, 60f, 3f, 12f, 20f, 10f, 16f
         };
     }
 
@@ -186,7 +219,8 @@ public static class EwAbilityTable
         return new float[]
         {
             0f, 0f, 0f, 0f, 20f, 0f, 0f, 30f, 30f, 25f, 15f, 0f,
-            0f, 0f, 30f, 0f, 20f, 20f, 0f
+            0f, 0f, 30f, 0f, 20f, 20f, 0f, 0f, 0f, 0f, 0f, 0f,
+            30f, 35f, 30f, 50f, 0f, 0f, 0f, 0f, 0f, 0f
         };
     }
 
@@ -196,7 +230,8 @@ public static class EwAbilityTable
         return new float[]
         {
             0f, 3f, 4f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
-            0f, 7f, 0f, 0f, 0f, 0f, 0f
+            0f, 7f, 0f, 0f, 0f, 0f, 0f, 6f, 3f, 0f, 0f, 25f,
+            0f, 0f, 0f, 0f, 30f, 0f, 0f, 0f, 10f, 0f
         };
     }
 
@@ -206,7 +241,8 @@ public static class EwAbilityTable
         return new float[]
         {
             0f, 3f, 20f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
-            0f, 7f, 0f, 0f, 0f, 0f, 0f
+            0f, 7f, 0f, 0f, 0f, 0f, 0f, 6f, 3f, 0f, 0f, 25f,
+            0f, 0f, 0f, 0f, 30f, 0f, 0f, 0f, 10f, 0f
         };
     }
 
@@ -216,7 +252,8 @@ public static class EwAbilityTable
         return new float[]
         {
             0f, 1f, 2f, 0f, 12f, 0f, 6f, 0f, 5f, 1.5f, 0f, 1.5f,
-            2f, 2f, 24f, 5f, 6f, 12f, 16f
+            2f, 2f, 24f, 5f, 6f, 12f, 16f, 2.5f, 1.5f, 0f, 0f, 10f,
+            15f, 22.5f, 17.5f, 1f, 75f, 0f, 0f, 0f, 7.5f, 5f
         };
     }
 
@@ -226,7 +263,8 @@ public static class EwAbilityTable
         return new float[]
         {
             0f, 1f, 16f, 0f, 12f, 0f, 6f, 0f, 5f, 1.5f, 0f, 1.5f,
-            2f, 2f, 24f, 5f, 6f, 12f, 16f
+            2f, 2f, 24f, 5f, 6f, 12f, 16f, 2.5f, 1.5f, 0f, 0f, 10f,
+            15f, 22.5f, 17.5f, 1f, 75f, 0f, 0f, 0f, 7.5f, 5f
         };
     }
 
@@ -236,7 +274,8 @@ public static class EwAbilityTable
         return new int[]
         {
             0, 0, 0, 0, 0, 0, 0, 0, 5, 8, 0, 0,
-            0, 3, 0, 6, 0, 0, 0
+            0, 3, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0
         };
     }
 
@@ -246,7 +285,8 @@ public static class EwAbilityTable
         return new float[]
         {
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.5f, 1f, 0f, 0f,
-            0f, 0.2f, 0f, 0.5f, 0f, 0f, 0f
+            0f, 0.2f, 0f, 0.5f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
+            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f
         };
     }
 
@@ -256,7 +296,8 @@ public static class EwAbilityTable
         return new float[]
         {
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 8f, 8f, 0f,
-            0f, 0f, 0f, 0f, 0f, 0f, 0f
+            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
+            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f
         };
     }
 
@@ -266,7 +307,8 @@ public static class EwAbilityTable
         return new int[]
         {
             0, 1, 1, 0, 2, 0, 1, 0, 2, 2, 0, 2,
-            2, 2, 1, 2, 2, 2, 2
+            2, 2, 1, 2, 2, 2, 2, 2, 1, 0, 0, 2,
+            2, 2, 2, 1, 2, 0, 1, 0, 2, 1
         };
     }
 
@@ -276,7 +318,8 @@ public static class EwAbilityTable
         return new int[]
         {
             0, 1, 1, 16, 0, 8, 4, 8, 0, 2, 32, 0,
-            0, 0, 0, 0, 2, 2, 2
+            0, 0, 0, 0, 2, 2, 2, 128, 256, 16, 0, 128,
+            128, 128, 256, 640, 128, 8, 320, 0, 128, 260
         };
     }
 }

@@ -57,3 +57,14 @@ GUARD_MOMENTUM,8,Momentum for each hit guarded
 ARC_SHOT_RATE,1.2,Seconds between Arc Shots from the arm cannon
 ARC_SHOT_HITS,0.6,Hits an Arc Shot deals to the first foe on its line
 ARC_SHOT_MOMENTUM,3,Momentum an Arc Shot builds when it hits
+STANCE_TAKEN,0.85,Hold the Line: the share of damage the Vanguard takes while the stance is on
+STANCE_DEALT,0.9,Hold the Line: the share of damage the Vanguard deals while the stance is on
+BRACE_SECONDS,6,Brace: how long it lasts
+BRACE_CUT,0.6,Brace: the share of damage that gets through from every side
+BRACE_MOMENTUM,6,Brace: Momentum for each hit taken while it is up
+TAUNT_SECONDS,4,Challenge Flare: seconds the foe hit attacks the Vanguard
+FINISHER_HITS,0.25,Bury the Blade: hits for each point of Momentum spent
+FINISHER_LOW,0.3,Bury the Blade: hits a foe below this share of its health for double
+REDLINE_SECONDS,10,Redline: how long the chain runs flat out
+REDLINE_BONUS,0.3,Redline: swings deal this much more
+RIPCORD_WINDOW,1,Ripcord: seconds after the dash in which the next swing counts as full

@@ -9,6 +9,7 @@
 - **Drop 7, 17 November 2026.** Abilities on both arms: a wheel of five on each arm in VR and a hotbar of ten on desktop, with the weapon attack on an arm that has nothing picked. Thirteen of the Gunslinger's twenty wheel abilities are in the table. See Test 5.
 - **Drop 8, 18 November 2026.** The drawn combat display from the interface design: health and Charge bars, dash charges, the action bar with an icon for each ability, the hold bar, floating combat text in Edenward Strike, and a health bar on each dummy in its stance colour. The three Edenward typefaces and the icons are now in the project. See "The drawn display" under Test 5. The owner ran it on desktop the same day: the display fits the screen and the combat numbers are a good size.
 - **Drop 20, 18 November 2026.** The Vanguard, first part: take the chain-greatsword from its stand to play the Vanguard. Real swings in VR (a flick of the wrist does not count, full swings and two hands pay more), mouse-picked swings on desktop, Momentum, the raised-blade guard, the grind, and the arm cannon's Arc Shot. See "The Vanguard" under Test 5. Not yet compiled in Unity or tried in VR.
+- **Drop 21, 18 November 2026.** The Vanguard, second part: picking up the sword now changes the whole action set. The Vanguard's own wheels (sword abilities on the main arm, cannon abilities on the off arm), Ripcord, Redline, and eleven of its twenty abilities in the table, with new icons. The tablet's Abilities page shows the class in play. The display now draws over everything, so the sword no longer covers it. See "The Vanguard" under Test 5. Not yet compiled in Unity or tried in VR.
 - **Drop 19, 18 November 2026.** The Vanguard's chain-greatsword as a placeholder of blocks, with a running chain, on a stand beside the tablet post. See "The chain-greatsword" under Test 5. Not yet compiled in Unity.
 - **Drop 18, 18 November 2026.** VR: the off-hand display on the forearm (party and raid grid on the inner wrist, quick slots on the outer wrist, quest tracker with the palm up), edit mode in VR with the main hand, the starting layout (display on the body or the head), and VR controls for jump and dash: two flicks of the movement stick dash that way, and the jump button does jump and double jump only. Not yet compiled in Unity or tried in VR.
 - **Drop 17, 18 November 2026.** The full Character page as on the design canvas. Health bars get a small notch every 100 health and a large one every 1000, on your bar, the party frames and friendly plates. The raid cells show each member's name, and boss bars show current and largest health. Not yet compiled in Unity.
@@ -317,8 +318,34 @@ Drop 20 makes the chain-greatsword's stand the Vanguard's class change, as the d
 - **Guard.** In VR raise the blade: hand above your chest, blade near level, held still for a moment; the screen says GUARD UP. On desktop hold the right mouse button. A hit from the front is halved and gives 8 Momentum, and GUARDED shows. You cannot swing while guarding.
 - **Grind.** Hold the main trigger (desktop: F) and the chain revs. Press the revving blade into a dummy and it deals 2 hits a second and builds 12 Momentum a second, and your hand buzzes hard. After 3 seconds in a dummy the chain overheats and needs 2 seconds to cool.
 - **Arc Shot.** The off trigger (desktop: middle mouse button) fires a light bolt from the arm cannon along your off arm (desktop: along your view), 20 m, one every 1.2 s, 3 Momentum when it hits.
-- **Quickstep** still works as the Vanguard's dash. The Vanguard's wheel abilities, Ripcord, Redline and threat come next; until then the grips open no wheel, the number keys and R do nothing, and the action bar still shows the Gunslinger's abilities.
 - `Data/tuning.csv` holds every number above, from `SWING_START` to `ARC_SHOT_MOMENTUM`.
+
+#### Drop 21: the Vanguard's abilities
+
+Taking the sword now swaps everything the Gunslinger had: the action bar, the VR wheels, the weapon-attack slots (Chain Swing and Arc Shot), the mobility slot (Ripcord) and the signature slot (Redline). Putting the sword back brings the Gunslinger's set back as you left it.
+
+- **The wheels.** In VR a grip opens that arm's wheel, as for the Gunslinger. The main arm is the sword and the off arm is the arm cannon:
+  - **Main arm:** pick a sword ability and the next real swing uses it instead of a normal hit (a flick still does not count). Pulling the main trigger uses it too. Its telegraph points where you look.
+  - **Off arm:** pick a cannon ability and the off trigger fires it along your off arm. With nothing picked the off trigger is still Arc Shot.
+  - With your off hand on the sword's grip, the off grip opens no wheel, so holding the sword in two hands doesn't pick anything. No swing starts while the main arm's wheel is open.
+- **Desktop.** Keys 1, 3, 5, 7, 9 use the main arm's five at once and 2, 4, 6, 8, 0 the off arm's. Shift is Ripcord and R is Redline.
+- **The proving ground's set.** Main arm: Teeth In, Sawtooth Arc, Overhead Rip, Bury the Blade, Faultline. Off arm: Concussion Round, Challenge Flare, Plasma Lance, Hold the Line, Brace. Snarl is on the tablet to swap in.
+- **What each does now:**
+  - **Teeth In** (builder, cone 4 m): 4 hits to each foe, +25 Momentum. **Sawtooth Arc** (circle 4 m, costs 30): 6 hits. **Overhead Rip** (line 7 m, costs 35): 9 hits. **Plasma Lance** (cannon, line 20 m, costs 30): 7 hits to every foe on the line. **Faultline** (line 12 m by 3 m after 0.8 s, 60 s): 30 hits and +30 Momentum; the knockdown is not built. **Snarl** (circle 6 m): 3 hits and +10 Momentum.
+  - **Bury the Blade** (line 4 m, needs at least 50): spends all your Momentum for 0.25 hits a point, so 100 Momentum is 25 hits. Double on an Exposed dummy or one below 30% health.
+  - **Concussion Round** (cannon, line 15 m): 2 hits and an interrupt, like Jolt Round. The stun is not built.
+  - **Challenge Flare** (cannon, line 25 m): taunts the first dummy on the line for 4 s. There is no threat yet, so this provokes a neutral dummy into fighting you and shows TAUNTED on its plate.
+  - **Hold the Line** (toggle, 3 s between swaps): 15% less damage taken and 10% less dealt while on. Triple threat waits for threat.
+  - **Brace** (20 s): 6 s of 40% less damage from every side, and 6 Momentum for each hit taken.
+  - **Ripcord** (Shift, or two flicks of the stick in VR): the dash, and the next swing within 1 s counts as full.
+  - **Redline** (R, or both grips in VR): 10 s of swings 30% harder, Momentum twice as fast, no fading and no overheating. Its 50 s cooldown starts when it ends.
+- **Tiers** work for the Vanguard's abilities as for the Gunslinger's (tiers 1 and 3 raise the numbers; tiers 2 and 4 are not built for the Vanguard). Each class has its own tier points.
+- **The tablet.** The Abilities page shows the class in play: the Gunslinger's twenty or the Vanguard's twenty. A sword ability will only go on the main arm and a cannon ability on the off arm; the hand that won't take it says so. Each class's wheels save separately.
+- **The combat meter** now names the swings and the grind Chain Swing, and the cannon's bolts Arc Shot.
+- The new numbers in `Data/tuning.csv` run from `STANCE_TAKEN` to `RIPCORD_WINDOW`, and the Vanguard's rows in `Data/abilities.csv` from 19 to 33.
+- **Not built yet:** Revving Slash, Serrate, Grit, Steel Curtain, Unbroken, Tether Shot, Prime the Engine, Break Free and Marking Flare (the page shows them as not in the game), tiers 2 and 4, threat, the stun and the knockdown. On desktop the action bar's second weapon slot still says RMB, though Arc Shot is the middle mouse button.
+
+Please report from VR: whether a picked sword ability goes out on the swing you meant, and not on a flick; whether the off grip ever opens the wheel while you hold the sword in two hands; and whether the display now stays in front of the sword.
 
 Please report from VR: whether ordinary swings count and flicks do not; whether a full swing is easy to land on purpose; whether two hands is detected when you hold the grip and lets go when you take the hand away; whether the guard comes up when you mean it and not by accident; whether the sword sits in your hand the right way round; and whether the cannon sits on your forearm. From desktop: whether the mouse picks the swing you meant.
 

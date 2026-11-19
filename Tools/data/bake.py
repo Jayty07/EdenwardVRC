@@ -32,7 +32,8 @@ Columns of abilities.csv:
   pulses       how many times it lands; pulse_gap is the seconds between
   linger       seconds the telegraph stays after it first lands
   hits         none, first (the nearest target in the shape) or all
-  flags        any of: mend (heals while Mending Rounds is on), heal, interrupt, toggle, dash, slow. Separate with spaces
+  flags        any of: mend (heals while Mending Rounds is on), heal, interrupt, toggle, dash, slow, taunt, sword (the Vanguard's
+               main-arm wheel only), cannon (the Vanguard's off-arm wheel only), finisher. Separate with spaces
 """
 import csv
 import os
@@ -48,7 +49,7 @@ SLOTS = ['none', 'weapon', 'wheel', 'mobility', 'signature', 'enemy']
 GROUPS = ['none', 'assault', 'support', 'utility']
 SHAPES = ['circle', 'cone', 'rect', 'ring']                                       # EwGeo's shape numbers
 HITS = ['none', 'first', 'all']
-FLAGS = ['mend', 'heal', 'interrupt', 'toggle', 'dash', 'slow']
+FLAGS = ['mend', 'heal', 'interrupt', 'toggle', 'dash', 'slow', 'taunt', 'sword', 'cannon', 'finisher']
 NUMBERS = ['a', 'b', 'range', 'cast', 'hold', 'repeat', 'cooldown', 'cost', 'gain', 'gain_full', 'power', 'power_full',
            'pulse_gap', 'linger']
 
@@ -164,7 +165,9 @@ def abilities():
           '',
           '    // Flags, added together in Flags().']
     notes = {'mend': 'heals while Mending Rounds is on', 'heal': 'always heals', 'interrupt': 'removes an armor pip or breaks a cast',
-             'toggle': 'switches on and off', 'dash': 'moves the player and uses a dash charge', 'slow': 'slows enemies'}
+             'toggle': 'switches on and off', 'dash': 'moves the player and uses a dash charge', 'slow': 'slows enemies',
+             'taunt': 'makes the foe attack the user', 'sword': "only on the Vanguard's main-arm wheel",
+             'cannon': "only on the Vanguard's off-arm wheel", 'finisher': 'spends all of the resource'}
     for n, fl in enumerate(FLAGS):
         L.append('    public const int FLAG_%s = %d;%s// %s' % (fl.upper(), 1 << n, ' ' * (12 - len(fl) - len(str(1 << n))), notes[fl]))
     L.append('')

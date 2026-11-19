@@ -20,8 +20,14 @@ using VRC.SDKBase;
 ///   guard       VR: blade raised and level, hand above the chest, held still. Desktop: right
 ///               mouse. Halves damage from the front and builds Momentum per hit guarded.
 ///   Arc Shot    off trigger (desktop middle mouse): a light cannon bolt along the off arm.
+///   wheels      VR: a grip opens that arm's wheel, as for the Gunslinger. A sword ability picked
+///               on the main arm is used by the next real swing (or the main trigger); a cannon
+///               ability picked on the off arm by the off trigger. The off hand on the sword's
+///               grip opens no wheel. Desktop: the number keys use them at once.
+///   Ripcord     the mobility: a dash, and the next swing within RIPCORD_WINDOW counts as full.
+///   Redline     the signature: swings REDLINE_BONUS harder, Momentum twice as fast, no overheating.
 ///
-/// Wheel abilities, Ripcord, Redline and threat come in the next slice.
+/// Threat comes later: Hold the Line and Snarl say so, and Challenge Flare provokes a dummy.
 /// </summary>
 [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
 public class EwVanguard : UdonSharpBehaviour
@@ -35,8 +41,10 @@ public class EwVanguard : UdonSharpBehaviour
     [Tooltip("The cannon's muzzle flash, scaled up for a moment when it fires.")]
     public Transform muzzleFlash;
     [Header("Desktop: where the sword and cannon sit in view, in metres from the eye")]
-    public Vector3 desktopSword = new Vector3(0.24f, -0.3f, 0.5f);
-    public Vector3 desktopCannon = new Vector3(-0.26f, -0.28f, 0.42f);
+    public Vector3 desktopSword = new Vector3(0.3f, -0.4f, 0.6f);
+    public Vector3 desktopCannon = new Vector3(-0.3f, -0.34f, 0.5f);
+    [Tooltip("Desktop: the sword and cannon are drawn this much smaller in view, so the blade does not fill the screen. Swings are not affected.")]
+    public float desktopSize = 0.6f;
 
     public const int Chop = 0;
     public const int Sweep = 1;
@@ -123,6 +131,12 @@ public class EwVanguard : UdonSharpBehaviour
     public bool _IsGuarding()
     {
         return active && guarding;
+    }
+
+    /// <summary>VR: whether the off hand holds the sword's grip too.</summary>
+    public bool _TwoHanded()
+    {
+        return active && inVR && twoHanded;
     }
 
     /// <summary>VR: a trigger, from EwCombat. arm 0 is the main arm, 1 the off arm.</summary>
@@ -247,7 +261,7 @@ public class EwVanguard : UdonSharpBehaviour
         }
         float tipSpeed = moved / dt;
         lastTipSpeed = tipSpeed;
-        if (!swinging && !guarding && now >= recoverUntil && tipSpeed >= EwTuning.SWING_START * scale)
+        if (!swinging && !guarding && now >= recoverUntil && tipSpeed >= EwTuning.SWING_START * scale && !combat._WheelOpen(0))
         {
             swinging = true;
             swingStart = now;
@@ -375,14 +389,14 @@ public class EwVanguard : UdonSharpBehaviour
     {
         VRCPlayerApi.TrackingData head = me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head);
         Quaternion look = head.rotation;
-        // at rest the blade leans up and in; a swing plays a short arc of its kind; a guard holds it level across the view
-        Quaternion pose = Quaternion.Euler(-55f, -12f, 0f);
+        // at rest the blade leans up and in, low in the corner; a swing plays a short arc of its kind; a guard holds it level across the view
+        Quaternion pose = Quaternion.Euler(-38f, -28f, 0f);
         Vector3 place = desktopSword;
         float t = (now - desktopSwingAt) / 0.28f;
         if (guarding)
         {
             pose = Quaternion.Euler(-8f, -88f, 0f);
-            place = new Vector3(0.12f, -0.12f, 0.48f);
+            place = new Vector3(0.2f, -0.2f, 0.55f);
         }
         else if (t >= 0f && t < 1f)
         {
@@ -398,9 +412,19 @@ public class EwVanguard : UdonSharpBehaviour
         Quaternion rot = look * pose;
         Vector3 root = head.position + look * place;
         sword.SetPositionAndRotation(root, rot);
-        if (cannon != null) cannon.SetPositionAndRotation(head.position + look * desktopCannon, look);
-        Vector3 along = rot * Vector3.forward;
-        Grind(root, along);
+        sword.localScale = new Vector3(desktopSize, desktopSize, desktopSize);
+        if (cannon != null)
+        {
+            cannon.SetPositionAndRotation(head.position + look * desktopCannon, look);
+            cannon.localScale = new Vector3(desktopSize, desktopSize, desktopSize);
+        }
+        // the grind on desktop reaches 2 m ahead from the eye along the view, level
+        Vector3 ahead = look * Vector3.forward;
+        ahead.y = 0f;
+        if (ahead.sqrMagnitude < 0.0001f) ahead = Vector3.forward;
+        ahead = ahead.normalized;
+        Vector3 from = head.position + Vector3.down * 0.5f;
+        Grind(from, ahead * (2f / TipReach));
     }
 
     // ---- what a swing, the grind and the cannon do ----------------------------------------
@@ -408,14 +432,23 @@ public class EwVanguard : UdonSharpBehaviour
     /// <summary>A swing lands: its telegraph flashes and it hits what the shape covers.</summary>
     private void Swing(int kind, float strength, bool isFull, bool twoHands, float yaw)
     {
+        // a sword ability picked on the main arm goes out with this swing, in its place
+        if (combat._UsePicked(0))
+        {
+            if (chain != null) chain._Kick();
+            return;
+        }
+        if (combat._RipcordFresh()) isFull = true;          // the first swing out of a Ripcord
         float scale = strength;
         if (isFull) scale *= 1f + EwTuning.SWING_FULL_BONUS;
         if (twoHands) scale *= 1f + EwTuning.TWO_HAND_BONUS;
+        if (combat._Redline()) scale *= 1f + EwTuning.REDLINE_BONUS;
         Vector3 at = combat._Feet();
+        int swing = EwAbilityTable.CHAIN_SWING;
         int reached;
-        if (kind == Chop) reached = combat._MeleeShape(EwGeo.SHAPE_RECT, at, yaw, 4f, 1.2f, 1.5f * scale, 0);
-        else if (kind == Sweep) reached = combat._MeleeShape(EwGeo.SHAPE_CONE, at, yaw, 3.5f, 110f, 1f * scale, 0);
-        else reached = combat._MeleeShape(EwGeo.SHAPE_RECT, at, yaw, 4.5f, 0.8f, 1.2f * scale, 2);
+        if (kind == Chop) reached = combat._MeleeShape(swing, EwGeo.SHAPE_RECT, at, yaw, 4f, 1.2f, 1.5f * scale, 0);
+        else if (kind == Sweep) reached = combat._MeleeShape(swing, EwGeo.SHAPE_CONE, at, yaw, 3.5f, 110f, 1f * scale, 0);
+        else reached = combat._MeleeShape(swing, EwGeo.SHAPE_RECT, at, yaw, 4.5f, 0.8f, 1.2f * scale, 2);
         if (reached > 0)
         {
             float momentum = Mathf.Min(reached, 3) * EwTuning.SWING_MOMENTUM;
@@ -442,7 +475,7 @@ public class EwVanguard : UdonSharpBehaviour
             return;
         }
         grindHeat += Time.deltaTime;
-        if (grindHeat >= EwTuning.GRIND_SECONDS)
+        if (grindHeat >= EwTuning.GRIND_SECONDS && !combat._Redline())
         {
             grindHeat = 0f;
             overheatUntil = now + EwTuning.GRIND_COOL;
@@ -452,7 +485,7 @@ public class EwVanguard : UdonSharpBehaviour
         if (now < grindTickAt) return;
         grindTickAt = now + 0.5f;
         float scale = twoHanded || !inVR ? 1f + EwTuning.TWO_HAND_BONUS : 1f;
-        if (combat._StrikeOne(bitten, EwTuning.GRIND_HITS * 0.5f * scale)) combat._AddResource(EwTuning.GRIND_MOMENTUM * 0.5f);
+        if (combat._StrikeOne(EwAbilityTable.CHAIN_SWING, bitten, EwTuning.GRIND_HITS * 0.5f * scale)) combat._AddResource(EwTuning.GRIND_MOMENTUM * 0.5f);
     }
 
     /// <summary>The enemy the blade is pressed into, if any: points along the blade inside a dummy's body.</summary>
@@ -484,7 +517,7 @@ public class EwVanguard : UdonSharpBehaviour
         arcShotAt = now + EwTuning.ARC_SHOT_RATE;
         flashUntil = now + 0.06f;
         float yaw = inVR ? EwGeo.YawOf(Flat(combat._AimRotArm(1) * Vector3.forward)) : combat._HeadYaw();
-        int reached = combat._MeleeShape(EwGeo.SHAPE_RECT, combat._Feet(), yaw, 20f, 0.6f, EwTuning.ARC_SHOT_HITS, 1);
+        int reached = combat._MeleeShape(EwAbilityTable.ARC_SHOT, EwGeo.SHAPE_RECT, combat._Feet(), yaw, 20f, 0.6f, EwTuning.ARC_SHOT_HITS, 1);
         if (reached > 0) combat._AddResource(EwTuning.ARC_SHOT_MOMENTUM);
     }
 

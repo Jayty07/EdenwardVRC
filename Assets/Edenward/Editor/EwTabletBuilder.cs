@@ -33,6 +33,7 @@ public static partial class EwProvingGroundBuilder
         public Image pointsFrame, pointsBack;
         public Text pointsText, cardNext, classText;
         public GameObject[] rowKeyChips = new GameObject[EwAbilityPage.COUNT];
+        public GameObject[] classRows = new GameObject[2];
         public Text[] rowKeyTexts = new Text[EwAbilityPage.COUNT];
         public Sprite[] rowIcons = new Sprite[EwAbilityPage.COUNT];
         public Color[] rowColours = new Color[EwAbilityPage.COUNT];
@@ -276,6 +277,7 @@ public static partial class EwProvingGroundBuilder
         string[] does = EwAbilityPage.Does();
         string[] role = EwAbilityPage.Role();
         int[] group = EwAbilityPage.Group();
+        int[] classOf = EwAbilityPage.ClassOf();
         string[] tableNames = EwAbilityTable.Name();
         int[] tableSlots = EwAbilityTable.Slot();
 
@@ -301,16 +303,31 @@ public static partial class EwProvingGroundBuilder
             legendX += 30f + legend[i].Length * 9f;
         }
 
-        // the twenty, by group
+        // each class's twenty, by group, in a box of its own over the whole page: the tablet shows the class in play
+        Transform[] classParent = new Transform[2];
+        for (int c = 0; c < 2; c++)
+        {
+            GameObject holder = new GameObject(c == 1 ? "VanguardRows" : "GunslingerRows", typeof(RectTransform));
+            RectTransform hr = holder.GetComponent<RectTransform>();
+            hr.SetParent(page, false);
+            hr.anchorMin = Vector2.zero;
+            hr.anchorMax = Vector2.one;
+            hr.pivot = new Vector2(0f, 1f);
+            hr.offsetMin = Vector2.zero;
+            hr.offsetMax = Vector2.zero;
+            classParent[c] = hr;
+            tp.classRows[c] = holder;
+        }
         float[] columnX = { 248f, 696f, 1144f };
         string[] groupNames = { "ASSAULT", "SUPPORT", "UTILITY" };
-        int[] inGroup = new int[3];
+        int[] inGroup = new int[6];
         for (int i = 0; i < EwAbilityPage.COUNT; i++)
         {
+            int cls = classOf[i] == 1 ? 1 : 0;
             int g = group[i];
             float x = columnX[g];
-            float top = 166f + inGroup[g] * 84f;
-            inGroup[g] += 1;
+            float top = 166f + inGroup[cls * 3 + g] * 84f;
+            inGroup[cls * 3 + g] += 1;
             bool built = false;
             for (int ab = 1; ab < tableNames.Length; ab++)
             {
@@ -320,7 +337,7 @@ public static partial class EwProvingGroundBuilder
             Sprite picture = UiSprite("EwIcon_" + keys[i]);
 
             // what is pointed at stays still; the row is drawn in a box inside it that lifts under the pointer
-            Image hole = Box("Row" + i, page, white, x, top, 424f, 76f, Clear);
+            Image hole = Box("Row" + i, classParent[cls], white, x, top, 424f, 76f, Clear);
             RectTransform lift = Lift(hole.rectTransform, 424f, 76f);
             Image shadow = Box("Shadow", lift, white, 6f, 6f, 424f, 76f, ShadowColour);
             shadow.enabled = false;
@@ -371,10 +388,14 @@ public static partial class EwProvingGroundBuilder
             tp.rowIcons[i] = picture;
             tp.rowColours[i] = colour;
         }
-        for (int g = 0; g < 3; g++)
+        for (int c = 0; c < 2; c++)
         {
-            Plain("Group" + g, page, font, columnX[g], 126f, 300f, 28f, 24, TextAnchor.UpperLeft, Cream).text = groupNames[g] + "  " + inGroup[g];
+            for (int g = 0; g < 3; g++)
+            {
+                Plain("Group" + g, classParent[c], font, columnX[g], 126f, 300f, 28f, 24, TextAnchor.UpperLeft, Cream).text = groupNames[g] + "  " + inGroup[c * 3 + g];
+            }
         }
+        tp.classRows[1].SetActive(false);
 
         // the bottom of the page
         Box("Rule", page, white, 248f, 848f, 1320f, 2f, Ink3);
@@ -929,6 +950,7 @@ public static partial class EwProvingGroundBuilder
         tablet.tabTexts = tp.tabTexts;
         tablet.rowFrames = tp.rowFrames;
         tablet.rowKeyChips = tp.rowKeyChips;
+        tablet.classRows = tp.classRows;
         tablet.rowKeyTexts = tp.rowKeyTexts;
         tablet.rowIcons = tp.rowIcons;
         tablet.rowColours = tp.rowColours;

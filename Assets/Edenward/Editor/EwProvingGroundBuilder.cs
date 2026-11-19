@@ -881,6 +881,15 @@ public static partial class EwProvingGroundBuilder
                 return ChargeGold;
             case "quickstep":
                 return Cream;
+            // the Vanguard: the tank's guards blue, the cannon's control purple, Momentum gold, Ripcord cream
+            case "hold_the_line": case "brace": case "grit": case "steel_curtain": case "unbroken": case "break_free":
+                return new Color(0.561f, 0.816f, 1f, 1f);
+            case "challenge_flare": case "concussion_round": case "tether_shot": case "marking_flare":
+                return new Color(0.765f, 0.627f, 1f, 1f);
+            case "prime_the_engine": case "redline":
+                return ChargeGold;
+            case "ripcord":
+                return Cream;
             default:
                 return new Color(1f, 0.478f, 0.659f, 1f);
         }
@@ -1095,6 +1104,13 @@ public static partial class EwProvingGroundBuilder
             parts.editNames[i] = names[i];
         }
         BuildEditUi(rect, font, white, parts);
+        // the display draws over everything, so the sword, the revolvers or a wall never hide it
+        Material onTop = OnTop();
+        if (onTop != null)
+        {
+            foreach (Graphic g in hud.GetComponentsInChildren<Graphic>(true)) g.material = onTop;
+        }
+        canvas.sortingOrder = 100;
         return hud;
     }
 

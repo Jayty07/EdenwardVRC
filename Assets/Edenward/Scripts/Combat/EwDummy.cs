@@ -108,6 +108,7 @@ public class EwDummy : UdonSharpBehaviour
     public const int Friendly = 2;
 
     private float provokedUntil = -100f;   // a neutral one fights back until this time
+    private float tauntedUntil = -100f;    // taunted by the Vanguard until this time
     private bool wasProvoked;
     private int pipsLeft;
     private float taken;              // damage counted since the plate was last cleared
@@ -153,6 +154,22 @@ public class EwDummy : UdonSharpBehaviour
         if (disposition == Hostile) return true;
         if (disposition == Neutral) return Time.time < provokedUntil;
         return false;
+    }
+
+    /// <summary>
+    /// A taunt, such as the Vanguard's Challenge Flare: it attacks the taunter for this long.
+    /// There is no threat table yet and a dummy only ever attacks its own player, so a neutral
+    /// one is provoked for at least that long and a hostile one already fights.
+    /// </summary>
+    public void _Taunt(float seconds)
+    {
+        float until = Time.time + seconds;
+        if (disposition == Neutral && until > provokedUntil)
+        {
+            if (Time.time >= provokedUntil && nextAttack < Time.time + 1f) nextAttack = Time.time + 1f;
+            provokedUntil = until;
+        }
+        if (disposition != Friendly) tauntedUntil = until;
     }
 
     /// <summary>Damage lands. Returns what it took after its Armor and the Exposed bonus.</summary>
@@ -418,6 +435,7 @@ public class EwDummy : UdonSharpBehaviour
         if (plate == null) return;
         string words = "";
         if (disposition == Neutral && Time.time < provokedUntil) words = "PROVOKED";
+        if (Time.time < tauntedUntil) words = Join(words, "TAUNTED");
         if (Time.time < exposedUntil) words = Join(words, "EXPOSED");
         else if (casting) words = Join(words, "CASTING");
         if (maxHealth > 0f && percentText == null) words = Join(words, Mathf.CeilToInt(health).ToString() + " / " + Mathf.CeilToInt(maxHealth).ToString());

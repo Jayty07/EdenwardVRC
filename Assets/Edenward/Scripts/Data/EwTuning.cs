@@ -120,4 +120,26 @@ public static class EwTuning
     public const float ARC_SHOT_HITS = 0.6f;
     // Momentum an Arc Shot builds when it hits
     public const float ARC_SHOT_MOMENTUM = 3f;
+    // Hold the Line: the share of damage the Vanguard takes while the stance is on
+    public const float STANCE_TAKEN = 0.85f;
+    // Hold the Line: the share of damage the Vanguard deals while the stance is on
+    public const float STANCE_DEALT = 0.9f;
+    // Brace: how long it lasts
+    public const float BRACE_SECONDS = 6f;
+    // Brace: the share of damage that gets through from every side
+    public const float BRACE_CUT = 0.6f;
+    // Brace: Momentum for each hit taken while it is up
+    public const float BRACE_MOMENTUM = 6f;
+    // Challenge Flare: seconds the foe hit attacks the Vanguard
+    public const float TAUNT_SECONDS = 4f;
+    // Bury the Blade: hits for each point of Momentum spent
+    public const float FINISHER_HITS = 0.25f;
+    // Bury the Blade: hits a foe below this share of its health for double
+    public const float FINISHER_LOW = 0.3f;
+    // Redline: how long the chain runs flat out
+    public const float REDLINE_SECONDS = 10f;
+    // Redline: swings deal this much more
+    public const float REDLINE_BONUS = 0.3f;
+    // Ripcord: seconds after the dash in which the next swing counts as full
+    public const float RIPCORD_WINDOW = 1f;
 }
