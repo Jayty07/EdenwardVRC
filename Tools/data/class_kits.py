@@ -45,6 +45,8 @@ CORE = {
     'shade': [
         ('claw_strike', 'Claw Strike', 'weapon', 'rect', 3, 1.5, 0.35, 0, 0.2, 0.8, 'first', '',
          'Fast alternating strikes, one claw a trigger. From behind a foe every Shade hit deals 20% more. A fifth of an Edge a hit'),
+        ('rending_flurry', 'Rending Flurry', 'none', 'cone', 4, 100, 0, 0, 1, 2.4, 'all', '',
+         'Desktop: the fifth hit of the claw combo. A flurry in a 100-degree cone of 4 m: 2.4 shots to every foe in it, and a whole Edge'),
         ('shadowstep', 'Shadowstep', 'mobility', 'none', 0, 0, 0, 2, 0, 0, 'none', 'dash', 'The Shade\'s dash, with a dash charge'),
         ('night_hunt', 'Night Hunt', 'signature', 'none', 0, 0, 0, 50, 0, 0, 'none', '',
          '10 s of Edge built twice as fast and 20% more damage. The cooldown starts when it ends'),
@@ -101,7 +103,7 @@ K['mender'] = [
     ('surge_heal', 'Surge Heal', 'support', 12, 'cone', 10, 40, 0, 0.3, 12, 2, 0, 18, 0, 0, 0, 'all', 'heal', 'healing', 'BIG HEAL', 'HEALING', True,
      'A narrow cone that heals every ally in it for 18 shots.', 'The cone is 60 degrees', 'Refunds a Cell for each ally below 30% health'),
     ('barrier_field', 'Barrier Field', 'support', 16, 'circle', 6, 0, 15, 0.3, 30, 2, 0, 0, 0, 0, 0, 'all', '', 'shield', 'SHIELD', 'PROTECTION', False,
-     'A placed field that shields allies inside for 10% of their health.', 'The shield is 15%', 'Lasts 4 s longer'),
+     'A placed field that shields allies inside for 10% of their health.', 'The shield is 15%', 'Lasts 8 s longer'),
     ('rejuvenator', 'Rejuvenator', 'support', 28, 'circle', 12, 0, 0, 0.2, 120, 0, 0, 6, 5, 1, 5, 'all', 'heal', 'healing', 'BIG HEAL', 'HEALING', True,
      'Heals every ally within 12 m 5 times for 6 shots.', 'The circle is 16 m', 'Each pulse also gives a tenth of a Cell'),
     ('full_recovery', 'Full Recovery', 'support', 30, 'circle', 14, 0, 0, 0.5, 150, 0, 0, 40, 0, 0, 0, 'all', 'heal', 'healing', 'BIG HEAL', 'HEALING', True,
@@ -112,10 +114,10 @@ K['mender'] = [
      'A ring from 4 to 8 m: 3 shots, and foes in it are slowed.', 'Roots for 1 s first', 'Pushes foes 3 m out'),
     ('cell_shunt', 'Cell Shunt', 'utility', 20, 'none', 0, 0, 0, 0, 45, 0, 2, 0, 0, 0, 0, 'none', '', 'cooldown', 'RESOURCE', 'CHARGE', True,
      'Two Cells at once.', 'Three Cells', 'The next spender costs nothing'),
-    ('phase_shift', 'Phase Shift', 'utility', 22, 'none', 0.4, 4, 0, 0, 30, 0, 0, 0, 0, 0, 0, 'none', 'guard', 'cooldown', 'SELF-DEFENCE', 'PROTECTION', True,
-     '4 s with 40% less damage from everything.', 'Lasts 6 s', 'Also a 3 m dash'),
+    ('phase_shift', 'Phase Shift', 'utility', 22, 'none', 0.4, 8, 0, 0, 30, 0, 0, 0, 0, 0, 0, 'none', 'guard', 'cooldown', 'SELF-DEFENCE', 'PROTECTION', True,
+     '8 s with 40% less damage from everything.', 'Lasts 12 s', 'Also a 3 m dash'),
     ('protection_probes', 'Protection Probes', 'utility', 24, 'circle', 10, 0, 0, 0.2, 60, 1, 0, 0, 0, 0, 0, 'all', '', 'cooldown', 'PARTY SHIELD', 'PROTECTION', False,
-     'Probes that shield every ally within 10 m for 8% of their health.', 'Probes follow each ally for 8 s', 'The shield is 12%'),
+     'Probes that shield every ally within 10 m for 8% of their health.', 'Probes follow each ally for 16 s', 'The shield is 12%'),
 ]
 K['weaver'] = [
     # after WildStar's Esper: long, wide lines with a cast, a few that make lines bigger, and phantasms
@@ -148,15 +150,15 @@ K['weaver'] = [
     ('great_mending', 'Great Mending', 'support', 28, 'circle', 14, 0, 0, 0.5, 120, 0, 0, 35, 0, 0, 0, 'all', 'heal', 'healing', 'BIG HEAL', 'HEALING', True,
      'After half a second, heals every ally within 14 m for 35 shots.', 'Restores 20 Focus', 'Heals 30% more on allies below 30% health'),
     ('woven_shield', 'Woven Shield', 'support', 30, 'circle', 14, 0, 0, 0.2, 150, 0, 0, 0, 0, 0, 0, 'all', '', 'shield', 'SHIELD', 'PROTECTION', False,
-     'Shields every ally within 14 m for 20% of their health for 8 s.', 'Lasts 12 s', 'The shield is 30%'),
+     'Shields every ally within 14 m for 20% of their health for 16 s.', 'Lasts 24 s', 'The shield is 30%'),
     ('snap', 'Snap', 'utility', 4, 'rect', 20, 1.5, 0, 0.2, 16, 0, 0, 2, 0, 0, 0, 'first', 'interrupt', 'cooldown', 'INTERRUPT', 'CONTROL', True,
      'Two shots and an interrupt on the first foe on a 20 m line.', 'Breaking a cast restores 5 Focus', 'Breaking a cast resets the cooldown'),
     ('binding_thread', 'Binding Thread', 'utility', 13, 'rect', 25, 2, 0, 0.3, 14, 0, 0, 2, 0, 0, 0, 'all', 'slow', 'cooldown', 'SLOW', 'CONTROL', True,
      'Two shots, and every foe on a 25 m line is slowed.', 'Roots for 1.5 s first', 'The line is 3 m wide'),
     ('quickweave', 'Quickweave', 'utility', 20, 'none', 0, 0, 0, 0, 300, 0, 0, 0, 0, 0, 0, 'none', 'haste', 'cooldown', 'PARTY HASTE', 'CONTROL', True,
      '30% haste for 40 s, then Burned Out for 10 minutes. Reaches only the Weaver until parties are synced.', '', ''),
-    ('veil', 'Veil', 'utility', 22, 'none', 0.4, 4, 0, 0, 30, 0, 0, 0, 0, 0, 0, 'none', 'guard', 'cooldown', 'SELF-DEFENCE', 'PROTECTION', True,
-     '4 s with 40% less damage from everything.', 'Lasts 6 s', 'Also clears slows'),
+    ('veil', 'Veil', 'utility', 22, 'none', 0.4, 8, 0, 0, 30, 0, 0, 0, 0, 0, 0, 'none', 'guard', 'cooldown', 'SELF-DEFENCE', 'PROTECTION', True,
+     '8 s with 40% less damage from everything.', 'Lasts 12 s', 'Also clears slows'),
     ('amplify', 'Amplify', 'utility', 24, 'none', 0, 0, 0, 0, 30, 0.15, 0, 0, 0, 0, 0, 'none', 'amplify', 'cooldown', 'LINE SUPPORT', 'CONTROL', True,
      'The next three lines within 15 s reach 50% further and are twice as wide.', 'Four lines', 'Amplified lines deal 10% more'),
 ]
@@ -187,16 +189,16 @@ K['shade'] = [
      'The tank stance: 15% less damage taken and 10% less dealt while on. Triple threat waits for threat.', 'Claw hits build 20% more Edge while on', 'A hit taken has a 20% chance to give an Edge'),
     ('provoking_strike', 'Provoking Strike', 'support', 5, 'rect', 15, 1, 0, 0.1, 12, 0, 0, 0, 0, 0, 0, 'first', 'taunt', 'duration', 'TAUNT', 'CONTROL', True,
      'The first foe on the line attacks the Shade for 4 s.', 'Taunts every foe on the line', 'Taunted foes deal 10% less for 6 s'),
-    ('nano_skin', 'Nano Skin', 'support', 7, 'none', 0.4, 6, 0, 0, 20, 0, 0, 0, 0, 0, 0, 'none', 'guard', 'guard', 'GUARD', 'PROTECTION', True,
-     '6 s with 40% less damage from everything.', 'Lasts 8 s', 'Each hit taken gives a fifth of an Edge'),
+    ('nano_skin', 'Nano Skin', 'support', 7, 'none', 0.4, 12, 0, 0, 20, 0, 0, 0, 0, 0, 0, 'none', 'guard', 'guard', 'GUARD', 'PROTECTION', True,
+     '12 s with 40% less damage from everything.', 'Lasts 16 s', 'Each hit taken gives a fifth of an Edge'),
     ('menacing_swipe', 'Menacing Swipe', 'support', 12, 'circle', 6, 0, 0, 0.2, 10, 0, 1, 3, 0, 0, 0, 'all', '', 'damage', 'THREAT', 'DAMAGE', True,
      '3 shots to every foe within 6 m, and an Edge. Its extra threat waits for threat.', 'Also taunts the strongest foe hit', 'The circle is 8 m'),
-    ('evasion', 'Evasion', 'support', 16, 'none', 0.6, 3, 0, 0, 30, 0, 0, 0, 0, 0, 0, 'none', 'guard', 'guard', 'MITIGATION', 'PROTECTION', True,
-     '3 s with 60% less damage, timed to a big hit.', 'Lasts 4 s', 'Ends with two Edge'),
+    ('evasion', 'Evasion', 'support', 16, 'none', 0.6, 6, 0, 0, 30, 0, 0, 0, 0, 0, 0, 'none', 'guard', 'guard', 'MITIGATION', 'PROTECTION', True,
+     '6 s with 60% less damage, timed to a big hit.', 'Lasts 8 s', 'Ends with two Edge'),
     ('decoy_field', 'Decoy Field', 'support', 28, 'circle', 6, 0, 0, 0.2, 90, 0, 0, 0, 0, 0, 0, 'all', '', 'guard', 'PLACED AREA', 'PROTECTION', False,
-     'A field of decoys: allies inside take 20% less damage for 10 s.', 'Lasts 12 s', 'Foes inside deal 10% less'),
+     'A field of decoys: allies inside take 20% less damage for 20 s.', 'Lasts 24 s', 'Foes inside deal 10% less'),
     ('last_breath', 'Last Breath', 'support', 30, 'none', 0, 0, 0, 0, 120, 0, 0, 0, 0, 0, 0, 'none', '', 'guard', 'LAST STAND', 'PROTECTION', False,
-     '8 s with 40% less damage, and health cannot fall below 1.', 'Heals 20% of health over its time', 'Taunts every foe within 8 m'),
+     '16 s with 40% less damage, and health cannot fall below 1.', 'Heals 20% of health over its time', 'Taunts every foe within 8 m'),
     ('stagger', 'Stagger', 'utility', 4, 'cone', 4, 90, 0, 0.1, 16, 0, 0, 2, 0, 0, 0, 'all', 'interrupt', 'cooldown', 'INTERRUPT', 'CONTROL', True,
      'Two shots and an interrupt on every foe in front.', 'Breaking a cast gives an Edge', 'Breaking a cast resets the cooldown'),
     ('hamstring', 'Hamstring', 'utility', 13, 'rect', 6, 1.5, 0, 0.1, 14, 0, 0, 2, 0, 0, 0, 'first', 'slow', 'cooldown', 'SLOW', 'CONTROL', True,
@@ -213,43 +215,82 @@ K['tinkerer'] = [
      'A charged round: 6 shots to the first foe, and 15 Heat.', '20 Heat', 'Pierces every foe on the line'),
     ('bolt_caster', 'Bolt Caster', 'assault', 3, 'rect', 25, 1, 0, 0.2, 8, 25, 0, 12, 0, 0, 0, 'all', '', 'damage', 'SPENDER', 'DAMAGE', True,
      'Vents 25 Heat as a bolt through every foe on the line: 12 shots.', 'Slows foes hit by 20%', 'Costs 15 Heat in the middle band'),
-    ('artillery_bot', 'Artillery Bot', 'assault', 6, 'circle', 5, 0, 20, 0.3, 15, 0, 10, 2.5, 6, 1.5, 9, 'all', '', 'damage', 'PLACED AREA', 'DAMAGE', True,
-     'Point to place a bot that shells a 5 m circle 6 times for 2.5 shots. 10 Heat.', 'Eight shells', 'The circle is 7 m'),
+    ('artillery_bot', 'Artillery Bot', 'assault', 6, 'circle', 5, 0, 25, 0.3, 20, 0, 10, 3, 8, 1.5, 12, 'all', 'summon', 'damage', 'SUMMON', 'DAMAGE', True,
+     'Summons an artillery bot for 12 s. It flies with you and shells a 5 m circle on the mark, or on the nearest foe within 25 m, 8 times for 3 shots. 10 Heat.', 'Ten shells', 'The circle is 7 m'),
     ('shock_pulse', 'Shock Pulse', 'assault', 8, 'cone', 10, 70, 0, 0.2, 10, 20, 0, 10, 0, 0, 0, 'all', '', 'damage', 'SPENDER', 'DAMAGE', True,
      'Vents 20 Heat in a cone: 10 shots to every foe in it.', 'The cone is 14 m', 'Interrupts every foe hit'),
     ('electrocute', 'Electrocute', 'assault', 10, 'rect', 20, 1, 0, 0.2, 14, 30, 0, 4, 4, 0.5, 2, 'first', '', 'damage', 'LASTING', 'DAMAGE', True,
      'Vents 30 Heat into the first foe: 4 shocks of 4 shots.', 'Six shocks', 'Double against an Exposed foe'),
     ('mortar_strike', 'Mortar Strike', 'assault', 14, 'circle', 6, 0, 25, 1.0, 12, 0, 20, 14, 0, 0, 0, 'all', '', 'damage', 'BUILDER', 'DAMAGE', True,
      'A shell on a placed circle after a second: 14 shots, and 20 Heat.', 'The wind-up is 0.6 s', 'A second shell 1 s later for half'),
-    ('flak_bot', 'Flak Bot', 'assault', 18, 'circle', 4, 0, 15, 0.3, 18, 15, 0, 2, 8, 1, 8, 'all', '', 'damage', 'PLACED AREA', 'DAMAGE', True,
-     'Point to place a bot that hits a 4 m circle 8 times for 2 shots. Vents 15 Heat.', 'Ten pulses', 'Foes in it are slowed'),
+    ('flak_bot', 'Flak Bot', 'assault', 18, 'circle', 4, 0, 15, 0.3, 18, 15, 0, 2.5, 10, 1, 10, 'all', 'summon', 'damage', 'SUMMON', 'DAMAGE', True,
+     'Summons a flak bot for 10 s that hits a 4 m circle on the mark, or on the nearest foe within 15 m, 10 times for 2.5 shots. Vents 15 Heat.', 'Twelve pulses', 'Foes in it are slowed'),
     ('obliterator', 'Obliterator', 'assault', 26, 'rect', 30, 2, 0, 1.0, 90, 0, 0, 40, 0, 0, 0, 'all', '', 'damage', 'BIG STRIKE', 'DAMAGE', True,
      'After a second, 40 shots along a 30 m line.', 'The wind-up is 0.6 s', 'Sets Heat to the middle of the band'),
     ('bulwark_mode', 'Bulwark Mode', 'support', 2, 'none', 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 'none', 'toggle stance', 'guard', 'TOGGLE', 'PROTECTION', True,
      'The tank stance: 15% less damage taken and 10% less dealt while on. Triple threat waits for threat.', 'Rifle hits build 20% less Heat while on', 'A hit taken vents 2 Heat'),
     ('code_red', 'Code Red', 'support', 5, 'rect', 25, 1.5, 0, 0.1, 12, 0, 0, 0, 0, 0, 0, 'first', 'taunt', 'duration', 'TAUNT', 'CONTROL', True,
      'The first foe on the line attacks the Tinkerer for 4 s.', 'Taunts every foe on the line', 'Taunted foes deal 10% less for 6 s'),
-    ('plating', 'Plating', 'support', 7, 'none', 0.4, 6, 0, 0, 20, 0, 0, 0, 0, 0, 0, 'none', 'guard', 'guard', 'GUARD', 'PROTECTION', True,
-     '6 s with 40% less damage from everything.', 'Lasts 8 s', 'Each hit taken vents 3 Heat'),
-    ('bruiser_bot', 'Bruiser Bot', 'support', 12, 'circle', 5, 0, 10, 0.3, 20, 0, 10, 1.5, 6, 1, 6, 'all', '', 'damage', 'THREAT', 'DAMAGE', True,
-     'Point to place a bot that hits a 5 m circle 6 times for 1.5 shots. 10 Heat. Its threat waits for threat.', 'Eight pulses', 'Taunts the first foe it hits'),
-    ('repair_bot', 'Repair Bot', 'support', 16, 'circle', 6, 0, 8, 0.3, 30, 0, 0, 2.5, 6, 1, 6, 'all', 'heal', 'healing', 'HEAL OVER TIME', 'HEALING', True,
-     'Point to place a bot that heals everyone in a 6 m circle 6 times for 2.5 shots, the Tinkerer too.', 'Eight pulses', 'The circle is 8 m'),
+    ('plating', 'Plating', 'support', 7, 'none', 0.4, 12, 0, 0, 20, 0, 0, 0, 0, 0, 0, 'none', 'guard', 'guard', 'GUARD', 'PROTECTION', True,
+     '12 s with 40% less damage from everything.', 'Lasts 16 s', 'Each hit taken vents 3 Heat'),
+    ('bruiser_bot', 'Bruiser Bot', 'support', 12, 'circle', 5, 0, 12, 0.3, 20, 0, 10, 2, 8, 1, 8, 'all', 'summon', 'damage', 'THREAT', 'DAMAGE', True,
+     'Summons a bruiser bot for 8 s that brawls with the mark, or the nearest foe within 12 m: 2 shots to every foe within 5 m of it, 8 times. 10 Heat. Its threat waits for threat.', 'Ten pulses', 'Taunts the first foe it hits'),
+    ('repair_bot', 'Repair Bot', 'support', 16, 'circle', 6, 0, 0, 0.3, 30, 0, 0, 2.5, 8, 1, 8, 'all', 'heal summon', 'healing', 'HEAL OVER TIME', 'HEALING', True,
+     'Summons a repair bot for 8 s that follows you and heals everyone within 6 m of you 8 times for 2.5 shots, you too.', 'Ten pulses', 'The circle is 8 m'),
     ('shield_wall_bot', 'Shield Wall Bot', 'support', 28, 'circle', 6, 0, 10, 0.3, 90, 0, 0, 0, 0, 0, 0, 'all', '', 'guard', 'PLACED AREA', 'PROTECTION', False,
-     'A bot whose field cuts allies\' damage taken by 20% for 10 s.', 'Lasts 12 s', 'Also shields allies inside'),
+     'Summons a bot whose field cuts allies\' damage taken by 20% for 20 s.', 'Lasts 24 s', 'Also shields allies inside'),
     ('hardlight_bastion', 'Hardlight Bastion', 'support', 30, 'none', 0, 0, 0, 0, 120, 0, 0, 0, 0, 0, 0, 'none', '', 'guard', 'LAST STAND', 'PROTECTION', False,
-     '8 s with 40% less damage, and health cannot fall below 1.', 'Heals 20% of health over its time', 'Taunts every foe within 8 m'),
+     '16 s with 40% less damage, and health cannot fall below 1.', 'Heals 20% of health over its time', 'Taunts every foe within 8 m'),
     ('zap', 'Zap', 'utility', 4, 'rect', 20, 1, 0, 0.2, 16, 0, 0, 2, 0, 0, 0, 'first', 'interrupt', 'cooldown', 'INTERRUPT', 'CONTROL', True,
      'Two shots and an interrupt on the first foe on the line.', 'Breaking a cast vents 20 Heat', 'Breaking a cast resets the cooldown'),
     ('tether_mine', 'Tether Mine', 'utility', 13, 'circle', 5, 0, 15, 0.3, 18, 0, 0, 2, 3, 1, 3, 'all', 'slow', 'cooldown', 'SLOW', 'CONTROL', True,
      'A placed mine that hits a 5 m circle 3 times for 2 shots and slows.', 'Roots for 1 s first', 'Pulls foes to its middle'),
     ('overclock_pulse', 'Overclock Pulse', 'utility', 20, 'none', 0, 0, 0, 0, 300, 0, 0, 0, 0, 0, 0, 'none', 'haste', 'cooldown', 'PARTY HASTE', 'CONTROL', True,
      '30% haste for 40 s, then Burned Out for 10 minutes. Reaches only the Tinkerer until parties are synced.', '', ''),
-    ('personal_defense_unit', 'Personal Defense Unit', 'utility', 22, 'none', 0.4, 4, 0, 0, 40, 0, 0, 0, 0, 0, 0, 'none', 'guard', 'cooldown', 'SELF-DEFENCE', 'PROTECTION', True,
-     '4 s with 40% less damage from everything.', 'Two charges', 'Also clears slows'),
+    ('personal_defense_unit', 'Personal Defense Unit', 'utility', 22, 'none', 0.4, 8, 0, 0, 40, 0, 0, 0, 0, 0, 0, 'none', 'guard', 'cooldown', 'SELF-DEFENCE', 'PROTECTION', True,
+     '8 s with 40% less damage from everything.', 'Two charges', 'Also clears slows'),
     ('coolant_flush', 'Coolant Flush', 'utility', 24, 'none', 0, 0, 0, 0, 45, 40, 0, 0, 0, 0, 0, 'none', '', 'cooldown', 'RESOURCE', 'CHARGE', True,
      'Vents 40 Heat at once.', 'Vents 60 Heat', 'The next spender costs nothing'),
 ]
+
+# movement abilities after WildStar's classes (drop 28). The range column is how far the ability carries the player;
+# 'back' goes the other way from the aim, 'seek' goes to the nearest foe. A rect shape covers the path from where the
+# player stood; any other shape lands where the player lands, or where they stood when they go back.
+MOVES = {
+    'gunslinger': [
+        ('backstep', 'Backstep', 'utility', 19, 'cone', 8, 60, 8, 0, 10, 0, 0, 2.5, 0, 0, 0, 'all', 'move back', 'cooldown', 'MOVEMENT', 'MOVEMENT', True,
+         'An 8 m blink backwards that leaves a Scatter Shot where you stood: 2.5 shots to every foe in a 60-degree cone of 8 m.', 'Foes in the cone are slowed by 30% for 2 s', 'Gives back a dash charge'),
+        ('slipgate', 'Slipgate', 'utility', 12, 'none', 0, 0, 15, 0, 14, 0, 0, 0, 0, 0, 0, 'none', 'move', 'cooldown', 'MOVEMENT', 'MOVEMENT', True,
+         'Opens a gate and steps through it: 15 m the way you aim, in an instant.', 'Reaches 20 m', 'The next Quick Draw shot within 2 s hits twice'),
+    ],
+    'vanguard': [
+        ('skyfall_leap', 'Skyfall Leap', 'utility', 9, 'circle', 5, 0, 20, 0, 15, 0, 10, 3, 0, 0, 0, 'all', 'move', 'cooldown', 'LEAP', 'MOVEMENT', True,
+         'Leaps 20 m the way you aim and lands in a 5 m circle: 3 hits to every foe in it. 10 Momentum.', 'Foes hit are slowed by 30% for 3 s', 'The next swing counts as full'),
+        ('bull_rush', 'Bull Rush', 'utility', 15, 'rect', 12, 3, 12, 0, 12, 0, 5, 2, 0, 0, 0, 'all', 'move', 'cooldown', 'CHARGE', 'MOVEMENT', True,
+         'Charges 12 m the way you aim: 2 hits to every foe in the path. 5 Momentum.', 'Interrupts the first foe in the path', 'Knocks foes aside'),
+    ],
+    'mender': [
+        ('urgent_surge', 'Urgent Surge', 'utility', 9, 'rect', 12, 3, 12, 0, 14, 0, 0, 3, 0, 0, 0, 'all', 'move heal', 'cooldown', 'MOVEMENT', 'MOVEMENT', True,
+         'Surges 12 m the way you aim and heals every ally in the path for 3 shots.', 'Reaches 16 m', 'Allies in the path take 10% less damage for 8 s'),
+        ('restraint_grid', 'Restraint Grid', 'utility', 15, 'circle', 6, 0, 10, 0, 16, 0, 0, 0.5, 4, 1, 4, 'all', 'move back slow', 'cooldown', 'MOVEMENT', 'MOVEMENT', True,
+         'Springs 10 m backwards and leaves a 6 m grid where you stood: foes in it are slowed and take 0.5 shots 4 times.', 'Six pulses', 'Roots for 1 s first'),
+    ],
+    'weaver': [
+        ('fade_step', 'Fade Step', 'utility', 9, 'none', 0.25, 8, 12, 0, 20, 0.15, 0, 0, 0, 0, 0, 'none', 'move back guard', 'cooldown', 'MOVEMENT', 'MOVEMENT', True,
+         'Leaps 12 m backwards and fades: for 8 s you take 25% less damage.', 'Reaches 16 m', 'Also clears slows'),
+    ],
+    'shade': [
+        ('lunge', 'Lunge', 'utility', 9, 'circle', 5, 0, 15, 0, 12, 0, 0, 1.5, 0, 0, 0, 'all', 'move seek slow', 'cooldown', 'MOVEMENT', 'MOVEMENT', True,
+         'Leaps onto the nearest foe within 15 m: 1.5 shots to every foe within 5 m of where you land, and they are slowed.', 'Reaches 20 m', 'Lands behind the foe'),
+        ('vanishing_flip', 'Vanishing Flip', 'utility', 15, 'none', 0, 0, 6, 0, 20, 0, 0, 0, 0, 0, 0, 'none', 'move back stealth', 'cooldown', 'MOVEMENT', 'MOVEMENT', True,
+         'Flips 6 m backwards into stealth, until your next attack.', 'The first hit out of it gives an Edge', 'Clears slows'),
+    ],
+    'tinkerer': [
+        ('recoil_jets', 'Recoil Jets', 'utility', 9, 'none', 0, 0, 8, 0, 8, 0, 0, 0, 0, 0, 0, 'none', 'move back', 'cooldown', 'MOVEMENT', 'MOVEMENT', True,
+         'Fires the jets and throws you 8 m backwards. Builds no Heat.', 'Two uses before the cooldown', 'Clears slows'),
+    ],
+}
+RESOURCE_ALL = {'gunslinger': 'CHARGE', 'vanguard': 'MOMENTUM'}
 
 
 def num(v):
@@ -270,7 +311,7 @@ def shape_words(shape, a, b):
 
 
 def charge_words(cls, cost, gain, flags):
-    res = RESOURCE[cls]
+    res = RESOURCE[cls] if cls in RESOURCE else RESOURCE_ALL[cls]
     if 'finisher' in flags.split():
         return 'ALL, AT LEAST %s' % num(cost)
     if cost > 0:
@@ -296,6 +337,13 @@ if __name__ == '__main__':
              role, does, built, desc, t2, t4) = e
             if not built:
                 continue
+            wanted.append(dict(key=key, name=name, cls=cls, slot='wheel', group=group, level=level, shape=shape, a=a, b=b, range=rng,
+                               cast=cast, repeat=0, cooldown=cd, cost=cost, gain=gain, power=power, pulses=pulses, gap=gap, linger=linger,
+                               hits=hits, flags=flags, tier=tier, note=desc))
+    for cls in MOVES:
+        for e in MOVES[cls]:
+            (key, name, group, level, shape, a, b, rng, cast, cd, cost, gain, power, pulses, gap, linger, hits, flags, tier,
+             role, does, built, desc, t2, t4) = e
             wanted.append(dict(key=key, name=name, cls=cls, slot='wheel', group=group, level=level, shape=shape, a=a, b=b, range=rng,
                                cast=cast, repeat=0, cooldown=cd, cost=cost, gain=gain, power=power, pulses=pulses, gap=gap, linger=linger,
                                hits=hits, flags=flags, tier=tier, note=desc))
@@ -334,6 +382,16 @@ if __name__ == '__main__':
             page.append({'id': key, 'class': cls, 'group': group, 'kind': role, 'level': level, 'shape': shape, 'where': where,
                          'cd': '%s S' % num(cd), 'charge': charge_words(cls, cost, gain, flags), 'shapeWords': shape_words(shape, a, b),
                          'desc': desc, 'name': name.upper(), 'does': does, 'arm': ARM.get(key, 'either'), 'tier2': t2, 'tier4': t4,
+                         'tier2Built': False, 'tier4Built': False, 'tierKind': tier})
+    move_keys = set(e[0] for v in MOVES.values() for e in v)
+    page = [p for p in page if p['id'] not in move_keys]
+    for cls in MOVES:
+        for e in MOVES[cls]:
+            (key, name, group, level, shape, a, b, rng, cast, cd, cost, gain, power, pulses, gap, linger, hits, flags, tier,
+             role, does, built, desc, t2, t4) = e
+            page.append({'id': key, 'class': cls, 'group': group, 'kind': role, 'level': level, 'shape': shape, 'where': 'self',
+                         'cd': '%s S' % num(cd), 'charge': charge_words(cls, cost, gain, flags), 'shapeWords': shape_words(shape, a, b),
+                         'desc': desc, 'name': name.upper(), 'does': does, 'arm': 'either', 'tier2': t2, 'tier4': t4,
                          'tier2Built': False, 'tier4Built': False, 'tierKind': tier})
     json.dump(page, open(PAGE, 'w'), indent=1)
     print('kits written:', len(wanted), 'table rows,', sum(len(v) for v in K.values()), 'page rows')

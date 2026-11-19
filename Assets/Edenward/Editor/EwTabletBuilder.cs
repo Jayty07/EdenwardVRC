@@ -19,9 +19,16 @@ public static partial class EwProvingGroundBuilder
     {
         public GameObject canvas, backdrop, card;
         public Text title, vitals;
-        public GameObject[] pages = new GameObject[8];
-        public Image[] tabFrames = new Image[8];
-        public Text[] tabTexts = new Text[8];
+        public GameObject[] pages = new GameObject[9];
+        public Image[] tabFrames = new Image[9];
+        public Text[] tabTexts = new Text[9];
+        // the Effects page
+        public GameObject[] effectRows = new GameObject[10];
+        public Image[] effectFrames = new Image[10], effectIcons = new Image[10];
+        public Text[] effectNames = new Text[10], effectTimes = new Text[10], effectWords = new Text[10], effectKinds = new Text[10];
+        public Text effectsEmpty;
+        public Sprite[] abilityIcons;
+        public Sprite effectBlank;
         // the Abilities page
         public Image[] rowFrames = new Image[EwAbilityPage.COUNT], rowShadows = new Image[EwAbilityPage.COUNT], rowHoles = new Image[EwAbilityPage.COUNT];
         public Transform[] rowLifts = new Transform[EwAbilityPage.COUNT], placeLifts = new Transform[10];
@@ -229,8 +236,8 @@ public static partial class EwProvingGroundBuilder
         Plain("Mark", rect, font, 28f, 44f, 180f, 40f, 30, TextAnchor.UpperLeft, Mute).text = "EDENWARD";
         tp.vitals = Plain("Vitals", rect, font, 28f, 900f, 176f, 60f, 18, TextAnchor.UpperLeft, Mute);
         tp.vitals.lineSpacing = 1.2f;
-        string[] names = { "CHARACTER", "ABILITIES", "GRID", "INVENTORY", "QUESTS", "MAP", "GROUP", "SETTINGS" };
-        for (int i = 0; i < 8; i++)
+        string[] names = { "CHARACTER", "ABILITIES", "GRID", "INVENTORY", "QUESTS", "MAP", "GROUP", "SETTINGS", "EFFECTS" };
+        for (int i = 0; i < names.Length; i++)
         {
             Image tab = Box("Tab" + i, rect, white, 0f, 150f + i * 64f, 208f, 56f, InkDeep);
             Text tabText = Plain("Text", tab.transform, font, 28f, 0f, 180f, 58f, 24, TextAnchor.MiddleLeft, Cream);
@@ -246,7 +253,7 @@ public static partial class EwProvingGroundBuilder
         Plain("Text", close.transform, font, 0f, 0f, 156f, 58f, 24, TextAnchor.MiddleCenter, Cream).text = "CLOSE  I";
         Hot(tp, close, EwTablet.KindClose, 0, true);
 
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < names.Length; i++)
         {
             RectTransform page = Group("Page" + i, rect, new Vector2(0f, 1f), Vector2.zero, new Vector2(1600f, 1000f));
             tp.pages[i] = page.gameObject;
@@ -259,6 +266,7 @@ public static partial class EwProvingGroundBuilder
         Later(tp.pages[5].transform, font, "THE MAP", "The zone as you have explored it, with discoveries and survey points. It comes with the first zone.");
         Later(tp.pages[6].transform, font, "PARTY AND RAID", "Your party of five, ready checks and invites. It comes with sync.");
         SettingsPage(tp.pages[7].transform, font, body, white, tp);
+        EffectsPage(tp.pages[8].transform, font, body, white, tp);
 
         // over every page: the hover card, then the icon that follows the pointer during a drag.
         // Both are measured from the board's middle, and nothing on them takes the pointer.
@@ -656,6 +664,41 @@ public static partial class EwProvingGroundBuilder
         tp.card = card.gameObject;
     }
 
+    /// <summary>
+    /// The Effects page: what is on the player now, as a list, the way Destiny 2 lists buffs and
+    /// debuffs: an icon, the time left before the name, the name, BUFF or DEBUFF, and a line on what
+    /// it does. EwTablet fills the rows from the combat manager and hides the ones not in use.
+    /// </summary>
+    private static void EffectsPage(Transform page, Font font, Font body, Sprite white, TabletParts tp)
+    {
+        Head(page, font, white, 248f, 120f, 1312f, "WHAT IS ON YOU");
+        Plain("Hint", page, font, 760f, 124f, 800f, 30f, 18, TextAnchor.UpperRight, Mute).text = "DEBUFFS FIRST, THEN BUFFS. TIMES COUNT DOWN.";
+        tp.effectsEmpty = Plain("Empty", page, font, 248f, 420f, 1312f, 50f, 30, TextAnchor.MiddleCenter, Mute);
+        tp.effectsEmpty.text = "NO BUFFS OR DEBUFFS RIGHT NOW";
+        tp.effectBlank = UiSprite("EwUi_diamond");
+        for (int i = 0; i < 10; i++)
+        {
+            float top = 172f + i * 80f;
+            Image frame = Box("Effect" + i, page, white, 248f, top, 1312f, 72f, Ink3);
+            Transform r = frame.transform;
+            Box("Back", r, white, 2f, 2f, 1308f, 68f, Ink);
+            Image slot = Box("Slot", r, white, 8f, 8f, 56f, 56f, InkDeep);
+            Image icon = Box("Icon", slot.transform, white, 10f, 10f, 36f, 36f, Cream);
+            icon.preserveAspect = true;
+            tp.effectIcons[i] = icon;
+            tp.effectTimes[i] = Plain("Time", r, font, 76f, 8f, 96f, 30f, 22, TextAnchor.UpperLeft, ChargeGold);
+            tp.effectNames[i] = Plain("Name", r, font, 176f, 8f, 760f, 30f, 22, TextAnchor.UpperLeft, Cream);
+            tp.effectKinds[i] = Plain("Kind", r, font, 1150f, 8f, 150f, 30f, 18, TextAnchor.UpperRight, Mute);
+            tp.effectWords[i] = Plain("Words", r, body, 76f, 38f, 1224f, 30f, 18, TextAnchor.UpperLeft, Mute);
+            tp.effectFrames[i] = frame;
+            tp.effectRows[i] = frame.gameObject;
+            frame.gameObject.SetActive(false);
+        }
+        string[] keys = AbilityKeys();
+        tp.abilityIcons = new Sprite[keys.Length];
+        for (int ab = 1; ab < keys.Length; ab++) tp.abilityIcons[ab] = UiSprite("EwIcon_" + keys[ab]);
+    }
+
     private static void Later(Transform page, Font font, string heading, string words)
     {
         Plain("Heading", page, font, 248f, 380f, 1312f, 50f, 44, TextAnchor.MiddleCenter, Mute).text = heading;
@@ -956,6 +999,16 @@ public static partial class EwProvingGroundBuilder
         tablet.pages = tp.pages;
         tablet.tabFrames = tp.tabFrames;
         tablet.tabTexts = tp.tabTexts;
+        tablet.effectRows = tp.effectRows;
+        tablet.effectFrames = tp.effectFrames;
+        tablet.effectIcons = tp.effectIcons;
+        tablet.effectNames = tp.effectNames;
+        tablet.effectTimes = tp.effectTimes;
+        tablet.effectWords = tp.effectWords;
+        tablet.effectKinds = tp.effectKinds;
+        tablet.effectsEmpty = tp.effectsEmpty;
+        tablet.abilityIcons = tp.abilityIcons;
+        tablet.effectBlank = tp.effectBlank;
         tablet.rowFrames = tp.rowFrames;
         tablet.rowKeyChips = tp.rowKeyChips;
         tablet.classRows = tp.classRows;

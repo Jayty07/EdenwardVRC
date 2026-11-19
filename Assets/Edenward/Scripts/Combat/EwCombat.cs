@@ -90,6 +90,8 @@ public class EwCombat : UdonSharpBehaviour
     [Tooltip("The later classes' weapons, one for each hand and class (EwClassData's numbers): held in the hand in VR and in the view's lower corners on desktop. The Gunslinger's revolvers and the Vanguard's sword have their own.")]
     public Transform[] classMainGear;
     public Transform[] classOffGear;
+    [Tooltip("The Tinkerer's bots, made by Edenward > Build proving ground: the first two are the passive drones that always fly with a Tinkerer, the rest the summoned bots.")]
+    public Transform[] tinkerBots;
 
     [Header("Desktop keys. The mouse buttons are the two arms' weapon attacks")]
     [Tooltip("The hotbar. Keys 1, 3, 5, 7 and 9 are the main arm's five places and keys 2, 4, 6, 8 and 0 the off arm's, so a newly opened place never moves an old key.")]
@@ -311,6 +313,12 @@ public class EwCombat : UdonSharpBehaviour
     private Vector3[] castOrigin;
     private float[] castYaw;
     private bool[] castMarked;                // a Tinkerer's bot that follows the marked foe
+    private bool[] castSummon;                // a Tinkerer's summoned bot: each pulse lands at the mark or the nearest foe
+    private bool echoHeals;                   // the next echo heals, and lands this many times
+    private int echoPulses = 1;
+    private int hasteAb;                      // the party haste last used, for the Effects page
+    private int comboStep;                    // desktop: the Shade's five-hit claw combo, and when its last hit landed
+    private float comboAt = -10f;
     private float[] castSize;                 // how much a cast's line was amplified: its length, then its width, cast by cast
     private float resolveA = 1f;              // the landing cast's amplification, for Resolve
     private float resolveB = 1f;
@@ -471,6 +479,7 @@ public class EwCombat : UdonSharpBehaviour
         castOrigin = new Vector3[MaxCasts];
         castYaw = new float[MaxCasts];
         castMarked = new bool[MaxCasts];
+        castSummon = new bool[MaxCasts];
         castSize = new float[MaxCasts * 2];
         emitTelegraph = new int[Arms];
         emitTelegraph[0] = -1;
@@ -880,17 +889,20 @@ public class EwCombat : UdonSharpBehaviour
             }
         }
         if (c < 0) return false;
-        int t = telegraphs._Show(EwTelegraphs.SOURCE_OWN, abShape[ab], at, yaw, abA[ab] * echoA, abB[ab] * echoB);
+        int t = telegraphs._Show(echoHeals ? EwTelegraphs.SOURCE_HEAL : EwTelegraphs.SOURCE_OWN, abShape[ab], at, yaw, abA[ab] * echoA, abB[ab] * echoB);
         if (t < 0) return false;
-        telegraphs._Timed(t, delay, 0f);
+        int pulses = echoPulses > 1 ? echoPulses : 1;
+        float stay = (pulses - 1) * abPulseGap[ab];
+        if (pulses > 1 && abLinger[ab] > stay) stay = abLinger[ab];
+        telegraphs._Timed(t, delay, stay);
         castUsed[c] = true;
         castAbility[c] = ab;
         castTelegraph[c] = t;
         castLandAt[c] = now + delay;
-        castPulsesLeft[c] = 1;
+        castPulsesLeft[c] = pulses;
         castLanded[c] = false;
         castFollows[c] = follows;
-        castHeals[c] = false;
+        castHeals[c] = echoHeals;
         castHand[c] = hand;
         castSide[c] = side;
         castOrigin[c] = at;
@@ -900,6 +912,7 @@ public class EwCombat : UdonSharpBehaviour
         castSize[c * 2] = echoA;
         castSize[c * 2 + 1] = echoB;
         castMarked[c] = false;
+        castSummon[c] = false;
         return true;
     }
 
@@ -1154,6 +1167,7 @@ public class EwCombat : UdonSharpBehaviour
             Say("Overheated: nothing that builds Heat for " + (overheatUntil - now).ToString("0.0") + " s");
             return false;
         }
+        if ((abFlags[ab] & EwAbilityTable.FLAG_MOVE) != 0) return Move(ab, arm);
         if (abShape[ab] < 0 && (abFlags[ab] & EwAbilityTable.FLAG_DASH) == 0 && (abFlags[ab] & EwAbilityTable.FLAG_TOGGLE) == 0
             && ab != EwAbilityTable.OVERDRIVE && ab != EwAbilityTable.MENDING_ROUNDS) return BeginSelf(ab);
         if ((abFlags[ab] & EwAbilityTable.FLAG_DASH) != 0)
@@ -1421,6 +1435,7 @@ public class EwCombat : UdonSharpBehaviour
             if (charge > top) charge = top;
         }
         TickClass(dt);
+        TickBots(dt);
 
         if (doubleJumped && me.IsPlayerGrounded()) doubleJumped = false;
         TickSprint(dt, inCombat);
@@ -1709,6 +1724,7 @@ public class EwCombat : UdonSharpBehaviour
             }
             hasteUntil = now + 40f;
             burnedOutUntil = now + 40f + 600f;
+            hasteAb = ab;
             Say(abName[ab] + ": 30% haste for 40 s, then Burned Out for 10 minutes");
         }
         if ((flags & EwAbilityTable.FLAG_GUARD) != 0)
@@ -1920,6 +1936,7 @@ public class EwCombat : UdonSharpBehaviour
         else if (playerClass == EwClassData.TINKERER)
         {
             if (charge >= 30f && charge <= 70f) k *= 1.15f;                                     // the middle band of Heat
+            k *= 1f + EwTuning.DRONE_DAMAGE;                                                     // the Spark Drone
         }
         return k;
     }
@@ -2088,6 +2105,7 @@ public class EwCombat : UdonSharpBehaviour
             AddCharge(EwTuning.BRACE_MOMENTUM);
         }
         if (InsideDressing()) dealt *= 0.9f;
+        if (playerClass == EwClassData.TINKERER) dealt *= 1f - EwTuning.DRONE_WARD;          // the Ward Drone
         dealt *= GridTaken();
         lastHitTakenAt = now;
         // Unyielding, on the grid: once a fight, a hit that would down the player leaves 1 health
@@ -2205,7 +2223,29 @@ public class EwCombat : UdonSharpBehaviour
                         if (t >= 0) telegraphs._LandQuiet(t);
                     }
                     hitSide = SideOfArm(arm);
-                    Resolve(ab, at, yaw, 0f, heals);
+                    if (playerClass == EwClassData.SHADE && !inVR && ab == EwAbilityTable.CLAW_STRIKE)
+                    {
+                        // desktop: five claw hits in a row make a combo, and the fifth is Rending Flurry
+                        if (now - comboAt > EwTuning.SHADE_COMBO_WINDOW) comboStep = 0;
+                        comboStep += 1;
+                        comboAt = now;
+                        if (comboStep >= 5)
+                        {
+                            comboStep = 0;
+                            int flurry = EwAbilityTable.RENDING_FLURRY;
+                            int tf = telegraphs._Show(EwTelegraphs.SOURCE_OWN, abShape[flurry], at, yaw, abA[flurry], abB[flurry]);
+                            if (tf >= 0) telegraphs._LandQuiet(tf);
+                            Resolve(flurry, at, yaw, 0f, false);
+                            if (ui != null) ui._Word(at + Vector3.up * 1.6f + EwGeo.Forward(yaw) * 1.2f, "FLURRY", true);
+                        }
+                        else
+                        {
+                            resolveScale = 1f + EwTuning.SHADE_COMBO_STEP * (comboStep - 1);
+                            Resolve(ab, at, yaw, 0f, heals);
+                            resolveScale = 1f;
+                        }
+                    }
+                    else Resolve(ab, at, yaw, 0f, heals);
                 }
             }
         }
@@ -2408,9 +2448,10 @@ public class EwCombat : UdonSharpBehaviour
         if (c < 0) return false;
 
         bool heals = Heals(ab);
-        bool placed = abRange[ab] > 0f;
-        Vector3 at = placed ? PlaceAt(ab, hand) : Feet();
-        float yaw = placed ? 0f : AbilityYaw(ab, hand);
+        bool summon = (abFlags[ab] & EwAbilityTable.FLAG_SUMMON) != 0;
+        bool placed = abRange[ab] > 0f && !summon;
+        Vector3 at = summon ? SummonSpot(ab, heals, Feet()) : (placed ? PlaceAt(ab, hand) : Feet());
+        float yaw = (placed || summon) ? 0f : AbilityYaw(ab, hand);
         // the Weaver's Amplify, and Tapestry, make a line 50% longer and twice as wide
         float sizeA = 1f;
         float sizeB = 1f;
@@ -2449,8 +2490,9 @@ public class EwCombat : UdonSharpBehaviour
         castLandAt[c] = now + castTime;
         castPulsesLeft[c] = pulses;
         castLanded[c] = false;
-        castFollows[c] = !placed;
+        castFollows[c] = !placed && !summon;
         castMarked[c] = placed && !heals && MarkedFor(ab);
+        castSummon[c] = summon;
         castHeals[c] = heals;
         castHand[c] = hand;
         castSide[c] = armSide;
@@ -2479,6 +2521,269 @@ public class EwCombat : UdonSharpBehaviour
         return true;
     }
 
+    // ---- movement abilities, after WildStar's classes ----
+
+    /// <summary>
+    /// A movement ability: carries the player range metres the way they aim, backwards with the back
+    /// flag, or to the nearest foe with seek. A rect shape covers the path from where the player
+    /// stood; any other shape lands where they land, or where they stood when they go back. It uses
+    /// no dash charge, and its guard or stealth starts at once. A wall stops it short.
+    /// </summary>
+    private bool Move(int ab, int arm)
+    {
+        if (now < readyAt[ab])
+        {
+            Say(abName[ab] + " is ready in " + (readyAt[ab] - now).ToString("0.0") + " s");
+            return false;
+        }
+        if (charge < abCost[ab])
+        {
+            Say(abName[ab] + " needs " + abCost[ab].ToString("0.##") + ResourceWord());
+            return false;
+        }
+        int flags = abFlags[ab];
+        bool back = (flags & EwAbilityTable.FLAG_BACK) != 0;
+        int hand = HandOfArm(arm);
+        float yaw = AimYaw(hand);
+        Vector3 start = Feet();
+        Vector3 way = EwGeo.Forward(yaw);
+        if (back) way = -way;
+        float reach = abRange[ab];
+        Vector3 landing = start + way * reach;
+        if ((flags & EwAbilityTable.FLAG_SEEK) != 0)
+        {
+            EwDummy prey = NearestFoe(start, reach);
+            if (prey == null)
+            {
+                Say(abName[ab] + ": no foe within " + reach.ToString("0") + " m");
+                return false;
+            }
+            Vector3 to = prey.transform.position - start;
+            to.y = 0f;
+            float stop = Mathf.Max(0f, to.magnitude - prey.radius - EwTuning.BODY_RADIUS);
+            if (to.sqrMagnitude > 0.0001f) way = to.normalized;
+            landing = start + way * stop;
+            yaw = Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg;
+        }
+        landing = ClearPath(start, landing);
+        landing.y = GroundHeight(landing, start.y);
+
+        charge -= abCost[ab];
+        if (abGain[ab] > 0f) AddCharge(abGain[ab]);
+        readyAt[ab] = now + CooldownOf(ab);
+
+        Vector3 trip = landing - start;
+        trip.y = 0f;
+        float takes = 0f;
+        if (smoothDash && EwTuning.LEAP_SPEED > 0.1f && trip.magnitude > 0.1f)
+        {
+            // the smooth style carries the player at a leap's speed; a blink is instant
+            takes = trip.magnitude / EwTuning.LEAP_SPEED;
+            dashUntil = now + takes;
+            dashVelocity = trip / takes;
+            dashFromDanger = false;
+        }
+        else me.TeleportTo(landing, me.GetRotation());
+
+        if (abShape[ab] >= 0)
+        {
+            bool fromStart = back || abShape[ab] == EwGeo.SHAPE_RECT;
+            echoHeals = Heals(ab);
+            echoPulses = abPulses[ab];
+            Echo(ab, fromStart ? start : landing, yaw, fromStart ? 0.05f : takes + 0.05f, 0f, 1f, false, hand, SideOfArm(arm));
+            echoHeals = false;
+            echoPulses = 1;
+        }
+        if ((flags & EwAbilityTable.FLAG_GUARD) != 0)
+        {
+            guardAb = ab;
+            guardCut = abA[ab];
+            guardUntil = now + abB[ab];
+        }
+        if ((flags & EwAbilityTable.FLAG_STEALTH) != 0) stealthed = true;
+        return true;
+    }
+
+    /// <summary>Where a move ends if a wall is in the way: short of it, by the body's width.</summary>
+    private Vector3 ClearPath(Vector3 start, Vector3 landing)
+    {
+        Vector3 from = start + Vector3.up;
+        Vector3 d = landing - start;
+        d.y = 0f;
+        float length = d.magnitude;
+        if (length < 0.01f) return landing;
+        Vector3 along = d / length;
+        RaycastHit hit;
+        if (Physics.Raycast(from, along, out hit, length, groundLayers, QueryTriggerInteraction.Ignore))
+        {
+            return start + along * Mathf.Max(0f, hit.distance - EwTuning.BODY_RADIUS - 0.2f);
+        }
+        return landing;
+    }
+
+    /// <summary>The nearest foe within reach on the map, or null.</summary>
+    private EwDummy NearestFoe(Vector3 at, float reach)
+    {
+        if (dummies == null) return null;
+        EwDummy best = null;
+        float bestDistance = reach * reach;
+        for (int i = 0; i < dummies.Length; i++)
+        {
+            EwDummy d = dummies[i];
+            if (d == null || d.disposition == EwDummy.Friendly || !d.gameObject.activeInHierarchy) continue;
+            Vector3 p = d.transform.position;
+            float dx = p.x - at.x;
+            float dz = p.z - at.z;
+            float distance = dx * dx + dz * dz;
+            if (distance <= bestDistance)
+            {
+                best = d;
+                bestDistance = distance;
+            }
+        }
+        return best;
+    }
+
+    // ---- the Tinkerer's bots ----
+
+    /// <summary>Where a summoned bot lands its next pulse: beside the Tinkerer for a heal, else the mark in reach, else the nearest foe in reach, else where it was.</summary>
+    private Vector3 SummonSpot(int ab, bool heals, Vector3 fallback)
+    {
+        Vector3 feet = Feet();
+        if (heals) return feet;
+        float reach = abRange[ab];
+        if (MarkLive())
+        {
+            Vector3 m = MarkSpot();
+            float mx = m.x - feet.x;
+            float mz = m.z - feet.z;
+            if (mx * mx + mz * mz <= reach * reach) return m;
+        }
+        EwDummy d = NearestFoe(feet, reach);
+        if (d != null)
+        {
+            Vector3 p = d.transform.position;
+            p.y = GroundHeight(p, feet.y);
+            return p;
+        }
+        return fallback;
+    }
+
+    /// <summary>
+    /// The Tinkerer's bots fly: two passive drones over the shoulders whenever the class is a
+    /// Tinkerer (the Spark Drone and the Ward Drone, whose buffs are in ClassDamage and TakeHit),
+    /// and one summoned bot for each summon cast, over what it is hitting or over the Tinkerer.
+    /// </summary>
+    private void TickBots(float dt)
+    {
+        if (tinkerBots == null) return;
+        bool tinker = playerClass == EwClassData.TINKERER;
+        VRCPlayerApi.TrackingData head = me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head);
+        float yaw = head.rotation.eulerAngles.y;
+        Quaternion facing = Quaternion.Euler(0f, yaw, 0f);
+        float ease = 1f - Mathf.Exp(-8f * dt);
+        for (int i = 0; i < 2 && i < tinkerBots.Length; i++)
+        {
+            Transform bot = tinkerBots[i];
+            if (bot == null) continue;
+            if (bot.gameObject.activeSelf != tinker) bot.gameObject.SetActive(tinker);
+            if (!tinker) continue;
+            float side = i == 0 ? 1f : -1f;
+            Vector3 goal = head.position + facing * new Vector3(0.55f * side, 0.2f + 0.05f * Mathf.Sin(now * 2f + i * 1.7f), -0.3f);
+            bot.position = Vector3.Lerp(bot.position, goal, ease);
+            bot.rotation = facing;
+        }
+        int k = 2;
+        for (int c = 0; c < MaxCasts; c++)
+        {
+            if (k >= tinkerBots.Length) break;
+            if (!castUsed[c] || !castSummon[c]) continue;
+            Transform bot = tinkerBots[k];
+            k++;
+            if (bot == null) continue;
+            if (!bot.gameObject.activeSelf)
+            {
+                bot.gameObject.SetActive(true);
+                bot.position = head.position + Vector3.up * 0.4f;
+            }
+            Vector3 goal = castHeals[c] ? head.position + Vector3.up * 0.6f : castOrigin[c] + Vector3.up * 2.5f;
+            bot.position = Vector3.MoveTowards(bot.position, goal, 14f * dt);
+            Vector3 look = castOrigin[c] - bot.position;
+            look.y = 0f;
+            if (look.sqrMagnitude > 0.01f) bot.rotation = Quaternion.LookRotation(look.normalized);
+        }
+        while (k < tinkerBots.Length)
+        {
+            if (tinkerBots[k] != null && tinkerBots[k].gameObject.activeSelf) tinkerBots[k].gameObject.SetActive(false);
+            k++;
+        }
+    }
+
+    // ---- the Effects page ----
+
+    private int Effect(int n, string[] names, string[] words, float[] left, bool[] harmful, int[] source, string name, string what, float seconds, bool bad, int ab)
+    {
+        if (n >= names.Length) return n;
+        names[n] = name;
+        words[n] = what;
+        left[n] = seconds;
+        harmful[n] = bad;
+        source[n] = ab;
+        return n + 1;
+    }
+
+    /// <summary>
+    /// What is on the player now, for the tablet's Effects page: debuffs first, then buffs. Each has
+    /// a name, a line on what it does, the seconds left (below 0 for none) and the ability it came
+    /// from (0 for none). Returns how many were written, at most the arrays' length.
+    /// </summary>
+    public int _Effects(string[] names, string[] words, float[] left, bool[] harmful, int[] source)
+    {
+        int n = 0;
+        if (names == null || words == null || left == null || harmful == null || source == null) return 0;
+        if (downed) n = Effect(n, names, words, left, harmful, source, "DOWNED", "Out of the fight until an ally revives you or you get back up.", downedUntil - now, true, 0);
+        if (playerClass == EwClassData.TINKERER && overheated)
+            n = Effect(n, names, words, left, harmful, source, "OVERHEATED", "The rifle and everything that builds Heat are stopped. Heat drops to 60 when it ends.", overheatUntil - now, true, weaponAttack[0]);
+        if (now < burnedOutUntil && now >= hasteUntil)
+            n = Effect(n, names, words, left, harmful, source, "BURNED OUT", "No party haste can reach you until it wears off.", burnedOutUntil - now, true, hasteAb);
+
+        if (now < guardUntil && guardAb > 0)
+            n = Effect(n, names, words, left, harmful, source, abName[guardAb].ToUpper(), Mathf.RoundToInt((1f - GuardLets(guardAb, guardCut)) * 100f).ToString() + "% less damage from everything.", guardUntil - now, false, guardAb);
+        if (playerClass == 1 && now < braceUntil)
+            n = Effect(n, names, words, left, harmful, source, "BRACE", Mathf.RoundToInt((1f - GuardLets(EwAbilityTable.BRACE, 1f - EwTuning.BRACE_CUT)) * 100f).ToString() + "% less damage from every side. Each hit taken builds Momentum.", braceUntil - now, false, EwAbilityTable.BRACE);
+        if (stance && stanceAb > 0)
+            n = Effect(n, names, words, left, harmful, source, abName[stanceAb].ToUpper(), "The tank stance: " + Mathf.RoundToInt((1f - GuardLets(stanceAb, 1f - EwTuning.STANCE_TAKEN)) * 100f).ToString() + "% less damage taken, 10% less dealt.", -1f, false, stanceAb);
+        if (playerClass == EwClassData.TINKERER)
+        {
+            n = Effect(n, names, words, left, harmful, source, "SPARK DRONE", Mathf.RoundToInt(EwTuning.DRONE_DAMAGE * 100f).ToString() + "% more damage while it flies with you.", -1f, false, 0);
+            n = Effect(n, names, words, left, harmful, source, "WARD DRONE", Mathf.RoundToInt(EwTuning.DRONE_WARD * 100f).ToString() + "% less damage taken while it flies with you.", -1f, false, 0);
+        }
+        if (now < surgeUntil && playerClass >= EwClassData.MENDER)
+            n = Effect(n, names, words, left, harmful, source, abName[signature].ToUpper(), "20% more damage and healing.", surgeUntil - now, false, signature);
+        if (playerClass == 1 && now < redlineUntil)
+            n = Effect(n, names, words, left, harmful, source, "REDLINE", "Swings 30% harder, Momentum twice as fast, no overheating.", redlineUntil - now, false, EwAbilityTable.REDLINE);
+        if (overdrive) n = Effect(n, names, words, left, harmful, source, "OVERDRIVE", "Quick Draw fires faster while Charge drains.", -1f, false, EwAbilityTable.OVERDRIVE);
+        if (mending) n = Effect(n, names, words, left, harmful, source, "MENDING ROUNDS", "Your shots heal allies and pass through foes.", -1f, false, EwAbilityTable.MENDING_ROUNDS);
+        if (now < hasteUntil)
+            n = Effect(n, names, words, left, harmful, source, hasteAb > 0 ? abName[hasteAb].ToUpper() : "HASTE", "Casts, shots and cooldowns 30% faster.", hasteUntil - now, false, hasteAb);
+        if (amplifyLeft > 0 && now < amplifyUntil)
+            n = Effect(n, names, words, left, harmful, source, "AMPLIFY", amplifyLeft.ToString() + (amplifyLeft == 1 ? " line" : " lines") + " left, 50% longer and twice as wide.", amplifyUntil - now, false, EwAbilityTable.AMPLIFY);
+        if (stealthed) n = Effect(n, names, words, left, harmful, source, "STEALTH", "Unseen until your next attack.", -1f, false, 0);
+        if (playerClass == 1 && now < ripcordUntil)
+            n = Effect(n, names, words, left, harmful, source, "RIPCORD", "Your next swing counts as full.", ripcordUntil - now, false, EwAbilityTable.RIPCORD);
+        if (Has(EwGridData.BATTLE_TRANCE) && now < supportBoostUntil)
+            n = Effect(n, names, words, left, harmful, source, "BATTLE TRANCE", "Support abilities 10% stronger, after an assault ability.", supportBoostUntil - now, false, 0);
+        if (Has(EwGridData.BATTLE_TRANCE) && now < assaultBoostUntil)
+            n = Effect(n, names, words, left, harmful, source, "BATTLE TRANCE", "Assault abilities 10% stronger, after a support ability.", assaultBoostUntil - now, false, 0);
+        if (Has(EwGridData.OPENING) && now < openingUntil)
+            n = Effect(n, names, words, left, harmful, source, "OPENING", "15% more damage after breaking a cast.", openingUntil - now, false, 0);
+        if (Has(EwGridData.HIT_AND_RUN) && now < hitRunUntil)
+            n = Effect(n, names, words, left, harmful, source, "HIT AND RUN", "15% more damage after a dash or a movement ability.", hitRunUntil - now, false, 0);
+        if (Has(EwGridData.GUARDIAN) && now < guardianUntil)
+            n = Effect(n, names, words, left, harmful, source, "GUARDIAN x" + guardianStacks.ToString(), (5 * guardianStacks).ToString() + "% less damage taken, after support abilities.", guardianUntil - now, false, 0);
+        return n;
+    }
+
     private void TickCasts()
     {
         for (int c = 0; c < MaxCasts; c++)
@@ -2489,6 +2794,12 @@ public class EwCombat : UdonSharpBehaviour
             {
                 // a bot sent to the mark keeps after it
                 castOrigin[c] = MarkSpot();
+                telegraphs._Place(castTelegraph[c], castOrigin[c], 0f);
+            }
+            if (castSummon[c] && !downed)
+            {
+                // a summoned bot fights at the mark, or the nearest foe, or beside the Tinkerer when it heals
+                castOrigin[c] = SummonSpot(ab, castHeals[c], castOrigin[c]);
                 telegraphs._Place(castTelegraph[c], castOrigin[c], 0f);
             }
             if (castFollows[c] && !castLanded[c] && !downed)
@@ -2854,7 +3165,7 @@ public class EwCombat : UdonSharpBehaviour
     private void GridOnUse(int ab)
     {
         if (ab <= 0 || ab >= abilities) return;
-        if ((abFlags[ab] & EwAbilityTable.FLAG_DASH) != 0 && Has(EwGridData.HIT_AND_RUN)) hitRunUntil = now + 2f;
+        if ((abFlags[ab] & (EwAbilityTable.FLAG_DASH | EwAbilityTable.FLAG_MOVE)) != 0 && Has(EwGridData.HIT_AND_RUN)) hitRunUntil = now + 2f;
         if ((abFlags[ab] & EwAbilityTable.FLAG_TOGGLE) != 0) return;
         int g = abGroup[ab];
         if (g == GroupAssault) supportBoostUntil = now + 6f;

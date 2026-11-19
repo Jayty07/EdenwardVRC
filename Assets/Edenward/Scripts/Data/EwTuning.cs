@@ -124,8 +124,8 @@ public static class EwTuning
     public const float STANCE_TAKEN = 0.85f;
     // Hold the Line: the share of damage the Vanguard deals while the stance is on
     public const float STANCE_DEALT = 0.9f;
-    // Brace: how long it lasts
-    public const float BRACE_SECONDS = 6f;
+    // Brace: how long it lasts (doubled with every defensive buff on 19 November 2026)
+    public const float BRACE_SECONDS = 12f;
     // Brace: the share of damage that gets through from every side
     public const float BRACE_CUT = 0.6f;
     // Brace: Momentum for each hit taken while it is up
@@ -148,4 +148,22 @@ public static class EwTuning
     public const float SWING_SWEEP_RADIUS = 4.375f;
     // A Thrust's line: metres forward (0.8 m wide)
     public const float SWING_THRUST_LENGTH = 5.625f;
+    // Desktop: seconds after a swing in which the next click carries on the Vanguard's three-hit combo
+    public const float VANGUARD_COMBO_WINDOW = 1.2f;
+    // Desktop: the second swing of the combo deals this many times a first
+    public const float VANGUARD_COMBO_SECOND = 1.15f;
+    // Desktop: the third swing of the combo
+    public const float VANGUARD_COMBO_FINISH = 1.8f;
+    // Desktop: extra Momentum when the third swing of the combo hits
+    public const float VANGUARD_COMBO_MOMENTUM = 6f;
+    // Desktop: seconds after a claw hit in which the next one carries on the Shade's five-hit combo
+    public const float SHADE_COMBO_WINDOW = 0.9f;
+    // Desktop: each claw hit of the combo after the first deals this much more than the one before
+    public const float SHADE_COMBO_STEP = 0.1f;
+    // The Tinkerer's Spark Drone: the share more that every Tinkerer hit deals
+    public const float DRONE_DAMAGE = 0.05f;
+    // The Tinkerer's Ward Drone: the share less damage the Tinkerer takes
+    public const float DRONE_WARD = 0.05f;
+    // Movement abilities: metres a second a smooth move carries the player (a blink is instant)
+    public const float LEAP_SPEED = 30f;
 }

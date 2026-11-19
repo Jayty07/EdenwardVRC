@@ -59,7 +59,7 @@ ARC_SHOT_HITS,0.6,Hits an Arc Shot deals to the first foe on its line
 ARC_SHOT_MOMENTUM,3,Momentum an Arc Shot builds when it hits
 STANCE_TAKEN,0.85,Hold the Line: the share of damage the Vanguard takes while the stance is on
 STANCE_DEALT,0.9,Hold the Line: the share of damage the Vanguard deals while the stance is on
-BRACE_SECONDS,6,Brace: how long it lasts
+BRACE_SECONDS,12,Brace: how long it lasts (doubled with every defensive buff on 19 November 2026)
 BRACE_CUT,0.6,Brace: the share of damage that gets through from every side
 BRACE_MOMENTUM,6,Brace: Momentum for each hit taken while it is up
 TAUNT_SECONDS,4,Challenge Flare: seconds the foe hit attacks the Vanguard
@@ -71,3 +71,12 @@ RIPCORD_WINDOW,1,Ripcord: seconds after the dash in which the next swing counts 
 SWING_CHOP_LENGTH,5,A Chop's line: metres forward (1.2 m wide)
 SWING_SWEEP_RADIUS,4.375,A Sweep's cone: metres out (110 degrees wide)
 SWING_THRUST_LENGTH,5.625,A Thrust's line: metres forward (0.8 m wide)
+VANGUARD_COMBO_WINDOW,1.2,Desktop: seconds after a swing in which the next click carries on the Vanguard's three-hit combo
+VANGUARD_COMBO_SECOND,1.15,Desktop: the second swing of the combo deals this many times a first
+VANGUARD_COMBO_FINISH,1.8,Desktop: the third swing of the combo, an overhead chop, deals this many times a first
+VANGUARD_COMBO_MOMENTUM,6,Desktop: extra Momentum when the third swing of the combo hits
+SHADE_COMBO_WINDOW,0.9,Desktop: seconds after a claw hit in which the next one carries on the Shade's five-hit combo
+SHADE_COMBO_STEP,0.1,Desktop: each claw hit of the combo after the first deals this much more than the one before
+DRONE_DAMAGE,0.05,The Tinkerer's Spark Drone: the share more that every Tinkerer hit deals
+DRONE_WARD,0.05,The Tinkerer's Ward Drone: the share less damage the Tinkerer takes
+LEAP_SPEED,30,Movement abilities: metres a second a smooth move carries the player (a blink is instant)

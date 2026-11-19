@@ -10,8 +10,9 @@ using VRC.SDKBase;
 ///
 ///   swing       VR: the blade tip's speed starts it, the main hand's travel decides it. A flick
 ///               of the wrist does not count; a full swing (long arc, long travel) pays more.
-///               The tip's path picks a Chop, a Sweep or a Thrust. Desktop: left click, with the
-///               mouse's movement just before it picking the kind; hold 0.6 s for a full swing.
+///               The tip's path picks a Chop, a Sweep or a Thrust. Desktop: left click swings a
+///               three-hit combo, a sweep, a back-sweep and an overhead chop, each click within
+///               VANGUARD_COMBO_WINDOW carrying it on; hold 0.6 s for a full swing.
 ///   two hands   VR: the off hand near the grip behind the main hand holds the sword too, and the
 ///               blade then points from the off hand through the main hand. 30% more. Desktop
 ///               swings are always two-handed.
@@ -90,21 +91,17 @@ public class EwVanguard : UdonSharpBehaviour
 
     // desktop
     private float pressAt = -1f;
-    private float[] mouseX;
-    private float[] mouseY;
-    private float[] mouseAt;
-    private int mouseNext;
     private float desktopSwingAt = -10f;
     private int desktopKind;
+    private int comboStep;                    // desktop: the three-hit combo, and when its last swing went out
+    private float comboAt = -10f;
+    private bool comboFinisher;
     private float desktopSide = 1f;
 
     private void Start()
     {
         me = Networking.LocalPlayer;
         inVR = Utilities.IsValid(me) && me.IsUserInVR();
-        mouseX = new float[16];
-        mouseY = new float[16];
-        mouseAt = new float[16];
         Show(false);
     }
 
@@ -345,11 +342,6 @@ public class EwVanguard : UdonSharpBehaviour
 
     private void ReadDesktop()
     {
-        // the mouse's last movements, to pick the kind of swing
-        mouseX[mouseNext] = Input.GetAxis("Mouse X");
-        mouseY[mouseNext] = Input.GetAxis("Mouse Y");
-        mouseAt[mouseNext] = now;
-        mouseNext = (mouseNext + 1) % mouseX.Length;
         if (combat.uiOpen) return;
 
         guarding = Input.GetMouseButton(1);
@@ -360,25 +352,31 @@ public class EwVanguard : UdonSharpBehaviour
             pressAt = -1f;
             if (!guarding && now >= recoverUntil)
             {
-                float sx = 0f;
-                float sy = 0f;
-                // the movement in the last 0.15 s before the button came up
-                for (int i = 0; i < mouseX.Length; i++)
+                // the three-hit combo: a sweep, a back-sweep, then an overhead chop that hits hardest
+                if (now - comboAt > EwTuning.VANGUARD_COMBO_WINDOW || comboStep >= 3) comboStep = 0;
+                comboStep += 1;
+                comboAt = now;
+                int kind = Sweep;
+                float side = 1f;
+                float step = 1f;
+                if (comboStep == 2)
                 {
-                    if (now - mouseAt[i] > 0.15f) continue;
-                    sx += mouseX[i];
-                    sy += mouseY[i];
+                    side = -1f;
+                    step = EwTuning.VANGUARD_COMBO_SECOND;
                 }
-                int kind = Thrust;
-                float least = EwTuning.SWING_MOUSE;
-                if (Mathf.Abs(sx) >= least && Mathf.Abs(sx) > Mathf.Abs(sy)) kind = Sweep;
-                else if (sy <= -least && Mathf.Abs(sy) >= Mathf.Abs(sx)) kind = Chop;
+                else if (comboStep == 3)
+                {
+                    kind = Chop;
+                    step = EwTuning.VANGUARD_COMBO_FINISH;
+                }
                 bool isFull = held >= 0.6f;
                 desktopSwingAt = now;
                 desktopKind = kind;
-                desktopSide = sx >= 0f ? 1f : -1f;
+                desktopSide = side;
                 recoverUntil = now + EwTuning.SWING_RECOVER;
-                Swing(kind, isFull ? 1f : 0.7f, isFull, true, combat._HeadYaw());
+                comboFinisher = comboStep == 3;
+                Swing(kind, (isFull ? 1f : 0.7f) * step, isFull, true, combat._HeadYaw());
+                comboFinisher = false;
             }
         }
         mainTrigger = Input.GetKey(KeyCode.F);
@@ -454,10 +452,12 @@ public class EwVanguard : UdonSharpBehaviour
             float momentum = Mathf.Min(reached, 3) * EwTuning.SWING_MOMENTUM;
             if (isFull) momentum += 3f;
             if (twoHands) momentum += 2f;
+            if (comboFinisher) momentum += EwTuning.VANGUARD_COMBO_MOMENTUM;
             combat._AddResource(momentum);
             if (chain != null) chain._Kick();
         }
         if (isFull) combat._Word(at + Vector3.up * 1.6f + EwGeo.Forward(yaw) * 1.2f, "FULL SWING", true);
+        else if (comboFinisher && reached > 0) combat._Word(at + Vector3.up * 1.6f + EwGeo.Forward(yaw) * 1.2f, "COMBO", true);
     }
 
     /// <summary>

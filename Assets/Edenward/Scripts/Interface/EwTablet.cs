@@ -49,6 +49,20 @@ public class EwTablet : UdonSharpBehaviour
     public Image[] tabFrames;
     public Text[] tabTexts;
 
+    [Header("Effects page: a list of what is on the player, as Destiny 2 lists buffs and debuffs")]
+    public GameObject[] effectRows;
+    public Image[] effectFrames;
+    public Image[] effectIcons;
+    public Text[] effectNames;
+    public Text[] effectTimes;
+    public Text[] effectWords;
+    public Text[] effectKinds;
+    public Text effectsEmpty;
+    [Tooltip("Each ability's icon, by its row in the ability table, for the Effects page.")]
+    public Sprite[] abilityIcons;
+    [Tooltip("The icon for an effect that no ability gave.")]
+    public Sprite effectBlank;
+
     [Header("Everything that can be pointed at: its corner, its size, what it is and which one")]
     public Transform[] hotSpots;
     public Vector2[] hotSizes;
@@ -247,9 +261,10 @@ public class EwTablet : UdonSharpBehaviour
     public const int PageQuests = 4;
     public const int PageMap = 5;
     public const int PageSettings = 7;
+    public const int PageEffects = 8;
 
     /// <summary>Raised whenever the builder has to make the tablet differently.</summary>
-    public const int Version = 16;
+    public const int Version = 17;
 
     private const string KeyMainArm = "ew_main_arm_right";
     private const string KeyPhoto = "ew_photosensitive";
@@ -329,6 +344,12 @@ public class EwTablet : UdonSharpBehaviour
     private Color mute;
     private Color gold;
     private Color green;
+    private const int EffectRows = 10;
+    private string[] fxNames;
+    private string[] fxWords;
+    private float[] fxLeft;
+    private bool[] fxBad;
+    private int[] fxSource;
     // the grid: each class's four loadouts, each node's ranks in each, and each class's loadout in use
     private int[] ranks;
     private int[] loadouts;
@@ -363,7 +384,12 @@ public class EwTablet : UdonSharpBehaviour
         green = new Color(0.482f, 0.894f, 0.541f, 1f);
         abCooldown = EwAbilityTable.Cooldown();
         names = EwAbilityTable.Name();
-        pageNames = new string[] { "CHARACTER", "ABILITIES", "GRID", "INVENTORY", "QUESTS", "MAP", "GROUP", "SETTINGS" };
+        pageNames = new string[] { "CHARACTER", "ABILITIES", "GRID", "INVENTORY", "QUESTS", "MAP", "GROUP", "SETTINGS", "EFFECTS" };
+        fxNames = new string[EffectRows];
+        fxWords = new string[EffectRows];
+        fxLeft = new float[EffectRows];
+        fxBad = new bool[EffectRows];
+        fxSource = new int[EffectRows];
         placeKeys = new string[] { "1", "3", "5", "7", "9", "2", "4", "6", "8", "0" };
         ranks = new int[EwGridData.Classes * 4 * EwGridData.Count];
         loadouts = new int[EwGridData.Classes];
@@ -564,7 +590,7 @@ public class EwTablet : UdonSharpBehaviour
 
     private void ShowPage(int which)
     {
-        if (which < 0 || which >= 8) return;
+        if (which < 0 || which >= pageNames.Length) return;
         page = which;
         pressed = false;
         EndCarry();
@@ -1968,6 +1994,51 @@ public class EwTablet : UdonSharpBehaviour
         else if (page == PageGrid) ShowGrid();
         else if (page == PageCharacter) ShowCharacter();
         else if (page == PageSettings) ShowSettings();
+        else if (page == PageEffects) ShowEffects();
+    }
+
+    /// <summary>
+    /// The Effects page: what is on the player now, one row each, debuffs first, as Destiny 2 lists
+    /// buffs and debuffs. The time left sits before the name, as Destiny 2's does since The Final
+    /// Shape. A debuff is framed red and says DEBUFF, so the colour is never the only cue.
+    /// </summary>
+    private void ShowEffects()
+    {
+        if (combat == null || effectRows == null) return;
+        int n = combat._Effects(fxNames, fxWords, fxLeft, fxBad, fxSource);
+        Color red = new Color(1f, 0.42f, 0.36f, 1f);
+        for (int i = 0; i < effectRows.Length; i++)
+        {
+            bool on = i < n;
+            if (effectRows[i] == null) continue;
+            if (effectRows[i].activeSelf != on) effectRows[i].SetActive(on);
+            if (!on) continue;
+            bool bad = fxBad[i];
+            if (effectFrames != null && i < effectFrames.Length && effectFrames[i] != null) effectFrames[i].color = bad ? red : ink3;
+            if (effectNames != null && i < effectNames.Length && effectNames[i] != null) effectNames[i].text = fxNames[i];
+            if (effectWords != null && i < effectWords.Length && effectWords[i] != null) effectWords[i].text = fxWords[i];
+            if (effectKinds != null && i < effectKinds.Length && effectKinds[i] != null)
+            {
+                effectKinds[i].text = bad ? "DEBUFF" : "BUFF";
+                effectKinds[i].color = bad ? red : green;
+            }
+            if (effectTimes != null && i < effectTimes.Length && effectTimes[i] != null)
+            {
+                float t = fxLeft[i];
+                string words = "";
+                if (t >= 60f) words = Mathf.FloorToInt(t / 60f).ToString() + ":" + Mathf.FloorToInt(t % 60f).ToString("00");
+                else if (t >= 0f) words = t.ToString(t < 10f ? "0.0" : "0") + " S";
+                effectTimes[i].text = words;
+            }
+            if (effectIcons != null && i < effectIcons.Length && effectIcons[i] != null)
+            {
+                int ab = fxSource[i];
+                Sprite picture = (abilityIcons != null && ab > 0 && ab < abilityIcons.Length) ? abilityIcons[ab] : null;
+                effectIcons[i].sprite = picture != null ? picture : effectBlank;
+                effectIcons[i].color = bad ? red : cream;
+            }
+        }
+        if (effectsEmpty != null) effectsEmpty.gameObject.SetActive(n == 0);
     }
 
     private void ShowCharacter()

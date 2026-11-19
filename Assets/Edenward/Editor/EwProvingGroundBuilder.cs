@@ -904,6 +904,7 @@ public static partial class EwProvingGroundBuilder
                     if (pageDoes[i] == "PROTECTION") return new Color(0.561f, 0.816f, 1f, 1f);
                     if (pageDoes[i] == "CONTROL") return new Color(0.765f, 0.627f, 1f, 1f);
                     if (pageDoes[i] == "CHARGE" || pageDoes[i] == "MOMENTUM") return ChargeGold;
+                    if (pageDoes[i] == "MOVEMENT") return Cream;
                 }
                 return new Color(1f, 0.478f, 0.659f, 1f);
         }

@@ -82,6 +82,21 @@ public static partial class EwProvingGroundBuilder
         return root;
     }
 
+    /// <summary>
+    /// A Tinkerer's bot: a round body with a band of light and an eye along +Z. The passive drones are
+    /// small; the summoned bots are bigger, and EwCombat flies them over what they are hitting.
+    /// </summary>
+    private static GameObject Bot(string name, Transform under, float size, Color light)
+    {
+        Material body = Flat("Bot_Body", new Color(0.3f, 0.31f, 0.34f));
+        Material glow = Unlit("Bot_Glow_" + name, light);
+        GameObject root = GearRoot(name, under);
+        GearPart(PrimitiveType.Sphere, "Body", root.transform, body, Vector3.zero, new Vector3(size, size * 0.8f, size), Vector3.zero);
+        GearPart(PrimitiveType.Cylinder, "Band", root.transform, glow, Vector3.zero, new Vector3(size * 1.1f, size * 0.06f, size * 1.1f), Vector3.zero);
+        GearPart(PrimitiveType.Cube, "Eye", root.transform, glow, new Vector3(0f, size * 0.1f, size * 0.45f), new Vector3(size * 0.3f, size * 0.12f, size * 0.12f), Vector3.zero);
+        return root;
+    }
+
     /// <summary>Makes every later class's weapons and hands them to the combat manager, by class number.</summary>
     private static void ClassGear(Transform under, EwCombat combat)
     {
@@ -98,5 +113,11 @@ public static partial class EwProvingGroundBuilder
         main[EwClassData.TINKERER] = Rifle("TinkererRifle", holder.transform).transform;
         combat.classMainGear = main;
         combat.classOffGear = off;
+        // the Tinkerer's bots: the Spark Drone and the Ward Drone, then three summoned bots
+        Transform[] bots = new Transform[5];
+        bots[0] = Bot("SparkDrone", holder.transform, 0.16f, new Color(1f, 0.55f, 0.16f)).transform;
+        bots[1] = Bot("WardDrone", holder.transform, 0.16f, new Color(0.56f, 0.82f, 1f)).transform;
+        for (int i = 2; i < bots.Length; i++) bots[i] = Bot("SummonedBot" + (i - 1), holder.transform, 0.35f, new Color(1f, 0.78f, 0.3f)).transform;
+        combat.tinkerBots = bots;
     }
 }

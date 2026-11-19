@@ -622,5 +622,45 @@
  "amplify": {
   "d": "M14 2L5 14h6l-1 8 9-12h-6zM4 21h.01",
   "colour": "#c3a0ff"
+ },
+ "backstep": {
+  "d": "M12 21.5L4.6 6.2A16 16 0 0 1 19.4 6.2zM8 12h8M13 9l3 3-3 3",
+  "colour": "#f3ead8"
+ },
+ "slipgate": {
+  "d": "M4 12h14M13 6l6 6-6 6",
+  "colour": "#f3ead8"
+ },
+ "skyfall_leap": {
+  "d": "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M8 12h8M13 9l3 3-3 3",
+  "colour": "#f3ead8"
+ },
+ "bull_rush": {
+  "d": "M7.5 2.5h9v19h-9zM8 12h8M13 9l3 3-3 3",
+  "colour": "#f3ead8"
+ },
+ "urgent_surge": {
+  "d": "M7.5 2.5h9v19h-9zM8 12h8M13 9l3 3-3 3",
+  "colour": "#f3ead8"
+ },
+ "restraint_grid": {
+  "d": "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M8 12h8M13 9l3 3-3 3",
+  "colour": "#f3ead8"
+ },
+ "fade_step": {
+  "d": "M4 12h14M13 6l6 6-6 6",
+  "colour": "#f3ead8"
+ },
+ "lunge": {
+  "d": "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M8 12h8M13 9l3 3-3 3",
+  "colour": "#f3ead8"
+ },
+ "vanishing_flip": {
+  "d": "M4 12h14M13 6l6 6-6 6",
+  "colour": "#f3ead8"
+ },
+ "recoil_jets": {
+  "d": "M4 12h14M13 6l6 6-6 6",
+  "colour": "#f3ead8"
  }
 }
