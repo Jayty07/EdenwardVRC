@@ -531,9 +531,19 @@ public class EwCombat : UdonSharpBehaviour
         held[1] = false;
         charge = 0f;
         playerClass = next;
-        if (vanguard != null) vanguard._SetActive(next == 1);
-        if (ui != null) ui._Resource(next == 1 ? "MOMENTUM" : "CHARGE", next == 1 ? new Color(1f, 0.42f, 0.2f, 1f) : new Color(1f, 0.769f, 0.18f, 1f));
-        Say(next == 1 ? "Vanguard: the chain-greatsword and the arm cannon" : "Gunslinger: the revolvers");
+        bool isVanguard = next == 1;
+        if (vanguard != null) vanguard._Equip(isVanguard);
+        string resource = "CHARGE";
+        Color barColour = new Color(1f, 0.769f, 0.18f, 1f);
+        string words = "Gunslinger: the revolvers";
+        if (isVanguard)
+        {
+            resource = "MOMENTUM";
+            barColour = new Color(1f, 0.42f, 0.2f, 1f);
+            words = "Vanguard: the chain-greatsword and the arm cannon";
+        }
+        if (ui != null) ui._Resource(resource, barColour);
+        Say(words);
     }
 
     public Vector3 _Feet()

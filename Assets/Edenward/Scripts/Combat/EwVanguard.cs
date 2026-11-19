@@ -108,7 +108,7 @@ public class EwVanguard : UdonSharpBehaviour
     }
 
     /// <summary>From EwCombat when the class changes: the Vanguard's weapons come out or are put away.</summary>
-    public void _SetActive(bool on)
+    public void _Equip(bool on)
     {
         active = on;
         swinging = false;
