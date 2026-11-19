@@ -1,0 +1,125 @@
+// Edenward - the six classes as the combat manager and the tablet need them: name, weapon, resource and the
+// starting action set (design document, section 9, the class table, and Tools/data/class_kits.py). The class
+// numbers are the save's: 0 Gunslinger, 1 Vanguard, 2 Mender, 3 Weaver, 4 Shade, 5 Tinkerer.
+
+public static class EwClassData
+{
+    public const int Count = 6;
+    public const int GUNSLINGER = 0;
+    public const int VANGUARD = 1;
+    public const int MENDER = 2;
+    public const int WEAVER = 3;
+    public const int SHADE = 4;
+    public const int TINKERER = 5;
+
+    public static string[] Name()
+    {
+        return new string[] { "GUNSLINGER", "VANGUARD", "MENDER", "WEAVER", "SHADE", "TINKERER" };
+    }
+
+    public static string[] Weapon()
+    {
+        return new string[] { "Twin spell pistols", "Chain-greatsword and arm cannon", "Twin emitters", "A focus, worn on the hands", "Twin claws", "Rifle and bots" };
+    }
+
+    /// <summary>The second role: true for a tank class, false for a healer class. Every class also deals damage.</summary>
+    public static bool[] Tank()
+    {
+        return new bool[] { false, true, false, false, true, true };
+    }
+
+    public static string[] ResourceName()
+    {
+        return new string[] { "CHARGE", "MOMENTUM", "CELLS", "THREADS", "EDGE", "HEAT" };
+    }
+
+    /// <summary>The resource's top: Charge, Momentum and Heat run to 100, Cells to 4, Threads and Edge to 5.</summary>
+    public static float[] ResourceMax()
+    {
+        return new float[] { 100f, 100f, 4f, 5f, 5f, 100f };
+    }
+
+    /// <summary>The resource bar's colour, as red, green and blue in turn for each class.</summary>
+    public static float[] ResourceColour()
+    {
+        return new float[]
+        {
+            1f, 0.769f, 0.18f,
+            1f, 0.42f, 0.2f,
+            0.38f, 0.92f, 0.86f,
+            0.78f, 0.6f, 1f,
+            0.86f, 0.3f, 0.42f,
+            1f, 0.55f, 0.16f
+        };
+    }
+
+    /// <summary>
+    /// How the resource moves on its own, a share of its top each second: Cells refill always, as the Medic's
+    /// actuators do; Heat vents always; the others fade only out of combat.
+    /// </summary>
+    public static float[] ResourceDrift()
+    {
+        return new float[] { -0.05f, -0.05f, 0.0625f, -0.05f, -0.05f, -0.05f };
+    }
+
+    /// <summary>Whether the resource drifts in combat too, not only out of it.</summary>
+    public static bool[] DriftInCombat()
+    {
+        return new bool[] { false, false, true, false, false, true };
+    }
+
+    /// <summary>Whether a class starts full: the Mender's Cells do.</summary>
+    public static bool[] StartFull()
+    {
+        return new bool[] { false, false, true, false, false, false };
+    }
+
+    /// <summary>The weapon attack of each arm, main then off, class by class. The Tinkerer's rifle is two-handed: the off hand steadies it and its trigger fires nothing.</summary>
+    public static int[] WeaponAttacks()
+    {
+        return new int[]
+        {
+            EwAbilityTable.QUICK_DRAW, EwAbilityTable.QUICK_DRAW,
+            EwAbilityTable.CHAIN_SWING, EwAbilityTable.ARC_SHOT,
+            EwAbilityTable.EMITTER_PULSE, EwAbilityTable.EMITTER_PULSE,
+            EwAbilityTable.THREAD_BOLT, EwAbilityTable.THREAD_BOLT,
+            EwAbilityTable.CLAW_STRIKE, EwAbilityTable.CLAW_STRIKE,
+            EwAbilityTable.RIFLE_SHOT, 0
+        };
+    }
+
+    public static int[] Mobility()
+    {
+        return new int[] { EwAbilityTable.QUICKSTEP, EwAbilityTable.RIPCORD, EwAbilityTable.PHASE_STEP, EwAbilityTable.UNRAVEL, EwAbilityTable.SHADOWSTEP, EwAbilityTable.ROCKET_HOP };
+    }
+
+    public static int[] Signature()
+    {
+        return new int[] { EwAbilityTable.OVERDRIVE, EwAbilityTable.REDLINE, EwAbilityTable.FULL_CHARGE, EwAbilityTable.TAPESTRY, EwAbilityTable.NIGHT_HUNT, EwAbilityTable.EXO_SURGE };
+    }
+
+    /// <summary>The proving ground's wheels: ten places a class, the main arm's five then the off arm's.</summary>
+    public static int[] Wheels()
+    {
+        return new int[]
+        {
+            EwAbilityTable.SCATTER_SHOT, EwAbilityTable.BARRAGE, EwAbilityTable.FAN_FIRE, EwAbilityTable.DEADEYE, EwAbilityTable.BULLET_STORM,
+            EwAbilityTable.LINE_SHOT, EwAbilityTable.JOLT_ROUND, EwAbilityTable.MENDING_ROUNDS, EwAbilityTable.FIELD_DRESSING, EwAbilityTable.SUTURE_SPRAY,
+
+            EwAbilityTable.TEETH_IN, EwAbilityTable.SAWTOOTH_ARC, EwAbilityTable.OVERHEAD_RIP, EwAbilityTable.BURY_THE_BLADE, EwAbilityTable.FAULTLINE,
+            EwAbilityTable.CONCUSSION_ROUND, EwAbilityTable.CHALLENGE_FLARE, EwAbilityTable.PLASMA_LANCE, EwAbilityTable.HOLD_THE_LINE, EwAbilityTable.BRACE,
+
+            EwAbilityTable.ARC_DISCHARGE, EwAbilityTable.STATIC_LANCE, EwAbilityTable.FIELD_BURST, EwAbilityTable.OVERLOAD_FIELD, EwAbilityTable.COLLIDER,
+            EwAbilityTable.MENDING_EMISSION, EwAbilityTable.TRIAGE_BEAM, EwAbilityTable.RESTORATIVE_FIELD, EwAbilityTable.PARALYZE_PULSE, EwAbilityTable.SURGE_HEAL,
+
+            EwAbilityTable.LASH, EwAbilityTable.NEEDLESTORM, EwAbilityTable.UNSPOOL, EwAbilityTable.THREADSPIKE, EwAbilityTable.SHEAR,
+            EwAbilityTable.MEND_THREAD, EwAbilityTable.SOOTHING_SPIRAL, EwAbilityTable.WARDING_WEAVE, EwAbilityTable.SNAP, EwAbilityTable.LIFE_KNOT,
+
+            EwAbilityTable.SHRED, EwAbilityTable.IMPALE, EwAbilityTable.EVISCERATE, EwAbilityTable.WHIRLING_CLAWS, EwAbilityTable.RUPTURE,
+            EwAbilityTable.STAGGER, EwAbilityTable.PROVOKING_STRIKE, EwAbilityTable.FERAL_STANCE, EwAbilityTable.NANO_SKIN, EwAbilityTable.SMOKE_VEIL,
+
+            EwAbilityTable.PULSE_SHOT, EwAbilityTable.BOLT_CASTER, EwAbilityTable.ARTILLERY_BOT, EwAbilityTable.SHOCK_PULSE, EwAbilityTable.ELECTROCUTE,
+            EwAbilityTable.ZAP, EwAbilityTable.CODE_RED, EwAbilityTable.BULWARK_MODE, EwAbilityTable.PLATING, EwAbilityTable.COOLANT_FLUSH
+        };
+    }
+}

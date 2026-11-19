@@ -20,7 +20,7 @@ public static class EwGridData
     public const int Count = 45;            // nodes
     public const int TierTwoAt = 3;         // points in a section's tier 1 that open its tier 2
     public const int TierThreeAt = 9;       // points in a section's tiers 1 and 2 that open its tier 3
-    public const int Classes = 2;
+    public const int Classes = EwClassData.Count;
 
     // sections, clockwise from the upper left
     public const int ASSAULT = 0;
@@ -206,7 +206,7 @@ public static class EwGridData
     public static string RoleName(int role, int cls)
     {
         if (role == 0) return "DAMAGE";
-        if (role == 1) return cls == 1 ? "TANK" : "HEALER";
+        if (role == 1) return EwClassData.Tank()[cls < 0 || cls >= EwClassData.Count ? 0 : cls] ? "TANK" : "HEALER";
         if (role == 2) return "UTILITY";
         return "ALL-ROUNDER";
     }

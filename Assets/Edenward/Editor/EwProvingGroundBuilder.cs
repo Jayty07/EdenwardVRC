@@ -468,6 +468,7 @@ public static partial class EwProvingGroundBuilder
             // the Vanguard: the stand changes the class, and its weapons answer to the combat manager
             combat.vanguard = vanguard;
             vanguard.combat = combat;
+            ClassGear(root.transform, combat);               // the later classes' weapons
             swordStand.combat = combat;
             EditorUtility.SetDirty(vanguard);
             EditorUtility.SetDirty(swordStand);
@@ -888,11 +889,33 @@ public static partial class EwProvingGroundBuilder
                 return new Color(0.765f, 0.627f, 1f, 1f);
             case "prime_the_engine": case "redline":
                 return ChargeGold;
-            case "ripcord":
+            case "ripcord": case "phase_step": case "unravel": case "shadowstep": case "rocket_hop":
                 return Cream;
+            case "full_charge": case "tapestry": case "exo_surge":
+                return ChargeGold;
             default:
+                // the later classes' abilities take their colour from what the Abilities page says they do
+                string[] pageKeys = EwAbilityPage.Key();
+                string[] pageDoes = EwAbilityPage.Does();
+                for (int i = 0; i < pageKeys.Length; i++)
+                {
+                    if (pageKeys[i] != key) continue;
+                    if (pageDoes[i] == "HEALING") return new Color(0.482f, 0.894f, 0.541f, 1f);
+                    if (pageDoes[i] == "PROTECTION") return new Color(0.561f, 0.816f, 1f, 1f);
+                    if (pageDoes[i] == "CONTROL") return new Color(0.765f, 0.627f, 1f, 1f);
+                    if (pageDoes[i] == "CHARGE" || pageDoes[i] == "MOMENTUM") return ChargeGold;
+                }
                 return new Color(1f, 0.478f, 0.659f, 1f);
         }
+    }
+
+    /// <summary>Each ability's key, as its icon's file name: its name in lower case with underscores.</summary>
+    private static string[] AbilityKeys()
+    {
+        string[] names = EwAbilityTable.Name();
+        string[] keys = new string[names.Length];
+        for (int i = 0; i < names.Length; i++) keys[i] = names[i].ToLower().Replace(' ', '_');
+        return keys;
     }
 
     /// <summary>A picture from Assets/Edenward/Art/UI as a sprite. Sets how Unity imports it the first time.</summary>

@@ -33,7 +33,12 @@ public static partial class EwProvingGroundBuilder
         public Image pointsFrame, pointsBack;
         public Text pointsText, cardNext, classText;
         public GameObject[] rowKeyChips = new GameObject[EwAbilityPage.COUNT];
-        public GameObject[] classRows = new GameObject[2];
+        public GameObject[] classRows = new GameObject[EwClassData.Count];
+        public Image[] classRowFrames = new Image[EwClassData.Count], classRowBacks = new Image[EwClassData.Count];
+        public Text[] classRowNames = new Text[EwClassData.Count], classRowLevels = new Text[EwClassData.Count];
+        public GameObject[] classRowChips = new GameObject[EwClassData.Count];
+        public Text charClassName;
+        public Image charClassIcon;
         public Text[] rowKeyTexts = new Text[EwAbilityPage.COUNT];
         public Sprite[] rowIcons = new Sprite[EwAbilityPage.COUNT];
         public Color[] rowColours = new Color[EwAbilityPage.COUNT];
@@ -304,10 +309,11 @@ public static partial class EwProvingGroundBuilder
         }
 
         // each class's twenty, by group, in a box of its own over the whole page: the tablet shows the class in play
-        Transform[] classParent = new Transform[2];
-        for (int c = 0; c < 2; c++)
+        Transform[] classParent = new Transform[EwClassData.Count];
+        string[] classNames = EwClassData.Name();
+        for (int c = 0; c < EwClassData.Count; c++)
         {
-            GameObject holder = new GameObject(c == 1 ? "VanguardRows" : "GunslingerRows", typeof(RectTransform));
+            GameObject holder = new GameObject(classNames[c].Substring(0, 1) + classNames[c].Substring(1).ToLower() + "Rows", typeof(RectTransform));
             RectTransform hr = holder.GetComponent<RectTransform>();
             hr.SetParent(page, false);
             hr.anchorMin = Vector2.zero;
@@ -320,10 +326,10 @@ public static partial class EwProvingGroundBuilder
         }
         float[] columnX = { 248f, 696f, 1144f };
         string[] groupNames = { "ASSAULT", "SUPPORT", "UTILITY" };
-        int[] inGroup = new int[6];
+        int[] inGroup = new int[EwClassData.Count * 3];
         for (int i = 0; i < EwAbilityPage.COUNT; i++)
         {
-            int cls = classOf[i] == 1 ? 1 : 0;
+            int cls = Mathf.Clamp(classOf[i], 0, EwClassData.Count - 1);
             int g = group[i];
             float x = columnX[g];
             float top = 166f + inGroup[cls * 3 + g] * 84f;
@@ -388,14 +394,14 @@ public static partial class EwProvingGroundBuilder
             tp.rowIcons[i] = picture;
             tp.rowColours[i] = colour;
         }
-        for (int c = 0; c < 2; c++)
+        for (int c = 0; c < EwClassData.Count; c++)
         {
             for (int g = 0; g < 3; g++)
             {
                 Plain("Group" + g, classParent[c], font, columnX[g], 126f, 300f, 28f, 24, TextAnchor.UpperLeft, Cream).text = groupNames[g] + "  " + inGroup[c * 3 + g];
             }
         }
-        tp.classRows[1].SetActive(false);
+        for (int c = 1; c < EwClassData.Count; c++) tp.classRows[c].SetActive(false);
 
         // the bottom of the page
         Box("Rule", page, white, 248f, 848f, 1320f, 2f, Ink3);
@@ -708,8 +714,10 @@ public static partial class EwProvingGroundBuilder
         // the class in play, and the others
         Head(page, font, white, c1, 150f, W, "CLASS IN PLAY");
         Image icon = Edged("ClassIcon", page, white, c1, 200f, 72f, 72f, Cream, Ink, out inside);
-        Box("Icon", icon.transform, UiSprite("EwIcon_quick_draw"), 6f, 6f, 60f, 60f, KindColour("line_shot"));
-        Plain("Class", page, font, c1 + 88f, 206f, W - 88f, 44f, 40, TextAnchor.UpperLeft, Cream).text = "GUNSLINGER";
+        tp.charClassIcon = Box("Icon", icon.transform, UiSprite("EwIcon_quick_draw"), 6f, 6f, 60f, 60f, KindColour("line_shot"));
+        tp.charClassIcon.preserveAspect = true;
+        tp.charClassName = Plain("Class", page, font, c1 + 88f, 206f, W - 88f, 44f, 40, TextAnchor.UpperLeft, Cream);
+        tp.charClassName.text = "GUNSLINGER";
         tp.charLevel = Plain("Level", page, font, c1 + 88f, 254f, W - 88f, 26f, 22, TextAnchor.UpperLeft, Mute);
         tp.charToLevel = Plain("ToLevel", page, font, c1, 296f, 220f, 20f, 17, TextAnchor.UpperLeft, Mute);
         Plain("XpLater", page, font, c1 + 200f, 296f, W - 200f, 20f, 17, TextAnchor.UpperRight, ChargeGold).text = "NOT BUILT YET";
@@ -719,28 +727,28 @@ public static partial class EwProvingGroundBuilder
         Edged("RestedBar", page, white, c1, 378f, W, 10f, Ink3, InkDeep, out inside);
         Wrapped("RestedNote", page, body, c1, 398f, W, 40f, 15, TextAnchor.UpperLeft, Mute).text = "Kills and runs give double experience until it is used up.";
 
+        // every class, as Final Fantasy XIV's gear set list: a click on a row changes to that class
         Head(page, font, white, c1, 470f, W, "CLASSES");
-        string[] classes = { "GUNSLINGER", "VANGUARD", "MENDER", "TINKERER", "SHADE", "WEAVER" };
-        string[] weapons = { "Twin spell pistols", "Chain-greatsword", "Emitters", "Rifle", "Claws", "Focus" };
-        for (int i = 0; i < 6; i++)
+        string[] weapons = EwClassData.Weapon();
+        bool[] tank = EwClassData.Tank();
+        for (int i = 0; i < EwClassData.Count; i++)
         {
-            bool learned = i == 0;
             float top = 516f + i * 66f;
-            Edged("ClassRow" + i, page, white, c1, top, W, 58f, learned ? Cream : Ink3, learned ? Ink2 : Ink, out inside);
-            Plain("ClassName" + i, page, font, c1 + 14f, top + 8f, 260f, 26f, 22, TextAnchor.UpperLeft, learned ? Cream : Mute).text = classes[i];
-            Plain("Weapon" + i, page, body, c1 + 14f, top + 34f, 260f, 20f, 15, TextAnchor.UpperLeft, Mute).text = weapons[i];
-            if (learned)
-            {
-                Image chip = Box("InPlay", page, white, c1 + 214f, top + 19f, 76f, 20f, Cream);
-                Plain("Text", chip.transform, font, 0f, 0f, 76f, 22f, 15, TextAnchor.MiddleCenter, Ink).text = "IN PLAY";
-                tp.charClassLevel = Plain("ClassLevel" + i, page, font, c1 + 296f, top + 16f, W - 310f, 26f, 20, TextAnchor.UpperRight, Cream);
-            }
-            else
-            {
-                Plain("NotLearned" + i, page, font, c1 + 250f, top + 19f, W - 264f, 22f, 17, TextAnchor.UpperRight, Mute).text = "NOT LEARNED";
-            }
+            Image row = Edged("ClassRow" + i, page, white, c1, top, W, 58f, Ink3, Ink, out inside);
+            tp.classRowFrames[i] = row;
+            tp.classRowBacks[i] = inside;
+            tp.classRowNames[i] = Plain("ClassName" + i, row.transform, font, 14f, 8f, 260f, 26f, 22, TextAnchor.UpperLeft, Cream);
+            tp.classRowNames[i].text = EwClassData.Name()[i];
+            Plain("Weapon" + i, row.transform, body, 14f, 34f, 270f, 20f, 15, TextAnchor.UpperLeft, Mute).text = weapons[i] + (tank[i] ? ". Damage, tank" : ". Damage, healer");
+            Image chip = Box("InPlay", row.transform, white, W - 90f, 19f, 76f, 20f, Cream);
+            Plain("Text", chip.transform, font, 0f, 0f, 76f, 22f, 15, TextAnchor.MiddleCenter, Ink).text = "IN PLAY";
+            chip.gameObject.SetActive(i == 0);
+            tp.classRowChips[i] = chip.gameObject;
+            tp.classRowLevels[i] = Plain("ClassLevel" + i, row.transform, font, W - 170f, 18f, 156f, 24f, 18, TextAnchor.UpperRight, Cream);
+            if (i == 0) tp.charClassLevel = Plain("Level" + i, row.transform, font, 0f, 0f, 1f, 1f, 1, TextAnchor.UpperLeft, Clear);
+            Hot(tp, row, EwTablet.KindClass, i, true);
         }
-        Wrapped("ClassNote", page, body, c1, 924f, W, 40f, 15, TextAnchor.UpperLeft, Mute).text = "The weapon you equip sets the class. Learn a new class at its trainer.";
+        Wrapped("ClassNote", page, body, c1, 920f, W, 40f, 15, TextAnchor.UpperLeft, Mute).text = "Pick a class to take up its weapon, out of combat. Each keeps its own action set, tiers and grid.";
 
         // what gear, tiers and the grid add up to
         Head(page, font, white, c2, 150f, W, "STATS");
@@ -1014,6 +1022,26 @@ public static partial class EwProvingGroundBuilder
         tablet.charLevel = tp.charLevel;
         tablet.charToLevel = tp.charToLevel;
         tablet.charClassLevel = tp.charClassLevel;
+        tablet.classRowFrames = tp.classRowFrames;
+        tablet.classRowBacks = tp.classRowBacks;
+        tablet.classRowNames = tp.classRowNames;
+        tablet.classRowLevels = tp.classRowLevels;
+        tablet.classRowChips = tp.classRowChips;
+        tablet.charClassName = tp.charClassName;
+        tablet.charClassIcon = tp.charClassIcon;
+        int[] attacks = EwClassData.WeaponAttacks();
+        string[] tableKeys = AbilityKeys();
+        Sprite[] classIcons = new Sprite[EwClassData.Count];
+        Color[] classColours = new Color[EwClassData.Count];
+        float[] resourceColours = EwClassData.ResourceColour();
+        for (int c = 0; c < EwClassData.Count; c++)
+        {
+            int ab = attacks[c * 2];
+            classIcons[c] = ab > 0 && ab < tableKeys.Length ? UiSprite("EwIcon_" + tableKeys[ab]) : null;
+            classColours[c] = new Color(resourceColours[c * 3], resourceColours[c * 3 + 1], resourceColours[c * 3 + 2], 1f);
+        }
+        tablet.classIcons = classIcons;
+        tablet.classColours = classColours;
         tablet.charRowName = tp.charRowName;
         tablet.charRowLine = tp.charRowLine;
         tablet.statValues = tp.statValues;

@@ -199,6 +199,16 @@ public class EwTablet : UdonSharpBehaviour
     public Text charLevel;
     public Text charToLevel;
     public Text charClassLevel;
+    [Tooltip("The Character page's class list, a row for each class in EwClassData's order: a click on a row changes to that class, as a gear set does in Final Fantasy XIV.")]
+    public Image[] classRowFrames;
+    public Image[] classRowBacks;
+    public Text[] classRowNames;
+    public Text[] classRowLevels;
+    public GameObject[] classRowChips;
+    public Text charClassName;
+    public Image charClassIcon;
+    public Sprite[] classIcons;
+    public Color[] classColours;
     public Text charRowName;
     public Text charRowLine;
     [Tooltip("Power, precision, tempo, flow, guard, health, armor, shield.")]
@@ -229,6 +239,7 @@ public class EwTablet : UdonSharpBehaviour
     public const int KindGridReset = 13;
     public const int KindEdit = 14;
     public const int KindSettingsReset = 15;
+    public const int KindClass = 16;
 
     public const int PageCharacter = 0;
     public const int PageAbilities = 1;
@@ -238,7 +249,7 @@ public class EwTablet : UdonSharpBehaviour
     public const int PageSettings = 7;
 
     /// <summary>Raised whenever the builder has to make the tablet differently.</summary>
-    public const int Version = 13;
+    public const int Version = 14;
 
     private const string KeyMainArm = "ew_main_arm_right";
     private const string KeyPhoto = "ew_photosensitive";
@@ -661,12 +672,38 @@ public class EwTablet : UdonSharpBehaviour
     /// <summary>The class in play: 0 the Gunslinger, 1 the Vanguard.</summary>
     private int ClassNow()
     {
-        return combat != null && combat.playerClass == 1 ? 1 : 0;
+        if (combat == null) return 0;
+        return Mathf.Clamp(combat.playerClass, 0, EwClassData.Count - 1);
     }
 
     private string ClassName(int cls)
     {
-        return cls == 1 ? "VANGUARD" : "GUNSLINGER";
+        return EwClassData.Name()[Mathf.Clamp(cls, 0, EwClassData.Count - 1)];
+    }
+
+    /// <summary>
+    /// A row of the class list: the player changes to that class, out of combat only, as the design
+    /// document's class rule and Final Fantasy XIV's gear sets have it. Each class keeps its own
+    /// action set, tiers and grid, so changing back finds them as they were.
+    /// </summary>
+    private void ClassClicked(int cls)
+    {
+        if (combat == null || cls < 0 || cls >= EwClassData.Count) return;
+        if (Locked())
+        {
+            combat._Say("The class cannot change in combat");
+            return;
+        }
+        combat._SetClass(cls);
+        pick = -1;
+    }
+
+    /// <summary>The key a class's wheels are saved under: the first two keep their old keys.</summary>
+    private string PlaceKey(int cls)
+    {
+        if (cls == 0) return KeyPlace;
+        if (cls == 1) return KeyPlaceVanguard;
+        return "ew_pg_place" + cls.ToString() + "_";
     }
 
     /// <summary>Whether a row may go on an arm's wheel: a sword ability only on the main arm, a cannon ability only on the off arm.</summary>
@@ -890,6 +927,7 @@ public class EwTablet : UdonSharpBehaviour
             else if (kind == KindNode) NodeClicked(value);
             else if (kind == KindLoadout) SetLoadout(value);
             else if (kind == KindGridReset) ResetGrid();
+            else if (kind == KindClass) ClassClicked(value);
         }
         if (open) Refresh();
     }
@@ -1332,7 +1370,7 @@ public class EwTablet : UdonSharpBehaviour
     /// <summary>Where a class's loadout starts in ranks.</summary>
     private int GridBase(int cls, int lo)
     {
-        return ((cls == 1 ? 1 : 0) * 4 + lo) * EwGridData.Count;
+        return (Mathf.Clamp(cls, 0, EwGridData.Classes - 1) * 4 + lo) * EwGridData.Count;
     }
 
     /// <summary>A node's ranks in the class in play's loadout in use.</summary>
@@ -1838,7 +1876,7 @@ public class EwTablet : UdonSharpBehaviour
     private void SaveLoadout()
     {
         if (combat == null || combat.wheels == null) return;
-        string key = ClassNow() == 1 ? KeyPlaceVanguard : KeyPlace;
+        string key = PlaceKey(ClassNow());
         for (int i = 0; i < combat.wheels.Length && i < 10; i++)
         {
             PlayerData.SetInt(key + i.ToString(), combat.wheels[i]);
@@ -1864,16 +1902,16 @@ public class EwTablet : UdonSharpBehaviour
         }
         // tiers: each class's taken only if its saved total fits the points this character has
         int[] saved = new int[rows];
-        int[] total = new int[2];
+        int[] total = new int[EwClassData.Count];
         for (int row = 0; row < rows; row++)
         {
             int tier;
             if (rowAbility[row] > 0 && PlayerData.TryGetInt(player, KeyTier + rowKey[row], out tier)) saved[row] = Mathf.Clamp(tier, 0, 4);
-            total[rowClass[row] == 1 ? 1 : 0] += saved[row];
+            total[rowClass[row]] += saved[row];
         }
         for (int row = 0; row < rows; row++)
         {
-            bool fits = combat != null && total[rowClass[row] == 1 ? 1 : 0] <= combat.level;
+            bool fits = combat != null && total[rowClass[row]] <= combat.level;
             rowTier[row] = fits ? saved[row] : 0;
             if (combat != null && rowAbility[row] > 0) combat._SetTier(rowAbility[row], rowTier[row]);
         }
@@ -1888,9 +1926,9 @@ public class EwTablet : UdonSharpBehaviour
         if (combat != null && combat.wheels != null)
         {
             int[] slots = EwAbilityTable.Slot();
-            for (int cls = 0; cls < 2; cls++)
+            for (int cls = 0; cls < EwClassData.Count; cls++)
             {
-                string key = cls == 1 ? KeyPlaceVanguard : KeyPlace;
+                string key = PlaceKey(cls);
                 for (int i = 0; i < 10; i++)
                 {
                     int ab;
@@ -1915,7 +1953,7 @@ public class EwTablet : UdonSharpBehaviour
         if (vitals != null && combat != null)
         {
             vitals.text = "HEALTH " + Mathf.CeilToInt(combat._Health()).ToString() + " / " + Mathf.RoundToInt(combat.maxHealth).ToString()
-                + (ClassNow() == 1 ? "\nMOMENTUM " : "\nCHARGE ") + Mathf.FloorToInt(combat._Charge()).ToString();
+                + "\n" + EwClassData.ResourceName()[ClassNow()] + " " + Mathf.FloorToInt(combat._Charge()).ToString();
         }
         if (page == PageAbilities)
         {
@@ -1933,8 +1971,32 @@ public class EwTablet : UdonSharpBehaviour
         string name = Utilities.IsValid(me) ? me.displayName : "PLAYER ONE";
         if (charName != null) charName.text = name.ToUpper();
         if (charRowName != null) charRowName.text = name.ToUpper();
-        if (charRowLine != null) charRowLine.text = (ClassNow() == 1 ? "Vanguard " : "Gunslinger ") + combat.level.ToString() + ", Driftborn";
+        string playingName = ClassName(ClassNow());
+        if (charRowLine != null) charRowLine.text = playingName.Substring(0, 1) + playingName.Substring(1).ToLower() + " " + combat.level.ToString() + ", Driftborn";
         if (charLevel != null) charLevel.text = "LEVEL " + combat.level.ToString();
+        int playing = ClassNow();
+        string[] names = EwClassData.Name();
+        if (charClassName != null) charClassName.text = names[playing];
+        if (charClassIcon != null && classIcons != null && playing < classIcons.Length)
+        {
+            charClassIcon.sprite = classIcons[playing];
+            if (classColours != null && playing < classColours.Length) charClassIcon.color = classColours[playing];
+        }
+        bool locked = Locked();
+        for (int c = 0; c < EwClassData.Count; c++)
+        {
+            bool on = c == playing;
+            // the proving ground teaches every class at the test character's level; class levels of their own come with experience
+            if (classRowFrames != null && c < classRowFrames.Length && classRowFrames[c] != null) classRowFrames[c].color = on ? cream : ink3;
+            if (classRowBacks != null && c < classRowBacks.Length && classRowBacks[c] != null) classRowBacks[c].color = on ? new Color(0.173f, 0.153f, 0.192f, 1f) : ink;
+            if (classRowNames != null && c < classRowNames.Length && classRowNames[c] != null) classRowNames[c].color = on ? cream : (locked ? mute : cream);
+            if (classRowLevels != null && c < classRowLevels.Length && classRowLevels[c] != null)
+            {
+                classRowLevels[c].text = on ? "" : (locked ? "IN COMBAT" : "LEVEL " + combat.level.ToString());
+                classRowLevels[c].color = locked ? mute : cream;
+            }
+            if (classRowChips != null && c < classRowChips.Length && classRowChips[c] != null && classRowChips[c].activeSelf != on) classRowChips[c].SetActive(on);
+        }
         if (charClassLevel != null) charClassLevel.text = "LEVEL " + combat.level.ToString();
         if (charToLevel != null) charToLevel.text = "TO LEVEL " + (combat.level + 1).ToString();
         if (statValues != null && statValues.Length >= 8)

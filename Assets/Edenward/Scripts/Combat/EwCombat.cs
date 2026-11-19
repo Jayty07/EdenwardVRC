@@ -87,8 +87,9 @@ public class EwCombat : UdonSharpBehaviour
     public int mobility = EwAbilityTable.QUICKSTEP;
     [Tooltip("The signature ability: both grips together in VR.")]
     public int signature = EwAbilityTable.OVERDRIVE;
-    [Tooltip("The Vanguard's two wheels, laid out as wheels. Sword abilities go on the main arm's places, cannon abilities on the off arm's. Filled with the proving ground's set when empty.")]
-    public int[] vanguardWheels;
+    [Tooltip("The later classes' weapons, one for each hand and class (EwClassData's numbers): held in the hand in VR and in the view's lower corners on desktop. The Gunslinger's revolvers and the Vanguard's sword have their own.")]
+    public Transform[] classMainGear;
+    public Transform[] classOffGear;
 
     [Header("Desktop keys. The mouse buttons are the two arms' weapon attacks")]
     [Tooltip("The hotbar. Keys 1, 3, 5, 7 and 9 are the main arm's five places and keys 2, 4, 6, 8 and 0 the off arm's, so a newly opened place never moves an old key.")]
@@ -174,7 +175,22 @@ public class EwCombat : UdonSharpBehaviour
     private bool overdrive;
     private bool mending;
     // the Vanguard's own states
-    private int[] gunWheels;                  // the Gunslinger's wheels while the Vanguard's are in play
+    private int[] allWheels;                  // every class's ten places, class by class; wheels is the class in play's copy
+    private float[] resourceMax;
+    private float[] resourceDrift;
+    private bool[] driftInCombat;
+    private float guardUntil = -10f;          // a guard ability such as Phase Shift: its cut, and which ability, for its tiers
+    private float guardCut;
+    private int guardAb;
+    private int stanceAb;                     // the tank stance in use, of whichever class
+    private float hasteUntil = -10f;          // party haste, and Burned Out after it
+    private float burnedOutUntil = -10f;
+    private bool stealthed;                   // the Shade, crouched or veiled
+    private float crouchSince = -1f;
+    private float vanishReadyAt = -10f;
+    private float surgeUntil = -10f;          // a later class's signature
+    private float overheatUntil = -10f;       // the Tinkerer at the top of Heat
+    private bool overheated;
     private int pendingClass = -1;            // a class to change to once everything is set up
     private bool stance;                      // Hold the Line
     private float braceUntil = -10f;
@@ -377,13 +393,13 @@ public class EwCombat : UdonSharpBehaviour
         {
             if (wheels[w] < 0 || wheels[w] >= abilities) wheels[w] = 0;
         }
-        gunWheels = wheels;
-        VanguardWheels();
-        if (playerClass == 1)
+        ClassArrays();
+        for (int w = 0; w < Arms * WheelSize; w++) allWheels[w] = wheels[w];        // the Gunslinger's, as built
+        if (playerClass != 0)
         {
-            // built as a Vanguard: start with the Vanguard's set, and the class change below does the rest
+            // built as another class: start as the Gunslinger, and the class change below does the rest
+            pendingClass = playerClass;
             playerClass = 0;
-            pendingClass = 1;
         }
         for (int w = 0; w < Arms; w++)
         {
@@ -439,10 +455,11 @@ public class EwCombat : UdonSharpBehaviour
         if (ui != null) ui._SetVR(inVR);
         if (ui != null) ui._PartyOnDisplay(!inVR || vrLayout == 2);
         ready = true;
-        if (pendingClass == 1)
+        if (pendingClass > 0)
         {
+            int start = pendingClass;
             pendingClass = -1;
-            _SetClass(1);
+            _SetClass(start);
         }
         // the world sets the player's speeds as it loads, so read and raise them a moment later
         SendCustomEventDelayedSeconds("_ReadSpeeds", 1.5f);
@@ -503,7 +520,7 @@ public class EwCombat : UdonSharpBehaviour
         // holding a pickup, such as the chain-greatsword, the mouse buttons are the pickup's
         bool handsFull = HoldsPickup(true) || HoldsPickup(false);
         // the Vanguard reads its own mouse buttons; the number keys, Shift and R are the same for every class
-        bool gun = playerClass == 0;
+        bool gun = playerClass != 1;
         Button(0, gun && !uiOpen && !handsFull && Input.GetMouseButton(0));
         Button(1, gun && !uiOpen && !handsFull && Input.GetMouseButton(1));
         Button(BtnHotbar, Input.GetKey(hotbarKey1));
@@ -566,8 +583,9 @@ public class EwCombat : UdonSharpBehaviour
     /// </summary>
     public void _SetClass(int c)
     {
-        int next = c == 1 ? 1 : 0;
-        if (next == playerClass) return;
+        int next = c >= 0 && c < EwClassData.Count ? c : 0;
+        if (next == playerClass || !ready) return;
+        ClassArrays();
         CancelHold();
         CloseWheel(0, false);
         CloseWheel(1, false);
@@ -577,44 +595,58 @@ public class EwCombat : UdonSharpBehaviour
         mending = false;
         stance = false;
         braceUntil = -10f;
+        guardUntil = -10f;
         if (now < redlineUntil) EndRedline();
+        if (now < surgeUntil) EndSurge();
         ripcordUntil = -10f;
+        stealthed = false;
+        overheated = false;
         held[0] = false;
         held[1] = false;
-        charge = 0f;
+        // the class in play's wheels go back to their store, and the next class's come out
+        for (int w = 0; w < Arms * WheelSize; w++) allWheels[playerClass * Arms * WheelSize + w] = wheels[w];
         playerClass = next;
-        bool isVanguard = next == 1;
-        // the action set: weapon attacks, wheels, mobility and signature all belong to the class
-        if (isVanguard)
-        {
-            VanguardWheels();
-            wheels = vanguardWheels;
-            weaponAttack[0] = EwAbilityTable.CHAIN_SWING;
-            weaponAttack[1] = EwAbilityTable.ARC_SHOT;
-            mobility = EwAbilityTable.RIPCORD;
-            signature = EwAbilityTable.REDLINE;
-        }
-        else
-        {
-            wheels = gunWheels;
-            weaponAttack[0] = EwAbilityTable.QUICK_DRAW;
-            weaponAttack[1] = EwAbilityTable.QUICK_DRAW;
-            mobility = EwAbilityTable.QUICKSTEP;
-            signature = EwAbilityTable.OVERDRIVE;
-        }
-        if (vanguard != null) vanguard._Equip(isVanguard);
+        for (int w = 0; w < Arms * WheelSize; w++) wheels[w] = allWheels[next * Arms * WheelSize + w];
+        // the action set: weapon attacks, mobility and signature all belong to the class
+        int[] weapons = EwClassData.WeaponAttacks();
+        weaponAttack[0] = weapons[next * 2];
+        weaponAttack[1] = weapons[next * 2 + 1];
+        mobility = EwClassData.Mobility()[next];
+        signature = EwClassData.Signature()[next];
+        charge = EwClassData.StartFull()[next] ? resourceMax[next] : 0f;
+        if (vanguard != null) vanguard._Equip(next == EwClassData.VANGUARD);
         ApplyGrid();                                       // each class has its own grid
-        string resource = "CHARGE";
-        Color barColour = new Color(1f, 0.769f, 0.18f, 1f);
-        string words = "Gunslinger: the revolvers";
-        if (isVanguard)
+        float[] colours = EwClassData.ResourceColour();
+        Color barColour = new Color(colours[next * 3], colours[next * 3 + 1], colours[next * 3 + 2], 1f);
+        if (ui != null) ui._Resource(EwClassData.ResourceName()[next], barColour);
+        string[] names = EwClassData.Name();
+        Say(names[next].Substring(0, 1) + names[next].Substring(1).ToLower() + ": " + EwClassData.Weapon()[next].ToLower());
+    }
+
+    /// <summary>The class in play, by the save's numbers: 0 Gunslinger to 5 Tinkerer.</summary>
+    public int _Class()
+    {
+        return playerClass;
+    }
+
+    /// <summary>Every class's stores, made once: their wheels, as the proving ground fills them, and their resources.</summary>
+    private void ClassArrays()
+    {
+        if (resourceMax == null)
         {
-            resource = "MOMENTUM";
-            barColour = new Color(1f, 0.42f, 0.2f, 1f);
-            words = "Vanguard: the chain-greatsword and the arm cannon";
+            resourceMax = EwClassData.ResourceMax();
+            resourceDrift = EwClassData.ResourceDrift();
+            driftInCombat = EwClassData.DriftInCombat();
         }
-        if (ui != null) ui._Resource(resource, barColour);
-        Say(words);
+        if (allWheels != null && allWheels.Length == EwClassData.Count * Arms * WheelSize) return;
+        allWheels = EwClassData.Wheels();
+    }
+
+    /// <summary>The top of the class in play's resource.</summary>
+    private float ResourceTop()
+    {
+        if (resourceMax == null || playerClass < 0 || playerClass >= resourceMax.Length) return EwTuning.CHARGE_MAX;
+        return resourceMax[playerClass];
     }
 
     public Vector3 _Feet()
@@ -844,47 +876,20 @@ public class EwCombat : UdonSharpBehaviour
 
     /// <summary>
     /// Puts an ability, or nothing, in one of a class's ten places, whether or not that class is
-    /// in play: 0 the Gunslinger, 1 the Vanguard. The tablet loads both classes' saved wheels.
+    /// in play: 0 the Gunslinger to 5 the Tinkerer. The tablet loads every class's saved wheels.
     /// </summary>
     public void _SetClassPlace(int cls, int index, int ab)
     {
-        if (cls == 1) VanguardWheels();
-        int[] target = cls == 1 ? vanguardWheels : gunWheels;
-        if (target == null) target = cls == 1 ? null : wheels;      // before Start: the Gunslinger's wheels are the public ones
-        if (target == null || index < 0 || index >= target.Length) return;
+        if (cls < 0 || cls >= EwClassData.Count || index < 0 || index >= Arms * WheelSize) return;
+        ClassArrays();
         if (ab < 0 || ab >= EwAbilityTable.COUNT) ab = 0;
-        target[index] = ab;
-        if (!ready || cls != playerClass) return;
+        allWheels[cls * Arms * WheelSize + index] = ab;
+        if (cls != playerClass || wheels == null) return;
+        wheels[index] = ab;
+        if (!ready) return;
         int arm = index / WheelSize;
         CloseWheel(arm, false);
         Disarm(arm);
-    }
-
-    /// <summary>A class's wheels, for the tablet: the ten places of 0 the Gunslinger or 1 the Vanguard.</summary>
-    public int[] _ClassWheels(int cls)
-    {
-        return cls == 1 ? vanguardWheels : (gunWheels != null ? gunWheels : wheels);
-    }
-
-    /// <summary>
-    /// The Vanguard's proving-ground set, made once: the main arm (the sword) has the damage and
-    /// the finisher, the off arm (the arm cannon) the interrupt, the taunt, the lance and the two
-    /// that may go on either arm.
-    /// </summary>
-    private void VanguardWheels()
-    {
-        if (vanguardWheels != null && vanguardWheels.Length == Arms * WheelSize) return;
-        vanguardWheels = new int[Arms * WheelSize];
-        vanguardWheels[0] = EwAbilityTable.TEETH_IN;
-        vanguardWheels[1] = EwAbilityTable.SAWTOOTH_ARC;
-        vanguardWheels[2] = EwAbilityTable.OVERHEAD_RIP;
-        vanguardWheels[3] = EwAbilityTable.BURY_THE_BLADE;
-        vanguardWheels[4] = EwAbilityTable.FAULTLINE;
-        vanguardWheels[5] = EwAbilityTable.CONCUSSION_ROUND;
-        vanguardWheels[6] = EwAbilityTable.CHALLENGE_FLARE;
-        vanguardWheels[7] = EwAbilityTable.PLASMA_LANCE;
-        vanguardWheels[8] = EwAbilityTable.HOLD_THE_LINE;
-        vanguardWheels[9] = EwAbilityTable.BRACE;
     }
 
     /// <summary>
@@ -1103,9 +1108,17 @@ public class EwCombat : UdonSharpBehaviour
         if (abHold[ab] > 0f) return BeginHold(button, arm, ab);
         if (ab == EwAbilityTable.MENDING_ROUNDS) return ToggleMending();
         if (ab == EwAbilityTable.OVERDRIVE) return ToggleOverdrive();
-        if (ab == EwAbilityTable.HOLD_THE_LINE) return ToggleStance();
+        if ((abFlags[ab] & EwAbilityTable.FLAG_STANCE) != 0) return ToggleStance(ab);
         if (ab == EwAbilityTable.BRACE) return BeginBrace();
         if (ab == EwAbilityTable.REDLINE) return BeginRedline();
+        if (ab == signature && playerClass >= EwClassData.MENDER) return BeginSurge(ab);
+        if (overheated && abGain[ab] > 0f)
+        {
+            Say("Overheated: nothing that builds Heat for " + (overheatUntil - now).ToString("0.0") + " s");
+            return false;
+        }
+        if (abShape[ab] < 0 && (abFlags[ab] & EwAbilityTable.FLAG_DASH) == 0 && (abFlags[ab] & EwAbilityTable.FLAG_TOGGLE) == 0
+            && ab != EwAbilityTable.OVERDRIVE && ab != EwAbilityTable.MENDING_ROUNDS) return BeginSelf(ab);
         if ((abFlags[ab] & EwAbilityTable.FLAG_DASH) != 0)
         {
             if (!Dash(ab)) return false;
@@ -1360,11 +1373,17 @@ public class EwCombat : UdonSharpBehaviour
                 EndOverdrive();
             }
         }
-        else if (!inCombat && charge > 0f && !(playerClass == 1 && now < redlineUntil))
+        else if ((!inCombat || driftInCombat[playerClass]) && !(playerClass == 1 && now < redlineUntil))
         {
-            charge -= EwTuning.CHARGE_FADE * dt;
+            // each class's resource moves on its own: Cells refill, Heat vents, the others fade out of combat
+            float top = ResourceTop();
+            float drift = resourceDrift[playerClass] * top * dt;
+            if (playerClass == EwClassData.TINKERER && !inCombat) drift *= 2f;
+            charge += drift;
             if (charge < 0f) charge = 0f;
+            if (charge > top) charge = top;
         }
+        TickClass(dt);
 
         if (doubleJumped && me.IsPlayerGrounded()) doubleJumped = false;
         TickSprint(dt, inCombat);
@@ -1382,8 +1401,17 @@ public class EwCombat : UdonSharpBehaviour
     {
         if (overdrive) return;                           // Charge does not build while Overdrive is on
         if (playerClass == 1 && now < redlineUntil) amount *= 2f;      // Redline: Momentum twice as fast
+        if (playerClass == EwClassData.SHADE && now < surgeUntil) amount *= 2f;       // Night Hunt: Edge twice as fast
         charge += EwCombatMath.ResourceGain(amount, flow + gridFlow);
-        if (charge > EwTuning.CHARGE_MAX) charge = EwTuning.CHARGE_MAX;
+        float top = ResourceTop();
+        if (playerClass == EwClassData.TINKERER && charge >= top && !overheated && now >= surgeUntil)
+        {
+            // the top of Heat: the rifle jams and nothing that builds Heat works for a moment
+            overheated = true;
+            overheatUntil = now + 3f;
+            Say("Overheated: the rifle vents for 3 s");
+        }
+        if (charge > top) charge = top;
     }
 
     private void InCombat()
@@ -1549,16 +1577,20 @@ public class EwCombat : UdonSharpBehaviour
     {
         if (ab == EwAbilityTable.MENDING_ROUNDS) return mending;
         if (ab == EwAbilityTable.OVERDRIVE) return overdrive;
-        if (ab == EwAbilityTable.HOLD_THE_LINE) return stance;
+        if ((abFlags[ab] & EwAbilityTable.FLAG_STANCE) != 0) return stance && ab == stanceAb;
+        if ((abFlags[ab] & EwAbilityTable.FLAG_GUARD) != 0) return now < guardUntil && ab == guardAb;
+        if ((abFlags[ab] & EwAbilityTable.FLAG_HASTE) != 0) return now < hasteUntil;
+        if ((abFlags[ab] & EwAbilityTable.FLAG_STEALTH) != 0) return stealthed;
+        if (ab == signature && playerClass >= EwClassData.MENDER) return now < surgeUntil;
         if (ab == EwAbilityTable.BRACE) return now < braceUntil;
         if (ab == EwAbilityTable.REDLINE) return now < redlineUntil;
         return false;
     }
 
     /// <summary>Hold the Line, the tank stance: on and off, with 3 s between swaps.</summary>
-    private bool ToggleStance()
+    private bool ToggleStance(int ab)
     {
-        int ab = EwAbilityTable.HOLD_THE_LINE;
+        stanceAb = ab;
         if (now < readyAt[ab])
         {
             Say(abName[ab] + " can swap in " + (readyAt[ab] - now).ToString("0.0") + " s");
@@ -1567,7 +1599,7 @@ public class EwCombat : UdonSharpBehaviour
         stance = !stance;
         readyAt[ab] = now + abCooldown[ab];
         float cut = 1f - GuardLets(ab, 1f - EwTuning.STANCE_TAKEN);
-        Say(stance ? "Hold the Line: " + Mathf.RoundToInt(cut * 100f).ToString() + "% less damage taken, 10% less dealt. Threat is not built yet" : "Hold the Line off");
+        Say(stance ? abName[ab] + ": " + Mathf.RoundToInt(cut * 100f).ToString() + "% less damage taken, 10% less dealt. Threat is not built yet" : abName[ab] + " off");
         return true;
     }
 
@@ -1610,6 +1642,170 @@ public class EwCombat : UdonSharpBehaviour
         readyAt[ab] = now + CooldownOf(ab);
     }
 
+    // ---- the shared kinds of ability and the later classes ----
+
+    /// <summary>
+    /// An ability with no telegraph that is not a dash, a toggle or a signature: a guard, party haste,
+    /// a vanish, or a burst of resource. Cost and gain move the resource; Heat's cost vents it.
+    /// </summary>
+    private bool BeginSelf(int ab)
+    {
+        if (now < readyAt[ab])
+        {
+            Say(abName[ab] + " is ready in " + (readyAt[ab] - now).ToString("0.0") + " s");
+            return false;
+        }
+        if (charge < abCost[ab])
+        {
+            Say(abName[ab] + " needs " + Mathf.RoundToInt(abCost[ab]).ToString() + ResourceWord());
+            return false;
+        }
+        int flags = abFlags[ab];
+        if ((flags & EwAbilityTable.FLAG_HASTE) != 0)
+        {
+            if (now < burnedOutUntil)
+            {
+                Say("Burned Out: no party haste for " + Mathf.CeilToInt(burnedOutUntil - now).ToString() + " s");
+                return false;
+            }
+            hasteUntil = now + 40f;
+            burnedOutUntil = now + 40f + 600f;
+            Say(abName[ab] + ": 30% haste for 40 s, then Burned Out for 10 minutes");
+        }
+        if ((flags & EwAbilityTable.FLAG_GUARD) != 0)
+        {
+            guardAb = ab;
+            guardCut = abA[ab];
+            guardUntil = now + abB[ab];
+            Say(abName[ab] + ": " + Mathf.RoundToInt((1f - GuardLets(ab, guardCut)) * 100f).ToString() + "% less damage for " + abB[ab].ToString("0") + " s");
+        }
+        if ((flags & EwAbilityTable.FLAG_STEALTH) != 0)
+        {
+            stealthed = true;
+            Say(abName[ab] + ": stealth until your next attack");
+        }
+        charge -= abCost[ab];
+        if (abGain[ab] > 0f) AddCharge(abGain[ab]);
+        readyAt[ab] = now + CooldownOf(ab);
+        return true;
+    }
+
+    /// <summary>
+    /// A later class's signature: 10 s of 20% more damage and healing, with the class's own twist.
+    /// Full Charge refills the Cells, Tapestry makes large casts free, Night Hunt doubles Edge and
+    /// Exo Surge holds Heat in the middle band. The cooldown starts when it ends, as Redline's does.
+    /// </summary>
+    private bool BeginSurge(int ab)
+    {
+        if (now < surgeUntil) return false;
+        if (now < readyAt[ab])
+        {
+            Say(abName[ab] + " is ready in " + (readyAt[ab] - now).ToString("0.0") + " s");
+            return false;
+        }
+        surgeUntil = now + 10f;
+        readyAt[ab] = surgeUntil + CooldownOf(ab);
+        if (playerClass == EwClassData.MENDER) charge = ResourceTop();
+        if (playerClass == EwClassData.TINKERER)
+        {
+            overheated = false;
+            charge = 50f;
+        }
+        Say(abName[ab] + " for 10 s");
+        return true;
+    }
+
+    private void EndSurge()
+    {
+        surgeUntil = -10f;
+        if (signature > 0 && signature < abilities) readyAt[signature] = now + CooldownOf(signature);
+    }
+
+    /// <summary>
+    /// Once a frame: haste speeds cooldowns, Exo Surge holds Heat, an overheat ends, and the Shade
+    /// vanishes when crouched. A crouch is the head below 70% of standing height, for half a second;
+    /// on desktop VRChat's crouch key lowers the head too. Out of combat it is free; in combat it
+    /// needs 20 s since the last stealth ended, as WoW's Vanish has a cooldown.
+    /// </summary>
+    private void TickClass(float dt)
+    {
+        if (now < hasteUntil)
+        {
+            // cooldowns recover 30% faster
+            for (int i = 1; i < abilities; i++)
+            {
+                if (readyAt[i] > now) readyAt[i] -= 0.3f * dt;
+            }
+        }
+        if (playerClass == EwClassData.TINKERER)
+        {
+            if (now < surgeUntil) charge = 50f;
+            if (overheated && now >= overheatUntil)
+            {
+                overheated = false;
+                charge = ResourceTop() * 0.6f;
+                Say("Vented: Heat back to 60");
+            }
+        }
+        if (playerClass != EwClassData.SHADE)
+        {
+            stealthed = false;
+            return;
+        }
+        VRCPlayerApi.TrackingData head = me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head);
+        float standing = me.GetAvatarEyeHeightAsMeters();
+        bool crouched = standing > 0.1f && head.position.y - me.GetPosition().y < standing * 0.7f;
+        if (!crouched)
+        {
+            crouchSince = -1f;
+            return;
+        }
+        if (crouchSince < 0f) crouchSince = now;
+        bool inCombat = now - lastCombat < EwTuning.COMBAT_TIMEOUT;
+        if (!stealthed && now - crouchSince >= 0.5f && (!inCombat || now >= vanishReadyAt))
+        {
+            stealthed = true;
+            Say("Stealth: foes lose you, and your next hit is critical");
+        }
+    }
+
+    /// <summary>For the dummies: whether the Shade is hidden, so a foe starts no attack on them.</summary>
+    public bool _Stealthed()
+    {
+        return stealthed;
+    }
+
+    /// <summary>
+    /// The class's own bonuses on a hit: the Shade from behind, the Mender's overlapping emitters,
+    /// the Tinkerer's steadied rifle and middle band of Heat, and every later class's signature.
+    /// </summary>
+    private float ClassDamage(int ab, EwDummy d)
+    {
+        float k = 1f;
+        bool weapon = ab > 0 && (ab == weaponAttack[0] || ab == weaponAttack[1]);
+        if (now < surgeUntil && playerClass >= EwClassData.MENDER) k *= 1.2f;
+        if (playerClass == EwClassData.SHADE)
+        {
+            // behind: the player inside the 120 degrees at the foe's back
+            Vector3 to = Feet() - d.transform.position;
+            to.y = 0f;
+            Vector3 facing = d.transform.forward;
+            facing.y = 0f;
+            if (to.sqrMagnitude > 0.0001f && facing.sqrMagnitude > 0.0001f && Vector3.Dot(to.normalized, facing.normalized) < -0.5f) k *= 1.2f;
+        }
+        else if (playerClass == EwClassData.MENDER && weapon && inVR && held[0] && held[1])
+        {
+            // both emitters on the same foe: their cones overlap
+            if (Mathf.Abs(Mathf.DeltaAngle(AimYaw(1), AimYaw(2))) < 20f) k *= 1.3f;
+        }
+        else if (playerClass == EwClassData.TINKERER)
+        {
+            if (weapon && (!inVR || (AimFrom(1) - AimFrom(2)).magnitude < 0.45f)) k *= 1.2f;      // the off hand steadies the rifle
+            if (charge >= 30f && charge <= 70f) k *= 1.15f;                                     // the middle band of Heat
+        }
+        return k;
+    }
+
     /// <summary>Which way an ability aims: a sword ability where the player looks, anything else along its arm.</summary>
     private float AbilityYaw(int ab, int hand)
     {
@@ -1620,7 +1816,8 @@ public class EwCombat : UdonSharpBehaviour
     /// <summary>The resource's name in a sentence, after a number.</summary>
     private string ResourceWord()
     {
-        return playerClass == 1 ? " Momentum" : " Charge";
+        string name = EwClassData.ResourceName()[playerClass];
+        return " " + name.Substring(0, 1) + name.Substring(1).ToLower();
     }
 
     /// <summary>Bury the Blade's low-health line.</summary>
@@ -1764,7 +1961,8 @@ public class EwCombat : UdonSharpBehaviour
         float dealt = EwCombatMath.AfterArmor(raw, armor, attackerLevel);
         // the Vanguard's raised blade turns a hit from the front
         if (playerClass == 1 && vanguard != null) dealt *= vanguard._GuardFactor(from);
-        if (playerClass == 1 && stance) dealt *= GuardLets(EwAbilityTable.HOLD_THE_LINE, 1f - EwTuning.STANCE_TAKEN);   // Hold the Line
+        if (stance) dealt *= GuardLets(stanceAb, 1f - EwTuning.STANCE_TAKEN);          // a tank stance
+        if (now < guardUntil) dealt *= GuardLets(guardAb, guardCut);                    // a guard ability
         if (playerClass == 1 && now < braceUntil)
         {
             // Brace: less from every side, and each hit taken builds Momentum
@@ -1823,6 +2021,7 @@ public class EwCombat : UdonSharpBehaviour
     {
         if (!held[arm] || armed[arm] > 0) return false;
         if (playerClass == 1) return false;                    // the Vanguard's swings and Arc Shot are EwVanguard's
+        if (overheated) return false;                          // the Tinkerer's rifle is venting
         if (holding && holdArm == arm) return false;          // this arm is charging a held shot
         if (now < nextShot[arm]) return false;                // a short breath after it used an ability
         int ab = weaponAttack[arm];
@@ -1853,6 +2052,7 @@ public class EwCombat : UdonSharpBehaviour
             int ab = weaponAttack[arm];
             float gap = abRepeat[ab];
             if (overdrive && ab == EwAbilityTable.QUICK_DRAW) gap = EwTuning.OVERDRIVE_QUICK_DRAW_REPEAT;
+            if (now < hasteUntil) gap /= 1.3f;                // party haste
             float interval = gap;
             if (main && off) interval = gap / (1f + EwTuning.SECOND_PISTOL_RATE);
             else if (arm == 1) interval = gap / EwTuning.SECOND_PISTOL_RATE;
@@ -2001,11 +2201,13 @@ public class EwCombat : UdonSharpBehaviour
         float stay = (pulses - 1) * abPulseGap[ab];
         if (abLinger[ab] > stay) stay = abLinger[ab];
         float castTime = abCast[ab] * (Has(EwGridData.QUICK_CAST) ? 0.85f : 1f);      // Quick Cast, on the grid
+        if (now < hasteUntil) castTime /= 1.3f;                                          // party haste
         telegraphs._Timed(t, castTime, stay);
 
         // a finisher, Bury the Blade, spends all of it, not only what it costs
         bool finisher = (abFlags[ab] & EwAbilityTable.FLAG_FINISHER) != 0;
         float spent = finisher ? charge : abCost[ab];
+        if (playerClass == EwClassData.WEAVER && now < surgeUntil && abCost[ab] >= 3f) spent = 0f;     // Tapestry: large casts spend nothing
         charge -= spent;
         if (Has(EwGridData.RESOURCEFUL) && spent > 0f) charge += spent * 0.1f;     // Resourceful, on the grid
         readyAt[ab] = now + CooldownOf(ab);
@@ -2024,7 +2226,7 @@ public class EwCombat : UdonSharpBehaviour
         castHeld[c] = 0f;
         castScale[c] = 1f;
         // its power column is 1 shot: scaled to FINISHER_HITS hits for each point spent
-        if (finisher && abPower[ab] > 0f) castScale[c] = spent * EwTuning.FINISHER_HITS * EwTuning.VANGUARD_HIT / abPower[ab];
+        if (finisher) castScale[c] = spent;            // a finisher's power is per point spent
         // Scatter Shot, tier 4: a second cone 0.3 s later while Overdrive is on
         if (ab == EwAbilityTable.SCATTER_SHOT && TierOf(ab) >= 4 && overdrive)
         {
@@ -2094,7 +2296,8 @@ public class EwCombat : UdonSharpBehaviour
         int tiered = (heals && mending && (abFlags[ab] & EwAbilityTable.FLAG_MEND) != 0) ? EwAbilityTable.MENDING_ROUNDS : ab;
         size *= TierPower(tiered) * resolveScale;
         size *= heals ? SupportScale() : gridDamage;      // the grid: Support Power for heals, Assault Power for damage
-        if (!heals && playerClass == 1 && stance) size *= EwTuning.STANCE_DEALT;      // Hold the Line
+        if (heals && now < surgeUntil && playerClass >= EwClassData.MENDER) size *= 1.2f;
+        if (!heals && stance) size *= EwTuning.STANCE_DEALT;      // a tank stance
         bool interrupts = (abFlags[ab] & EwAbilityTable.FLAG_INTERRUPT) != 0;
         int reached = 0;
 
@@ -2186,8 +2389,15 @@ public class EwCombat : UdonSharpBehaviour
             && (Time.time < d.exposedUntil || (d.maxHealth > 0f && d.health < d.maxHealth * FinisherLow()))) size *= 2f;
         if (size > 0f)
         {
-            size *= AmpDamage(ab, d);
-            bool crit = sureCrit || Random.value * 100f < precision + gridCrit;
+            size *= AmpDamage(ab, d) * ClassDamage(ab, d);
+            // out of stealth every hit is a critical one, as the Stalker's Lethal stealth made it
+            bool crit = sureCrit || stealthed || Random.value * 100f < precision + gridCrit;
+            if (stealthed)
+            {
+                stealthed = false;
+                vanishReadyAt = now + 20f;
+                Say("Out of stealth");
+            }
             if (crit)
             {
                 size *= 1f + EwTuning.CRIT_BONUS + gridSeverity;
@@ -2276,7 +2486,7 @@ public class EwCombat : UdonSharpBehaviour
     public void _SetClassAmps(int cls, int[] ranks)
     {
         GridArrays();
-        int c = cls == 1 ? 1 : 0;
+        int c = Mathf.Clamp(cls, 0, EwGridData.Classes - 1);
         for (int i = 0; i < EwGridData.Count; i++)
         {
             int r = ranks != null && i < ranks.Length ? ranks[i] : 0;
@@ -2290,7 +2500,7 @@ public class EwCombat : UdonSharpBehaviour
     {
         GridArrays();
         if (baseHealth <= 0f) baseHealth = maxHealth;
-        int c = playerClass == 1 ? 1 : 0;
+        int c = Mathf.Clamp(playerClass, 0, EwGridData.Classes - 1);
         for (int i = 0; i < EwGridData.Count; i++) amp[i] = ampRanks[c * EwGridData.Count + i];
         gridDamagePercent = 2f * Amp(EwGridData.ASSAULT_POWER);
         gridHealingPercent = 2f * Amp(EwGridData.SUPPORT_POWER);
@@ -2477,6 +2687,11 @@ public class EwCombat : UdonSharpBehaviour
                 d.nextAttack = now + 0.5f;        // a neutral one at rest: it attacks nobody until it is hit
                 continue;
             }
+            if (stealthed)
+            {
+                d.nextAttack = now + 0.5f;        // the Shade is hidden
+                continue;
+            }
             Vector3 at = d.transform.position;
             float dx = feet.x - at.x;
             float dz = feet.z - at.z;
@@ -2652,7 +2867,7 @@ public class EwCombat : UdonSharpBehaviour
     /// <summary>Tells the drawn display what to show this frame.</summary>
     private void FeedUi()
     {
-        ui._Vitals(health, maxHealth, charge, EwTuning.CHARGE_MAX, dashCharges);
+        ui._Vitals(health, maxHealth, charge, ResourceTop(), dashCharges);
         ui._Sprint(sprintBar, now - lastCombat < EwTuning.COMBAT_TIMEOUT, sprinting, sprintSpent);
         for (int arm = 0; arm < Arms; arm++)
         {
@@ -2758,12 +2973,14 @@ public class EwCombat : UdonSharpBehaviour
             viewTan = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad);
             viewAspect = aspect;
             PlaceGuns(eye, look);
+            PlaceGear(eye, look);
             if (hud == null) return;
             if (ui != null) ui._Fit(fov, aspect, HudDistance);
             if (!hudFrozen) hud.SetPositionAndRotation(eye + look * new Vector3(0f, 0f, HudDistance), look);
             return;
         }
         PlaceGuns(head.position, head.rotation);
+        PlaceGear(head.position, head.rotation);
         if (ui != null) PlaceWheels(head.position, head.rotation);
         if (hud == null || hudFrozen) return;
         if (vrLayout == 2)
@@ -2825,6 +3042,37 @@ public class EwCombat : UdonSharpBehaviour
         if (t >= 0) telegraphs._Land(t);
     }
 
+    /// <summary>
+    /// The later classes' weapons: in VR each in its hand, along the hand's aim; on desktop in the
+    /// view's lower corners, pointing ahead. Only the class in play's show.
+    /// </summary>
+    private void PlaceGear(Vector3 headPosition, Quaternion headRotation)
+    {
+        for (int c = 0; c < EwClassData.Count; c++)
+        {
+            for (int arm = 0; arm < Arms; arm++)
+            {
+                Transform gear = null;
+                if (arm == 0 && classMainGear != null && c < classMainGear.Length) gear = classMainGear[c];
+                if (arm == 1 && classOffGear != null && c < classOffGear.Length) gear = classOffGear[c];
+                if (gear == null) continue;
+                bool show = c == playerClass;
+                if (gear.gameObject.activeSelf != show) gear.gameObject.SetActive(show);
+                if (!show) continue;
+                if (inVR)
+                {
+                    int hand = HandOfArm(arm);
+                    gear.SetPositionAndRotation(AimFrom(hand), AimRotation(hand));
+                }
+                else
+                {
+                    float side = arm == 0 ? 1f : -1f;
+                    gear.SetPositionAndRotation(headPosition + headRotation * new Vector3(0.24f * side, -0.27f, 0.5f), headRotation);
+                }
+            }
+        }
+    }
+
     private void PlaceGuns(Vector3 headPosition, Quaternion headRotation)
     {
         if (guns == null || guns.Length < Arms) return;
@@ -2835,7 +3083,7 @@ public class EwCombat : UdonSharpBehaviour
             if (gun == null) continue;
             // a hand that holds a pickup puts its revolver away; on desktop both go
             bool away = inVR ? HoldsPickup(HandOfArm(arm) == 1) : (HoldsPickup(true) || HoldsPickup(false));
-            if (playerClass != 0) away = true;            // the Vanguard has the sword and the cannon instead
+            if (playerClass != 0) away = true;            // every other class has its own weapon
             if (gun.gameObject.activeSelf == away) gun.gameObject.SetActive(!away);
             if (away) continue;
             float k = kick[arm] - dt * 8f;
