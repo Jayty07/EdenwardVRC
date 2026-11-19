@@ -570,5 +570,57 @@
  "marking_dart": {
   "d": "M3 21l12-12M15 9l2-6 1 4 4 1-6 2zM5 15l2 2",
   "colour": "#c3a0ff"
+ },
+ "warp_lance": {
+  "d": "M7.5 2.5h9v19h-9zM10 10l4 4M14 10l-4 4",
+  "colour": "#ff7aa8"
+ },
+ "twin_weave": {
+  "d": "M7.5 2.5h9v19h-9zM10 10l4 4M14 10l-4 4M4 21h.01",
+  "colour": "#ff7aa8"
+ },
+ "phantom_blades": {
+  "d": "M7.5 2.5h9v19h-9zM10 10l4 4M14 10l-4 4M4 21h.01M7 21h.01",
+  "colour": "#ff7aa8"
+ },
+ "sundering_line": {
+  "d": "M7.5 2.5h9v19h-9zM10 10l4 4M14 10l-4 4M4 21h.01M7 21h.01M10 21h.01",
+  "colour": "#ff7aa8"
+ },
+ "mind_burst": {
+  "d": "M7.5 2.5h9v19h-9zM10 10l4 4M14 10l-4 4M4 21h.01",
+  "colour": "#ff7aa8"
+ },
+ "loom_barrage": {
+  "d": "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M10 10l4 4M14 10l-4 4",
+  "colour": "#ff7aa8"
+ },
+ "unravelling_lane": {
+  "d": "M7.5 2.5h9v19h-9zM10 10l4 4M14 10l-4 4M4 21h.01M7 21h.01",
+  "colour": "#ff7aa8"
+ },
+ "grand_warp": {
+  "d": "M7.5 2.5h9v19h-9zM10 10l4 4M14 10l-4 4M4 21h.01M7 21h.01M10 21h.01",
+  "colour": "#ff7aa8"
+ },
+ "mending_line": {
+  "d": "M7.5 2.5h9v19h-9zM12 9v6M9 12h6",
+  "colour": "#7be48a"
+ },
+ "soothing_lane": {
+  "d": "M7.5 2.5h9v19h-9zM12 9v6M9 12h6M4 21h.01",
+  "colour": "#7be48a"
+ },
+ "life_weave": {
+  "d": "M7.5 2.5h9v19h-9zM12 9v6M9 12h6M4 21h.01M7 21h.01",
+  "colour": "#7be48a"
+ },
+ "mirage_mender": {
+  "d": "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M12 9v6M9 12h6M4 21h.01",
+  "colour": "#7be48a"
+ },
+ "amplify": {
+  "d": "M14 2L5 14h6l-1 8 9-12h-6zM4 21h.01",
+  "colour": "#c3a0ff"
  }
 }

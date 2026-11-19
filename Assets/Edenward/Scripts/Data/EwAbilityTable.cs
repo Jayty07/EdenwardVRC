@@ -65,25 +65,25 @@ public static class EwAbilityTable
     public const int THREAD_BOLT = 55;
     public const int UNRAVEL = 56;
     public const int TAPESTRY = 57;
-    public const int LASH = 58;
-    public const int NEEDLESTORM = 59;
-    public const int UNSPOOL = 60;
-    public const int THREADSPIKE = 61;
-    public const int SHEAR = 62;
-    public const int WEFT_BARRAGE = 63;
-    public const int FRAY = 64;
-    public const int CATACLYSM = 65;
-    public const int MEND_THREAD = 66;
+    public const int WARP_LANCE = 58;
+    public const int TWIN_WEAVE = 59;
+    public const int PHANTOM_BLADES = 60;
+    public const int SUNDERING_LINE = 61;
+    public const int MIND_BURST = 62;
+    public const int LOOM_BARRAGE = 63;
+    public const int UNRAVELLING_LANE = 64;
+    public const int GRAND_WARP = 65;
+    public const int MENDING_LINE = 66;
     public const int WARDING_WEAVE = 67;
-    public const int SOOTHING_SPIRAL = 68;
-    public const int LIFE_KNOT = 69;
-    public const int SANCTUARY_RING = 70;
+    public const int SOOTHING_LANE = 68;
+    public const int LIFE_WEAVE = 69;
+    public const int MIRAGE_MENDER = 70;
     public const int GREAT_MENDING = 71;
     public const int SNAP = 72;
     public const int BINDING_THREAD = 73;
     public const int QUICKWEAVE = 74;
     public const int VEIL = 75;
-    public const int GATHER_THREADS = 76;
+    public const int AMPLIFY = 76;
     public const int CLAW_STRIKE = 77;
     public const int SHADOWSTEP = 78;
     public const int NIGHT_HUNT = 79;
@@ -157,6 +157,8 @@ public static class EwAbilityTable
     public const int FLAG_HASTE = 4096;   // party haste for 40 s, then Burned Out
     public const int FLAG_STEALTH = 8192; // vanish until the next attack
     public const int FLAG_CHANNEL = 16384;// held: lands every repeat seconds for up to hold seconds
+    public const int FLAG_ECHO = 32768;   // lands again 0.5 s after it lands
+    public const int FLAG_AMPLIFY = 65536;// makes the next three lines bigger
 
     // What tiers 1 and 3 of a wheel ability each raise by 10%, in TierKind().
     public const int TIER_NONE = 0;
@@ -181,10 +183,10 @@ public static class EwAbilityTable
             "Full Charge", "Arc Discharge", "Static Lance", "Field Burst", "Overload Field", "Collider",
             "Atomize", "Nullifier", "Annihilation", "Mending Emission", "Restorative Field", "Triage Beam",
             "Surge Heal", "Rejuvenator", "Full Recovery", "Paralyze Pulse", "Repulsor Ring", "Cell Shunt",
-            "Phase Shift", "Thread Bolt", "Unravel", "Tapestry", "Lash", "Needlestorm",
-            "Unspool", "Threadspike", "Shear", "Weft Barrage", "Fray", "Cataclysm",
-            "Mend Thread", "Warding Weave", "Soothing Spiral", "Life Knot", "Sanctuary Ring", "Great Mending",
-            "Snap", "Binding Thread", "Quickweave", "Veil", "Gather Threads", "Claw Strike",
+            "Phase Shift", "Thread Bolt", "Unravel", "Tapestry", "Warp Lance", "Twin Weave",
+            "Phantom Blades", "Sundering Line", "Mind Burst", "Loom Barrage", "Unravelling Lane", "Grand Warp",
+            "Mending Line", "Warding Weave", "Soothing Lane", "Life Weave", "Mirage Mender", "Great Mending",
+            "Snap", "Binding Thread", "Quickweave", "Veil", "Amplify", "Claw Strike",
             "Shadowstep", "Night Hunt", "Shred", "Impale", "Eviscerate", "Whirling Claws",
             "Rupture", "Neutralize", "Ruin", "Phantom Cut", "Feral Stance", "Provoking Strike",
             "Nano Skin", "Menacing Swipe", "Evasion", "Stagger", "Hamstring", "Hunting Frenzy",
@@ -276,8 +278,8 @@ public static class EwAbilityTable
             0, 1, 2, 0, 1, 2, 0, 1, 2, -1, -1, 1,
             0, 2, 2, 2, 2, -1, 2, -1, 0, 2, 1, -1,
             -1, 1, 2, 0, 0, 2, 1, 2, 0, 1, 0, 2,
-            1, 0, 0, 2, 3, -1, -1, 2, -1, -1, 2, 0,
-            1, 2, 3, 1, 0, 0, 2, 0, 1, 2, 3, 0,
+            1, 0, 0, 2, 3, -1, -1, 2, -1, -1, 2, 2,
+            2, 2, 2, 0, 2, 2, 2, 0, 2, 2, 0, 0,
             2, 2, -1, -1, -1, 2, -1, -1, 1, 2, 2, 0,
             2, 1, 2, 2, -1, 2, -1, 0, -1, 1, 2, -1,
             -1, -1, 2, -1, -1, 2, 2, 0, 1, 2, 0, 0,
@@ -294,9 +296,9 @@ public static class EwAbilityTable
             4f, 14f, 32f, 12f, 12f, 30f, 14f, 4.375f, 20f, 0f, 0f, 4f,
             4f, 7f, 20f, 4f, 12f, 0f, 25f, 0f, 6f, 15f, 10f, 0f,
             0f, 12f, 20f, 5f, 6f, 15f, 8f, 20f, 8f, 12f, 6f, 25f,
-            10f, 12f, 14f, 15f, 4f, 0f, 0.4f, 25f, 0f, 0f, 20f, 5f,
-            12f, 25f, 3f, 14f, 4f, 9f, 25f, 6f, 12f, 25f, 3f, 14f,
-            15f, 20f, 0f, 0.4f, 0f, 3f, 0f, 0f, 4f, 4f, 4f, 4f,
+            10f, 12f, 14f, 15f, 4f, 0f, 0.4f, 30f, 0f, 0f, 30f, 25f,
+            20f, 35f, 30f, 8f, 30f, 40f, 30f, 6f, 25f, 30f, 5f, 14f,
+            20f, 25f, 0f, 0.4f, 0f, 3f, 0f, 0f, 4f, 4f, 4f, 4f,
             4f, 5f, 5f, 10f, 0f, 15f, 0.4f, 6f, 0.6f, 4f, 6f, 0f,
             0f, 0f, 30f, 0f, 0f, 30f, 25f, 5f, 10f, 20f, 6f, 4f,
             30f, 0f, 25f, 0.4f, 5f, 6f, 20f, 5f, 0f, 0.4f, 0f, 25f
@@ -312,9 +314,9 @@ public static class EwAbilityTable
             0f, 50f, 2f, 0f, 70f, 2f, 0f, 110f, 0.6f, 0f, 0f, 100f,
             0f, 1.5f, 1f, 1f, 3f, 0f, 1.5f, 0f, 0f, 1f, 60f, 0f,
             0f, 50f, 1f, 0f, 0f, 1.5f, 70f, 1f, 0f, 60f, 0f, 1f,
-            40f, 0f, 0f, 1f, 8f, 0f, 4f, 0.8f, 0f, 0f, 1f, 0f,
-            60f, 1f, 7f, 75f, 0f, 0f, 1f, 0f, 60f, 1f, 8f, 0f,
-            1f, 1.5f, 0f, 4f, 0f, 1.5f, 0f, 0f, 100f, 1f, 1f, 0f,
+            40f, 0f, 0f, 1f, 8f, 0f, 4f, 1.2f, 0f, 0f, 2f, 1.5f,
+            4f, 3f, 2.5f, 0f, 3f, 6f, 2f, 0f, 3f, 2.5f, 0f, 0f,
+            1.5f, 2f, 0f, 4f, 0f, 1.5f, 0f, 0f, 100f, 1f, 1f, 0f,
             1f, 120f, 1f, 2f, 0f, 1f, 6f, 0f, 3f, 90f, 1.5f, 0f,
             0f, 0f, 0.6f, 0f, 0f, 1f, 1f, 0f, 70f, 1f, 0f, 0f,
             2f, 0f, 1.5f, 6f, 0f, 0f, 1f, 0f, 0f, 4f, 0f, 0.4f
@@ -330,8 +332,8 @@ public static class EwAbilityTable
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 15f, 0f, 0f, 0f, 0f, 20f, 0f, 15f, 0f,
-            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 20f,
-            0f, 0f, 20f, 0f, 20f, 25f, 0f, 20f, 0f, 0f, 0f, 0f,
+            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
+            0f, 0f, 0f, 25f, 0f, 0f, 0f, 20f, 0f, 0f, 15f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 20f, 0f, 0f, 25f, 15f,
@@ -348,9 +350,9 @@ public static class EwAbilityTable
             2f, 0.2f, 1f, 0.5f, 0.4f, 0.3f, 1f, 0f, 0f, 0f, 0f, 0.2f,
             0.3f, 0.4f, 0.3f, 0.5f, 0.8f, 0f, 0.2f, 0f, 0.2f, 0.2f, 0f, 0f,
             0f, 0.2f, 0.2f, 0.6f, 0.2f, 0.3f, 0.2f, 0.2f, 1f, 0f, 0.3f, 0.2f,
-            0.3f, 0.2f, 0.5f, 0.2f, 0.2f, 0f, 0f, 0f, 0f, 0f, 0.2f, 0.5f,
-            0.2f, 0.4f, 0.5f, 0.2f, 0.3f, 1.2f, 0.2f, 0.3f, 0.2f, 0.3f, 0.2f, 0.5f,
-            0.2f, 0.2f, 0f, 0f, 0f, 0f, 0f, 0f, 0.1f, 0.1f, 0.1f, 0.2f,
+            0.3f, 0.2f, 0.5f, 0.2f, 0.2f, 0f, 0f, 0f, 0f, 0f, 0.6f, 0.5f,
+            0.8f, 1f, 1.2f, 0.8f, 0.4f, 1.5f, 0.5f, 0.3f, 0.3f, 1f, 0.3f, 0.5f,
+            0.2f, 0.3f, 0f, 0f, 0f, 0f, 0f, 0f, 0.1f, 0.1f, 0.1f, 0.2f,
             0.1f, 0.2f, 0.2f, 0.5f, 0f, 0.1f, 0f, 0.2f, 0f, 0.1f, 0.1f, 0f,
             0f, 0f, 0f, 0f, 0f, 0.2f, 0.2f, 0.3f, 0.2f, 0.2f, 1f, 0.3f,
             1f, 0f, 0.1f, 0f, 0.3f, 0.3f, 0.2f, 0.3f, 0f, 0f, 0f, 0f
@@ -384,7 +386,7 @@ public static class EwAbilityTable
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.45f, 1.2f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.3f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.3f, 0f, 0f,
-            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.7f, 0f, 0f, 0f, 0f,
+            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.9f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0.35f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
@@ -403,8 +405,8 @@ public static class EwAbilityTable
             10f, 12f, 12f, 18f, 60f, 3f, 12f, 20f, 10f, 16f, 0f, 2f,
             50f, 6f, 8f, 15f, 18f, 12f, 10f, 16f, 90f, 6f, 20f, 8f,
             12f, 120f, 150f, 16f, 18f, 45f, 30f, 0f, 2f, 50f, 6f, 10f,
-            8f, 10f, 12f, 14f, 16f, 90f, 6f, 20f, 8f, 12f, 18f, 120f,
-            16f, 14f, 300f, 30f, 45f, 0f, 2f, 50f, 6f, 8f, 6f, 10f,
+            12f, 14f, 18f, 14f, 16f, 90f, 6f, 20f, 12f, 12f, 24f, 120f,
+            16f, 14f, 300f, 30f, 30f, 0f, 2f, 50f, 6f, 8f, 6f, 10f,
             14f, 12f, 15f, 60f, 3f, 12f, 20f, 10f, 30f, 16f, 14f, 300f,
             40f, 45f, 0f, 2f, 50f, 6f, 8f, 15f, 10f, 14f, 12f, 18f,
             90f, 3f, 12f, 20f, 20f, 30f, 16f, 18f, 300f, 40f, 45f, 0f
@@ -420,9 +422,9 @@ public static class EwAbilityTable
             0f, 0f, 30f, 0f, 20f, 20f, 0f, 0f, 0f, 0f, 0f, 0f,
             30f, 35f, 30f, 50f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 1f, 2f, 1f, 2f, 0f, 1f, 0f, 0f, 1f, 1f,
-            2f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 0f, 0f, 3f,
-            0f, 3f, 2f, 0f, 1f, 0f, 0f, 2f, 0f, 3f, 2f, 0f,
-            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 1f, 2f,
+            2f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 0f, 1f, 1f,
+            2f, 2f, 2f, 2f, 2f, 0f, 1f, 2f, 1f, 2f, 2f, 0f,
+            0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 0f, 1f, 2f,
             1f, 0f, 3f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 25f, 0f, 20f, 30f, 0f, 15f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 40f, 0f
@@ -438,9 +440,9 @@ public static class EwAbilityTable
             0f, 7f, 0f, 0f, 0f, 0f, 0f, 6f, 3f, 0f, 0f, 25f,
             0f, 0f, 0f, 0f, 30f, 0f, 0f, 0f, 10f, 0f, 0.05f, 0f,
             0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0.1f, 0f, 0f,
-            0f, 0f, 0f, 0f, 0f, 2f, 0f, 0.2f, 0f, 0f, 1f, 0f,
-            1f, 0f, 0f, 2f, 0f, 0f, 1f, 0f, 1f, 0f, 0f, 0f,
-            0f, 0f, 0f, 0f, 3f, 0.2f, 0f, 0f, 1f, 1f, 0f, 0f,
+            0f, 0f, 0f, 0f, 0f, 2f, 0f, 0f, 0f, 0f, 0f, 0f,
+            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
+            0f, 0f, 0f, 0f, 0f, 0.2f, 0f, 0f, 1f, 1f, 0f, 0f,
             0f, 1f, 0f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f,
             0f, 3f, 3f, 0f, 0f, 15f, 0f, 10f, 0f, 0f, 20f, 0f,
             0f, 0f, 0f, 0f, 10f, 0f, 0f, 0f, 0f, 0f, 0f, 0f
@@ -456,9 +458,9 @@ public static class EwAbilityTable
             0f, 7f, 0f, 0f, 0f, 0f, 0f, 6f, 3f, 0f, 0f, 25f,
             0f, 0f, 0f, 0f, 30f, 0f, 0f, 0f, 10f, 0f, 0.05f, 0f,
             0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0.1f, 0f, 0f,
-            0f, 0f, 0f, 0f, 0f, 2f, 0f, 0.2f, 0f, 0f, 1f, 0f,
-            1f, 0f, 0f, 2f, 0f, 0f, 1f, 0f, 1f, 0f, 0f, 0f,
-            0f, 0f, 0f, 0f, 3f, 0.2f, 0f, 0f, 1f, 1f, 0f, 0f,
+            0f, 0f, 0f, 0f, 0f, 2f, 0f, 0f, 0f, 0f, 0f, 0f,
+            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
+            0f, 0f, 0f, 0f, 0f, 0.2f, 0f, 0f, 1f, 1f, 0f, 0f,
             0f, 1f, 0f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f,
             0f, 3f, 3f, 0f, 0f, 15f, 0f, 10f, 0f, 0f, 20f, 0f,
             0f, 0f, 0f, 0f, 10f, 0f, 0f, 0f, 0f, 0f, 0f, 0f
@@ -474,8 +476,8 @@ public static class EwAbilityTable
             2f, 2f, 24f, 5f, 6f, 12f, 16f, 2.5f, 1.5f, 0f, 0f, 10f,
             15f, 22.5f, 17.5f, 0.625f, 75f, 0f, 0f, 0f, 7.5f, 5f, 0.4f, 0f,
             0f, 2.5f, 9f, 13f, 3f, 20f, 4f, 2f, 40f, 0.8f, 2f, 10f,
-            18f, 6f, 40f, 2f, 3f, 0f, 0f, 1.1f, 0f, 0f, 5f, 15f,
-            2f, 6f, 13f, 8f, 2.5f, 40f, 6f, 2f, 5f, 5f, 3f, 35f,
+            18f, 6f, 40f, 2f, 3f, 0f, 0f, 2.2f, 0f, 0f, 7f, 6f,
+            3f, 16f, 22f, 12f, 2.5f, 45f, 6f, 2f, 2f, 18f, 2f, 35f,
             2f, 2f, 0f, 0f, 0f, 0.8f, 0f, 0f, 2f, 8f, 4f, 10f,
             1.2f, 6f, 20f, 40f, 0f, 0f, 0f, 3f, 0f, 2f, 2f, 0f,
             0f, 0f, 1.2f, 0f, 0f, 6f, 12f, 2.5f, 10f, 4f, 14f, 2f,
@@ -492,8 +494,8 @@ public static class EwAbilityTable
             2f, 2f, 24f, 5f, 6f, 12f, 16f, 2.5f, 1.5f, 0f, 0f, 10f,
             15f, 22.5f, 17.5f, 0.625f, 75f, 0f, 0f, 0f, 7.5f, 5f, 0.4f, 0f,
             0f, 2.5f, 9f, 13f, 3f, 20f, 4f, 2f, 40f, 0.8f, 2f, 10f,
-            18f, 6f, 40f, 2f, 3f, 0f, 0f, 1.1f, 0f, 0f, 5f, 15f,
-            2f, 6f, 13f, 8f, 2.5f, 40f, 6f, 2f, 5f, 5f, 3f, 35f,
+            18f, 6f, 40f, 2f, 3f, 0f, 0f, 2.2f, 0f, 0f, 7f, 6f,
+            3f, 16f, 22f, 12f, 2.5f, 45f, 6f, 2f, 2f, 18f, 2f, 35f,
             2f, 2f, 0f, 0f, 0f, 0.8f, 0f, 0f, 2f, 8f, 4f, 10f,
             1.2f, 6f, 20f, 40f, 0f, 0f, 0f, 3f, 0f, 2f, 2f, 0f,
             0f, 0f, 1.2f, 0f, 0f, 6f, 12f, 2.5f, 10f, 4f, 14f, 2f,
@@ -511,7 +513,7 @@ public static class EwAbilityTable
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 3, 0, 0, 4, 0, 2, 6, 0, 0, 5, 0,
             0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            3, 0, 0, 0, 6, 0, 0, 5, 0, 0, 4, 0,
+            4, 0, 0, 0, 6, 0, 0, 5, 5, 0, 6, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0,
             5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 6, 0, 4, 0, 8,
@@ -529,7 +531,7 @@ public static class EwAbilityTable
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0.3f, 0f, 0f, 1f, 0f, 0.3f, 1f, 0f, 0f, 1f, 0f,
             0f, 1f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
-            0.3f, 0f, 0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f, 1f, 0f,
+            0.4f, 0f, 0f, 0f, 1f, 0f, 0f, 1f, 1f, 0f, 1f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.25f, 0f, 0f, 0f,
             1f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 1.5f, 0f, 0.5f, 0f, 1f,
@@ -547,7 +549,7 @@ public static class EwAbilityTable
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 4f, 0f, 0f, 6f, 0f, 0f, 5f, 0f,
             0f, 5f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
-            0f, 0f, 0f, 0f, 6f, 0f, 0f, 5f, 0f, 0f, 4f, 0f,
+            2f, 0f, 0f, 0f, 6f, 0f, 0f, 5f, 5f, 0f, 6f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             5f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 9f, 0f, 2f, 0f, 8f,
@@ -565,8 +567,8 @@ public static class EwAbilityTable
             2, 2, 2, 1, 2, 0, 1, 0, 2, 1, 2, 0,
             0, 2, 2, 2, 2, 1, 2, 1, 2, 2, 2, 1,
             2, 2, 2, 1, 2, 0, 0, 1, 0, 0, 2, 2,
-            2, 1, 2, 2, 2, 2, 1, 2, 2, 1, 2, 2,
-            1, 1, 0, 0, 0, 1, 0, 0, 2, 1, 1, 2,
+            2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+            1, 2, 0, 0, 0, 1, 0, 0, 2, 1, 1, 2,
             1, 2, 1, 2, 0, 1, 0, 2, 0, 2, 1, 0,
             0, 0, 1, 0, 0, 1, 2, 2, 2, 1, 2, 2,
             2, 0, 1, 0, 2, 2, 1, 2, 0, 0, 0, 1
@@ -582,9 +584,9 @@ public static class EwAbilityTable
             0, 0, 0, 0, 2, 2, 2, 128, 256, 16, 0, 128,
             128, 128, 256, 640, 128, 1032, 320, 0, 128, 260, 0, 16,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 16386, 2, 2,
-            2, 2, 2, 4, 32, 0, 2048, 0, 16, 0, 0, 0,
-            0, 512, 0, 0, 0, 0, 2, 2, 2, 514, 2, 2,
-            4, 32, 4096, 2048, 0, 0, 16, 0, 0, 0, 512, 0,
+            2, 2, 2, 4, 32, 0, 2048, 0, 16, 0, 0, 32768,
+            0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2,
+            4, 32, 4096, 2048, 65536, 0, 16, 0, 0, 0, 512, 0,
             512, 0, 0, 0, 1032, 64, 2048, 0, 2048, 4, 32, 4096,
             8192, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 1032, 64, 2048, 0, 2, 4, 32, 4096, 2048, 0, 0

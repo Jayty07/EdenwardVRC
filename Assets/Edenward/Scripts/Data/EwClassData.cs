@@ -30,13 +30,13 @@ public static class EwClassData
 
     public static string[] ResourceName()
     {
-        return new string[] { "CHARGE", "MOMENTUM", "CELLS", "THREADS", "EDGE", "HEAT" };
+        return new string[] { "CHARGE", "MOMENTUM", "CELLS", "FOCUS", "EDGE", "HEAT" };
     }
 
-    /// <summary>The resource's top: Charge, Momentum and Heat run to 100, Cells to 4, Threads and Edge to 5.</summary>
+    /// <summary>The resource's top: Charge, Momentum, Focus and Heat run to 100, Cells to 4, Edge to 5.</summary>
     public static float[] ResourceMax()
     {
-        return new float[] { 100f, 100f, 4f, 5f, 5f, 100f };
+        return new float[] { 100f, 100f, 4f, 100f, 5f, 100f };
     }
 
     /// <summary>The resource bar's colour, as red, green and blue in turn for each class.</summary>
@@ -55,11 +55,12 @@ public static class EwClassData
 
     /// <summary>
     /// How the resource moves on its own, a share of its top each second: Cells refill always, as the Medic's
-    /// actuators do; Heat vents always; the others fade only out of combat.
+    /// actuators do; Heat vents always; Focus refills fast out of combat and not at all in it, so a long
+    /// fight slowly wears it down; the others fade only out of combat.
     /// </summary>
     public static float[] ResourceDrift()
     {
-        return new float[] { -0.05f, -0.05f, 0.0625f, -0.05f, -0.05f, -0.05f };
+        return new float[] { -0.05f, -0.05f, 0.0625f, 0.1f, -0.05f, -0.05f };
     }
 
     /// <summary>Whether the resource drifts in combat too, not only out of it.</summary>
@@ -68,10 +69,10 @@ public static class EwClassData
         return new bool[] { false, false, true, false, false, true };
     }
 
-    /// <summary>Whether a class starts full: the Mender's Cells do.</summary>
+    /// <summary>Whether a class starts full: the Mender's Cells and the Weaver's Focus do.</summary>
     public static bool[] StartFull()
     {
-        return new bool[] { false, false, true, false, false, false };
+        return new bool[] { false, false, true, true, false, false };
     }
 
     /// <summary>The weapon attack of each arm, main then off, class by class. The Tinkerer's off hand marks a foe for its bots; the rifle shoots straighter with that hand on it.</summary>
@@ -112,8 +113,8 @@ public static class EwClassData
             EwAbilityTable.ARC_DISCHARGE, EwAbilityTable.STATIC_LANCE, EwAbilityTable.FIELD_BURST, EwAbilityTable.OVERLOAD_FIELD, EwAbilityTable.COLLIDER,
             EwAbilityTable.MENDING_EMISSION, EwAbilityTable.TRIAGE_BEAM, EwAbilityTable.RESTORATIVE_FIELD, EwAbilityTable.PARALYZE_PULSE, EwAbilityTable.SURGE_HEAL,
 
-            EwAbilityTable.LASH, EwAbilityTable.NEEDLESTORM, EwAbilityTable.UNSPOOL, EwAbilityTable.THREADSPIKE, EwAbilityTable.SHEAR,
-            EwAbilityTable.MEND_THREAD, EwAbilityTable.SOOTHING_SPIRAL, EwAbilityTable.WARDING_WEAVE, EwAbilityTable.SNAP, EwAbilityTable.LIFE_KNOT,
+            EwAbilityTable.WARP_LANCE, EwAbilityTable.TWIN_WEAVE, EwAbilityTable.PHANTOM_BLADES, EwAbilityTable.SUNDERING_LINE, EwAbilityTable.MIND_BURST,
+            EwAbilityTable.MENDING_LINE, EwAbilityTable.SOOTHING_LANE, EwAbilityTable.WARDING_WEAVE, EwAbilityTable.SNAP, EwAbilityTable.LIFE_WEAVE,
 
             EwAbilityTable.SHRED, EwAbilityTable.IMPALE, EwAbilityTable.EVISCERATE, EwAbilityTable.WHIRLING_CLAWS, EwAbilityTable.RUPTURE,
             EwAbilityTable.STAGGER, EwAbilityTable.PROVOKING_STRIKE, EwAbilityTable.FERAL_STANCE, EwAbilityTable.NANO_SKIN, EwAbilityTable.SMOKE_VEIL,

@@ -35,7 +35,8 @@ Columns of abilities.csv:
   flags        any of: mend (heals while Mending Rounds is on), heal, interrupt, toggle, dash, slow, taunt, sword (the Vanguard's
                main-arm wheel only), cannon (the Vanguard's off-arm wheel only), finisher (spends all; power per point),
                stance, guard (a is the share cut, b the seconds, with no shape), haste, stealth, channel (a stream:
-               while its input is held it lands every repeat seconds, for up to hold seconds). Separate with spaces
+               while its input is held it lands every repeat seconds, for up to hold seconds), echo (lands again 0.5 s
+               later), amplify (the next three lines are 50% longer and twice as wide). Separate with spaces
   tier         for a wheel ability, the number its tiers 1 and 3 each raise by 10%: damage, healing, shield (the size
                of a shield), guard (the share of damage a guard or stance cuts), duration (how long its effect lasts)
                or cooldown (10% shorter). An attack raises damage, a heal healing, a utility ability its cooldown.
@@ -55,7 +56,7 @@ SLOTS = ['none', 'weapon', 'wheel', 'mobility', 'signature', 'enemy']
 GROUPS = ['none', 'assault', 'support', 'utility']
 SHAPES = ['circle', 'cone', 'rect', 'ring']                                       # EwGeo's shape numbers
 HITS = ['none', 'first', 'all']
-FLAGS = ['mend', 'heal', 'interrupt', 'toggle', 'dash', 'slow', 'taunt', 'sword', 'cannon', 'finisher', 'stance', 'guard', 'haste', 'stealth', 'channel']
+FLAGS = ['mend', 'heal', 'interrupt', 'toggle', 'dash', 'slow', 'taunt', 'sword', 'cannon', 'finisher', 'stance', 'guard', 'haste', 'stealth', 'channel', 'echo', 'amplify']
 TIERS = ['none', 'damage', 'healing', 'shield', 'guard', 'duration', 'cooldown']
 NUMBERS = ['a', 'b', 'range', 'cast', 'hold', 'repeat', 'cooldown', 'cost', 'gain', 'gain_full', 'power', 'power_full',
            'pulse_gap', 'linger']
@@ -185,7 +186,8 @@ def abilities():
              'cannon': "only on the Vanguard's off-arm wheel", 'finisher': 'spends all of the resource; power is per point',
              'stance': 'the tank stance, switched on and off', 'guard': 'cuts damage taken by a (a share) for b seconds',
              'haste': 'party haste for 40 s, then Burned Out', 'stealth': 'vanish until the next attack',
-             'channel': 'held: lands every repeat seconds for up to hold seconds'}
+             'channel': 'held: lands every repeat seconds for up to hold seconds',
+             'echo': 'lands again 0.5 s after it lands', 'amplify': 'makes the next three lines bigger'}
     for n, fl in enumerate(FLAGS):
         L.append('    public const int FLAG_%s = %d;%s// %s' % (fl.upper(), 1 << n, ' ' * (12 - len(fl) - len(str(1 << n))), notes[fl]))
     L += ['', '    // What tiers 1 and 3 of a wheel ability each raise by 10%, in TierKind().']

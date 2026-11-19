@@ -24,7 +24,7 @@ ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 CSV = os.path.join(ROOT, 'Data', 'abilities.csv')
 PAGE = os.path.join(ROOT, 'Tools', 'ui', 'ability_page.json')
 
-RESOURCE = {'mender': 'CELLS', 'weaver': 'THREADS', 'shade': 'EDGE', 'tinkerer': 'HEAT'}
+RESOURCE = {'mender': 'CELLS', 'weaver': 'FOCUS', 'shade': 'EDGE', 'tinkerer': 'HEAT'}
 
 # weapon, mobility and signature rows: key, name, slot, shape, a, b, repeat, cooldown, gain, power, hits, flags, note
 CORE = {
@@ -36,11 +36,11 @@ CORE = {
          'All four Cells at once and 10 s of 20% more healing and damage. The cooldown starts when it ends'),
     ],
     'weaver': [
-        ('thread_bolt', 'Thread Bolt', 'weapon', 'rect', 25, 0.8, 0.7, 0, 0.2, 1.1, 'first', '',
-         'A bolt from the focus to the first foe on the line. A fifth of a Thread a hit'),
+        ('thread_bolt', 'Thread Bolt', 'weapon', 'rect', 30, 1.2, 0.9, 0, 0, 2.2, 'first', '',
+         'A bolt from the focus: its 30 m line fills for 0.45 s, following the aim, then hits the first foe on it. Free: Focus is only for abilities'),
         ('unravel', 'Unravel', 'mobility', 'none', 0, 0, 0, 2, 0, 0, 'none', 'dash', 'The Weaver\'s dash, with a dash charge'),
         ('tapestry', 'Tapestry', 'signature', 'none', 0, 0, 0, 50, 0, 0, 'none', '',
-         '10 s in which large casts spend no Threads and everything deals 20% more. The cooldown starts when it ends'),
+         '10 s in which abilities cost no Focus, every line is amplified and everything deals 20% more. The cooldown starts when it ends'),
     ],
     'shade': [
         ('claw_strike', 'Claw Strike', 'weapon', 'rect', 3, 1.5, 0.35, 0, 0.2, 0.8, 'first', '',
@@ -118,47 +118,54 @@ K['mender'] = [
      'Probes that shield every ally within 10 m for 8% of their health.', 'Probes follow each ally for 8 s', 'The shield is 12%'),
 ]
 K['weaver'] = [
-    ('lash', 'Lash', 'assault', 1, 'rect', 20, 1, 0, 0.2, 6, 0, 1, 5, 0, 0, 0, 'all', '', 'damage', 'BUILDER', 'DAMAGE', True,
-     'A thread whipped through every foe on the line: 5 shots and a Thread.', 'Slows the first foe by 20% for 2 s', 'A second lash 0.5 s later for half'),
-    ('needlestorm', 'Needlestorm', 'assault', 3, 'circle', 5, 0, 20, 0.5, 10, 3, 0, 15, 0, 0, 0, 'all', '', 'damage', 'SPENDER', 'DAMAGE', True,
-     'A large cast: needles over a placed circle, 15 shots to every foe.', 'The circle is 7 m', 'Two more Threads back if it hits three foes'),
-    ('unspool', 'Unspool', 'assault', 6, 'cone', 12, 60, 0, 0.2, 8, 0, 1, 2, 3, 0.3, 0, 'all', '', 'damage', 'BUILDER', 'DAMAGE', True,
-     'Three bursts down a cone, 2 shots each, and a Thread.', 'A fourth burst', 'Each burst after the first is 20% stronger'),
-    ('threadspike', 'Threadspike', 'assault', 8, 'rect', 25, 1, 0, 0.4, 10, 3, 0, 6, 0, 0, 0, 'first', 'finisher', 'damage', 'FINISHER', 'DAMAGE', True,
-     'Spends every Thread, at least 3: 6 shots a Thread to the first foe.', 'Double against an Exposed foe', 'Passes through to every foe on the line'),
-    ('shear', 'Shear', 'assault', 10, 'ring', 3, 7, 20, 0.5, 12, 2, 0, 13, 0, 0, 0, 'all', '', 'damage', 'SPENDER', 'DAMAGE', True,
-     'A placed ring from 3 to 7 m: 13 shots to every foe in it.', 'Slows foes hit by 30%', 'The ring closes to a circle 0.5 s later for half'),
-    ('weft_barrage', 'Weft Barrage', 'assault', 14, 'cone', 14, 75, 0, 0.2, 14, 0, 2, 8, 0, 0, 0, 'all', '', 'damage', 'BUILDER', 'DAMAGE', True,
-     'A wide cone of threads: 8 shots and two Threads.', 'Three Threads', 'The cone is 18 m'),
-    ('fray', 'Fray', 'assault', 18, 'circle', 4, 0, 20, 0.3, 16, 1, 0, 2.5, 6, 1, 6, 'all', '', 'damage', 'LASTING', 'DAMAGE', True,
-     'A placed knot that pulses 6 times for 2.5 shots.', 'Eight pulses', 'Foes in it take 10% more from the Weaver'),
-    ('cataclysm', 'Cataclysm', 'assault', 26, 'circle', 9, 0, 25, 1.2, 90, 0, 0, 40, 0, 0, 0, 'all', '', 'damage', 'BIG STRIKE', 'DAMAGE', True,
-     'After 1.2 s, 40 shots to every foe in a placed circle of 9 m.', 'The wind-up is 0.8 s', 'Gives all five Threads'),
-    ('mend_thread', 'Mend Thread', 'support', 2, 'rect', 25, 1, 0, 0.2, 6, 0, 1, 6, 0, 0, 0, 'first', 'heal', 'healing', 'BUILDER', 'HEALING', True,
-     'Heals the first ally on the line for 6 shots, and a Thread.', 'Heals 20% more below 40% health', 'Also heals a second ally'),
+    # after WildStar's Esper: long, wide lines with a cast, a few that make lines bigger, and phantasms
+    ('warp_lance', 'Warp Lance', 'assault', 1, 'rect', 30, 2, 0, 0.6, 6, 1, 0, 7, 0, 0, 0, 'all', '', 'damage', 'LINE', 'DAMAGE', True,
+     'After 0.6 s, a 30 m lance of warped thread: 7 shots to every foe on it.', 'The line is 3 m wide', 'A second lance 0.5 s later for half'),
+    ('twin_weave', 'Twin Weave', 'assault', 3, 'rect', 25, 1.5, 0, 0.5, 10, 1, 0, 6, 0, 0, 0, 'all', 'echo', 'damage', 'LINE', 'DAMAGE', True,
+     'A line of 6 shots to every foe on it, and the same line again 0.5 s after it lands.', 'The second line is 50% wider', 'A third line'),
+    ('phantom_blades', 'Phantom Blades', 'assault', 6, 'rect', 20, 4, 0, 0.8, 12, 2, 0, 3, 4, 0.4, 2, 'all', '', 'damage', 'LINE', 'DAMAGE', True,
+     'After 0.8 s, phantom blades rake a wide 20 m lane 4 times for 3 shots.', 'Six rakes', 'Foes hit take 10% more from lines for 6 s'),
+    ('sundering_line', 'Sundering Line', 'assault', 8, 'rect', 35, 3, 0, 1.0, 14, 2, 0, 16, 0, 0, 0, 'all', '', 'damage', 'BIG LINE', 'DAMAGE', True,
+     'After a second, 16 shots along a 35 m line 3 m wide.', 'Double against an Exposed foe', 'Removes an armor pip from every foe hit'),
+    ('mind_burst', 'Mind Burst', 'assault', 10, 'rect', 30, 2.5, 0, 1.2, 18, 2, 0, 22, 0, 0, 0, 'all', '', 'damage', 'BIG LINE', 'DAMAGE', True,
+     'After 1.2 s, a burst along a 30 m line: 22 shots to every foe on it.', 'The wind-up is 0.9 s', 'Resets Warp Lance'),
+    ('loom_barrage', 'Loom Barrage', 'assault', 14, 'circle', 8, 0, 25, 0.8, 14, 2, 0, 12, 0, 0, 0, 'all', '', 'damage', 'PLACED AREA', 'DAMAGE', True,
+     'A swarm of spectral threads on a placed circle of 8 m: 12 shots to every foe in it.', 'The circle is 10 m', 'A second swarm 1 s later for half'),
+    ('unravelling_lane', 'Unravelling Lane', 'assault', 18, 'rect', 30, 3, 0, 0.4, 16, 2, 0, 2.5, 6, 1, 6, 'all', '', 'damage', 'LASTING', 'DAMAGE', True,
+     'A 30 m lane that stays and hurts every foe in it 6 times for 2.5 shots.', 'Eight pulses', 'Foes in it are slowed by 20%'),
+    ('grand_warp', 'Grand Warp', 'assault', 26, 'rect', 40, 6, 0, 1.5, 90, 0, 0, 45, 0, 0, 0, 'all', '', 'damage', 'BIG STRIKE', 'DAMAGE', True,
+     'After 1.5 s, the world bends along a 40 m line 6 m wide: 45 shots to every foe on it.', 'The wind-up is 1 s', 'Leaves an Unravelling Lane'),
+    ('mending_line', 'Mending Line', 'support', 2, 'rect', 30, 2, 0, 0.5, 6, 1, 0, 6, 0, 0, 0, 'all', 'heal', 'healing', 'LINE HEAL', 'HEALING', True,
+     'After 0.5 s, heals every ally on a 30 m line for 6 shots.', 'The line is 3 m wide', 'Heals 20% more below 40% health'),
     ('warding_weave', 'Warding Weave', 'support', 5, 'circle', 6, 0, 20, 0.3, 20, 2, 0, 2, 5, 1, 5, 'all', 'heal', 'healing', 'PLACED AREA', 'HEALING', True,
      'A placed weave that heals 5 times for 2 shots.', 'Lasts 2 s longer', 'Allies inside take 10% less damage'),
-    ('soothing_spiral', 'Soothing Spiral', 'support', 7, 'cone', 12, 60, 0, 0.2, 8, 0, 1, 5, 0, 0, 0, 'all', 'heal', 'healing', 'BUILDER', 'HEALING', True,
-     'Heals every ally in a cone for 5 shots, and a Thread.', 'The cone is 90 degrees', 'Two Threads'),
-    ('life_knot', 'Life Knot', 'support', 12, 'rect', 25, 1, 0, 0.3, 12, 3, 0, 5, 0, 0, 0, 'first', 'heal finisher', 'healing', 'FINISHER', 'HEALING', True,
-     'Spends every Thread, at least 3: heals the first ally for 5 shots a Thread.', 'Heals 30% more below 30% health', 'Also heals every ally on the line for half'),
-    ('sanctuary_ring', 'Sanctuary Ring', 'support', 16, 'ring', 3, 8, 0, 0.2, 18, 2, 0, 3, 4, 1, 4, 'all', 'heal', 'healing', 'PLACED AREA', 'HEALING', True,
-     'A ring round the Weaver that heals 4 times for 3 shots.', 'Six pulses', 'The ring fills to a circle'),
+    ('soothing_lane', 'Soothing Lane', 'support', 7, 'rect', 25, 3, 0, 0.3, 12, 1, 0, 2, 5, 1, 5, 'all', 'heal', 'healing', 'HEAL OVER TIME', 'HEALING', True,
+     'A 25 m lane that stays and heals every ally in it 5 times for 2 shots.', 'Seven pulses', 'The lane is 4 m wide'),
+    ('life_weave', 'Life Weave', 'support', 12, 'rect', 30, 2.5, 0, 1.0, 12, 2, 0, 18, 0, 0, 0, 'all', 'heal', 'healing', 'BIG HEAL', 'HEALING', True,
+     'After a second, heals every ally on a 30 m line 2.5 m wide for 18 shots.', 'Heals 30% more below 30% health', 'The wind-up is 0.7 s'),
+    ('mirage_mender', 'Mirage Mender', 'support', 16, 'circle', 5, 0, 15, 0.3, 24, 2, 0, 2, 6, 1, 6, 'all', 'heal', 'healing', 'PHANTASM', 'HEALING', True,
+     'A placed phantasm of the Weaver that heals everyone within 5 m of it 6 times for 2 shots, the Weaver too.', 'Eight pulses', 'It follows the Weaver'),
     ('great_mending', 'Great Mending', 'support', 28, 'circle', 14, 0, 0, 0.5, 120, 0, 0, 35, 0, 0, 0, 'all', 'heal', 'healing', 'BIG HEAL', 'HEALING', True,
-     'After half a second, heals every ally within 14 m for 35 shots.', 'Gives all five Threads', 'Heals 30% more on allies below 30% health'),
+     'After half a second, heals every ally within 14 m for 35 shots.', 'Restores 20 Focus', 'Heals 30% more on allies below 30% health'),
     ('woven_shield', 'Woven Shield', 'support', 30, 'circle', 14, 0, 0, 0.2, 150, 0, 0, 0, 0, 0, 0, 'all', '', 'shield', 'SHIELD', 'PROTECTION', False,
      'Shields every ally within 14 m for 20% of their health for 8 s.', 'Lasts 12 s', 'The shield is 30%'),
-    ('snap', 'Snap', 'utility', 4, 'rect', 15, 1, 0, 0.2, 16, 0, 0, 2, 0, 0, 0, 'first', 'interrupt', 'cooldown', 'INTERRUPT', 'CONTROL', True,
-     'Two shots and an interrupt on the first foe on the line.', 'Breaking a cast gives a Thread', 'Breaking a cast resets the cooldown'),
-    ('binding_thread', 'Binding Thread', 'utility', 13, 'rect', 20, 1.5, 0, 0.2, 14, 0, 0, 2, 0, 0, 0, 'first', 'slow', 'cooldown', 'SLOW', 'CONTROL', True,
-     'Two shots, and the first foe on the line is slowed.', 'Roots for 1.5 s first', 'Binds every foe on the line'),
+    ('snap', 'Snap', 'utility', 4, 'rect', 20, 1.5, 0, 0.2, 16, 0, 0, 2, 0, 0, 0, 'first', 'interrupt', 'cooldown', 'INTERRUPT', 'CONTROL', True,
+     'Two shots and an interrupt on the first foe on a 20 m line.', 'Breaking a cast restores 5 Focus', 'Breaking a cast resets the cooldown'),
+    ('binding_thread', 'Binding Thread', 'utility', 13, 'rect', 25, 2, 0, 0.3, 14, 0, 0, 2, 0, 0, 0, 'all', 'slow', 'cooldown', 'SLOW', 'CONTROL', True,
+     'Two shots, and every foe on a 25 m line is slowed.', 'Roots for 1.5 s first', 'The line is 3 m wide'),
     ('quickweave', 'Quickweave', 'utility', 20, 'none', 0, 0, 0, 0, 300, 0, 0, 0, 0, 0, 0, 'none', 'haste', 'cooldown', 'PARTY HASTE', 'CONTROL', True,
      '30% haste for 40 s, then Burned Out for 10 minutes. Reaches only the Weaver until parties are synced.', '', ''),
     ('veil', 'Veil', 'utility', 22, 'none', 0.4, 4, 0, 0, 30, 0, 0, 0, 0, 0, 0, 'none', 'guard', 'cooldown', 'SELF-DEFENCE', 'PROTECTION', True,
      '4 s with 40% less damage from everything.', 'Lasts 6 s', 'Also clears slows'),
-    ('gather_threads', 'Gather Threads', 'utility', 24, 'none', 0, 0, 0, 0, 45, 0, 3, 0, 0, 0, 0, 'none', '', 'cooldown', 'RESOURCE', 'CHARGE', True,
-     'Three Threads at once.', 'Four Threads', 'The next large cast is 20% stronger'),
+    ('amplify', 'Amplify', 'utility', 24, 'none', 0, 0, 0, 0, 30, 1, 0, 0, 0, 0, 0, 'none', 'amplify', 'cooldown', 'LINE SUPPORT', 'CONTROL', True,
+     'The next three lines within 15 s reach 50% further and are twice as wide.', 'Four lines', 'Amplified lines deal 10% more'),
 ]
+# rows that took over an earlier ability's id, so saved action sets keep pointing at a Weaver ability
+RENAMED = {
+    'warp_lance': 'lash', 'twin_weave': 'needlestorm', 'phantom_blades': 'unspool', 'sundering_line': 'threadspike', 'mind_burst': 'shear',
+    'loom_barrage': 'weft_barrage', 'unravelling_lane': 'fray', 'grand_warp': 'cataclysm', 'mending_line': 'mend_thread',
+    'soothing_lane': 'soothing_spiral', 'life_weave': 'life_knot', 'mirage_mender': 'sanctuary_ring', 'amplify': 'gather_threads',
+}
 K['shade'] = [
     ('shred', 'Shred', 'assault', 1, 'cone', 4, 100, 0, 0.1, 6, 0, 1, 2, 3, 0.25, 0, 'all', '', 'damage', 'BUILDER', 'DAMAGE', True,
      'Three quick rakes, 2 shots each to every foe in front, and an Edge.', 'Two Edge from behind', 'A fourth rake'),
@@ -294,6 +301,10 @@ if __name__ == '__main__':
                                hits=hits, flags=flags, tier=tier, note=desc))
     for w in wanted:
         r = by_key.get(w['key'])
+        if r is None and w['key'] in RENAMED:
+            r = by_key.pop(RENAMED[w['key']], None)
+            if r is not None:
+                by_key[w['key']] = r
         if r is None:
             r = {f: '' for f in fields}
             r['id'] = str(next_id)

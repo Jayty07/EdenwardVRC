@@ -311,6 +311,13 @@ public class EwCombat : UdonSharpBehaviour
     private Vector3[] castOrigin;
     private float[] castYaw;
     private bool[] castMarked;                // a Tinkerer's bot that follows the marked foe
+    private float[] castSize;                 // how much a cast's line was amplified: its length, then its width, cast by cast
+    private float resolveA = 1f;              // the landing cast's amplification, for Resolve
+    private float resolveB = 1f;
+    private float echoA = 1f;                 // the next echo's amplification
+    private float echoB = 1f;
+    private int amplifyLeft;                  // the Weaver's Amplify: lines still to be made bigger, and until when
+    private float amplifyUntil = -10f;
     // the Shade's crouch, set on the Settings page
     private bool crouchOn = true;
     private float crouchShare = 0.7f;
@@ -464,6 +471,7 @@ public class EwCombat : UdonSharpBehaviour
         castOrigin = new Vector3[MaxCasts];
         castYaw = new float[MaxCasts];
         castMarked = new bool[MaxCasts];
+        castSize = new float[MaxCasts * 2];
         emitTelegraph = new int[Arms];
         emitTelegraph[0] = -1;
         emitTelegraph[1] = -1;
@@ -872,7 +880,7 @@ public class EwCombat : UdonSharpBehaviour
             }
         }
         if (c < 0) return false;
-        int t = telegraphs._Show(EwTelegraphs.SOURCE_OWN, abShape[ab], at, yaw, abA[ab], abB[ab]);
+        int t = telegraphs._Show(EwTelegraphs.SOURCE_OWN, abShape[ab], at, yaw, abA[ab] * echoA, abB[ab] * echoB);
         if (t < 0) return false;
         telegraphs._Timed(t, delay, 0f);
         castUsed[c] = true;
@@ -889,6 +897,9 @@ public class EwCombat : UdonSharpBehaviour
         castYaw[c] = yaw;
         castHeld[c] = held;
         castScale[c] = -share;            // a negative share marks an echo
+        castSize[c * 2] = echoA;
+        castSize[c * 2 + 1] = echoB;
+        castMarked[c] = false;
         return true;
     }
 
@@ -1605,6 +1616,7 @@ public class EwCombat : UdonSharpBehaviour
         if (ab == EwAbilityTable.OVERDRIVE) return overdrive;
         if ((abFlags[ab] & EwAbilityTable.FLAG_STANCE) != 0) return stance && ab == stanceAb;
         if ((abFlags[ab] & EwAbilityTable.FLAG_CHANNEL) != 0) return channelAb == ab;
+        if ((abFlags[ab] & EwAbilityTable.FLAG_AMPLIFY) != 0) return amplifyLeft > 0 && now < amplifyUntil;
         if ((abFlags[ab] & EwAbilityTable.FLAG_GUARD) != 0) return now < guardUntil && ab == guardAb;
         if ((abFlags[ab] & EwAbilityTable.FLAG_HASTE) != 0) return now < hasteUntil;
         if ((abFlags[ab] & EwAbilityTable.FLAG_STEALTH) != 0) return stealthed;
@@ -1705,6 +1717,12 @@ public class EwCombat : UdonSharpBehaviour
             guardCut = abA[ab];
             guardUntil = now + abB[ab];
             Say(abName[ab] + ": " + Mathf.RoundToInt((1f - GuardLets(ab, guardCut)) * 100f).ToString() + "% less damage for " + abB[ab].ToString("0") + " s");
+        }
+        if ((flags & EwAbilityTable.FLAG_AMPLIFY) != 0)
+        {
+            amplifyLeft = 3;
+            amplifyUntil = now + 15f;
+            Say(abName[ab] + ": the next three lines are 50% longer and twice as wide");
         }
         if ((flags & EwAbilityTable.FLAG_STEALTH) != 0)
         {
@@ -2173,13 +2191,22 @@ public class EwCombat : UdonSharpBehaviour
                 Vector3 at = Feet();
                 float yaw = AimYaw(hand) + WeaponSpread(ab);
                 if (ab == EwAbilityTable.MARKING_DART) lastMarkShotAt = now;
-                if (playerClass != EwClassData.MENDER)
+                if (playerClass == EwClassData.WEAVER)
                 {
-                    int t = telegraphs._Show(heals ? EwTelegraphs.SOURCE_HEAL : EwTelegraphs.SOURCE_OWN, abShape[ab], at, yaw, abA[ab], abB[ab]);
-                    if (t >= 0) telegraphs._LandQuiet(t);
+                    // the Weaver's bolt is cast, not shot: its line fills for a moment along the aim, then lands
+                    float castFor = now < hasteUntil ? 0.45f / 1.3f : 0.45f;
+                    Echo(ab, at, yaw, castFor, 0f, 1f, true, hand, SideOfArm(arm));
                 }
-                hitSide = SideOfArm(arm);
-                Resolve(ab, at, yaw, 0f, heals);
+                else
+                {
+                    if (playerClass != EwClassData.MENDER)
+                    {
+                        int t = telegraphs._Show(heals ? EwTelegraphs.SOURCE_HEAL : EwTelegraphs.SOURCE_OWN, abShape[ab], at, yaw, abA[ab], abB[ab]);
+                        if (t >= 0) telegraphs._LandQuiet(t);
+                    }
+                    hitSide = SideOfArm(arm);
+                    Resolve(ab, at, yaw, 0f, heals);
+                }
             }
         }
 
@@ -2384,7 +2411,17 @@ public class EwCombat : UdonSharpBehaviour
         bool placed = abRange[ab] > 0f;
         Vector3 at = placed ? PlaceAt(ab, hand) : Feet();
         float yaw = placed ? 0f : AbilityYaw(ab, hand);
-        int t = telegraphs._Show(heals ? EwTelegraphs.SOURCE_HEAL : EwTelegraphs.SOURCE_OWN, abShape[ab], at, yaw, abA[ab], abB[ab]);
+        // the Weaver's Amplify, and Tapestry, make a line 50% longer and twice as wide
+        float sizeA = 1f;
+        float sizeB = 1f;
+        bool tapestry = playerClass == EwClassData.WEAVER && now < surgeUntil;
+        if (abShape[ab] == EwGeo.SHAPE_RECT && (tapestry || (amplifyLeft > 0 && now < amplifyUntil)))
+        {
+            sizeA = 1.5f;
+            sizeB = 2f;
+            if (!tapestry) amplifyLeft -= 1;
+        }
+        int t = telegraphs._Show(heals ? EwTelegraphs.SOURCE_HEAL : EwTelegraphs.SOURCE_OWN, abShape[ab], at, yaw, abA[ab] * sizeA, abB[ab] * sizeB);
         if (t < 0)
         {
             Say("No telegraph is free");
@@ -2402,7 +2439,7 @@ public class EwCombat : UdonSharpBehaviour
         // a finisher, Bury the Blade, spends all of it, not only what it costs
         bool finisher = (abFlags[ab] & EwAbilityTable.FLAG_FINISHER) != 0;
         float spent = finisher ? charge : abCost[ab];
-        if (playerClass == EwClassData.WEAVER && now < surgeUntil && abCost[ab] >= 3f) spent = 0f;     // Tapestry: large casts spend nothing
+        if (playerClass == EwClassData.WEAVER && now < surgeUntil) spent = 0f;     // Tapestry: no Focus spent
         charge -= spent;
         if (Has(EwGridData.RESOURCEFUL) && spent > 0f) charge += spent * 0.1f;     // Resourceful, on the grid
         readyAt[ab] = now + CooldownOf(ab);
@@ -2423,6 +2460,17 @@ public class EwCombat : UdonSharpBehaviour
         castScale[c] = 1f;
         // its power column is 1 shot: scaled to FINISHER_HITS hits for each point spent
         if (finisher) castScale[c] = spent;            // a finisher's power is per point spent
+        castSize[c * 2] = sizeA;
+        castSize[c * 2 + 1] = sizeB;
+        if ((abFlags[ab] & EwAbilityTable.FLAG_ECHO) != 0)
+        {
+            // Twin Weave: the same line again, 0.5 s after it lands, as big as it was
+            echoA = sizeA;
+            echoB = sizeB;
+            Echo(ab, at, yaw, castTime + 0.5f, 0f, 1f, false, hand, armSide);
+            echoA = 1f;
+            echoB = 1f;
+        }
         // Scatter Shot, tier 4: a second cone 0.3 s later while Overdrive is on
         if (ab == EwAbilityTable.SCATTER_SHOT && TierOf(ab) >= 4 && overdrive)
         {
@@ -2458,11 +2506,15 @@ public class EwCombat : UdonSharpBehaviour
             hitSide = castSide[c];
             resolveEcho = castScale[c] < 0f;
             resolveScale = resolveEcho ? -castScale[c] : castScale[c];
+            resolveA = castSize[c * 2] > 0f ? castSize[c * 2] : 1f;
+            resolveB = castSize[c * 2 + 1] > 0f ? castSize[c * 2 + 1] : 1f;
             // Barrage, tier 4: the last pulse hits for 9 shots
             if (ab == EwAbilityTable.BARRAGE && TierOf(ab) >= 4 && castPulsesLeft[c] == 1 && abPower[ab] > 0f) resolveScale = 9f / abPower[ab];
             Resolve(ab, castOrigin[c], castYaw[c], castHeld[c], castHeals[c]);
             resolveScale = 1f;
             resolveEcho = false;
+            resolveA = 1f;
+            resolveB = 1f;
             castPulsesLeft[c] = castPulsesLeft[c] - 1;
             if (castPulsesLeft[c] > 0) castLandAt[c] = castLandAt[c] + abPulseGap[ab];
             else
@@ -2491,8 +2543,8 @@ public class EwCombat : UdonSharpBehaviour
         // Line Shot, tier 2: it pierces every enemy in the line
         if (ab == EwAbilityTable.LINE_SHOT && TierOf(ab) >= 2 && !heals) mode = EwAbilityTable.HITS_ALL;
         int shape = abShape[ab];
-        float a = abA[ab];
-        float b = abB[ab];
+        float a = abA[ab] * resolveA;
+        float b = abB[ab] * resolveB;
         float size = EwCombatMath.HitSize(weaponDamage, power, EwCombatMath.Held(abPower[ab], abPowerFull[ab], heldFor));
         // tiers 1 and 3; a mending shot takes Mending Rounds' tiers
         int tiered = (heals && mending && (abFlags[ab] & EwAbilityTable.FLAG_MEND) != 0) ? EwAbilityTable.MENDING_ROUNDS : ab;
