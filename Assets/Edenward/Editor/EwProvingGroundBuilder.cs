@@ -397,10 +397,14 @@ public static partial class EwProvingGroundBuilder
             ui.partyNames = parts.partyNames;
             ui.partyClasses = parts.partyClasses;
             ui.partyHealth = parts.partyHealth;
+            ui.healthTicks = parts.healthTicks;
+            ui.partyTicks = parts.partyTicks;
             ui.partyShield = parts.partyShield;
             ui.raidGridRoot = parts.raidGridRoot;
             ui.raidCells = parts.raidCells;
             ui.raidCellTracks = parts.raidCellTracks;
+            ui.raidCellNames = parts.raidCellNames;
+            ui.raidHealth = parts.raidHealth;
             ui.crests = new Sprite[] { UiSprite("EwUi_crest_outlaws"), UiSprite("EwUi_crest_ashcloak") };
             // stand-ins until parties are synced: the four friendly allies are the party, the recruits the rest of the raid
             ui.partyMembers = new EwDummy[] { dummies[3], dummies[10], dummies[11], dummies[12] };
@@ -801,8 +805,12 @@ public static partial class EwProvingGroundBuilder
         public GameObject partyRoot, raidGridRoot;
         public GameObject[] partyFrames = new GameObject[4];
         public Image[] partyCrests = new Image[4], partyHealth = new Image[4], partyShield = new Image[4];
+        public EwHealthTicks healthTicks;
+        public EwHealthTicks[] partyTicks = new EwHealthTicks[4];
         public Text[] partyNames = new Text[4], partyClasses = new Text[4];
         public Image[] raidCells = new Image[15], raidCellTracks = new Image[15];
+        public Text[] raidCellNames = new Text[15];
+        public Text raidHealth;
         // the raid bar
         public GameObject raidRoot;
         public Text raidName, raidSubtitle, raidCastName, raidPercent;
@@ -974,6 +982,7 @@ public static partial class EwProvingGroundBuilder
         Box("HealthTrack", v, lean, 576f, 916f, 440f, 26f, InkDeep);
         parts.healthLag = Fill(Box("HealthLag", v, lean, 576f, 916f, 440f, 26f, HurtRed), Image.FillMethod.Horizontal, 0);
         parts.healthFill = Fill(Box("HealthFill", v, lean, 576f, 916f, 440f, 26f, HealthGreen), Image.FillMethod.Horizontal, 0);
+        parts.healthTicks = HealthTicks(v, 576f, 916f, 440f, 26f, 40, 4, 2f, 4f);
         parts.healthText = Words("HealthText", v, font, 396f, 902f, 164f, 48f, 40, TextAnchor.MiddleRight, Cream);
 
         // Charge and the dash charges
@@ -1056,7 +1065,7 @@ public static partial class EwProvingGroundBuilder
         RectTransform[] layers = { v, actionRect, holdLayer, messages, right, raidLayer, partyLayer, gridLayer };
         string[] names = { "VITALS", "ACTION BAR", "HOLD BAR", "MESSAGES", "COMBAT METER", "RAID BOSS", "PARTY FRAMES", "RAID FRAMES" };
         float[,] boxes = { { 390f, 880f, 1150f, 66f }, { 396f, 948f, 1128f, 108f }, { 790f, 668f, 340f, 64f }, { 460f, 730f, 1000f, 90f }, { 0f, 0f, 300f, 320f },
-            { 470f, 90f, 980f, 266f }, { 20f, 292f, 308f, 296f }, { 20f, 596f, 308f, 100f } };
+            { 470f, 90f, 980f, 266f }, { 20f, 292f, 308f, 296f }, { 20f, 596f, 308f, 186f } };
         for (int i = 0; i < 8; i++)
         {
             RectTransform layer = layers[i];

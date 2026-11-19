@@ -92,6 +92,8 @@ public class EwHud : UdonSharpBehaviour
     public Text raidCastName;
     public Image[] raidPips;
     public Text raidPercent;
+    [Tooltip("The raid boss's current and largest health, over the middle of its bar.")]
+    public Text raidHealth;
 
     [Header("Party frames: one for each other member of the party, on the left edge")]
     [Tooltip("The party frames' own group, shown while there is a party, and in edit mode.")]
@@ -101,6 +103,9 @@ public class EwHud : UdonSharpBehaviour
     public Text[] partyNames;
     public Text[] partyClasses;
     public Image[] partyHealth;
+    [Tooltip("Notches every 100 and 1000 health on the display's own bar and on each party frame.")]
+    public EwHealthTicks healthTicks;
+    public EwHealthTicks[] partyTicks;
     public Image[] partyShield;
     [Tooltip("The other members of the party. In the proving ground, friendly dummies stand in for them until parties are synced.")]
     public EwDummy[] partyMembers;
@@ -110,6 +115,8 @@ public class EwHud : UdonSharpBehaviour
     public GameObject raidGridRoot;
     public Image[] raidCells;
     public Image[] raidCellTracks;
+    [Tooltip("Each raid cell's name.")]
+    public Text[] raidCellNames;
     [Tooltip("The raid's other members. In the proving ground, recruit dummies by the raid boss stand in for them.")]
     public EwDummy[] raidMembers;
     [Tooltip("The two crests, Outlaws then Ashcloak.")]
@@ -262,6 +269,7 @@ public class EwHud : UdonSharpBehaviour
                     partyHealth[i].fillAmount = share;
                     partyHealth[i].color = share > 0f ? new Color(0.455f, 0.878f, 0.541f, 1f) : mute;
                 }
+                if (partyTicks != null && i < partyTicks.Length && partyTicks[i] != null) partyTicks[i]._Show(m.maxHealth);
                 // no shields in the game yet, so the shield bar stays empty
                 if (partyShield != null && partyShield[i] != null) partyShield[i].fillAmount = 0f;
             }
@@ -281,8 +289,10 @@ public class EwHud : UdonSharpBehaviour
                 // an open place in the raid
                 raidCells[i].fillAmount = 0f;
                 if (raidCellTracks != null && raidCellTracks[i] != null) raidCellTracks[i].color = new Color(0.082f, 0.071f, 0.09f, 0.5f);
+                if (raidCellNames != null && i < raidCellNames.Length && raidCellNames[i] != null) raidCellNames[i].text = "";
                 continue;
             }
+            if (raidCellNames != null && i < raidCellNames.Length && raidCellNames[i] != null) raidCellNames[i].text = m.title.ToUpper();
             float share = m.maxHealth > 0f ? Mathf.Clamp01(m.health / m.maxHealth) : 1f;
             raidCells[i].fillAmount = share > 0f ? share : 1f;
             if (share <= 0f) raidCells[i].color = mute;
@@ -310,6 +320,12 @@ public class EwHud : UdonSharpBehaviour
         }
         if (raidCastTrack != null && raidCastTrack.enabled != casting) raidCastTrack.enabled = casting;
         if (raidCastName != null && raidCastName.enabled != casting) raidCastName.enabled = casting;
+    }
+
+    /// <summary>A few times a second from the raid boss: its health as numbers.</summary>
+    public void _RaidHealth(string words)
+    {
+        if (raidHealth != null) raidHealth.text = words;
     }
 
     /// <summary>A few times a second from the raid boss: its name, phase, percentage, armor pips and the name of its attack.</summary>
@@ -472,6 +488,7 @@ public class EwHud : UdonSharpBehaviour
     {
         float h = maxHealth > 0f ? Mathf.Clamp01(health / maxHealth) : 0f;
         if (healthFill != null) healthFill.fillAmount = h;
+        if (healthTicks != null) healthTicks._Show(maxHealth);
         // the last hit stays on the bar for a moment and then drains away
         if (h > lagValue) lagValue = h;
         else lagValue = Mathf.MoveTowards(lagValue, h, Time.deltaTime * 0.35f);

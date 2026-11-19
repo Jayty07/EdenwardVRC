@@ -59,6 +59,8 @@ public class EwDummy : UdonSharpBehaviour
     public Transform plateRoot;
     [Tooltip("The plate shows only within this many metres of the player: the Settings page's nameplate distance.")]
     public float plateRange = 15f;
+    [Tooltip("Notches every 100 and 1000 health on a friendly dummy's bar, as on another player's.")]
+    public EwHealthTicks ticks;
     [Tooltip("The small line of test words under the bars: provoked, Exposed, health, damage taken and healed, notes. A UI Text, since Udon cannot write to a 3D TextMesh.")]
     public Text plate;
     [Tooltip("Its name, in the colour of how it treats the player.")]
@@ -78,6 +80,8 @@ public class EwDummy : UdonSharpBehaviour
     public Image[] pipImages;
     [Tooltip("A boss's health as a percentage.")]
     public Text percentText;
+    [Tooltip("A boss's current and largest health as numbers, over its bar.")]
+    public Text healthNumbers;
     [Tooltip("The middle of a boss's crest, in the colour of how it treats the player.")]
     public Image crestInner;
     [Tooltip("The drawn health bar under the words. Its colour says how the dummy treats the player.")]
@@ -124,6 +128,7 @@ public class EwDummy : UdonSharpBehaviour
     {
         health = maxHealth;
         pipsLeft = armorPips;
+        if (ticks != null) ticks._Show(maxHealth);
         nextAttack = Time.time + 4f;
         if (body != null) bodyScale = body.localScale;
         if (plateRoot == null && plate != null)
@@ -277,6 +282,21 @@ public class EwDummy : UdonSharpBehaviour
         return h > 1.7f ? h : 1.7f;
     }
 
+    /// <summary>A whole number with a comma between each three figures: 30000 is 30,000.</summary>
+    private string Thousands(int n)
+    {
+        string digits = n < 0 ? (-n).ToString() : n.ToString();
+        string grouped = "";
+        int count = 0;
+        for (int i = digits.Length - 1; i >= 0; i--)
+        {
+            if (count > 0 && count % 3 == 0) grouped = "," + grouped;
+            grouped = digits.Substring(i, 1) + grouped;
+            count += 1;
+        }
+        return n < 0 ? "-" + grouped : grouped;
+    }
+
     /// <summary>Turns the plate about the upright axis so the local player reads it from any side.</summary>
     private void FacePlayer()
     {
@@ -386,8 +406,11 @@ public class EwDummy : UdonSharpBehaviour
         }
         if (subtitleText != null) subtitleText.text = "BOSS, PHASE " + Phase().ToString() + " OF " + phases.ToString();
         if (percentText != null) percentText.text = maxHealth > 0f ? Mathf.CeilToInt(Mathf.Clamp01(health / maxHealth) * 100f).ToString() + "%" : "";
+        string numbers = maxHealth > 0f ? Thousands(Mathf.CeilToInt(health)) + " / " + Thousands(Mathf.CeilToInt(maxHealth)) : "";
+        if (healthNumbers != null) healthNumbers.text = numbers;
         if (raidHud != null && raidNear)
         {
+            raidHud._RaidHealth(numbers);
             raidHud._RaidWords(title.ToUpper(), colour, markImage != null ? markImage.sprite : null, "PHASE " + Phase().ToString() + " OF " + phases.ToString(),
                 Mathf.CeilToInt(Mathf.Clamp01(health / maxHealth) * 100f).ToString() + "%", pipsLeft, armorPips, attackName);
         }

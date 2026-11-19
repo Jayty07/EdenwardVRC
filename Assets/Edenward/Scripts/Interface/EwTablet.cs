@@ -188,7 +188,16 @@ public class EwTablet : UdonSharpBehaviour
     public Text editText;
     public Text editNote;
     [Header("Character page")]
-    public Text characterText;
+    public Text charName;
+    public Text charLevel;
+    public Text charToLevel;
+    public Text charClassLevel;
+    public Text charRowName;
+    public Text charRowLine;
+    [Tooltip("Power, precision, tempo, flow, guard, health, armor, shield.")]
+    public Text[] statValues;
+    [Tooltip("The line under the stats that says what the grid adds.")]
+    public Text statGrid;
 
     [Header("Desktop keys")]
     public KeyCode openKey = KeyCode.I;
@@ -222,7 +231,7 @@ public class EwTablet : UdonSharpBehaviour
     public const int PageSettings = 7;
 
     /// <summary>Raised whenever the builder has to make the tablet differently.</summary>
-    public const int Version = 8;
+    public const int Version = 9;
 
     private const string KeyMainArm = "ew_main_arm_right";
     private const string KeyPhoto = "ew_photosensitive";
@@ -1639,20 +1648,31 @@ public class EwTablet : UdonSharpBehaviour
 
     private void ShowCharacter()
     {
-        if (characterText == null || combat == null) return;
-        string words = "GUNSLINGER, LEVEL " + combat.level.ToString();
-        words += "\n\nHEALTH              " + Mathf.RoundToInt(combat.maxHealth).ToString();
-        words += "\nWEAPON DAMAGE       " + Mathf.RoundToInt(combat.weaponDamage).ToString();
-        words += "\nPOWER               " + Mathf.RoundToInt(combat.power).ToString();
-        words += "\nPRECISION           " + Mathf.RoundToInt(combat.precision).ToString();
-        words += "\nTEMPO               " + Mathf.RoundToInt(combat.tempo).ToString();
-        words += "\nFLOW                " + Mathf.RoundToInt(combat.flow).ToString();
-        words += "\nARMOR               " + Mathf.RoundToInt(combat.armor).ToString();
-        words += "\n\nMAIN ARM            " + (combat._MainArmIsRight() ? "RIGHT" : "LEFT");
-        words += "\nWEAPON ATTACK       QUICK DRAW";
-        words += "\nMOBILITY            " + names[combat.mobility].ToUpper();
-        words += "\nSIGNATURE           " + names[combat.signature].ToUpper();
-        characterText.text = words;
+        if (combat == null) return;
+        string name = Utilities.IsValid(me) ? me.displayName : "PLAYER ONE";
+        if (charName != null) charName.text = name.ToUpper();
+        if (charRowName != null) charRowName.text = name.ToUpper();
+        if (charRowLine != null) charRowLine.text = "Gunslinger " + combat.level.ToString() + ", Driftborn";
+        if (charLevel != null) charLevel.text = "LEVEL " + combat.level.ToString();
+        if (charClassLevel != null) charClassLevel.text = "LEVEL " + combat.level.ToString();
+        if (charToLevel != null) charToLevel.text = "TO LEVEL " + (combat.level + 1).ToString();
+        if (statValues != null && statValues.Length >= 8)
+        {
+            // gear's numbers as typed in for the proving ground, with what tiers and the grid add; guard and shields are not built
+            if (statValues[0] != null) statValues[0].text = Mathf.RoundToInt(combat.power).ToString();
+            if (statValues[1] != null) statValues[1].text = Mathf.RoundToInt(combat.precision).ToString() + "%";
+            if (statValues[2] != null) statValues[2].text = Mathf.RoundToInt(combat.tempo).ToString() + "%";
+            if (statValues[3] != null) statValues[3].text = Mathf.RoundToInt(combat.flow).ToString() + "%";
+            if (statValues[4] != null) statValues[4].text = "0%";
+            if (statValues[5] != null) statValues[5].text = Mathf.RoundToInt(combat.maxHealth).ToString();
+            if (statValues[6] != null) statValues[6].text = Mathf.RoundToInt(combat.armor).ToString();
+            if (statValues[7] != null) statValues[7].text = "0";
+        }
+        if (statGrid != null)
+        {
+            statGrid.text = "THE GRID ADDS " + Percent(combat._GridPercent(0)) + " DAMAGE, " + Percent(combat._GridPercent(1))
+                + " HEALING, " + Percent(combat._GridPercent(2)) + " HEALTH";
+        }
     }
 
     private void ShowSettings()

@@ -54,7 +54,9 @@ public static partial class EwProvingGroundBuilder
         public GameObject[] clipRoots = new GameObject[6];
         public Image[] clipOutlines = new Image[6], clipFills = new Image[6];
         // the other pages
-        public Text characterText;
+        // the Character page
+        public Text charName, charLevel, charToLevel, charClassLevel, charRowName, charRowLine, statGrid;
+        public Text[] statValues = new Text[8];
         // the Settings page: every drawn choice with its setting and number, the two bars, and the previews
         public Image[] optionFrames, optionBacks;
         public Text[] optionTexts;
@@ -243,7 +245,7 @@ public static partial class EwProvingGroundBuilder
             RectTransform page = Group("Page" + i, rect, new Vector2(0f, 1f), Vector2.zero, new Vector2(1600f, 1000f));
             tp.pages[i] = page.gameObject;
         }
-        CharacterPage(tp.pages[0].transform, font, white, tp);
+        CharacterPage(tp.pages[0].transform, font, body, white, tp);
         AbilitiesPage(tp.pages[1].transform, font, white, tp);
         GridPage(tp.pages[2].transform, font, body, white, tp.grid, tp);
         Later(tp.pages[3].transform, font, "GEAR AND SUPPLIES", "The six gear slots with their trays, and the supplies bag. It comes with items.");
@@ -634,17 +636,122 @@ public static partial class EwProvingGroundBuilder
         Plain("NotYet", page, font, 248f, 560f, 1312f, 40f, 24, TextAnchor.MiddleCenter, ChargeGold).text = "NOT BUILT YET";
     }
 
-    private static void CharacterPage(Transform page, Font font, Sprite white, TabletParts tp)
+    /// <summary>
+    /// The Character page as on the design canvas: who you are, the class in play and the others,
+    /// and the stats with the account's characters. Names, level and stats are read in play;
+    /// what waits for its system is drawn dim and says so.
+    /// </summary>
+    private static void CharacterPage(Transform page, Font font, Font body, Sprite white, TabletParts tp)
     {
-        Head(page, font, white, 248f, 150f, 700f, "THE TEST CHARACTER");
-        Box("Panel", page, white, 248f, 204f, 700f, 560f, Ink2);
-        tp.characterText = Plain("Numbers", page, font, 276f, 228f, 650f, 520f, 28, TextAnchor.UpperLeft, Cream);
-        tp.characterText.lineSpacing = 1.15f;
-        Plain("Note", page, font, 248f, 790f, 700f, 80f, 20, TextAnchor.UpperLeft, Mute).text =
-            "THESE NUMBERS ARE TYPED IN FOR THE PROVING GROUND. GEAR, LEVELS AND THE GRID WILL SET THEM.";
-        Head(page, font, white, 1000f, 150f, 560f, "STILL TO COME ON THIS PAGE");
-        Plain("Later", page, font, 1000f, 204f, 560f, 300f, 22, TextAnchor.UpperLeft, Mute).text =
-            "NAME, CREST AND TITLE\nFACTION AND ORIGIN\nEXPERIENCE TO THE NEXT LEVEL\nSTANDING WITH YOUR FACTION\nOTHER CLASSES YOU HAVE TRAINED";
+        const float W = 424f;
+        float c0 = 248f;
+        float c1 = 696f;
+        float c2 = 1144f;
+        Image inside;
+
+        // who you are
+        Head(page, font, white, c0, 150f, W, "WHO YOU ARE");
+        Box("Crest", page, UiSprite("EwUi_crest_outlaws"), c0, 200f, 84f, 84f, Color.white);
+        tp.charName = Plain("Name", page, font, c0 + 102f, 206f, W - 102f, 50f, 44, TextAnchor.UpperLeft, Cream);
+        tp.charName.horizontalOverflow = HorizontalWrapMode.Wrap;
+        tp.charName.resizeTextForBestFit = true;
+        tp.charName.resizeTextMinSize = 22;
+        tp.charName.resizeTextMaxSize = 44;
+        tp.charName.text = "PLAYER ONE";
+        Plain("Title", page, font, c0 + 102f, 258f, W - 102f, 24f, 20, TextAnchor.UpperLeft, Mute).text = "NO TITLE CHOSEN";
+        string[] keys = { "FACTION", "ORIGIN", "ITS PLACE" };
+        string[] values = { "OUTLAWS", "DRIFTBORN", "THE TECHNICIAN" };
+        for (int i = 0; i < 3; i++)
+        {
+            Plain("Key" + i, page, font, c0, 326f + i * 32f, 150f, 24f, 20, TextAnchor.UpperLeft, Mute).text = keys[i];
+            Plain("Value" + i, page, font, c0 + 160f, 326f + i * 32f, W - 160f, 24f, 20, TextAnchor.UpperLeft, Cream).text = values[i];
+        }
+        Edged("Kit", page, white, c0, 440f, W, 236f, Ink3, Ink2, out inside);
+        Plain("KitName", page, font, c0 + 20f, 458f, 300f, 26f, 22, TextAnchor.UpperLeft, Cream).text = "ORIGIN KIT: FLEET";
+        Plain("KitLater", page, font, c0 + 230f, 462f, W - 250f, 20f, 15, TextAnchor.UpperRight, ChargeGold).text = "NOT BUILT YET";
+        Plain("PassiveWord", page, font, c0 + 20f, 494f, W - 40f, 18f, 15, TextAnchor.UpperLeft, Mute).text = "PASSIVE, OUT OF COMBAT";
+        Wrapped("Passive", page, body, c0 + 20f, 514f, W - 40f, 24f, 17, TextAnchor.UpperLeft, Cream).text = "Sprint starts 1 second sooner.";
+        Plain("AbilityWord", page, font, c0 + 20f, 548f, W - 40f, 18f, 15, TextAnchor.UpperLeft, Mute).text = "ABILITY, 3 MINUTE COOLDOWN";
+        Wrapped("Ability", page, body, c0 + 20f, 568f, W - 40f, 24f, 17, TextAnchor.UpperLeft, Cream).text = "Both dash charges refill at once.";
+        Wrapped("KitNote", page, body, c0 + 20f, 604f, W - 40f, 60f, 15, TextAnchor.UpperLeft, Mute).text =
+            "An origin gives no power in a fight. Change it for free at the kiosk in the Landing.";
+        string[] buttons = { "CHOOSE A TITLE", "HIDE MY TOKEN" };
+        for (int b = 0; b < 2; b++)
+        {
+            Image button = Edged("Button" + b, page, white, c0 + b * 212f, 700f, 200f, 48f, Ink3, Ink, out inside);
+            Plain("Text", button.transform, font, 0f, 0f, 200f, 50f, 20, TextAnchor.MiddleCenter, Mute).text = buttons[b];
+        }
+        Wrapped("CrestNote", page, body, c0, 766f, W, 60f, 15, TextAnchor.UpperLeft, Mute).text =
+            "Your crest and token show your faction and origin to everyone. No skin or effect can hide a crest. Titles and tokens are not built yet.";
+
+        // the class in play, and the others
+        Head(page, font, white, c1, 150f, W, "CLASS IN PLAY");
+        Image icon = Edged("ClassIcon", page, white, c1, 200f, 72f, 72f, Cream, Ink, out inside);
+        Box("Icon", icon.transform, UiSprite("EwIcon_quick_draw"), 6f, 6f, 60f, 60f, KindColour("line_shot"));
+        Plain("Class", page, font, c1 + 88f, 206f, W - 88f, 44f, 40, TextAnchor.UpperLeft, Cream).text = "GUNSLINGER";
+        tp.charLevel = Plain("Level", page, font, c1 + 88f, 254f, W - 88f, 26f, 22, TextAnchor.UpperLeft, Mute);
+        tp.charToLevel = Plain("ToLevel", page, font, c1, 296f, 220f, 20f, 17, TextAnchor.UpperLeft, Mute);
+        Plain("XpLater", page, font, c1 + 200f, 296f, W - 200f, 20f, 17, TextAnchor.UpperRight, ChargeGold).text = "NOT BUILT YET";
+        Edged("XpBar", page, white, c1, 320f, W, 18f, Ink3, InkDeep, out inside);
+        Plain("RestedWord", page, font, c1, 354f, 220f, 20f, 17, TextAnchor.UpperLeft, Mute).text = "RESTED";
+        Plain("RestedLater", page, font, c1 + 200f, 354f, W - 200f, 20f, 17, TextAnchor.UpperRight, ChargeGold).text = "NOT BUILT YET";
+        Edged("RestedBar", page, white, c1, 378f, W, 10f, Ink3, InkDeep, out inside);
+        Wrapped("RestedNote", page, body, c1, 398f, W, 40f, 15, TextAnchor.UpperLeft, Mute).text = "Kills and runs give double experience until it is used up.";
+
+        Head(page, font, white, c1, 470f, W, "CLASSES");
+        string[] classes = { "GUNSLINGER", "VANGUARD", "MENDER", "TINKERER", "SHADE", "WEAVER" };
+        string[] weapons = { "Twin spell pistols", "Chain-greatsword", "Emitters", "Rifle", "Claws", "Focus" };
+        for (int i = 0; i < 6; i++)
+        {
+            bool learned = i == 0;
+            float top = 516f + i * 66f;
+            Edged("ClassRow" + i, page, white, c1, top, W, 58f, learned ? Cream : Ink3, learned ? Ink2 : Ink, out inside);
+            Plain("ClassName" + i, page, font, c1 + 14f, top + 8f, 260f, 26f, 22, TextAnchor.UpperLeft, learned ? Cream : Mute).text = classes[i];
+            Plain("Weapon" + i, page, body, c1 + 14f, top + 34f, 260f, 20f, 15, TextAnchor.UpperLeft, Mute).text = weapons[i];
+            if (learned)
+            {
+                Image chip = Box("InPlay", page, white, c1 + 214f, top + 19f, 76f, 20f, Cream);
+                Plain("Text", chip.transform, font, 0f, 0f, 76f, 22f, 15, TextAnchor.MiddleCenter, Ink).text = "IN PLAY";
+                tp.charClassLevel = Plain("ClassLevel" + i, page, font, c1 + 296f, top + 16f, W - 310f, 26f, 20, TextAnchor.UpperRight, Cream);
+            }
+            else
+            {
+                Plain("NotLearned" + i, page, font, c1 + 250f, top + 19f, W - 264f, 22f, 17, TextAnchor.UpperRight, Mute).text = "NOT LEARNED";
+            }
+        }
+        Wrapped("ClassNote", page, body, c1, 924f, W, 40f, 15, TextAnchor.UpperLeft, Mute).text = "The weapon you equip sets the class. Learn a new class at its trainer.";
+
+        // what gear, tiers and the grid add up to
+        Head(page, font, white, c2, 150f, W, "STATS");
+        string[] stats = { "POWER", "PRECISION", "TEMPO", "FLOW", "GUARD", "HEALTH", "ARMOR", "SHIELD" };
+        for (int i = 0; i < stats.Length; i++)
+        {
+            float top = 200f + i * 38f;
+            Plain("Stat" + i, page, font, c2, top + 6f, 200f, 24f, 20, TextAnchor.UpperLeft, Mute).text = stats[i];
+            tp.statValues[i] = Plain("StatValue" + i, page, font, c2 + 200f, top, W - 200f, 34f, 28, TextAnchor.UpperRight, Cream);
+        }
+        tp.statGrid = Wrapped("FromGrid", page, font, c2, 506f, W, 20f, 15, TextAnchor.UpperLeft, Mute);
+
+        Head(page, font, white, c2, 540f, W, "CHARACTERS");
+        for (int i = 0; i < 3; i++)
+        {
+            float top = 586f + i * 84f;
+            if (i == 0)
+            {
+                Edged("Character" + i, page, white, c2, top, W, 76f, Cream, Ink2, out inside);
+                Box("Crest", page, UiSprite("EwUi_crest_outlaws"), c2 + 12f, top + 18f, 40f, 40f, Color.white);
+                tp.charRowName = Plain("Name", page, font, c2 + 66f, top + 14f, 260f, 26f, 22, TextAnchor.UpperLeft, Cream);
+                tp.charRowLine = Plain("Line", page, body, c2 + 66f, top + 42f, 260f, 20f, 15, TextAnchor.UpperLeft, Mute);
+                Image chip = Box("InPlay", page, white, c2 + W - 92f, top + 28f, 76f, 20f, Cream);
+                Plain("Text", chip.transform, font, 0f, 0f, 76f, 22f, 15, TextAnchor.MiddleCenter, Ink).text = "IN PLAY";
+            }
+            else
+            {
+                Image slot = Edged("Character" + i, page, white, c2, top, W, 76f, Ink3, Ink, out inside);
+                Plain("Text", slot.transform, font, 0f, 0f, W, 78f, 20, TextAnchor.MiddleCenter, Mute).text = "EMPTY SLOT";
+            }
+        }
+        Wrapped("CharactersNote", page, body, c2, 844f, W, 40f, 15, TextAnchor.UpperLeft, Mute).text = "Three characters on an account. Switch between them in the Landing.";
     }
 
     /// <summary>
@@ -881,7 +988,14 @@ public static partial class EwProvingGroundBuilder
         tablet.compareShapes = tp.compareShapes;
         tablet.compareWords = tp.compareWords;
         tablet.compareAction = tp.compareAction;
-        tablet.characterText = tp.characterText;
+        tablet.charName = tp.charName;
+        tablet.charLevel = tp.charLevel;
+        tablet.charToLevel = tp.charToLevel;
+        tablet.charClassLevel = tp.charClassLevel;
+        tablet.charRowName = tp.charRowName;
+        tablet.charRowLine = tp.charRowLine;
+        tablet.statValues = tp.statValues;
+        tablet.statGrid = tp.statGrid;
         tablet.optionFrames = tp.optionFrames;
         tablet.optionBacks = tp.optionBacks;
         tablet.optionTexts = tp.optionTexts;

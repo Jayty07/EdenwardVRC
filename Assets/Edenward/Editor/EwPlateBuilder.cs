@@ -1,3 +1,4 @@
+using UdonSharpEditor;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
@@ -143,6 +144,8 @@ public static partial class EwProvingGroundBuilder
         }
         d.healthLag = Fill(Box("Lag", bar, fillArt, fillX, fillY, fillW, fillH, Cream), Image.FillMethod.Horizontal, 0);
         d.healthFill = Fill(Box("Health", bar, fillArt, fillX, fillY, fillW, fillH, HurtRed), Image.FillMethod.Horizontal, 0);
+        // a friendly dummy stands in for another player, whose bar has a notch every 100 health
+        if (d.disposition == EwDummy.Friendly) d.ticks = HealthTicks(bar, fillX, fillY, fillW, fillH, 12, 2, 2f, 3f);
         if (rank == 2 || rank == 3)
         {
             // the level, in the frame's diamond
@@ -153,6 +156,8 @@ public static partial class EwProvingGroundBuilder
         {
             Box("Over", bar, UiSprite("EwPlate_boss_over"), 0f, 0f, barW, barH, Color.white);
             d.crestInner = Box("CrestMiddle", bar, UiSprite("EwUi_pip"), 512f - 11f, 56f - 11f, 22f, 22f, HurtRed);
+            // its health as numbers, current and largest, over the bar
+            d.healthNumbers = Words("HealthNumbers", bar, font, fillX, fillY + 1f, fillW, fillH, 28, TextAnchor.MiddleCenter, Cream);
         }
         d.healthBar = barObject;
         y += barH + 2f;
@@ -269,6 +274,8 @@ public static partial class EwProvingGroundBuilder
         parts.raidCastName = Words("CastName", raid, font, 500f, 378f, 600f, 30f, 22, TextAnchor.MiddleCenter, CastAmber);
         parts.raidCastName.enabled = false;
         parts.raidPercent = Words("Percent", raid, font, 1140f, 348f, 240f, 50f, 44, TextAnchor.MiddleLeft, Cream);
+        // current and largest health over the middle of the bar
+        parts.raidHealth = Words("HealthNumbers", raid, font, 120f, 236f, 1360f, 48f, 34, TextAnchor.MiddleCenter, Cream);
         raid.gameObject.SetActive(false);
     }
 
@@ -297,19 +304,25 @@ public static partial class EwProvingGroundBuilder
             parts.partyShield[i] = Fill(Box("Shield", frame, lean, 80f, y + 35f, 226f, 7f, shield), Image.FillMethod.Horizontal, 0);
             Box("HealthTrack", frame, lean, 80f, y + 45f, 226f, 12f, InkDeep);
             parts.partyHealth[i] = Fill(Box("Health", frame, lean, 80f, y + 45f, 226f, 12f, HealthGreen), Image.FillMethod.Horizontal, 0);
+            parts.partyTicks[i] = HealthTicks(frame, 80f, y + 45f, 226f, 12f, 20, 2, 2f, 3f);
             parts.partyFrames[i] = frame.gameObject;
         }
 
         RectTransform grid = Group("Grid", gridLayer, new Vector2(0f, 1f), Vector2.zero, gridLayer.sizeDelta);
         parts.raidGridRoot = grid.gameObject;
         Words("Word", grid, font, 28f, 600f, 292f, 20f, 15, TextAnchor.MiddleLeft, Cream).text = "RAID";
+        // three across and five down, wide enough for each member's name over their health
         for (int c = 0; c < 15; c++)
         {
-            float x = 28f + (c % 5) * 60f;
-            float y = 624f + (c / 5) * 24f;
-            Box("Edge" + c, grid, white, x, y, 52f, 20f, Ink);
-            parts.raidCellTracks[c] = Box("Track" + c, grid, white, x + 2f, y + 2f, 48f, 16f, InkDeep);
-            parts.raidCells[c] = Fill(Box("Cell" + c, grid, white, x + 2f, y + 2f, 48f, 16f, HealthGreen), Image.FillMethod.Horizontal, 0);
+            float x = 28f + (c % 3) * 99f;
+            float y = 624f + (c / 3) * 30f;
+            Box("Edge" + c, grid, white, x, y, 94f, 26f, Ink);
+            parts.raidCellTracks[c] = Box("Track" + c, grid, white, x + 2f, y + 2f, 90f, 22f, InkDeep);
+            parts.raidCells[c] = Fill(Box("Cell" + c, grid, white, x + 2f, y + 2f, 90f, 22f, HealthGreen), Image.FillMethod.Horizontal, 0);
+            Text name = Words("Name" + c, grid, font, x + 6f, y + 2f, 84f, 24f, 15, TextAnchor.MiddleLeft, Cream);
+            name.horizontalOverflow = HorizontalWrapMode.Wrap;
+            name.verticalOverflow = VerticalWrapMode.Truncate;
+            parts.raidCellNames[c] = name;
         }
         grid.gameObject.SetActive(false);
     }
@@ -318,5 +331,44 @@ public static partial class EwProvingGroundBuilder
     private static void Place(RectTransform rt, float x, float top)
     {
         rt.anchoredPosition = new Vector2(x, -top);
+    }
+
+    /// <summary>
+    /// Notches over a health bar's fill: a small one every 100 health across the top of the bar and a
+    /// large one every 1000 down its whole height. EwHealthTicks places them in play.
+    /// </summary>
+    private static EwHealthTicks HealthTicks(Transform parent, float x, float top, float w, float h, int smallCount, int largeCount, float smallW, float largeW)
+    {
+        EwProgramAssets.Ensure(typeof(EwHealthTicks));
+        Sprite white = UiSprite("EwUi_white");
+        GameObject go = new GameObject("Ticks", typeof(RectTransform));
+        RectTransform rt = go.GetComponent<RectTransform>();
+        rt.SetParent(parent, false);
+        rt.anchorMin = new Vector2(0f, 1f);
+        rt.anchorMax = new Vector2(0f, 1f);
+        rt.pivot = new Vector2(0f, 1f);
+        rt.anchoredPosition = new Vector2(x, -top);
+        rt.sizeDelta = new Vector2(w, h);
+        Image[] small = new Image[smallCount];
+        Image[] large = new Image[largeCount];
+        Color soft = new Color(0.122f, 0.106f, 0.133f, 0.6f);
+        Color hard = new Color(0.122f, 0.106f, 0.133f, 0.9f);
+        for (int i = 0; i < smallCount; i++)
+        {
+            small[i] = Box("Small" + i, rt, white, 0f, 0f, smallW, Mathf.Round(h * 0.55f), soft);
+            small[i].gameObject.SetActive(false);
+        }
+        for (int i = 0; i < largeCount; i++)
+        {
+            large[i] = Box("Large" + i, rt, white, 0f, 0f, largeW, h, hard);
+            large[i].gameObject.SetActive(false);
+        }
+        EwHealthTicks ticks = go.AddUdonSharpComponent<EwHealthTicks>();
+        ticks.small = small;
+        ticks.large = large;
+        ticks.width = w;
+        ticks.closest = smallW + 2f;
+        EditorUtility.SetDirty(ticks);
+        return ticks;
     }
 }
