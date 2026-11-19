@@ -29,8 +29,8 @@ RESOURCE = {'mender': 'CELLS', 'weaver': 'THREADS', 'shade': 'EDGE', 'tinkerer':
 # weapon, mobility and signature rows: key, name, slot, shape, a, b, repeat, cooldown, gain, power, hits, flags, note
 CORE = {
     'mender': [
-        ('emitter_pulse', 'Emitter Pulse', 'weapon', 'cone', 10, 60, 0.6, 0, 0.1, 0.8, 'all', '',
-         'Each emitter sprays a cone while its trigger is held. Aim both at the same foe and the overlap hits 30% harder. A tenth of a Cell a hit'),
+        ('emitter_pulse', 'Emitter Pulse', 'weapon', 'cone', 10, 60, 0.3, 0, 0.05, 0.4, 'all', '',
+         'A constant emission: while a trigger is held its emitter holds a cone in front of the Mender that hits every foe in it every 0.3 s, as WildStar\'s Medic channelled Discharge. Aim both at the same foe and the overlap hits 30% harder. A twentieth of a Cell a hit'),
         ('phase_step', 'Phase Step', 'mobility', 'none', 0, 0, 0, 2, 0, 0, 'none', 'dash', 'The Mender\'s dash, with a dash charge'),
         ('full_charge', 'Full Charge', 'signature', 'none', 0, 0, 0, 50, 0, 0, 'none', '',
          'All four Cells at once and 10 s of 20% more healing and damage. The cooldown starts when it ends'),
@@ -59,6 +59,9 @@ CORE = {
          '10 s with Heat held in the middle band and 20% more damage. The cooldown starts when it ends'),
     ],
 }
+
+# a stream's longest hold and the seconds between its landings
+CHANNEL = {'mending_emission': (3, 0.3)}
 
 # which wheel an ability may go on, where it is not either: the Tinkerer's rifle abilities on the main arm,
 # its bot commands on the off arm, the hand that marks
@@ -89,8 +92,8 @@ K['mender'] = [
      'A charge on the first foe that pulses 6 times for 2 shots.', 'Spreads to one nearby foe', 'A foe it is on takes 10% more from the Mender'),
     ('annihilation', 'Annihilation', 'assault', 26, 'circle', 8, 0, 20, 1.0, 90, 0, 0, 40, 0, 0, 0, 'all', '', 'damage', 'BIG STRIKE', 'DAMAGE', True,
      'After a second, 40 shots to every foe in a placed circle.', 'The wind-up is 0.6 s', 'Leaves a field: 10 shots over 5 s'),
-    ('mending_emission', 'Mending Emission', 'support', 2, 'cone', 12, 60, 0, 0.2, 6, 0, 1, 2.5, 3, 0.4, 0, 'all', 'heal', 'healing', 'BUILDER', 'HEALING', True,
-     'Three healing pulses down a cone, 2.5 shots each, and a Cell back.', 'Each pulse heals 10% more on the same ally', 'A fourth pulse'),
+    ('mending_emission', 'Mending Emission', 'support', 2, 'cone', 12, 60, 0, 0, 6, 0, 0.1, 0.8, 0, 0, 0, 'all', 'heal channel', 'healing', 'CHANNEL', 'HEALING', True,
+     'Hold it for a constant stream of healing: a cone in front of the Mender heals every ally in it for 0.8 shots every 0.3 s, for up to 3 s, and builds Cells. The cooldown starts when the stream stops.', 'Streams for 4 s', 'Allies in the stream take 10% less damage'),
     ('restorative_field', 'Restorative Field', 'support', 5, 'circle', 6, 0, 15, 0.3, 20, 1, 0, 2, 5, 1, 5, 'all', 'heal', 'healing', 'PLACED AREA', 'HEALING', True,
      'A placed field that heals 5 times for 2 shots.', 'Lasts 2 s longer', 'Allies inside take 10% less damage'),
     ('triage_beam', 'Triage Beam', 'support', 7, 'rect', 25, 1, 0, 0.2, 8, 1, 0, 10, 0, 0, 0, 'first', 'heal', 'healing', 'DIRECT HEAL', 'HEALING', True,
@@ -298,8 +301,9 @@ if __name__ == '__main__':
             rows.append(r)
             by_key[w['key']] = r
         r.update({'key': w['key'], 'name': w['name'], 'class': w['cls'], 'slot': w['slot'], 'group': w['group'], 'level': str(w['level']),
-                  'shape': w['shape'], 'a': num(w['a']), 'b': num(w['b']), 'range': num(w['range']), 'cast': num(w['cast']), 'hold': '0',
-                  'repeat': num(w['repeat']), 'cooldown': num(w['cooldown']), 'cost': num(w['cost']), 'gain': num(w['gain']),
+                  'shape': w['shape'], 'a': num(w['a']), 'b': num(w['b']), 'range': num(w['range']), 'cast': num(w['cast']),
+                  'hold': num(CHANNEL[w['key']][0]) if w['key'] in CHANNEL else '0',
+                  'repeat': num(CHANNEL[w['key']][1]) if w['key'] in CHANNEL else num(w['repeat']), 'cooldown': num(w['cooldown']), 'cost': num(w['cost']), 'gain': num(w['gain']),
                   'gain_full': num(w['gain']), 'power': num(w['power']), 'power_full': num(w['power']), 'pulses': str(w['pulses']),
                   'pulse_gap': num(w['gap']), 'linger': num(w['linger']), 'hits': w['hits'], 'flags': w['flags'], 'tier': w['tier'],
                   'note': w['note']})

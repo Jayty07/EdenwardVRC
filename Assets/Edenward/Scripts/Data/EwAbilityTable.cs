@@ -156,6 +156,7 @@ public static class EwAbilityTable
     public const int FLAG_GUARD = 2048;   // cuts damage taken by a (a share) for b seconds
     public const int FLAG_HASTE = 4096;   // party haste for 40 s, then Burned Out
     public const int FLAG_STEALTH = 8192; // vanish until the next attack
+    public const int FLAG_CHANNEL = 16384;// held: lands every repeat seconds for up to hold seconds
 
     // What tiers 1 and 3 of a wheel ability each raise by 10%, in TierKind().
     public const int TIER_NONE = 0;
@@ -346,7 +347,7 @@ public static class EwAbilityTable
             0f, 0f, 0f, 0f, 0.4f, 0f, 0.2f, 0f, 1f, 0.5f, 0.6f, 2.5f,
             2f, 0.2f, 1f, 0.5f, 0.4f, 0.3f, 1f, 0f, 0f, 0f, 0f, 0.2f,
             0.3f, 0.4f, 0.3f, 0.5f, 0.8f, 0f, 0.2f, 0f, 0.2f, 0.2f, 0f, 0f,
-            0f, 0.2f, 0.2f, 0.6f, 0.2f, 0.3f, 0.2f, 0.2f, 1f, 0.2f, 0.3f, 0.2f,
+            0f, 0.2f, 0.2f, 0.6f, 0.2f, 0.3f, 0.2f, 0.2f, 1f, 0f, 0.3f, 0.2f,
             0.3f, 0.2f, 0.5f, 0.2f, 0.2f, 0f, 0f, 0f, 0f, 0f, 0.2f, 0.5f,
             0.2f, 0.4f, 0.5f, 0.2f, 0.3f, 1.2f, 0.2f, 0.3f, 0.2f, 0.3f, 0.2f, 0.5f,
             0.2f, 0.2f, 0f, 0f, 0f, 0f, 0f, 0f, 0.1f, 0.1f, 0.1f, 0.2f,
@@ -364,7 +365,7 @@ public static class EwAbilityTable
             0f, 0f, 3f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
-            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
+            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 3f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
@@ -381,8 +382,8 @@ public static class EwAbilityTable
         {
             0f, 0.5f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.45f, 1.2f, 0f, 0f, 0f,
-            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.6f, 0f,
-            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
+            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.3f, 0f,
+            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.3f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.7f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0.35f, 0f, 0f, 0f, 0f, 0f, 0f,
@@ -435,8 +436,8 @@ public static class EwAbilityTable
         {
             0f, 3f, 4f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 7f, 0f, 0f, 0f, 0f, 0f, 6f, 3f, 0f, 0f, 25f,
-            0f, 0f, 0f, 0f, 30f, 0f, 0f, 0f, 10f, 0f, 0.1f, 0f,
-            0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f,
+            0f, 0f, 0f, 0f, 30f, 0f, 0f, 0f, 10f, 0f, 0.05f, 0f,
+            0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0.1f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 2f, 0f, 0.2f, 0f, 0f, 1f, 0f,
             1f, 0f, 0f, 2f, 0f, 0f, 1f, 0f, 1f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 3f, 0.2f, 0f, 0f, 1f, 1f, 0f, 0f,
@@ -453,8 +454,8 @@ public static class EwAbilityTable
         {
             0f, 3f, 20f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 7f, 0f, 0f, 0f, 0f, 0f, 6f, 3f, 0f, 0f, 25f,
-            0f, 0f, 0f, 0f, 30f, 0f, 0f, 0f, 10f, 0f, 0.1f, 0f,
-            0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f,
+            0f, 0f, 0f, 0f, 30f, 0f, 0f, 0f, 10f, 0f, 0.05f, 0f,
+            0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0.1f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 2f, 0f, 0.2f, 0f, 0f, 1f, 0f,
             1f, 0f, 0f, 2f, 0f, 0f, 1f, 0f, 1f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 3f, 0.2f, 0f, 0f, 1f, 1f, 0f, 0f,
@@ -471,8 +472,8 @@ public static class EwAbilityTable
         {
             0f, 1f, 2f, 0f, 12f, 0f, 6f, 0f, 5f, 1.5f, 0f, 1.5f,
             2f, 2f, 24f, 5f, 6f, 12f, 16f, 2.5f, 1.5f, 0f, 0f, 10f,
-            15f, 22.5f, 17.5f, 0.625f, 75f, 0f, 0f, 0f, 7.5f, 5f, 0.8f, 0f,
-            0f, 2.5f, 9f, 13f, 3f, 20f, 4f, 2f, 40f, 2.5f, 2f, 10f,
+            15f, 22.5f, 17.5f, 0.625f, 75f, 0f, 0f, 0f, 7.5f, 5f, 0.4f, 0f,
+            0f, 2.5f, 9f, 13f, 3f, 20f, 4f, 2f, 40f, 0.8f, 2f, 10f,
             18f, 6f, 40f, 2f, 3f, 0f, 0f, 1.1f, 0f, 0f, 5f, 15f,
             2f, 6f, 13f, 8f, 2.5f, 40f, 6f, 2f, 5f, 5f, 3f, 35f,
             2f, 2f, 0f, 0f, 0f, 0.8f, 0f, 0f, 2f, 8f, 4f, 10f,
@@ -489,8 +490,8 @@ public static class EwAbilityTable
         {
             0f, 1f, 16f, 0f, 12f, 0f, 6f, 0f, 5f, 1.5f, 0f, 1.5f,
             2f, 2f, 24f, 5f, 6f, 12f, 16f, 2.5f, 1.5f, 0f, 0f, 10f,
-            15f, 22.5f, 17.5f, 0.625f, 75f, 0f, 0f, 0f, 7.5f, 5f, 0.8f, 0f,
-            0f, 2.5f, 9f, 13f, 3f, 20f, 4f, 2f, 40f, 2.5f, 2f, 10f,
+            15f, 22.5f, 17.5f, 0.625f, 75f, 0f, 0f, 0f, 7.5f, 5f, 0.4f, 0f,
+            0f, 2.5f, 9f, 13f, 3f, 20f, 4f, 2f, 40f, 0.8f, 2f, 10f,
             18f, 6f, 40f, 2f, 3f, 0f, 0f, 1.1f, 0f, 0f, 5f, 15f,
             2f, 6f, 13f, 8f, 2.5f, 40f, 6f, 2f, 5f, 5f, 3f, 35f,
             2f, 2f, 0f, 0f, 0f, 0.8f, 0f, 0f, 2f, 8f, 4f, 10f,
@@ -508,7 +509,7 @@ public static class EwAbilityTable
             0, 0, 0, 0, 0, 0, 0, 0, 5, 8, 0, 0,
             0, 3, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 3, 0, 0, 4, 0, 2, 6, 0, 3, 5, 0,
+            0, 3, 0, 0, 4, 0, 2, 6, 0, 0, 5, 0,
             0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             3, 0, 0, 0, 6, 0, 0, 5, 0, 0, 4, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0,
@@ -526,7 +527,7 @@ public static class EwAbilityTable
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.5f, 1f, 0f, 0f,
             0f, 0.2f, 0f, 0.5f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
-            0f, 0.3f, 0f, 0f, 1f, 0f, 0.3f, 1f, 0f, 0.4f, 1f, 0f,
+            0f, 0.3f, 0f, 0f, 1f, 0f, 0.3f, 1f, 0f, 0f, 1f, 0f,
             0f, 1f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0.3f, 0f, 0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f, 1f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.25f, 0f, 0f, 0f,
@@ -580,7 +581,7 @@ public static class EwAbilityTable
             0, 1, 1, 16, 0, 8, 4, 8, 0, 2, 32, 0,
             0, 0, 0, 0, 2, 2, 2, 128, 256, 16, 0, 128,
             128, 128, 256, 640, 128, 1032, 320, 0, 128, 260, 0, 16,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 16386, 2, 2,
             2, 2, 2, 4, 32, 0, 2048, 0, 16, 0, 0, 0,
             0, 512, 0, 0, 0, 0, 2, 2, 2, 514, 2, 2,
             4, 32, 4096, 2048, 0, 0, 16, 0, 0, 0, 512, 0,

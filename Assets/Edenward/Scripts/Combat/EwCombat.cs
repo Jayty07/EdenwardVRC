@@ -319,6 +319,15 @@ public class EwCombat : UdonSharpBehaviour
     private float markUntil = -10f;
     private float lastMarkShotAt = -10f;
     private float reticleSpreadShown = 1f;
+    // a stream, such as the Mender's Mending Emission: held, it lands again and again
+    private int channelAb;
+    private int channelButton = -1;
+    private int channelHand;
+    private float channelSide = 1f;
+    private float channelUntil;
+    private float channelNextTick;
+    private int channelTelegraph = -1;
+    private int[] emitTelegraph;              // the Mender's emitters: the cone each holds while its trigger is held
 
     // ---- the combat meter ----
     private bool inFight;
@@ -455,6 +464,9 @@ public class EwCombat : UdonSharpBehaviour
         castOrigin = new Vector3[MaxCasts];
         castYaw = new float[MaxCasts];
         castMarked = new bool[MaxCasts];
+        emitTelegraph = new int[Arms];
+        emitTelegraph[0] = -1;
+        emitTelegraph[1] = -1;
 
         inVR = me.IsUserInVR();
         GridArrays();
@@ -509,6 +521,8 @@ public class EwCombat : UdonSharpBehaviour
         if (!inVR) ReadDesktop();
         TickPlayer(dt);
         TickHeld();
+        TickEmitters();
+        TickChannel();
         TickCasts();
         TickDummies();
         TickWheels();
@@ -1102,6 +1116,7 @@ public class EwCombat : UdonSharpBehaviour
     {
         held[button] = false;
         if (holding && holdButton == button) FireHold();
+        if (channelAb > 0 && channelButton == button) EndChannel();
     }
 
     /// <summary>Uses an ability from an arm. True when it started.</summary>
@@ -1115,6 +1130,7 @@ public class EwCombat : UdonSharpBehaviour
     private bool UseNow(int ab, int arm, int button)
     {
         if (ab <= 0 || ab >= abilities) return false;
+        if ((abFlags[ab] & EwAbilityTable.FLAG_CHANNEL) != 0) return BeginChannel(ab, arm, button);
         if (abHold[ab] > 0f) return BeginHold(button, arm, ab);
         if (ab == EwAbilityTable.MENDING_ROUNDS) return ToggleMending();
         if (ab == EwAbilityTable.OVERDRIVE) return ToggleOverdrive();
@@ -1588,6 +1604,7 @@ public class EwCombat : UdonSharpBehaviour
         if (ab == EwAbilityTable.MENDING_ROUNDS) return mending;
         if (ab == EwAbilityTable.OVERDRIVE) return overdrive;
         if ((abFlags[ab] & EwAbilityTable.FLAG_STANCE) != 0) return stance && ab == stanceAb;
+        if ((abFlags[ab] & EwAbilityTable.FLAG_CHANNEL) != 0) return channelAb == ab;
         if ((abFlags[ab] & EwAbilityTable.FLAG_GUARD) != 0) return now < guardUntil && ab == guardAb;
         if ((abFlags[ab] & EwAbilityTable.FLAG_HASTE) != 0) return now < hasteUntil;
         if ((abFlags[ab] & EwAbilityTable.FLAG_STEALTH) != 0) return stealthed;
@@ -2105,6 +2122,7 @@ public class EwCombat : UdonSharpBehaviour
         if (!held[arm] || armed[arm] > 0) return false;
         if (playerClass == 1) return false;                    // the Vanguard's swings and Arc Shot are EwVanguard's
         if (overheated) return false;                          // the Tinkerer's rifle is venting
+        if (channelButton == arm) return false;                // this trigger is holding a stream
         if (holding && holdArm == arm) return false;          // this arm is charging a held shot
         if (now < nextShot[arm]) return false;                // a short breath after it used an ability
         int ab = weaponAttack[arm];
@@ -2155,8 +2173,11 @@ public class EwCombat : UdonSharpBehaviour
                 Vector3 at = Feet();
                 float yaw = AimYaw(hand) + WeaponSpread(ab);
                 if (ab == EwAbilityTable.MARKING_DART) lastMarkShotAt = now;
-                int t = telegraphs._Show(heals ? EwTelegraphs.SOURCE_HEAL : EwTelegraphs.SOURCE_OWN, abShape[ab], at, yaw, abA[ab], abB[ab]);
-                if (t >= 0) telegraphs._LandQuiet(t);
+                if (playerClass != EwClassData.MENDER)
+                {
+                    int t = telegraphs._Show(heals ? EwTelegraphs.SOURCE_HEAL : EwTelegraphs.SOURCE_OWN, abShape[ab], at, yaw, abA[ab], abB[ab]);
+                    if (t >= 0) telegraphs._LandQuiet(t);
+                }
                 hitSide = SideOfArm(arm);
                 Resolve(ab, at, yaw, 0f, heals);
             }
@@ -2237,11 +2258,101 @@ public class EwCombat : UdonSharpBehaviour
 
     private void CancelHold()
     {
+        if (channelAb > 0) EndChannel();
         if (!holding) return;
         holding = false;
         Slow(false);
         telegraphs._Clear(holdTelegraph);
         holdTelegraph = -1;
+    }
+
+    /// <summary>
+    /// The Mender's emitters, once a frame: while a trigger is held and nothing is picked on its arm,
+    /// that emitter holds its cone in front of the Mender along its aim, and TickHeld lands it on the
+    /// weapon's beat. The cone goes when the trigger is let go.
+    /// </summary>
+    private void TickEmitters()
+    {
+        for (int arm = 0; arm < Arms; arm++)
+        {
+            bool on = playerClass == EwClassData.MENDER && held[arm] && armed[arm] == 0 && !downed && !uiOpen
+                && weaponAttack[arm] > 0 && channelButton != arm;
+            int ab = weaponAttack[arm];
+            if (on)
+            {
+                int hand = HandOfArm(arm);
+                if (emitTelegraph[arm] < 0) emitTelegraph[arm] = telegraphs._Show(EwTelegraphs.SOURCE_OWN, abShape[ab], Feet(), AimYaw(hand), abA[ab], abB[ab]);
+                if (emitTelegraph[arm] >= 0) telegraphs._Place(emitTelegraph[arm], Feet(), AimYaw(hand));
+            }
+            else if (emitTelegraph[arm] >= 0)
+            {
+                telegraphs._Clear(emitTelegraph[arm]);
+                emitTelegraph[arm] = -1;
+            }
+        }
+    }
+
+    /// <summary>
+    /// A stream starts: its telegraph shows in front of the player and stays while the input is held,
+    /// landing every repeat seconds for up to hold seconds, as WildStar's Medic channelled Emission.
+    /// Its cost is paid at the start and its cooldown starts when it stops.
+    /// </summary>
+    private bool BeginChannel(int ab, int arm, int button)
+    {
+        if (now < readyAt[ab])
+        {
+            Say(abName[ab] + " is ready in " + (readyAt[ab] - now).ToString("0.0") + " s");
+            return false;
+        }
+        if (charge < abCost[ab])
+        {
+            Say(abName[ab] + " needs " + Mathf.RoundToInt(abCost[ab]).ToString() + ResourceWord());
+            return false;
+        }
+        if (channelAb > 0) EndChannel();
+        channelAb = ab;
+        channelButton = button;
+        channelHand = HandOfArm(arm);
+        channelSide = SideOfArm(arm);
+        channelUntil = now + abHold[ab];
+        channelNextTick = now;
+        channelTelegraph = telegraphs._Show(Heals(ab) ? EwTelegraphs.SOURCE_HEAL : EwTelegraphs.SOURCE_OWN, abShape[ab], Feet(), AbilityYaw(ab, channelHand), abA[ab], abB[ab]);
+        charge -= abCost[ab];
+        readyAt[ab] = now + 600f;                  // until it stops
+        return true;
+    }
+
+    private void TickChannel()
+    {
+        if (channelAb <= 0) return;
+        int ab = channelAb;
+        if (downed || now >= channelUntil)
+        {
+            EndChannel();
+            return;
+        }
+        float yaw = AbilityYaw(ab, channelHand);
+        if (channelTelegraph >= 0) telegraphs._Place(channelTelegraph, Feet(), yaw);
+        float gap = abRepeat[ab] > 0.05f ? abRepeat[ab] : 0.3f;
+        if (now < hasteUntil) gap /= 1.3f;
+        int landed = 0;
+        while (now >= channelNextTick && landed < 3)
+        {
+            channelNextTick += gap;
+            landed++;
+            hitSide = channelSide;
+            Resolve(ab, Feet(), yaw, 0f, Heals(ab));
+        }
+    }
+
+    private void EndChannel()
+    {
+        int ab = channelAb;
+        channelAb = 0;
+        channelButton = -1;
+        if (channelTelegraph >= 0) telegraphs._Clear(channelTelegraph);
+        channelTelegraph = -1;
+        if (ab > 0 && ab < abilities) readyAt[ab] = now + CooldownOf(ab);
     }
 
     /// <summary>An ability with a telegraph that fills and then lands, once or in pulses.</summary>

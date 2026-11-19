@@ -33,7 +33,7 @@ id,key,name,class,slot,group,level,shape,a,b,range,cast,hold,repeat,cooldown,cos
 31,brace,Brace,vanguard,wheel,support,7,none,0,0,0,0,0,0,20,0,0,0,0,0,0,0,0,none,,guard,The guard: 6 s with 40% less damage from every side; each hit taken gives 6 Momentum
 32,snarl,Snarl,vanguard,wheel,support,12,circle,6,0,0,0.2,0,0,10,0,10,10,7.5,7.5,0,0,0,all,sword,damage,3 hits to every foe within 6 m and 10 Momentum. Its 250% threat waits for threat
 33,concussion_round,Concussion Round,vanguard,wheel,utility,4,rect,15,1,0,0.2,0,0,16,0,0,0,5,5,0,0,0,first,cannon interrupt,cooldown,The cannon's interrupt: 2 hits to the first foe on a 15 m line. The stun is not built yet
-34,emitter_pulse,Emitter Pulse,mender,weapon,none,1,cone,10,60,0,0,0,0.6,0,0,0.1,0.1,0.8,0.8,0,0,0,all,,none,Each emitter sprays a cone while its trigger is held. Aim both at the same foe and the overlap hits 30% harder. A tenth of a Cell a hit
+34,emitter_pulse,Emitter Pulse,mender,weapon,none,1,cone,10,60,0,0,0,0.3,0,0,0.05,0.05,0.4,0.4,0,0,0,all,,none,"A constant emission: while a trigger is held its emitter holds a cone in front of the Mender that hits every foe in it every 0.3 s, as WildStar's Medic channelled Discharge. Aim both at the same foe and the overlap hits 30% harder. A twentieth of a Cell a hit"
 35,phase_step,Phase Step,mender,mobility,none,1,none,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,none,dash,none,"The Mender's dash, with a dash charge"
 36,full_charge,Full Charge,mender,signature,none,1,none,0,0,0,0,0,0,50,0,0,0,0,0,0,0,0,none,,none,All four Cells at once and 10 s of 20% more healing and damage. The cooldown starts when it ends
 37,arc_discharge,Arc Discharge,mender,wheel,assault,1,cone,12,50,0,0.2,0,0,6,0,1,1,2.5,2.5,3,0.3,0,all,,damage,"Three pulses down a cone, 2.5 shots each, and a Cell back."
@@ -44,7 +44,7 @@ id,key,name,class,slot,group,level,shape,a,b,range,cast,hold,repeat,cooldown,cos
 42,atomize,Atomize,mender,wheel,assault,14,cone,8,70,0,0.2,0,0,10,0,1,1,4,4,2,0.3,0,all,,damage,"Two wide bursts of 4 shots, and a Cell back."
 43,nullifier,Nullifier,mender,wheel,assault,18,rect,20,1,0,0.2,0,0,16,1,0,0,2,2,6,1,6,first,,damage,A charge on the first foe that pulses 6 times for 2 shots.
 44,annihilation,Annihilation,mender,wheel,assault,26,circle,8,0,20,1,0,0,90,0,0,0,40,40,0,0,0,all,,damage,"After a second, 40 shots to every foe in a placed circle."
-45,mending_emission,Mending Emission,mender,wheel,support,2,cone,12,60,0,0.2,0,0,6,0,1,1,2.5,2.5,3,0.4,0,all,heal,healing,"Three healing pulses down a cone, 2.5 shots each, and a Cell back."
+45,mending_emission,Mending Emission,mender,wheel,support,2,cone,12,60,0,0,3,0.3,6,0,0.1,0.1,0.8,0.8,0,0,0,all,heal channel,healing,"Hold it for a constant stream of healing: a cone in front of the Mender heals every ally in it for 0.8 shots every 0.3 s, for up to 3 s, and builds Cells. The cooldown starts when the stream stops."
 46,restorative_field,Restorative Field,mender,wheel,support,5,circle,6,0,15,0.3,0,0,20,1,0,0,2,2,5,1,5,all,heal,healing,A placed field that heals 5 times for 2 shots.
 47,triage_beam,Triage Beam,mender,wheel,support,7,rect,25,1,0,0.2,0,0,8,1,0,0,10,10,0,0,0,first,heal,healing,A beam that heals the first ally for 10 shots.
 48,surge_heal,Surge Heal,mender,wheel,support,12,cone,10,40,0,0.3,0,0,12,2,0,0,18,18,0,0,0,all,heal,healing,A narrow cone that heals every ally in it for 18 shots.
