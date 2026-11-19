@@ -1593,8 +1593,8 @@ public class EwTablet : UdonSharpBehaviour
         for (int k = 0; k < EwSettingsData.COUNT; k++)
         {
             if (k == EwSettingsData.MAIN_ARM || !settingBuilt[k]) continue;
-            int saved;
-            if (PlayerData.TryGetInt(player, KeySetting + settingKeys[k], out saved) && saved >= 0 && saved < settingCount[k]) choice[k] = saved;
+            int stored;
+            if (PlayerData.TryGetInt(player, KeySetting + settingKeys[k], out stored) && stored >= 0 && stored < settingCount[k]) choice[k] = stored;
             if (ChoiceWaits(k, choice[k])) choice[k] = settingDefault[k];
             ApplySetting(k);
         }

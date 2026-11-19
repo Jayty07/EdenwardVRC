@@ -92,13 +92,13 @@ public static partial class EwProvingGroundBuilder
         {
             for (int i = 0; i < 4; i++)
             {
-                int at = (set + 1) * 4 + i;
-                edge[at] = Tile(sources[i], "edge_" + sets[set]);
-                ground[at] = Tile(sources[i], "ground_" + sets[set]);
-                fill[at] = Tile(sources[i], "fill_" + sets[set]);
-                if (edge[at] == null) edge[at] = edge[i];
-                if (ground[at] == null) ground[at] = ground[i];
-                if (fill[at] == null) fill[at] = fill[i];
+                int slot = (set + 1) * 4 + i;
+                edge[slot] = Tile(sources[i], "edge_" + sets[set]);
+                ground[slot] = Tile(sources[i], "ground_" + sets[set]);
+                fill[slot] = Tile(sources[i], "fill_" + sets[set]);
+                if (edge[slot] == null) edge[slot] = edge[i];
+                if (ground[slot] == null) ground[slot] = ground[i];
+                if (fill[slot] == null) fill[slot] = fill[i];
             }
         }
 
