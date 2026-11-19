@@ -68,6 +68,8 @@ public class EwCombat : UdonSharpBehaviour
     public int gridFound = 10;
     [Tooltip("The dash style from the Settings page: off blinks, on carries the player over DASH_SMOOTH_SECONDS.")]
     public bool smoothDash = false;
+    [Tooltip("VR: where the display sits. 0 body and hands: in front of the chest, with the party on the off-hand's wrist. 2 head display: in front of the eyes, following the view, with the party on it.")]
+    public int vrLayout = 0;
     public float armor = 24f;
 
     [Header("The action set: rows of the ability table")]
@@ -176,6 +178,14 @@ public class EwCombat : UdonSharpBehaviour
     private float dashUntil;
     private Vector3 dashVelocity;
     private bool dashFromDanger;
+    private Vector3 dashAim;               // a set way for the next Quickstep, from a flick of the stick
+    private bool dashAimSet;
+    // VR: the movement stick, for a Quickstep by two flicks the same way
+    private float stickX;
+    private float stickY;
+    private bool stickOut;                 // pushed past STICK_FLICK since it last came back to the middle
+    private float flickAt = -10f;
+    private Vector2 flickWay;
     private bool downed;
     private float downedUntil;
     private float lastCombat = -100f;
@@ -380,6 +390,7 @@ public class EwCombat : UdonSharpBehaviour
         dashCharges = EwTuning.DASH_CHARGES;
         if (hud != null && inVR) hud.localScale = hud.localScale * 0.55f;
         if (ui != null) ui._SetVR(inVR);
+        if (ui != null) ui._PartyOnDisplay(!inVR || vrLayout == 2);
         ready = true;
         // the world sets the player's speeds as it loads, so read and raise them a moment later
         SendCustomEventDelayedSeconds("_ReadSpeeds", 1.5f);
@@ -460,6 +471,41 @@ public class EwCombat : UdonSharpBehaviour
     }
 
     /// <summary>Whether the main arm is the right arm.</summary>
+    /// <summary>VR: where the display sits, 0 body and hands or 2 head display. The party frames go where the layout puts them.</summary>
+    public void _SetVRLayout(int layout)
+    {
+        vrLayout = layout == 2 ? 2 : 0;
+        if (ui != null) ui._PartyOnDisplay(!inVR || vrLayout == 2);
+    }
+
+    public int _VRLayout()
+    {
+        return vrLayout;
+    }
+
+    /// <summary>Where an arm aims from and which way, for edit mode's pointer in VR.</summary>
+    public Vector3 _AimFromArm(int arm)
+    {
+        return AimFrom(HandOfArm(arm));
+    }
+
+    public Vector3 _AimWayArm(int arm)
+    {
+        return AimRotation(HandOfArm(arm)) * Vector3.forward;
+    }
+
+    /// <summary>Whether an arm's grip is held: 0 the main arm, 1 the off arm.</summary>
+    public bool _Gripping(int arm)
+    {
+        return grip != null && arm >= 0 && arm < grip.Length && grip[arm];
+    }
+
+    /// <summary>VR: whether a hand's trigger belongs to the main arm.</summary>
+    public bool _IsMainHand(bool rightHand)
+    {
+        return rightHand == rightHanded;
+    }
+
     public bool _MainArmIsRight()
     {
         return rightHanded;
@@ -621,25 +667,61 @@ public class EwCombat : UdonSharpBehaviour
         OpenWheel(arm);
     }
 
-    /// <summary>VR: two quick presses of jump are the mobility ability.</summary>
     /// <summary>
     /// Jump. On the ground it is VRChat's own jump. In the air it is a double jump, once a jump,
-    /// which uses a dash charge. In VR a second press sooner than DOUBLE_JUMP_TAP after the first
-    /// is the Quickstep instead, as before; on desktop the Quickstep stays on its own key.
+    /// which uses a dash charge. The Quickstep has its own input: Shift on desktop, and in VR two
+    /// flicks of the movement stick the same way, as WildStar's double-tap dash.
     /// </summary>
     public override void InputJump(bool value, UdonInputEventArgs args)
     {
         if (!ready || !value) return;
-        float t = Time.time;
-        if (inVR && t - lastJumpAt < EwTuning.DOUBLE_JUMP_TAP)
+        lastJumpAt = Time.time;
+        if (!me.IsPlayerGrounded()) DoubleJump();
+    }
+
+    public override void InputMoveHorizontal(float value, UdonInputEventArgs args)
+    {
+        stickX = value;
+    }
+
+    public override void InputMoveVertical(float value, UdonInputEventArgs args)
+    {
+        stickY = value;
+    }
+
+    /// <summary>
+    /// VR: two flicks of the movement stick the same way, within STICK_DASH_TAP, are a Quickstep
+    /// that way. A flick is a push past STICK_FLICK from near the middle; the stick must come back
+    /// toward the middle between the two.
+    /// </summary>
+    private void TickStick()
+    {
+        if (!inVR) return;
+        float push = Mathf.Sqrt(stickX * stickX + stickY * stickY);
+        if (stickOut)
         {
-            lastJumpAt = -10f;
-            Press(BtnMobility);
-            Release(BtnMobility);
+            if (push < 0.35f) stickOut = false;
             return;
         }
-        lastJumpAt = t;
-        if (!me.IsPlayerGrounded()) DoubleJump();
+        if (push < EwTuning.STICK_FLICK) return;
+        stickOut = true;
+        Vector2 way = new Vector2(stickX / push, stickY / push);
+        float t = Time.time;
+        if (t - flickAt < EwTuning.STICK_DASH_TAP && Vector2.Dot(way, flickWay) > 0.7f)
+        {
+            flickAt = -10f;
+            // the stick moves relative to where the head faces, as VRChat's own locomotion does
+            VRCPlayerApi.TrackingData head = me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head);
+            Quaternion facing = Quaternion.Euler(0f, head.rotation.eulerAngles.y, 0f);
+            dashAim = facing * new Vector3(way.x, 0f, way.y);
+            dashAimSet = true;
+            Press(BtnMobility);
+            Release(BtnMobility);
+            dashAimSet = false;
+            return;
+        }
+        flickAt = t;
+        flickWay = way;
     }
 
     /// <summary>A second jump in the air: once until the player lands, and it uses one dash charge.</summary>
@@ -980,6 +1062,7 @@ public class EwCombat : UdonSharpBehaviour
         if (doubleJumped && me.IsPlayerGrounded()) doubleJumped = false;
         TickSprint(dt, inCombat);
         TickDash();
+        TickStick();
 
         if (dashCharges < EwTuning.DASH_CHARGES)
         {
@@ -1168,7 +1251,8 @@ public class EwCombat : UdonSharpBehaviour
         Vector3 start = Feet();
         // the way the player is moving, measured each frame, or else the way they face
         Vector3 direction = new Vector3(moving.x, 0f, moving.z);
-        if (direction.sqrMagnitude > 0.25f) direction = direction.normalized;
+        if (dashAimSet) direction = dashAim;                  // VR: the way the stick was flicked
+        else if (direction.sqrMagnitude > 0.25f) direction = direction.normalized;
         else direction = EwGeo.Forward(AimYaw(0));
         Vector3 landing = start + direction * EwTuning.QUICKSTEP_DISTANCE;
         landing.y = GroundHeight(landing, start.y);
@@ -2060,9 +2144,15 @@ public class EwCombat : UdonSharpBehaviour
         }
         PlaceGuns(head.position, head.rotation);
         if (ui != null) PlaceWheels(head.position, head.rotation);
-        if (hud == null) return;
-        // In VR nothing is locked to the head: the display sits in front of the chest and
-        // swings round the body, eased, to stay below wherever the player looks.
+        if (hud == null || hudFrozen) return;
+        if (vrLayout == 2)
+        {
+            // head display: in front of the eyes, following the view
+            hud.SetPositionAndRotation(head.position + head.rotation * new Vector3(0f, -0.05f, 1f), head.rotation);
+            return;
+        }
+        // Body and hands: nothing is locked to the head. The display sits in front of the chest
+        // and swings round the body, eased, to stay below wherever the player looks.
         hudYaw = Mathf.LerpAngle(hudYaw, head.rotation.eulerAngles.y, 1f - Mathf.Exp(-4f * Time.deltaTime));
         Quaternion around = Quaternion.Euler(0f, hudYaw, 0f);
         Vector3 feet = me.GetPosition();

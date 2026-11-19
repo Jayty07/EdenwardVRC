@@ -231,7 +231,7 @@ public class EwTablet : UdonSharpBehaviour
     public const int PageSettings = 7;
 
     /// <summary>Raised whenever the builder has to make the tablet differently.</summary>
-    public const int Version = 9;
+    public const int Version = 10;
 
     private const string KeyMainArm = "ew_main_arm_right";
     private const string KeyPhoto = "ew_photosensitive";
@@ -319,6 +319,7 @@ public class EwTablet : UdonSharpBehaviour
     private bool[] settingBar;
     private int[] settingCount;
     private string[] settingOptions;
+    private int[] settingWaits;
 
     private void Start()
     {
@@ -345,6 +346,7 @@ public class EwTablet : UdonSharpBehaviour
         settingKeys = EwSettingsData.Key();
         settingBuilt = EwSettingsData.Built();
         settingBar = EwSettingsData.Bar();
+        settingWaits = EwSettingsData.Unbuilt();
         string[] options = EwSettingsData.Options();
         settingCount = new int[EwSettingsData.COUNT];
         settingOptions = new string[EwSettingsData.COUNT];
@@ -1441,7 +1443,7 @@ public class EwTablet : UdonSharpBehaviour
         int k = value / 16;
         int j = value % 16;
         if (k < 0 || k >= EwSettingsData.COUNT || !settingBuilt[k]) return;
-        int now = k == EwSettingsData.MAIN_ARM ? (combat != null && !combat._MainArmIsRight() ? 1 : 0) : choice[k];
+        int now = SettingNow(k);
         int next = j;
         if (settingBar[k])
         {
@@ -1450,11 +1452,30 @@ public class EwTablet : UdonSharpBehaviour
             else return;
         }
         if (next < 0 || next >= settingCount[k] || next == now) return;
-        // the party meter waits for sync
-        if (k == EwSettingsData.METER && next == 1) return;
+        // a choice that waits for its system
+        if (ChoiceWaits(k, next)) return;
         choice[k] = next;
         ApplySetting(k);
         SaveSetting(k);
+    }
+
+    /// <summary>A setting's choice as the game has it: the main arm and the VR layout can change elsewhere too.</summary>
+    private int SettingNow(int k)
+    {
+        if (k == EwSettingsData.MAIN_ARM) return combat != null && !combat._MainArmIsRight() ? 1 : 0;
+        if (k == EwSettingsData.LAYOUT) return combat != null && combat._VRLayout() == 2 ? 2 : 0;
+        return choice[k];
+    }
+
+    /// <summary>Whether one choice of a setting waits for its system, such as the party meter.</summary>
+    private bool ChoiceWaits(int k, int j)
+    {
+        if (settingWaits == null) return false;
+        for (int i = 0; i < settingWaits.Length; i++)
+        {
+            if (settingWaits[i] == k * 8 + j) return true;
+        }
+        return false;
     }
 
     /// <summary>Makes the game follow one setting's choice.</summary>
@@ -1466,6 +1487,10 @@ public class EwTablet : UdonSharpBehaviour
             if (combat == null) return;
             combat._SetMainArm(c == 0);
             if (mainArmSwitch != null) mainArmSwitch._Refresh();
+        }
+        else if (k == EwSettingsData.LAYOUT)
+        {
+            if (combat != null) combat._SetVRLayout(c == 2 ? 2 : 0);
         }
         else if (k == EwSettingsData.DASH)
         {
@@ -1536,7 +1561,7 @@ public class EwTablet : UdonSharpBehaviour
     /// <summary>Edit mode works over the game, so the tablet goes away first.</summary>
     private void EditClicked()
     {
-        if (hudEdit == null || inVR) return;
+        if (hudEdit == null) return;
         Close();
         hudEdit._Begin();
     }
@@ -1570,7 +1595,7 @@ public class EwTablet : UdonSharpBehaviour
             if (k == EwSettingsData.MAIN_ARM || !settingBuilt[k]) continue;
             int saved;
             if (PlayerData.TryGetInt(player, KeySetting + settingKeys[k], out saved) && saved >= 0 && saved < settingCount[k]) choice[k] = saved;
-            if (k == EwSettingsData.METER && choice[k] == 1) choice[k] = 0;
+            if (ChoiceWaits(k, choice[k])) choice[k] = settingDefault[k];
             ApplySetting(k);
         }
         // tiers: taken only if the saved total fits the points this character has
@@ -1678,15 +1703,14 @@ public class EwTablet : UdonSharpBehaviour
     private void ShowSettings()
     {
         if (choice == null) return;
-        int arm = combat != null && !combat._MainArmIsRight() ? 1 : 0;
         if (optionFrames != null && optionSetting != null && optionChoice != null)
         {
             for (int i = 0; i < optionFrames.Length && i < optionSetting.Length && i < optionChoice.Length; i++)
             {
                 int k = optionSetting[i];
-                int now = k == EwSettingsData.MAIN_ARM ? arm : choice[k];
+                int now = SettingNow(k);
                 bool on = now == optionChoice[i];
-                bool waiting = k == EwSettingsData.METER && optionChoice[i] == 1;
+                bool waiting = ChoiceWaits(k, optionChoice[i]);
                 if (optionFrames[i] != null) optionFrames[i].color = on ? cream : ink3;
                 if (optionBacks != null && i < optionBacks.Length && optionBacks[i] != null) optionBacks[i].color = on ? cream : (waiting ? ink : new Color(0.173f, 0.153f, 0.192f, 1f));
                 if (optionTexts != null && i < optionTexts.Length && optionTexts[i] != null) optionTexts[i].color = on ? ink : (waiting ? ink3 : cream);
@@ -1727,9 +1751,9 @@ public class EwTablet : UdonSharpBehaviour
             float size = ReticleSize();
             if (reticlePreviewScale != null) reticlePreviewScale.localScale = new Vector3(size, size, 1f);
         }
-        if (editText != null) editText.text = inVR ? "EDIT INTERFACE: DESKTOP ONLY" : "EDIT INTERFACE";
+        if (editText != null) editText.text = "EDIT INTERFACE";
         if (editNote != null) editNote.text = inVR
-            ? "Edit mode in VR comes next."
+            ? "Move, resize and hide every part of the display with your main hand, and put the display on your body or your head."
             : "Move, resize and hide every part of the display, with three presets.";
     }
 }

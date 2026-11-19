@@ -461,6 +461,7 @@ public static partial class EwProvingGroundBuilder
             // the tablet, with a script on every button
             Transform meterPanel = hud.transform.Find("Right");
             EwHudEdit hudEdit = WireEdit(root.transform, parts, combat, ui);
+            BuildWrist(root.transform, font, body, combat, ui);
             // the raid boss dummy shows its bar on the screen
             dummies[9].raidHud = ui;
             EditorUtility.SetDirty(dummies[9]);
@@ -825,6 +826,11 @@ public static partial class EwProvingGroundBuilder
         public Image editShownBack, editHiddenBack, editSmallerBack, editLargerBack;
         public Image[] editPresetBacks = new Image[3];
         public Text[] editPresetTexts = new Text[3];
+        public Text editHint;
+        public RectTransform editPointerDot;
+        public GameObject editLayoutButtons;
+        public Image[] editLayoutBacks = new Image[2];
+        public Text[] editLayoutTexts = new Text[2];
         public RectTransform canvasRect;
         // slots 0 to 13 are the action bar, 14 to 18 the main arm's wheel and 19 to 23 the off arm's
         public Image[] slotFrame = new Image[24], slotIcon = new Image[24], slotShade = new Image[24], slotHold = new Image[24];

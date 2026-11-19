@@ -65,6 +65,14 @@ public static partial class EwProvingGroundBuilder
         Text hint = Plain("Hint", ui, font, 300f, 12f, 640f, 52f, 16, TextAnchor.MiddleLeft, Mute);
         hint.horizontalOverflow = HorizontalWrapMode.Wrap;
         hint.text = "LOOK AT A PART AND HOLD THE LEFT MOUSE BUTTON TO DRAG IT. CLICK A PART FOR ITS SIZE AND WHETHER IT SHOWS.";
+        parts.editHint = hint;
+
+        // VR only: where the display sits, on the body or the head. EwHudEdit hides these on desktop.
+        RectTransform layout = Group("Layout", ui, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1920f, 1080f));
+        Plain("DisplayWord", layout, font, 628f, 26f, 90f, 24f, 18, TextAnchor.UpperLeft, Mute).text = "DISPLAY";
+        parts.editLayoutBacks[0] = EditButton(parts, layout, font, white, 722f, 14f, 100f, 46f, "BODY", Cream, Ink, EwHudEdit.KindLayout, 0, out parts.editLayoutTexts[0]);
+        parts.editLayoutBacks[1] = EditButton(parts, layout, font, white, 830f, 14f, 100f, 46f, "HEAD", Ink2, Cream, EwHudEdit.KindLayout, 2, out parts.editLayoutTexts[1]);
+        parts.editLayoutButtons = layout.gameObject;
 
         // the part menu, which EwHudEdit stands beside the chosen part; placed by its top left corner
         RectTransform menu = Group("Menu", ui, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(372f, 220f));
@@ -82,6 +90,14 @@ public static partial class EwProvingGroundBuilder
         EditButton(parts, menu, font, white, 16f, 160f, 340f, 44f, "RESET THIS PART", Ink2, Cream, EwHudEdit.KindResetPart, 0, out unused);
         parts.editMenu = menu.gameObject;
         menu.gameObject.SetActive(false);
+
+        // VR: the dot where the main hand points, over everything else in edit mode
+        RectTransform dot = Group("PointerDot", ui, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(18f, 18f));
+        Sprite disc = UiSprite("EwUi_disc");
+        Box("Ring", dot, disc, -3f, -3f, 24f, 24f, Ink);
+        Box("Dot", dot, disc, 0f, 0f, 18f, 18f, Cream);
+        parts.editPointerDot = dot;
+        dot.gameObject.SetActive(false);
         ui.gameObject.SetActive(false);
     }
 
@@ -117,6 +133,11 @@ public static partial class EwProvingGroundBuilder
         edit.hiddenText = parts.editHiddenText;
         edit.presetBacks = parts.editPresetBacks;
         edit.presetTexts = parts.editPresetTexts;
+        edit.hintText = parts.editHint;
+        edit.pointerDot = parts.editPointerDot;
+        edit.layoutButtons = parts.editLayoutButtons;
+        edit.layoutBacks = parts.editLayoutBacks;
+        edit.layoutTexts = parts.editLayoutTexts;
         EditorUtility.SetDirty(edit);
         return edit;
     }

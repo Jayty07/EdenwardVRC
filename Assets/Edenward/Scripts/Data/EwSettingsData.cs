@@ -112,7 +112,7 @@ public static class EwSettingsData
         {
             true, true, false, false, false, false, true, false,
             true, true, false, false, false, false, false,
-            false, true, false, false, true, true, true, true
+            true, true, false, false, true, true, true, true
         };
     }
 
@@ -122,13 +122,14 @@ public static class EwSettingsData
         {
             "", "", "COMES WITH THE VR COMFORT PASS", "COMES WITH THE VR COMFORT PASS", "COMES WITH THE ART PASS", "COMES WITH SYNC", "", "COMES WITH SYNC",
             "", "", "COMES WITH FACTIONS", "COMES WITH THE INTERFACE TEXT PASS", "COMES WITH SOUND", "COMES WITH THE CINEMATIC SCREEN", "COMES WITH THE CINEMATIC SCREEN",
-            "COMES WITH THE VR WRIST DISPLAY", "", "COMES WITH SYNC", "COMES WITH ORIGINS", "", "", "", ""
+            "", "", "COMES WITH SYNC", "COMES WITH ORIGINS", "", "", "", ""
         };
     }
 
     /// <summary>One choice that waits for its system while the rest of its setting works: setting * 8 + choice.</summary>
     public static int[] Unbuilt()
     {
-        return new int[] { METER * 8 + 1 };
+        // the party meter waits for sync; hands only waits for each part's own anchor
+        return new int[] { METER * 8 + 1, LAYOUT * 8 + 1 };
     }
 }

@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using VRC.SDKBase;
 using VRC.SDK3.Persistence;
+using VRC.Udon.Common;
 
 /// <summary>
 /// Edit mode for the desktop display (design document, section 19, "Edit mode"). It opens from the
@@ -15,8 +16,11 @@ using VRC.SDK3.Persistence;
 /// edit mode. The layout and the presets are saved with VRChat's player data, which belongs to the
 /// account, so every character shares them.
 ///
-/// Desktop only for now: in VR the display sits at the chest and the parts' anchors and follow modes
-/// on the design canvas come later.
+/// In VR it works the same way with the main hand: point it at the display, which stays where it
+/// is, and pull its trigger. A dot shows where the hand points. The bar also sets where the
+/// display sits: on the body (in front of the chest, with the party on the off-hand's wrist) or
+/// on the head (in front of the eyes, following the view). VR keeps its own layout and presets.
+/// Each part's own anchor, on a hand, the head or the body, comes later.
 /// </summary>
 [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
 public class EwHudEdit : UdonSharpBehaviour
@@ -59,6 +63,15 @@ public class EwHudEdit : UdonSharpBehaviour
     [Header("The bar along the top")]
     public Image[] presetBacks;
     public Text[] presetTexts;
+    [Tooltip("The hint in the bar, which says how to use edit mode on this platform.")]
+    public Text hintText;
+    [Header("VR")]
+    [Tooltip("The dot where the main hand points.")]
+    public RectTransform pointerDot;
+    [Tooltip("The BODY and HEAD buttons, shown in VR only.")]
+    public GameObject layoutButtons;
+    public Image[] layoutBacks;
+    public Text[] layoutTexts;
 
     public const int KindPreset = 0;
     public const int KindSave = 1;
@@ -69,12 +82,16 @@ public class EwHudEdit : UdonSharpBehaviour
     public const int KindShown = 6;
     public const int KindHidden = 7;
     public const int KindResetPart = 8;
+    public const int KindLayout = 9;
 
-    private const string Key = "ew_hud_";
+    private const string DesktopKey = "ew_hud_";
+    private const string VrKey = "ew_hudvr_";          // VR keeps a layout of its own
+    private const string LayoutKey = "ew_set_layout";  // the Settings page's starting layout
     private const float MenuWidth = 372f;
     private const float MenuHeight = 220f;
 
     private VRCPlayerApi me;
+    private string Key = "ew_hud_";
     private bool inVR;
     private bool ready;
     private bool restoreWaiting;      // VRChat delivered the saved layout before Start
@@ -104,6 +121,15 @@ public class EwHudEdit : UdonSharpBehaviour
     {
         me = Networking.LocalPlayer;
         inVR = Utilities.IsValid(me) && me.IsUserInVR();
+        Key = inVR ? VrKey : DesktopKey;
+        if (layoutButtons != null) layoutButtons.SetActive(inVR);
+        if (pointerDot != null) pointerDot.gameObject.SetActive(false);
+        if (hintText != null && inVR)
+        {
+            // the hint makes room for the BODY and HEAD buttons
+            hintText.text = "POINT WITH YOUR MAIN HAND AND PULL ITS TRIGGER. HOLD IT ON A PART TO MOVE IT.";
+            hintText.rectTransform.sizeDelta = new Vector2(310f, hintText.rectTransform.sizeDelta.y);
+        }
         cream = new Color(0.957f, 0.925f, 0.863f, 1f);
         ink = new Color(0.122f, 0.106f, 0.133f, 1f);
         ink2 = new Color(0.173f, 0.153f, 0.192f, 1f);
@@ -132,10 +158,10 @@ public class EwHudEdit : UdonSharpBehaviour
 
     // ---- opening and closing ----------------------------------------------------------------
 
-    /// <summary>From the tablet's Settings page. Desktop only.</summary>
+    /// <summary>From the tablet's Settings page.</summary>
     public void _Begin()
     {
-        if (!ready || inVR || editing || !Utilities.IsValid(me)) return;
+        if (!ready || editing || !Utilities.IsValid(me)) return;
         editing = true;
         selected = -1;
         pressed = false;
@@ -169,6 +195,7 @@ public class EwHudEdit : UdonSharpBehaviour
         if (Utilities.IsValid(me)) me.Immobilize(false);
         ShowFrames(false);
         if (editUi != null) editUi.SetActive(false);
+        if (pointerDot != null) pointerDot.gameObject.SetActive(false);
         if (ui != null) ui._EditPreview(false);
         for (int i = 0; i < parts.Length; i++)
         {
@@ -192,23 +219,59 @@ public class EwHudEdit : UdonSharpBehaviour
     {
         if (!editing || !Utilities.IsValid(me)) return;
         FindPointer();
-        if (Input.GetMouseButtonDown(0)) Down();
+        if (!inVR && Input.GetMouseButtonDown(0)) Down();
         if (pressed && dragPart >= 0) Drag();
-        if (Input.GetMouseButtonUp(0)) Up();
+        if (!inVR && Input.GetMouseButtonUp(0)) Up();
         PlaceMenu();
+        ShowDot();
     }
 
-    /// <summary>The reticle is the middle of the view: where it meets the display's plane.</summary>
+    /// <summary>VR: the main hand's trigger presses and lets go, as the left mouse button does on desktop.</summary>
+    public override void InputUse(bool value, UdonInputEventArgs args)
+    {
+        if (!editing || !inVR || combat == null) return;
+        if (!combat._IsMainHand(args.handType == HandType.RIGHT)) return;
+        FindPointer();
+        if (value) Down();
+        else Up();
+    }
+
+    /// <summary>VR: a dot on the display where the main hand points.</summary>
+    private void ShowDot()
+    {
+        if (pointerDot == null || !inVR) return;
+        bool on = hitOk && editRect != null;
+        if (pointerDot.gameObject.activeSelf != on) pointerDot.gameObject.SetActive(on);
+        if (!on) return;
+        Vector3 local = editRect.InverseTransformPoint(hit);
+        pointerDot.localPosition = new Vector3(local.x, local.y, 0f);
+    }
+
+    /// <summary>
+    /// Where the pointer meets the display's plane. On desktop it is the middle of the view; in VR
+    /// it is the main hand's aim.
+    /// </summary>
     private void FindPointer()
     {
         hitOk = false;
         if (canvasRect == null) return;
-        VRCPlayerApi.TrackingData head = me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head);
-        Vector3 look = head.rotation * Vector3.forward;
+        Vector3 from;
+        Vector3 look;
+        if (inVR && combat != null)
+        {
+            from = combat._AimFromArm(0);
+            look = combat._AimWayArm(0);
+        }
+        else
+        {
+            VRCPlayerApi.TrackingData head = me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head);
+            from = head.position;
+            look = head.rotation * Vector3.forward;
+        }
         Vector3 normal = canvasRect.forward;
         float along = Vector3.Dot(look, normal);
         if (along < 0.001f) return;
-        hit = head.position + look * (Vector3.Dot(canvasRect.position - head.position, normal) / along);
+        hit = from + look * (Vector3.Dot(canvasRect.position - from, normal) / along);
         hitOk = true;
     }
 
@@ -299,6 +362,12 @@ public class EwHudEdit : UdonSharpBehaviour
             SaveLive();
         }
         else if (kind == KindSave) SaveSet("p" + preset.ToString() + "_", true);
+        else if (kind == KindLayout)
+        {
+            // VR: the display on the body or the head; the Settings page's starting layout says the same
+            if (combat != null) combat._SetVRLayout(value);
+            PlayerData.SetInt(LayoutKey, value);
+        }
         else if (kind == KindResetAll)
         {
             ResetAll();
@@ -381,7 +450,7 @@ public class EwHudEdit : UdonSharpBehaviour
         return true;
     }
 
-    /// <summary>VRChat has loaded this player's saved data: take their layout from an earlier visit. Desktop only.</summary>
+    /// <summary>VRChat has loaded this player's saved data: take their layout from an earlier visit.</summary>
     public override void OnPlayerRestored(VRCPlayerApi player)
     {
         if (!Utilities.IsValid(player) || !player.isLocal) return;
@@ -396,7 +465,6 @@ public class EwHudEdit : UdonSharpBehaviour
     private void Restore()
     {
         restoreWaiting = false;
-        if (inVR) return;
         int p;
         if (PlayerData.TryGetInt(me, Key + "preset", out p)) preset = Mathf.Clamp(p, 0, 2);
         LoadSet("");
@@ -418,6 +486,16 @@ public class EwHudEdit : UdonSharpBehaviour
             if (partLabels != null && i < partLabels.Length && partLabels[i] != null)
             {
                 partLabels[i].text = partNames[i] + (hidden[i] ? " (HIDDEN)" : "") + "  " + Mathf.RoundToInt(sizes[i] * 100f).ToString() + "%";
+            }
+        }
+        if (layoutBacks != null && combat != null)
+        {
+            int layout = combat._VRLayout();
+            for (int n = 0; n < layoutBacks.Length; n++)
+            {
+                bool on = (n == 0 && layout == 0) || (n == 1 && layout == 2);
+                if (layoutBacks[n] != null) layoutBacks[n].color = on ? cream : ink2;
+                if (layoutTexts != null && n < layoutTexts.Length && layoutTexts[n] != null) layoutTexts[n].color = on ? ink : cream;
             }
         }
         if (presetBacks != null)

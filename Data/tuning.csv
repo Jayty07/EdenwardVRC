@@ -21,7 +21,8 @@ SPRINT_SECONDS,6,In combat: seconds of sprint a full sprint bar holds. Out of co
 SPRINT_REFILL,3,Seconds for an empty sprint bar to fill again while not sprinting
 SPRINT_RESUME,0.25,In combat: an emptied sprint bar must fill back to this share before sprint starts again
 DOUBLE_JUMP,1,A double jump's upward speed as a share of the world's jump impulse. It uses one dash charge
-DOUBLE_JUMP_TAP,0.35,VR: a second jump press sooner than this many seconds after the first is a Quickstep; a later one in the air is a double jump
+STICK_DASH_TAP,0.3,VR: seconds between two flicks of the movement stick the same way for a Quickstep that way
+STICK_FLICK,0.8,VR: how far the movement stick must be pushed to count as a flick (0 to 1)
 EXPOSED_SECONDS,4,How long an enemy stays Exposed after its cast is broken
 EXPOSED_BONUS,0.5,Extra damage an Exposed enemy takes: 0.5 is 50% more
 CRIT_BONUS,0.5,Extra damage of a critical hit: 0.5 is 50% more. A starting value

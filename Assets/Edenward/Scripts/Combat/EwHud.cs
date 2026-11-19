@@ -60,7 +60,7 @@ public class EwHud : UdonSharpBehaviour
     [Tooltip("The keyboard's action bar. Hidden in VR, where the wheels on the hands take its place.")]
     public GameObject actionBar;
 
-    [Tooltip("The key chips of the mobility and signature slots. In VR they say JUMP X2 and GRIPS.")]
+    [Tooltip("The key chips of the mobility and signature slots. In VR they say STICK X2 and GRIPS.")]
     public RectTransform[] vrKeyChips;
     public Text[] vrKeyTexts;
 
@@ -164,6 +164,7 @@ public class EwHud : UdonSharpBehaviour
     private bool hidden;
     private bool raidNear;            // a raid boss is near and has told the display so
     private bool editPreview;         // edit mode shows the raid bar so it can be placed
+    private bool partyOnDisplay = true;
     private float framesAt;
 
     private Color cream;
@@ -241,8 +242,24 @@ public class EwHud : UdonSharpBehaviour
     {
         bool on = raidNear || editPreview;
         if (raidRoot != null && raidRoot.activeSelf != on) raidRoot.SetActive(on);
-        // the raid grid shows in a raid encounter: in the proving ground, near the raid boss
-        if (raidGridRoot != null && raidGridRoot.activeSelf != on) raidGridRoot.SetActive(on);
+        // the raid grid shows in a raid encounter: in the proving ground, near the raid boss.
+        // In VR's body-and-hands layout it is on the wrist instead.
+        bool grid = on && partyOnDisplay;
+        if (raidGridRoot != null && raidGridRoot.activeSelf != grid) raidGridRoot.SetActive(grid);
+    }
+
+    /// <summary>VR: false while the party and raid frames are on the off-hand's wrist, true while they are on this display.</summary>
+    public void _PartyOnDisplay(bool on)
+    {
+        partyOnDisplay = on;
+        ShowRaid();
+        framesAt = 0f;
+    }
+
+    /// <summary>Whether the raid grid is showing: near a raid boss. The wrist display asks.</summary>
+    public bool _RaidNear()
+    {
+        return raidNear;
     }
 
     // ---- party and raid frames --------------------------------------------------------------
@@ -276,7 +293,7 @@ public class EwHud : UdonSharpBehaviour
         }
         if (partyRoot != null)
         {
-            bool on = any || editPreview;
+            bool on = (any || editPreview) && partyOnDisplay;
             if (partyRoot.activeSelf != on) partyRoot.SetActive(on);
         }
         if (raidCells == null || raidGridRoot == null || !raidGridRoot.activeSelf) return;
@@ -426,7 +443,7 @@ public class EwHud : UdonSharpBehaviour
         }
         if (vrKeyTexts != null && vrKeyTexts.Length >= 2 && vrKeyChips != null && vrKeyChips.Length >= 2)
         {
-            if (vrKeyTexts[0] != null) vrKeyTexts[0].text = "JUMP X2";
+            if (vrKeyTexts[0] != null) vrKeyTexts[0].text = "STICK X2";
             if (vrKeyTexts[1] != null) vrKeyTexts[1].text = "GRIPS";
             if (vrKeyChips[0] != null) vrKeyChips[0].sizeDelta = new Vector2(84f, 20f);
             if (vrKeyChips[1] != null) vrKeyChips[1].sizeDelta = new Vector2(66f, 20f);
