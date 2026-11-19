@@ -65,7 +65,7 @@ public static partial class EwProvingGroundBuilder
         return root;
     }
 
-    /// <summary>The rifle: stock behind the hand, a long barrel ahead, a foregrip where the off hand steadies it.</summary>
+    /// <summary>The rifle: stock behind the hand, a long barrel ahead, a foregrip where the off hand steadies it, and a sight that shows how far shots stray.</summary>
     private static GameObject Rifle(string name, Transform under)
     {
         Material body = Flat("Rifle_Body", new Color(0.24f, 0.25f, 0.27f));
@@ -76,6 +76,9 @@ public static partial class EwProvingGroundBuilder
         GearPart(PrimitiveType.Cylinder, "Barrel", root.transform, body, new Vector3(0f, 0.05f, 0.42f), new Vector3(0.025f, 0.24f, 0.025f), new Vector3(90f, 0f, 0f));
         GearPart(PrimitiveType.Cube, "Foregrip", root.transform, trim, new Vector3(0f, 0.0f, 0.3f), new Vector3(0.03f, 0.06f, 0.04f), Vector3.zero);
         GearPart(PrimitiveType.Cube, "Vents", root.transform, trim, new Vector3(0f, 0.08f, 0.12f), new Vector3(0.03f, 0.012f, 0.12f), Vector3.zero);
+        // the sight at the muzzle: EwCombat grows it while the off hand is off the rifle and shots stray
+        Material sight = Unlit("Rifle_Sight", new Color(1f, 0.55f, 0.16f));
+        GearPart(PrimitiveType.Cylinder, "Sight", root.transform, sight, new Vector3(0f, 0.05f, 0.68f), new Vector3(0.02f, 0.002f, 0.02f), new Vector3(90f, 0f, 0f));
         return root;
     }
 

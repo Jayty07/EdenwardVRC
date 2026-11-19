@@ -249,7 +249,7 @@ public class EwTablet : UdonSharpBehaviour
     public const int PageSettings = 7;
 
     /// <summary>Raised whenever the builder has to make the tablet differently.</summary>
-    public const int Version = 14;
+    public const int Version = 15;
 
     private const string KeyMainArm = "ew_main_arm_right";
     private const string KeyPhoto = "ew_photosensitive";
@@ -964,8 +964,9 @@ public class EwTablet : UdonSharpBehaviour
             if (!ArmAllows(pick, place / 5))
             {
                 // the Vanguard's sword abilities stay on the main arm and its cannon abilities on the off arm
-                notice = rowArm[pick] == 1 ? rowNames[pick] + " IS A SWORD ABILITY: IT GOES ON THE MAIN ARM."
-                    : rowNames[pick] + " FIRES FROM THE ARM CANNON: IT GOES ON THE OFF ARM.";
+                bool tinkerer = rowClass[pick] == EwClassData.TINKERER;
+                if (rowArm[pick] == 1) notice = rowNames[pick] + (tinkerer ? " FIRES FROM THE RIFLE" : " IS A SWORD ABILITY") + ": IT GOES ON THE MAIN ARM.";
+                else notice = rowNames[pick] + (tinkerer ? " IS A BOT COMMAND" : " FIRES FROM THE ARM CANNON") + ": IT GOES ON THE OFF ARM.";
             }
             else if (ab > 0 && from != place)
             {
@@ -1083,7 +1084,7 @@ public class EwTablet : UdonSharpBehaviour
             {
                 bool fits = pick < 0 || ArmAllows(pick, arm);
                 if (locked) handHints[arm].text = "LOCKED IN COMBAT";
-                else if (pick >= 0 && !fits) handHints[arm].text = arm == 0 ? "CANNON: OFF ARM ONLY" : "SWORD: MAIN ARM ONLY";
+                else if (pick >= 0 && !fits) handHints[arm].text = arm == 0 ? "OFF ARM ONLY" : "MAIN ARM ONLY";
                 else if (pick >= 0) handHints[arm].text = "DROP IT HERE";
                 else handHints[arm].text = filled.ToString() + " OF 5 FILLED";
                 handHints[arm].color = locked || (pick >= 0 && fits) ? gold : mute;
@@ -1820,6 +1821,10 @@ public class EwTablet : UdonSharpBehaviour
         else if (k == EwSettingsData.METER)
         {
             if (meterPanel != null) meterPanel.SetActive(c != 2);
+        }
+        else if (k == EwSettingsData.CROUCH)
+        {
+            if (combat != null) combat._SetCrouch(c);
         }
         else if (k == EwSettingsData.RETICLE_SHAPE || k == EwSettingsData.RETICLE_SIZE || k == EwSettingsData.RETICLE_COLOUR)
         {

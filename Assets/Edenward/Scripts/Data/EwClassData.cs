@@ -74,7 +74,7 @@ public static class EwClassData
         return new bool[] { false, false, true, false, false, false };
     }
 
-    /// <summary>The weapon attack of each arm, main then off, class by class. The Tinkerer's rifle is two-handed: the off hand steadies it and its trigger fires nothing.</summary>
+    /// <summary>The weapon attack of each arm, main then off, class by class. The Tinkerer's off hand marks a foe for its bots; the rifle shoots straighter with that hand on it.</summary>
     public static int[] WeaponAttacks()
     {
         return new int[]
@@ -84,7 +84,7 @@ public static class EwClassData
             EwAbilityTable.EMITTER_PULSE, EwAbilityTable.EMITTER_PULSE,
             EwAbilityTable.THREAD_BOLT, EwAbilityTable.THREAD_BOLT,
             EwAbilityTable.CLAW_STRIKE, EwAbilityTable.CLAW_STRIKE,
-            EwAbilityTable.RIFLE_SHOT, 0
+            EwAbilityTable.RIFLE_SHOT, EwAbilityTable.MARKING_DART
         };
     }
 
@@ -118,8 +118,8 @@ public static class EwClassData
             EwAbilityTable.SHRED, EwAbilityTable.IMPALE, EwAbilityTable.EVISCERATE, EwAbilityTable.WHIRLING_CLAWS, EwAbilityTable.RUPTURE,
             EwAbilityTable.STAGGER, EwAbilityTable.PROVOKING_STRIKE, EwAbilityTable.FERAL_STANCE, EwAbilityTable.NANO_SKIN, EwAbilityTable.SMOKE_VEIL,
 
-            EwAbilityTable.PULSE_SHOT, EwAbilityTable.BOLT_CASTER, EwAbilityTable.ARTILLERY_BOT, EwAbilityTable.SHOCK_PULSE, EwAbilityTable.ELECTROCUTE,
-            EwAbilityTable.ZAP, EwAbilityTable.CODE_RED, EwAbilityTable.BULWARK_MODE, EwAbilityTable.PLATING, EwAbilityTable.COOLANT_FLUSH
+            EwAbilityTable.PULSE_SHOT, EwAbilityTable.BOLT_CASTER, EwAbilityTable.SHOCK_PULSE, EwAbilityTable.ELECTROCUTE, EwAbilityTable.ZAP,
+            EwAbilityTable.ARTILLERY_BOT, EwAbilityTable.CODE_RED, EwAbilityTable.BRUISER_BOT, EwAbilityTable.FLAK_BOT, EwAbilityTable.BULWARK_MODE
         };
     }
 }

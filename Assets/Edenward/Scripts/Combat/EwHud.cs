@@ -435,7 +435,18 @@ public class EwHud : UdonSharpBehaviour
                 reticleCross[i].color = colour;
             }
         }
-        if (reticleScale != null) reticleScale.localScale = new Vector3(size, size, 1f);
+        reticleSize = size;
+        if (reticleScale != null) reticleScale.localScale = new Vector3(size * reticleSpread, size * reticleSpread, 1f);
+    }
+
+    private float reticleSize = 1f;
+    private float reticleSpread = 1f;
+
+    /// <summary>How far the weapon's shots may stray, as a widening of the reticle: 1 for a steady aim. The Tinkerer's rifle without the off hand on it widens it.</summary>
+    public void _ReticleSpread(float spread)
+    {
+        reticleSpread = spread;
+        if (reticleScale != null) reticleScale.localScale = new Vector3(reticleSize * spread, reticleSize * spread, 1f);
     }
 
     public void _SetVR(bool vr)

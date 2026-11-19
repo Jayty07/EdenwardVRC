@@ -97,7 +97,7 @@ id,key,name,class,slot,group,level,shape,a,b,range,cast,hold,repeat,cooldown,cos
 95,hunting_frenzy,Hunting Frenzy,shade,wheel,utility,20,none,0,0,0,0,0,0,300,0,0,0,0,0,0,0,0,none,haste,cooldown,"30% haste for 40 s, then Burned Out for 10 minutes. Reaches only the Shade until parties are synced."
 96,smoke_veil,Smoke Veil,shade,wheel,utility,22,none,0,0,0,0,0,0,40,0,0,0,0,0,0,0,0,none,stealth,cooldown,Vanish even in combat: stealth until the next attack.
 97,adrenaline,Adrenaline,shade,wheel,utility,24,none,0,0,0,0,0,0,45,0,3,3,0,0,0,0,0,none,,cooldown,Three Edge at once.
-98,rifle_shot,Rifle Shot,tinkerer,weapon,none,1,rect,30,0.6,0,0,0,0.5,0,0,3,3,1.2,1.2,0,0,0,first,,none,"The rifle, on the main trigger. The off hand on the rifle steadies it for 20% more. 3 Heat a hit"
+98,rifle_shot,Rifle Shot,tinkerer,weapon,none,1,rect,30,0.6,0,0,0,0.5,0,0,3,3,1.2,1.2,0,0,0,first,,none,"The rifle, on the main trigger. Without the off hand on it, shots stray up to 5 degrees and the reticle widens. 3 Heat a hit"
 99,rocket_hop,Rocket Hop,tinkerer,mobility,none,1,none,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,none,dash,none,"The Tinkerer's dash, with a dash charge"
 100,exo_surge,Exo Surge,tinkerer,signature,none,1,none,0,0,0,0,0,0,50,0,0,0,0,0,0,0,0,none,,none,10 s with Heat held in the middle band and 20% more damage. The cooldown starts when it ends
 101,pulse_shot,Pulse Shot,tinkerer,wheel,assault,1,rect,30,1,0,0.2,0,0,6,0,15,15,6,6,0,0,0,first,,damage,"A charged round: 6 shots to the first foe, and 15 Heat."
@@ -118,3 +118,4 @@ id,key,name,class,slot,group,level,shape,a,b,range,cast,hold,repeat,cooldown,cos
 116,overclock_pulse,Overclock Pulse,tinkerer,wheel,utility,20,none,0,0,0,0,0,0,300,0,0,0,0,0,0,0,0,none,haste,cooldown,"30% haste for 40 s, then Burned Out for 10 minutes. Reaches only the Tinkerer until parties are synced."
 117,personal_defense_unit,Personal Defense Unit,tinkerer,wheel,utility,22,none,0.4,4,0,0,0,0,40,0,0,0,0,0,0,0,0,none,guard,cooldown,4 s with 40% less damage from everything.
 118,coolant_flush,Coolant Flush,tinkerer,wheel,utility,24,none,0,0,0,0,0,0,45,40,0,0,0,0,0,0,0,none,,cooldown,Vents 40 Heat at once.
+119,marking_dart,Marking Dart,tinkerer,weapon,none,1,rect,25,0.4,0,0,0,0.8,0,0,0,0,0.3,0.3,0,0,0,first,,none,The off hand: a dart that marks the first foe for 15 s. Bots and placed commands go to the mark and follow it

@@ -5,7 +5,7 @@
 
 public static class EwAbilityTable
 {
-    public const int COUNT = 119;
+    public const int COUNT = 120;
 
     public const int NONE = 0;
     public const int QUICK_DRAW = 1;
@@ -126,6 +126,7 @@ public static class EwAbilityTable
     public const int OVERCLOCK_PULSE = 116;
     public const int PERSONAL_DEFENSE_UNIT = 117;
     public const int COOLANT_FLUSH = 118;
+    public const int MARKING_DART = 119;
 
     // Slot kinds.
     public const int SLOT_NONE = 0;
@@ -189,7 +190,7 @@ public static class EwAbilityTable
             "Smoke Veil", "Adrenaline", "Rifle Shot", "Rocket Hop", "Exo Surge", "Pulse Shot",
             "Bolt Caster", "Artillery Bot", "Shock Pulse", "Electrocute", "Mortar Strike", "Flak Bot",
             "Obliterator", "Bulwark Mode", "Code Red", "Plating", "Bruiser Bot", "Repair Bot",
-            "Zap", "Tether Mine", "Overclock Pulse", "Personal Defense Unit", "Coolant Flush"
+            "Zap", "Tether Mine", "Overclock Pulse", "Personal Defense Unit", "Coolant Flush", "Marking Dart"
         };
     }
 
@@ -207,7 +208,7 @@ public static class EwAbilityTable
             3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4,
             4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
             4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
-            5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5
+            5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5
         };
     }
 
@@ -225,7 +226,7 @@ public static class EwAbilityTable
             2, 2, 2, 2, 2, 1, 3, 4, 2, 2, 2, 2,
             2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
             2, 2, 1, 3, 4, 2, 2, 2, 2, 2, 2, 2,
-            2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2
+            2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1
         };
     }
 
@@ -243,7 +244,7 @@ public static class EwAbilityTable
             3, 3, 3, 3, 3, 0, 0, 0, 1, 1, 1, 1,
             1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3,
             3, 3, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1,
-            1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3
+            1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 0
         };
     }
 
@@ -261,7 +262,7 @@ public static class EwAbilityTable
             4, 13, 20, 22, 24, 1, 1, 1, 1, 3, 6, 8,
             10, 14, 18, 26, 2, 5, 7, 12, 16, 4, 13, 20,
             22, 24, 1, 1, 1, 1, 3, 6, 8, 10, 14, 18,
-            26, 2, 5, 7, 12, 16, 4, 13, 20, 22, 24
+            26, 2, 5, 7, 12, 16, 4, 13, 20, 22, 24, 1
         };
     }
 
@@ -279,7 +280,7 @@ public static class EwAbilityTable
             2, 2, -1, -1, -1, 2, -1, -1, 1, 2, 2, 0,
             2, 1, 2, 2, -1, 2, -1, 0, -1, 1, 2, -1,
             -1, -1, 2, -1, -1, 2, 2, 0, 1, 2, 0, 0,
-            2, -1, 2, -1, 0, 0, 2, 0, -1, -1, -1
+            2, -1, 2, -1, 0, 0, 2, 0, -1, -1, -1, 2
         };
     }
 
@@ -297,7 +298,7 @@ public static class EwAbilityTable
             15f, 20f, 0f, 0.4f, 0f, 3f, 0f, 0f, 4f, 4f, 4f, 4f,
             4f, 5f, 5f, 10f, 0f, 15f, 0.4f, 6f, 0.6f, 4f, 6f, 0f,
             0f, 0f, 30f, 0f, 0f, 30f, 25f, 5f, 10f, 20f, 6f, 4f,
-            30f, 0f, 25f, 0.4f, 5f, 6f, 20f, 5f, 0f, 0.4f, 0f
+            30f, 0f, 25f, 0.4f, 5f, 6f, 20f, 5f, 0f, 0.4f, 0f, 25f
         };
     }
 
@@ -315,7 +316,7 @@ public static class EwAbilityTable
             1f, 1.5f, 0f, 4f, 0f, 1.5f, 0f, 0f, 100f, 1f, 1f, 0f,
             1f, 120f, 1f, 2f, 0f, 1f, 6f, 0f, 3f, 90f, 1.5f, 0f,
             0f, 0f, 0.6f, 0f, 0f, 1f, 1f, 0f, 70f, 1f, 0f, 0f,
-            2f, 0f, 1.5f, 6f, 0f, 0f, 1f, 0f, 0f, 4f, 0f
+            2f, 0f, 1.5f, 6f, 0f, 0f, 1f, 0f, 0f, 4f, 0f, 0.4f
         };
     }
 
@@ -333,7 +334,7 @@ public static class EwAbilityTable
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 20f, 0f, 0f, 25f, 15f,
-            0f, 0f, 0f, 0f, 10f, 8f, 0f, 15f, 0f, 0f, 0f
+            0f, 0f, 0f, 0f, 10f, 8f, 0f, 15f, 0f, 0f, 0f, 0f
         };
     }
 
@@ -351,7 +352,7 @@ public static class EwAbilityTable
             0.2f, 0.2f, 0f, 0f, 0f, 0f, 0f, 0f, 0.1f, 0.1f, 0.1f, 0.2f,
             0.1f, 0.2f, 0.2f, 0.5f, 0f, 0.1f, 0f, 0.2f, 0f, 0.1f, 0.1f, 0f,
             0f, 0f, 0f, 0f, 0f, 0.2f, 0.2f, 0.3f, 0.2f, 0.2f, 1f, 0.3f,
-            1f, 0f, 0.1f, 0f, 0.3f, 0.3f, 0.2f, 0.3f, 0f, 0f, 0f
+            1f, 0f, 0.1f, 0f, 0.3f, 0.3f, 0.2f, 0.3f, 0f, 0f, 0f, 0f
         };
     }
 
@@ -369,7 +370,7 @@ public static class EwAbilityTable
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
-            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f
+            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f
         };
     }
 
@@ -387,7 +388,7 @@ public static class EwAbilityTable
             0f, 0f, 0f, 0f, 0f, 0.35f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0.5f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
-            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f
+            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.8f
         };
     }
 
@@ -405,7 +406,7 @@ public static class EwAbilityTable
             16f, 14f, 300f, 30f, 45f, 0f, 2f, 50f, 6f, 8f, 6f, 10f,
             14f, 12f, 15f, 60f, 3f, 12f, 20f, 10f, 30f, 16f, 14f, 300f,
             40f, 45f, 0f, 2f, 50f, 6f, 8f, 15f, 10f, 14f, 12f, 18f,
-            90f, 3f, 12f, 20f, 20f, 30f, 16f, 18f, 300f, 40f, 45f
+            90f, 3f, 12f, 20f, 20f, 30f, 16f, 18f, 300f, 40f, 45f, 0f
         };
     }
 
@@ -423,7 +424,7 @@ public static class EwAbilityTable
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 1f, 2f,
             1f, 0f, 3f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 25f, 0f, 20f, 30f, 0f, 15f,
-            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 40f
+            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 40f, 0f
         };
     }
 
@@ -441,7 +442,7 @@ public static class EwAbilityTable
             0f, 0f, 0f, 0f, 3f, 0.2f, 0f, 0f, 1f, 1f, 0f, 0f,
             0f, 1f, 0f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f,
             0f, 3f, 3f, 0f, 0f, 15f, 0f, 10f, 0f, 0f, 20f, 0f,
-            0f, 0f, 0f, 0f, 10f, 0f, 0f, 0f, 0f, 0f, 0f
+            0f, 0f, 0f, 0f, 10f, 0f, 0f, 0f, 0f, 0f, 0f, 0f
         };
     }
 
@@ -459,7 +460,7 @@ public static class EwAbilityTable
             0f, 0f, 0f, 0f, 3f, 0.2f, 0f, 0f, 1f, 1f, 0f, 0f,
             0f, 1f, 0f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f,
             0f, 3f, 3f, 0f, 0f, 15f, 0f, 10f, 0f, 0f, 20f, 0f,
-            0f, 0f, 0f, 0f, 10f, 0f, 0f, 0f, 0f, 0f, 0f
+            0f, 0f, 0f, 0f, 10f, 0f, 0f, 0f, 0f, 0f, 0f, 0f
         };
     }
 
@@ -477,7 +478,7 @@ public static class EwAbilityTable
             2f, 2f, 0f, 0f, 0f, 0.8f, 0f, 0f, 2f, 8f, 4f, 10f,
             1.2f, 6f, 20f, 40f, 0f, 0f, 0f, 3f, 0f, 2f, 2f, 0f,
             0f, 0f, 1.2f, 0f, 0f, 6f, 12f, 2.5f, 10f, 4f, 14f, 2f,
-            40f, 0f, 0f, 0f, 1.5f, 2.5f, 2f, 2f, 0f, 0f, 0f
+            40f, 0f, 0f, 0f, 1.5f, 2.5f, 2f, 2f, 0f, 0f, 0f, 0.3f
         };
     }
 
@@ -495,7 +496,7 @@ public static class EwAbilityTable
             2f, 2f, 0f, 0f, 0f, 0.8f, 0f, 0f, 2f, 8f, 4f, 10f,
             1.2f, 6f, 20f, 40f, 0f, 0f, 0f, 3f, 0f, 2f, 2f, 0f,
             0f, 0f, 1.2f, 0f, 0f, 6f, 12f, 2.5f, 10f, 4f, 14f, 2f,
-            40f, 0f, 0f, 0f, 1.5f, 2.5f, 2f, 2f, 0f, 0f, 0f
+            40f, 0f, 0f, 0f, 1.5f, 2.5f, 2f, 2f, 0f, 0f, 0f, 0.3f
         };
     }
 
@@ -513,7 +514,7 @@ public static class EwAbilityTable
             0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0,
             5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 6, 0, 4, 0, 8,
-            0, 0, 0, 0, 6, 6, 0, 3, 0, 0, 0
+            0, 0, 0, 0, 6, 6, 0, 3, 0, 0, 0, 0
         };
     }
 
@@ -531,7 +532,7 @@ public static class EwAbilityTable
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.25f, 0f, 0f, 0f,
             1f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 1.5f, 0f, 0.5f, 0f, 1f,
-            0f, 0f, 0f, 0f, 1f, 1f, 0f, 1f, 0f, 0f, 0f
+            0f, 0f, 0f, 0f, 1f, 1f, 0f, 1f, 0f, 0f, 0f, 0f
         };
     }
 
@@ -549,7 +550,7 @@ public static class EwAbilityTable
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             5f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 9f, 0f, 2f, 0f, 8f,
-            0f, 0f, 0f, 0f, 6f, 6f, 0f, 3f, 0f, 0f, 0f
+            0f, 0f, 0f, 0f, 6f, 6f, 0f, 3f, 0f, 0f, 0f, 0f
         };
     }
 
@@ -567,7 +568,7 @@ public static class EwAbilityTable
             1, 1, 0, 0, 0, 1, 0, 0, 2, 1, 1, 2,
             1, 2, 1, 2, 0, 1, 0, 2, 0, 2, 1, 0,
             0, 0, 1, 0, 0, 1, 2, 2, 2, 1, 2, 2,
-            2, 0, 1, 0, 2, 2, 1, 2, 0, 0, 0
+            2, 0, 1, 0, 2, 2, 1, 2, 0, 0, 0, 1
         };
     }
 
@@ -585,7 +586,7 @@ public static class EwAbilityTable
             4, 32, 4096, 2048, 0, 0, 16, 0, 0, 0, 512, 0,
             512, 0, 0, 0, 1032, 64, 2048, 0, 2048, 4, 32, 4096,
             8192, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 1032, 64, 2048, 0, 2, 4, 32, 4096, 2048, 0
+            0, 1032, 64, 2048, 0, 2, 4, 32, 4096, 2048, 0, 0
         };
     }
 
@@ -603,7 +604,7 @@ public static class EwAbilityTable
             6, 6, 6, 6, 6, 0, 0, 0, 1, 1, 1, 1,
             1, 1, 1, 1, 4, 5, 4, 1, 4, 6, 6, 6,
             6, 6, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1,
-            1, 4, 5, 4, 1, 2, 6, 6, 6, 6, 6
+            1, 4, 5, 4, 1, 2, 6, 6, 6, 6, 6, 0
         };
     }
 }

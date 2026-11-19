@@ -310,6 +310,15 @@ public class EwCombat : UdonSharpBehaviour
     private float viewAspect = 1.778f;         // desktop: the screen's width over its height
     private Vector3[] castOrigin;
     private float[] castYaw;
+    private bool[] castMarked;                // a Tinkerer's bot that follows the marked foe
+    // the Shade's crouch, set on the Settings page
+    private bool crouchOn = true;
+    private float crouchShare = 0.7f;
+    // the Tinkerer's off hand marks a foe for the bots
+    private EwDummy markTarget;
+    private float markUntil = -10f;
+    private float lastMarkShotAt = -10f;
+    private float reticleSpreadShown = 1f;
 
     // ---- the combat meter ----
     private bool inFight;
@@ -445,6 +454,7 @@ public class EwCombat : UdonSharpBehaviour
         castScale = new float[MaxCasts];
         castOrigin = new Vector3[MaxCasts];
         castYaw = new float[MaxCasts];
+        castMarked = new bool[MaxCasts];
 
         inVR = me.IsUserInVR();
         GridArrays();
@@ -1251,7 +1261,7 @@ public class EwCombat : UdonSharpBehaviour
             {
                 int ab = armed[arm];
                 int hand = HandOfArm(arm);
-                if (abRange[ab] > 0f) telegraphs._Place(armPreview[arm], PlacePoint(hand, abRange[ab]), 0f);
+                if (abRange[ab] > 0f) telegraphs._Place(armPreview[arm], PlaceAt(ab, hand), 0f);
                 else telegraphs._Place(armPreview[arm], Feet(), AbilityYaw(ab, hand));
             }
         }
@@ -1729,6 +1739,12 @@ public class EwCombat : UdonSharpBehaviour
     /// </summary>
     private void TickClass(float dt)
     {
+        float spread = RifleUnsteady() ? 2.4f : 1f;
+        if (ui != null && spread != reticleSpreadShown)
+        {
+            reticleSpreadShown = spread;
+            ui._ReticleSpread(spread);
+        }
         if (now < hasteUntil)
         {
             // cooldowns recover 30% faster
@@ -1754,7 +1770,7 @@ public class EwCombat : UdonSharpBehaviour
         }
         VRCPlayerApi.TrackingData head = me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head);
         float standing = me.GetAvatarEyeHeightAsMeters();
-        bool crouched = standing > 0.1f && head.position.y - me.GetPosition().y < standing * 0.7f;
+        bool crouched = crouchOn && standing > 0.1f && head.position.y - me.GetPosition().y < standing * crouchShare;
         if (!crouched)
         {
             crouchSince = -1f;
@@ -1767,6 +1783,74 @@ public class EwCombat : UdonSharpBehaviour
             stealthed = true;
             Say("Stealth: foes lose you, and your next hit is critical");
         }
+    }
+
+    /// <summary>The Settings page's crouch detection: 0 off, 1 deep (60% of standing height), 2 medium (70%), 3 light (80%).</summary>
+    public void _SetCrouch(int choice)
+    {
+        crouchOn = choice > 0;
+        crouchShare = choice == 1 ? 0.6f : (choice == 3 ? 0.8f : 0.7f);
+        if (!crouchOn) crouchSince = -1f;
+    }
+
+    /// <summary>
+    /// The Tinkerer's rifle without the off hand on it: in VR the hands more than 45 cm apart, on
+    /// desktop for a second after a marking dart. Unsteady shots stray up to 5 degrees either way,
+    /// and the reticle widens to show it.
+    /// </summary>
+    private bool RifleUnsteady()
+    {
+        if (playerClass != EwClassData.TINKERER) return false;
+        if (inVR) return (AimFrom(1) - AimFrom(2)).magnitude >= 0.45f;
+        return now - lastMarkShotAt < 1f;
+    }
+
+    private float WeaponSpread(int ab)
+    {
+        if (ab != EwAbilityTable.RIFLE_SHOT || !RifleUnsteady()) return 0f;
+        return Random.Range(-5f, 5f);
+    }
+
+    /// <summary>A marking dart landed: the foe is the Tinkerer's mark for 15 s, and the bots go to it.</summary>
+    private void Mark(EwDummy d)
+    {
+        bool fresh = markTarget != d || now >= markUntil;
+        markTarget = d;
+        markUntil = now + 15f;
+        d._Mark(markUntil);
+        if (fresh)
+        {
+            if (ui != null) ui._Word(TextAt(d), "MARKED", false);
+            Say(d.title + " marked: bots and commands go to it");
+        }
+    }
+
+    private bool MarkLive()
+    {
+        return markTarget != null && now < markUntil && markTarget.disposition != EwDummy.Friendly;
+    }
+
+    private Vector3 MarkSpot()
+    {
+        Vector3 m = markTarget.transform.position;
+        m.y = GroundHeight(m, Feet().y);
+        return m;
+    }
+
+    /// <summary>Whether a placed ability goes to the mark: a Tinkerer's, with a live mark in reach.</summary>
+    private bool MarkedFor(int ab)
+    {
+        if (playerClass != EwClassData.TINKERER || !MarkLive() || abRange[ab] <= 0f) return false;
+        Vector3 m = markTarget.transform.position - Feet();
+        m.y = 0f;
+        return m.magnitude <= abRange[ab] + 5f;
+    }
+
+    /// <summary>Where a placed ability lands: at the mark for the Tinkerer's bots and commands, else where the arm aims.</summary>
+    private Vector3 PlaceAt(int ab, int hand)
+    {
+        if (!Heals(ab) && MarkedFor(ab)) return MarkSpot();
+        return PlacePoint(hand, abRange[ab]);
     }
 
     /// <summary>For the dummies: whether the Shade is hidden, so a foe starts no attack on them.</summary>
@@ -1800,7 +1884,6 @@ public class EwCombat : UdonSharpBehaviour
         }
         else if (playerClass == EwClassData.TINKERER)
         {
-            if (weapon && (!inVR || (AimFrom(1) - AimFrom(2)).magnitude < 0.45f)) k *= 1.2f;      // the off hand steadies the rifle
             if (charge >= 30f && charge <= 70f) k *= 1.15f;                                     // the middle band of Heat
         }
         return k;
@@ -2070,7 +2153,8 @@ public class EwCombat : UdonSharpBehaviour
                 int hand = HandOfArm(arm);
                 bool heals = Heals(ab);
                 Vector3 at = Feet();
-                float yaw = AimYaw(hand);
+                float yaw = AimYaw(hand) + WeaponSpread(ab);
+                if (ab == EwAbilityTable.MARKING_DART) lastMarkShotAt = now;
                 int t = telegraphs._Show(heals ? EwTelegraphs.SOURCE_HEAL : EwTelegraphs.SOURCE_OWN, abShape[ab], at, yaw, abA[ab], abB[ab]);
                 if (t >= 0) telegraphs._LandQuiet(t);
                 hitSide = SideOfArm(arm);
@@ -2187,7 +2271,7 @@ public class EwCombat : UdonSharpBehaviour
 
         bool heals = Heals(ab);
         bool placed = abRange[ab] > 0f;
-        Vector3 at = placed ? PlacePoint(hand, abRange[ab]) : Feet();
+        Vector3 at = placed ? PlaceAt(ab, hand) : Feet();
         float yaw = placed ? 0f : AbilityYaw(ab, hand);
         int t = telegraphs._Show(heals ? EwTelegraphs.SOURCE_HEAL : EwTelegraphs.SOURCE_OWN, abShape[ab], at, yaw, abA[ab], abB[ab]);
         if (t < 0)
@@ -2218,6 +2302,7 @@ public class EwCombat : UdonSharpBehaviour
         castPulsesLeft[c] = pulses;
         castLanded[c] = false;
         castFollows[c] = !placed;
+        castMarked[c] = placed && !heals && MarkedFor(ab);
         castHeals[c] = heals;
         castHand[c] = hand;
         castSide[c] = armSide;
@@ -2241,6 +2326,12 @@ public class EwCombat : UdonSharpBehaviour
         {
             if (!castUsed[c]) continue;
             int ab = castAbility[c];
+            if (castMarked[c] && MarkLive())
+            {
+                // a bot sent to the mark keeps after it
+                castOrigin[c] = MarkSpot();
+                telegraphs._Place(castTelegraph[c], castOrigin[c], 0f);
+            }
             if (castFollows[c] && !castLanded[c] && !downed)
             {
                 // a shape at the caster follows the caster and the aim until it lands
@@ -2384,6 +2475,7 @@ public class EwCombat : UdonSharpBehaviour
     private void Strike(EwDummy d, int ab, float size, bool interrupts)
     {
         int flags = abFlags[ab];
+        if (ab == EwAbilityTable.MARKING_DART) Mark(d);
         // Bury the Blade: double on an Exposed foe or one low on health
         if ((flags & EwAbilityTable.FLAG_FINISHER) != 0
             && (Time.time < d.exposedUntil || (d.maxHealth > 0f && d.health < d.maxHealth * FinisherLow()))) size *= 2f;
@@ -3063,6 +3155,12 @@ public class EwCombat : UdonSharpBehaviour
                 {
                     int hand = HandOfArm(arm);
                     gear.SetPositionAndRotation(AimFrom(hand), AimRotation(hand));
+                    if (c == EwClassData.TINKERER && arm == 0)
+                    {
+                        // the rifle's sight grows with the spread, as the desktop reticle does
+                        Transform sight = gear.Find("Sight");
+                        if (sight != null) sight.localScale = new Vector3(0.02f * reticleSpreadShown, 0.002f, 0.02f * reticleSpreadShown);
+                    }
                 }
                 else
                 {

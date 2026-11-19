@@ -51,11 +51,22 @@ CORE = {
     ],
     'tinkerer': [
         ('rifle_shot', 'Rifle Shot', 'weapon', 'rect', 30, 0.6, 0.5, 0, 3, 1.2, 'first', '',
-         'The rifle, on the main trigger. The off hand on the rifle steadies it for 20% more. 3 Heat a hit'),
+         'The rifle, on the main trigger. Without the off hand on it, shots stray up to 5 degrees and the reticle widens. 3 Heat a hit'),
+        ('marking_dart', 'Marking Dart', 'weapon', 'rect', 25, 0.4, 0.8, 0, 0, 0.3, 'first', '',
+         'The off hand: a dart that marks the first foe for 15 s. Bots and placed commands go to the mark and follow it'),
         ('rocket_hop', 'Rocket Hop', 'mobility', 'none', 0, 0, 0, 2, 0, 0, 'none', 'dash', 'The Tinkerer\'s dash, with a dash charge'),
         ('exo_surge', 'Exo Surge', 'signature', 'none', 0, 0, 0, 50, 0, 0, 'none', '',
          '10 s with Heat held in the middle band and 20% more damage. The cooldown starts when it ends'),
     ],
+}
+
+# which wheel an ability may go on, where it is not either: the Tinkerer's rifle abilities on the main arm,
+# its bot commands on the off arm, the hand that marks
+ARM = {
+    'pulse_shot': 'main', 'bolt_caster': 'main', 'shock_pulse': 'main', 'electrocute': 'main', 'mortar_strike': 'main',
+    'obliterator': 'main', 'zap': 'main',
+    'artillery_bot': 'off', 'flak_bot': 'off', 'bruiser_bot': 'off', 'repair_bot': 'off', 'tether_mine': 'off',
+    'code_red': 'off', 'shield_wall_bot': 'off',
 }
 
 # wheel rows: key, name, group, level, shape, a, b, range, cast, cooldown, cost, gain, power, pulses, gap, linger,
@@ -307,7 +318,7 @@ if __name__ == '__main__':
             where = 'placed' if rng > 0 else ('self' if shape in ('circle', 'ring', 'none') else 'aim')
             page.append({'id': key, 'class': cls, 'group': group, 'kind': role, 'level': level, 'shape': shape, 'where': where,
                          'cd': '%s S' % num(cd), 'charge': charge_words(cls, cost, gain, flags), 'shapeWords': shape_words(shape, a, b),
-                         'desc': desc, 'name': name.upper(), 'does': does, 'arm': 'either', 'tier2': t2, 'tier4': t4,
+                         'desc': desc, 'name': name.upper(), 'does': does, 'arm': ARM.get(key, 'either'), 'tier2': t2, 'tier4': t4,
                          'tier2Built': False, 'tier4Built': False, 'tierKind': tier})
     json.dump(page, open(PAGE, 'w'), indent=1)
     print('kits written:', len(wanted), 'table rows,', sum(len(v) for v in K.values()), 'page rows')

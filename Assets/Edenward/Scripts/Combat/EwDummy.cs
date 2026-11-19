@@ -109,6 +109,7 @@ public class EwDummy : UdonSharpBehaviour
 
     private float provokedUntil = -100f;   // a neutral one fights back until this time
     private float tauntedUntil = -100f;    // taunted by the Vanguard until this time
+    private float markedUntil = -100f;     // marked by a Tinkerer for their bots until this time
     private bool wasProvoked;
     private int pipsLeft;
     private float taken;              // damage counted since the plate was last cleared
@@ -170,6 +171,12 @@ public class EwDummy : UdonSharpBehaviour
             provokedUntil = until;
         }
         if (disposition != Friendly) tauntedUntil = until;
+    }
+
+    /// <summary>A Tinkerer's marking dart: it is the mark until then.</summary>
+    public void _Mark(float until)
+    {
+        markedUntil = until;
     }
 
     /// <summary>Whether a taunt is on it now.</summary>
@@ -442,6 +449,7 @@ public class EwDummy : UdonSharpBehaviour
         string words = "";
         if (disposition == Neutral && Time.time < provokedUntil) words = "PROVOKED";
         if (Time.time < tauntedUntil) words = Join(words, "TAUNTED");
+        if (Time.time < markedUntil) words = Join(words, "MARKED");
         if (Time.time < exposedUntil) words = Join(words, "EXPOSED");
         else if (casting) words = Join(words, "CASTING");
         if (maxHealth > 0f && percentText == null) words = Join(words, Mathf.CeilToInt(health).ToString() + " / " + Mathf.CeilToInt(maxHealth).ToString());

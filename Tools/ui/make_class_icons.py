@@ -48,6 +48,7 @@ CORE = {
     'emitter_pulse': ('M3 15L12 9l9 6M6 18l6-4 6 4M12 9V3', 'DAMAGE'),
     'thread_bolt': ('M4 20C8 14 10 18 13 12C15 8 18 6 20 4M17 4h3v3', 'DAMAGE'),
     'claw_strike': ('M6 4l3 16M11 3l3 17M16 4l3 16', 'DAMAGE'),
+    'marking_dart': ('M3 21l12-12M15 9l2-6 1 4 4 1-6 2zM5 15l2 2', 'CONTROL'),
     'rifle_shot': ('M2 13h14l3-2h3v4h-6l-1 4h-3l1-4H2zM6 13v-2h6v2', 'DAMAGE'),
     'phase_step': ('M8 12h12M16 8l4 4-4 4M3 9h3M3 15h3', 'MOVEMENT'),
     'unravel': ('M8 12h12M16 8l4 4-4 4M2 12c1.5-3 3-3 4 0', 'MOVEMENT'),

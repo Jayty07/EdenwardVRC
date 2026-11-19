@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.normpath(os.path.join(HERE, '..', '..', 'Assets', 'Edenward', 'Scripts', 'Data', 'EwAbilityPage.cs'))
 GROUPS = ('assault', 'support', 'utility')
 CLASSES = ('gunslinger', 'vanguard', 'mender', 'weaver', 'shade', 'tinkerer')   # as the save numbers them
-ARMS = ('either', 'sword', 'cannon')
+ARMS = ('either', 'main', 'off')
 TIERS = ('none', 'damage', 'healing', 'shield', 'guard', 'duration', 'cooldown')   # as bake.py numbers them
 
 
@@ -59,7 +59,7 @@ if __name__ == '__main__':
         method('string', 'Name', 'Its name as the page shows it.', strings(r['name'] for r in rows)),
         method('int', 'ClassOf', 'Its class: 0 Gunslinger, 1 Vanguard, 2 Mender, 3 Weaver, 4 Shade, 5 Tinkerer.', numbers(CLASSES.index(r['class']) for r in rows)),
         method('int', 'Group', 'Its column: 0 assault, 1 support, 2 utility.', numbers(GROUPS.index(r['group']) for r in rows)),
-        method('int', 'Arm', "Which wheel it may go on: 0 either, 1 the main arm only (the Vanguard's sword), 2 the off arm only (the arm cannon).",
+        method('int', 'Arm', "Which wheel it may go on: 0 either, 1 the main arm only (the Vanguard's sword, the Tinkerer's rifle), 2 the off arm only (the arm cannon, the Tinkerer's bot commands).",
                numbers(ARMS.index(r['arm']) for r in rows)),
         method('string', 'Does', 'What it does, which also picks its colour.', strings(r['does'] for r in rows)),
         method('string', 'Role', 'Its part in the action set.', strings(r['kind'] for r in rows)),
