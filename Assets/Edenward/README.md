@@ -8,6 +8,7 @@
 - **Drop 6, 17 November 2026.** The first slice of the proving ground: telegraphs in the PlayStation-era style, projected onto uneven ground, the ability table, the Gunslinger against training dummies, and the personal combat meter. See Test 5.
 - **Drop 7, 17 November 2026.** Abilities on both arms: a wheel of five on each arm in VR and a hotbar of ten on desktop, with the weapon attack on an arm that has nothing picked. Thirteen of the Gunslinger's twenty wheel abilities are in the table. See Test 5.
 - **Drop 8, 18 November 2026.** The drawn combat display from the interface design: health and Charge bars, dash charges, the action bar with an icon for each ability, the hold bar, floating combat text in Edenward Strike, and a health bar on each dummy in its stance colour. The three Edenward typefaces and the icons are now in the project. See "The drawn display" under Test 5. The owner ran it on desktop the same day: the display fits the screen and the combat numbers are a good size.
+- **Drop 19, 18 November 2026.** The Vanguard's chain-greatsword as a placeholder of blocks, with a running chain, on a stand beside the tablet post. See "The chain-greatsword" under Test 5. Not yet compiled in Unity.
 - **Drop 18, 18 November 2026.** VR: the off-hand display on the forearm (party and raid grid on the inner wrist, quick slots on the outer wrist, quest tracker with the palm up), edit mode in VR with the main hand, the starting layout (display on the body or the head), and VR controls for jump and dash: two flicks of the movement stick dash that way, and the jump button does jump and double jump only. Not yet compiled in Unity or tried in VR.
 - **Drop 17, 18 November 2026.** The full Character page as on the design canvas. Health bars get a small notch every 100 health and a large one every 1000, on your bar, the party frames and friendly plates. The raid cells show each member's name, and boss bars show current and largest health. Not yet compiled in Unity.
 - **Drop 16, 18 November 2026.** The full Settings page as on the design canvas, in four groups, with the settings that work now: main arm, dash style, combat text, photosensitivity, telegraph colours (two colour-blind sets), nameplate distance, combat meter, and a drawn reticle's shape, size and colour. Combat text now draws over everything and starts above a large target's body. Not yet compiled in Unity.
@@ -298,6 +299,18 @@ Drop 8 replaces the line of words with the parts from the design canvas. Build t
 Please report from VR: whether the wheel appears at the hand and is readable; whether the dot and the slot that grows match where the hand moved; whether the ring is too big or too small for a comfortable reach; and whether the badge over the hand gets in the way of aiming.
 
 Please report: whether the Console shows errors for `EwHud`; whether the typefaces show (words in plain Arial mean the fonts did not import); whether the icons are sharp or blurry; whether the floating numbers are a readable size at 5 m and at 25 m; and a screenshot of the display on desktop.
+
+### The chain-greatsword
+
+Drop 19 adds the Vanguard's weapon as a placeholder, before the Vanguard itself. It stands upright on a low stand 1.8 m from the tablet post, on the side away from the main arm switch.
+
+- **What it is.** A 1.55 m greatsword of blocks: a leather grip long enough for two hands, a pommel, a steel guard, a yellow motor housing with an exhaust and a drive wheel on each face, and a 1.1 m blade with a rounded nose. A chain of 56 teeth runs round the blade's edge: up one side, round the tip, down the other and back through the housing. Every fourth tooth is orange, so you can see it run.
+- **Pick it up.** In VR grab it with a grip; it stays in your hand until you grip again to drop it. On desktop click it. The revolver in that hand is put away while you hold it (on desktop both are), and that hand's trigger and grip do nothing for the Gunslinger.
+- **Rev it.** Held, the chain crawls at idle. Pull the trigger (VR) or hold the left mouse button (desktop) and it spins up to full speed, the housing shakes, and in VR your hand buzzes harder the faster it runs. Let go and it winds down.
+- **Put it down.** Drop it anywhere; after 4 seconds it goes back to its stand.
+- **Not yet.** It does no damage and is not the Vanguard: there are no swings, Momentum or class change yet. There is no sound. `Rev Speed`, `Idle Speed` and `Spin Up` on the sword's script set the chain; much faster than 3.2 m/s and the teeth start to strobe at the headset's frame rate.
+
+Please report: whether the sword sits in your hand the right way round in VR (if not, the `ExactGrip` object under it turns it); whether the chain reads as running at idle and at full rev; and whether the buzz is too strong.
 
 ### The tablet
 

@@ -233,6 +233,7 @@ public static partial class EwProvingGroundBuilder
         if (body == null) body = font;                // sentences on the tablet use Edenward Text
         GameObject tabletObject = BuildTablet(root.transform, font, body, tabletParts);
         GameObject tabletPost = TabletPost(root.transform);
+        SwordStand(root.transform);
 
         root.transform.SetPositionAndRotation(at, facing);
 

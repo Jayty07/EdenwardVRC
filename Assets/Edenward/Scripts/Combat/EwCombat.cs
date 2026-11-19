@@ -448,8 +448,10 @@ public class EwCombat : UdonSharpBehaviour
     // =====================================================================================
     private void ReadDesktop()
     {
-        Button(0, !uiOpen && Input.GetMouseButton(0));
-        Button(1, !uiOpen && Input.GetMouseButton(1));
+        // holding a pickup, such as the chain-greatsword, the mouse buttons are the pickup's
+        bool handsFull = HoldsPickup(true) || HoldsPickup(false);
+        Button(0, !uiOpen && !handsFull && Input.GetMouseButton(0));
+        Button(1, !uiOpen && !handsFull && Input.GetMouseButton(1));
         Button(BtnHotbar, Input.GetKey(hotbarKey1));
         Button(BtnHotbar + 1, Input.GetKey(hotbarKey2));
         Button(BtnHotbar + 2, Input.GetKey(hotbarKey3));
@@ -498,6 +500,13 @@ public class EwCombat : UdonSharpBehaviour
     public bool _Gripping(int arm)
     {
         return grip != null && arm >= 0 && arm < grip.Length && grip[arm];
+    }
+
+    /// <summary>Whether a hand holds a pickup, such as the chain-greatsword. On desktop the pickup is in the right hand.</summary>
+    private bool HoldsPickup(bool rightHand)
+    {
+        if (!Utilities.IsValid(me)) return false;
+        return me.GetPickupInHand(rightHand ? VRC_Pickup.PickupHand.Right : VRC_Pickup.PickupHand.Left) != null;
     }
 
     /// <summary>VR: whether a hand's trigger belongs to the main arm.</summary>
@@ -640,6 +649,7 @@ public class EwCombat : UdonSharpBehaviour
         if (!ready || !inVR) return;
         if (uiOpen && value) return;
         bool right = args.handType == HandType.RIGHT;
+        if (HoldsPickup(right) && value) return;          // that hand's trigger belongs to what it holds
         int arm = (right == rightHanded) ? 0 : 1;
         if (value) Press(arm); else Release(arm);
     }
@@ -649,6 +659,7 @@ public class EwCombat : UdonSharpBehaviour
     {
         if (!ready || !inVR) return;
         bool right = args.handType == HandType.RIGHT;
+        if (HoldsPickup(right) && value) return;          // a grip that drops what the hand holds opens no wheel
         int arm = (right == rightHanded) ? 0 : 1;
         int other = 1 - arm;
         float t = Time.time;
@@ -2212,6 +2223,10 @@ public class EwCombat : UdonSharpBehaviour
         {
             Transform gun = guns[arm];
             if (gun == null) continue;
+            // a hand that holds a pickup puts its revolver away; on desktop both go
+            bool away = inVR ? HoldsPickup(HandOfArm(arm) == 1) : (HoldsPickup(true) || HoldsPickup(false));
+            if (gun.gameObject.activeSelf == away) gun.gameObject.SetActive(!away);
+            if (away) continue;
             float k = kick[arm] - dt * 8f;
             if (k < 0f) k = 0f;
             kick[arm] = k;
