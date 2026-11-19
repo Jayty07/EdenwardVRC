@@ -14,12 +14,12 @@ using VRC.Udon.Common;
 ///
 /// What it does for the local player:
 ///   - reads the inputs on desktop and in VR. Abilities are on both arms: each arm has a
-///     wheel of five abilities, and an arm with nothing picked uses the weapon's own attack.
+///     wheel of four abilities, and an arm with nothing picked uses the weapon's own attack.
 ///     In VR an arm's grip opens its wheel, letting go over a place picks that ability, and
-///     the arm's trigger then uses it once. On desktop the ten places are a hotbar on the keys
-///     1 to 0, used at once, and the mouse buttons are the two arms' weapon attacks;
+///     the arm's trigger then uses it once. On desktop the eight places are a hotbar on the keys
+///     1 to 8 (1 to 4 the main arm, 5 to 8 the off arm), used at once, and the mouse buttons are the two arms' weapon attacks;
 ///   - runs the Gunslinger's abilities from the ability table: Quick Draw as the weapon
-///     attack, ten wheel abilities, Quickstep and Overdrive;
+///     attack, eight wheel abilities, Quickstep and Overdrive;
 ///   - keeps health, Charge, cooldowns and dash charges. Every ability has a cooldown except
 ///     the weapon attack;
 ///   - draws every cast as a telegraph and works out what it hit, with EwGeo, on the map;
@@ -68,7 +68,7 @@ public class EwCombat : UdonSharpBehaviour
     [Tooltip("Speeds up Charge, in percent.")]
     public float flow = 6f;
     public float maxHealth = 326f;
-    [Tooltip("Grid nodes found in the world, of the ten. Grid points are one every two levels plus these. The proving ground counts all ten, as it opens all five wheel places.")]
+    [Tooltip("Grid nodes found in the world, of the ten. Grid points are one every two levels plus these. The proving ground counts all ten, as it opens all four wheel places.")]
     public int gridFound = 10;
     [Tooltip("The dash style from the Settings page: off blinks, on carries the player over DASH_SMOOTH_SECONDS.")]
     public bool smoothDash = false;
@@ -79,10 +79,10 @@ public class EwCombat : UdonSharpBehaviour
     [Header("The action set: rows of the ability table")]
     [Tooltip("What each arm does with nothing picked: the weapon's own attack. Two entries: the main arm, then the off arm.")]
     public int[] weaponAttack;
-    [Tooltip("The two wheels. Ten entries: the main arm's five places, then the off arm's five. 0 leaves a place empty. A wheel's places are, in order: up, right, left, down right, down left.")]
+    [Tooltip("The two wheels. Eight entries: the main arm's four places, then the off arm's four. 0 leaves a place empty. A wheel's places are, in order: up, right, left, down.")]
     public int[] wheels;
-    [Tooltip("How many places on each arm's wheel are open, from 1 to 5. The design opens them with level; the proving ground opens all five.")]
-    public int slotsPerArm = 5;
+    [Tooltip("How many places on each arm's wheel are open, from 1 to 4. The design opens them with level; the proving ground opens all four.")]
+    public int slotsPerArm = 4;
     [Tooltip("The mobility ability: two presses of jump in VR.")]
     public int mobility = EwAbilityTable.QUICKSTEP;
     [Tooltip("The signature ability: both grips together in VR.")]
@@ -94,7 +94,7 @@ public class EwCombat : UdonSharpBehaviour
     public Transform[] tinkerBots;
 
     [Header("Desktop keys. The mouse buttons are the two arms' weapon attacks")]
-    [Tooltip("The hotbar. Keys 1 to 5 are the main arm's five places and keys 6 to 0 the off arm's.")]
+    [Tooltip("The hotbar. Keys 1 to 4 are the main arm's four places and keys 5 to 8 the off arm's.")]
     public KeyCode hotbarKey1 = KeyCode.Alpha1;
     public KeyCode hotbarKey2 = KeyCode.Alpha2;
     public KeyCode hotbarKey3 = KeyCode.Alpha3;
@@ -103,8 +103,6 @@ public class EwCombat : UdonSharpBehaviour
     public KeyCode hotbarKey6 = KeyCode.Alpha6;
     public KeyCode hotbarKey7 = KeyCode.Alpha7;
     public KeyCode hotbarKey8 = KeyCode.Alpha8;
-    public KeyCode hotbarKey9 = KeyCode.Alpha9;
-    public KeyCode hotbarKey10 = KeyCode.Alpha0;
     public KeyCode mobilityKey = KeyCode.LeftShift;
     public KeyCode signatureKey = KeyCode.R;
 
@@ -133,8 +131,8 @@ public class EwCombat : UdonSharpBehaviour
     public int groundLayers = 2049;
 
     private const int Arms = 2;                // 0 the main arm, 1 the off arm
-    private const int WheelSize = 5;           // places on one arm's wheel
-    private const int BtnHotbar = 2;           // buttons 0 and 1 are the two triggers; 2 to 11 are the hotbar keys
+    private const int WheelSize = 4;           // places on one arm's wheel: eight abilities in all, besides the weapon attacks, mobility and signature
+    private const int BtnHotbar = 2;           // buttons 0 and 1 are the two triggers; 2 to 9 are the hotbar keys (10 and 11 are spare)
     private const int BtnMobility = 12;
     private const int BtnSignature = 13;
     private const int Buttons = 14;
@@ -177,7 +175,7 @@ public class EwCombat : UdonSharpBehaviour
     private bool overdrive;
     private bool mending;
     // the Vanguard's own states
-    private int[] allWheels;                  // every class's ten places, class by class; wheels is the class in play's copy
+    private int[] allWheels;                  // every class's eight places, class by class; wheels is the class in play's copy
     private float[] resourceMax;
     private float[] resourceDrift;
     private bool[] driftInCombat;
@@ -408,19 +406,17 @@ public class EwCombat : UdonSharpBehaviour
         if (wheels == null || wheels.Length != Arms * WheelSize)
         {
             // The proving ground fills both wheels, whatever the level each ability unlocks at,
-            // so that all ten places can be tried. The main arm has the damage, the off arm
+            // so that all eight places can be tried. The main arm has the damage, the off arm
             // the heavy shot, the interrupt and the heals.
             wheels = new int[Arms * WheelSize];
             wheels[0] = EwAbilityTable.SCATTER_SHOT;
             wheels[1] = EwAbilityTable.BARRAGE;
             wheels[2] = EwAbilityTable.FAN_FIRE;
             wheels[3] = EwAbilityTable.DEADEYE;
-            wheels[4] = EwAbilityTable.BULLET_STORM;
-            wheels[5] = EwAbilityTable.LINE_SHOT;
-            wheels[6] = EwAbilityTable.JOLT_ROUND;
-            wheels[7] = EwAbilityTable.MENDING_ROUNDS;
-            wheels[8] = EwAbilityTable.FIELD_DRESSING;
-            wheels[9] = EwAbilityTable.SUTURE_SPRAY;
+            wheels[4] = EwAbilityTable.LINE_SHOT;
+            wheels[5] = EwAbilityTable.JOLT_ROUND;
+            wheels[6] = EwAbilityTable.MENDING_ROUNDS;
+            wheels[7] = EwAbilityTable.FIELD_DRESSING;
         }
         for (int w = 0; w < wheels.Length; w++)
         {
@@ -572,8 +568,6 @@ public class EwCombat : UdonSharpBehaviour
         Button(BtnHotbar + 5, Input.GetKey(hotbarKey6));
         Button(BtnHotbar + 6, Input.GetKey(hotbarKey7));
         Button(BtnHotbar + 7, Input.GetKey(hotbarKey8));
-        Button(BtnHotbar + 8, Input.GetKey(hotbarKey9));
-        Button(BtnHotbar + 9, Input.GetKey(hotbarKey10));
         Button(BtnMobility, Input.GetKey(mobilityKey));
         Button(BtnSignature, Input.GetKey(signatureKey));
     }
@@ -916,14 +910,14 @@ public class EwCombat : UdonSharpBehaviour
         return true;
     }
 
-    /// <summary>Puts an ability, or nothing, in one of the class in play's ten places: 0 to 4 on the main arm, 5 to 9 on the off arm.</summary>
+    /// <summary>Puts an ability, or nothing, in one of the class in play's eight places: 0 to 3 on the main arm, 4 to 7 on the off arm.</summary>
     public void _SetPlace(int index, int ab)
     {
         _SetClassPlace(playerClass, index, ab);
     }
 
     /// <summary>
-    /// Puts an ability, or nothing, in one of a class's ten places, whether or not that class is
+    /// Puts an ability, or nothing, in one of a class's eight places, whether or not that class is
     /// in play: 0 the Gunslinger to 5 the Tinkerer. The tablet loads every class's saved wheels.
     /// </summary>
     public void _SetClassPlace(int cls, int index, int ab)
@@ -1127,7 +1121,7 @@ public class EwCombat : UdonSharpBehaviour
             Use(signature, 0, button);
             return;
         }
-        // a hotbar key: 1 to 5 are the main arm's places, 6 to 0 the off arm's
+        // a hotbar key: 1 to 4 are the main arm's places, 5 to 8 the off arm's
         int key = button - BtnHotbar;
         int arm = key < WheelSize ? 0 : 1;
         int place = key % WheelSize;
@@ -1184,18 +1178,16 @@ public class EwCombat : UdonSharpBehaviour
     // ---- the two wheels, in VR ----
 
     /// <summary>
-    /// Where a wheel's places are. The five sit 72 degrees apart, clockwise from straight up.
-    /// They open in this order: up, right, left, down right, down left, so the first three
-    /// are the easiest to reach.
+    /// Where a wheel's places are. The four sit 90 degrees apart, clockwise from straight up.
+    /// They open in this order: up, right, left, down, so the first three are the easiest to reach.
     /// </summary>
     private int PlaceAtAngle(float degreesFromUp)
     {
-        int step = Mathf.RoundToInt(degreesFromUp / 72f) % 5;
+        int step = Mathf.RoundToInt(degreesFromUp / 90f) % 4;
         if (step == 0) return 0;      // up
         if (step == 1) return 1;      // right
-        if (step == 4) return 2;      // left
-        if (step == 2) return 3;      // down right
-        return 4;                     // down left
+        if (step == 3) return 2;      // left
+        return 3;                     // down
     }
 
     private string PlaceName(int place)
@@ -1203,8 +1195,7 @@ public class EwCombat : UdonSharpBehaviour
         if (place == 0) return "up";
         if (place == 1) return "right";
         if (place == 2) return "left";
-        if (place == 3) return "down right";
-        return "down left";
+        return "down";
     }
 
     private void OpenWheel(int arm)
@@ -3439,9 +3430,9 @@ public class EwCombat : UdonSharpBehaviour
         {
             FeedSlot(arm, armed[arm] > 0 ? armed[arm] : weaponAttack[arm], armed[arm] > 0);
         }
-        for (int k = 0; k < 10; k++)
+        for (int k = 0; k < Arms * WheelSize; k++)
         {
-            // keys 1 to 5 are the main arm's places and 6 to 0 the off arm's
+            // keys 1 to 4 are the main arm's places and 5 to 8 the off arm's
             int arm = k < WheelSize ? 0 : 1;
             int place = k % WheelSize;
             int ab = place < slotsPerArm ? wheels[arm * WheelSize + place] : 0;

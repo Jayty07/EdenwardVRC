@@ -849,7 +849,7 @@ public static partial class EwProvingGroundBuilder
         public RectTransform[] vrKeyChips = new RectTransform[2];
         public Text[] vrKeyTexts = new Text[2];
         public Transform[] wheelRoots = new Transform[2], armedRoots = new Transform[2];
-        public RectTransform[] wheelCursors = new RectTransform[2], wheelSlotRects = new RectTransform[10];
+        public RectTransform[] wheelCursors = new RectTransform[2], wheelSlotRects = new RectTransform[8];
         public Text[] wheelLabels = new Text[2];
         public Image[] armedIcons = new Image[2];
         public Transform[] numberRoots = new Transform[32];
@@ -1055,13 +1055,15 @@ public static partial class EwProvingGroundBuilder
         // the action bar: the high row is the main arm and the low row is the off arm
         // in VR EwHud hides the keyboard's slots one by one, so the action bar itself stays a part
         parts.actionBar = null;
-        string[] keys = { "LMB", "RMB", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "SHIFT", "R" };
+        // slots 10 and 11 are not made: each arm has four places, on the keys 1 to 4 and 5 to 8
+        string[] keys = { "LMB", "RMB", "1", "2", "3", "4", "5", "6", "7", "8", "", "", "SHIFT", "R" };
         for (int i = 0; i < 14; i++)
         {
+            if (i == 10 || i == 11) continue;
             float size = i == 13 ? 84f : 68f;
-            // keys 1 to 5 (the main arm) sit high, keys 6 to 0 (the off arm) low, with a gap between the two arms
-            float x = i == 0 ? 404f : i == 1 ? 480f : i == 12 ? 1356f : i == 13 ? 1432f : 576f + (i - 2) * 76f + (i >= 7 ? 12f : 0f);
-            float top = i == 13 ? 962f : (i == 12 || (i >= 2 && i <= 6)) ? 970f : 984f;
+            // keys 1 to 4 (the main arm) sit high, keys 5 to 8 (the off arm) low, with a gap between the two arms
+            float x = i == 0 ? 480f : i == 1 ? 556f : i == 12 ? 1280f : i == 13 ? 1356f : 652f + (i - 2) * 76f + (i >= 6 ? 12f : 0f);
+            float top = i == 13 ? 962f : (i == 12 || (i >= 2 && i <= 5)) ? 970f : 984f;
             Slot(parts, i, actionRect, white, x, top, size, font, keys[i]);
         }
 
@@ -1184,9 +1186,9 @@ public static partial class EwProvingGroundBuilder
 
     /// <summary>
     /// The two wheels of VR and the two badges that show what an arm has picked. A wheel is a
-    /// small canvas, 34 cm across, that EwCombat holds where the grip closed: five round slots
+    /// small canvas, 34 cm across, that EwCombat holds where the grip closed: four round slots
     /// in a ring, a dot that follows the hand, and the name of the place the hand is over.
-    /// Their slots are numbers 14 to 23 of the arrays, five for the main arm and then five
+    /// Their slots are numbers 14 to 21 of the arrays, four for the main arm and then four
     /// for the off arm.
     /// </summary>
     private static void BuildWheels(Transform root, Font font, HudParts parts)
@@ -1195,7 +1197,7 @@ public static partial class EwProvingGroundBuilder
         Sprite quickDraw = UiSprite("EwIcon_quick_draw");
         GameObject holder = new GameObject("Wheels");
         holder.transform.SetParent(root, false);
-        float[] degrees = { 0f, 72f, 288f, 144f, 216f };       // up, right, left, down right, down left
+        float[] degrees = { 0f, 90f, 270f, 180f };       // up, right, left, down
         for (int arm = 0; arm < 2; arm++)
         {
             GameObject go = new GameObject("Wheel" + arm, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
@@ -1212,17 +1214,17 @@ public static partial class EwProvingGroundBuilder
             Box("Middle", rt, disc, 135f, 135f, 150f, 150f, new Color(0.173f, 0.153f, 0.192f, 0.9f));
             Image weapon = Box("Weapon", rt, quickDraw, 188f, 188f, 44f, 44f, new Color(0.725f, 0.69f, 0.635f, 1f));
             weapon.preserveAspect = true;
-            for (int place = 0; place < 5; place++)
+            for (int place = 0; place < 4; place++)
             {
                 float a = degrees[place] * Mathf.Deg2Rad;
                 float cx = 210f + 140f * Mathf.Sin(a);
                 float cy = 210f - 140f * Mathf.Cos(a);
-                Image frame = Slot(parts, 14 + arm * 5 + place, rt, disc, cx - 42f, cy - 42f, 84f, font, null);
+                Image frame = Slot(parts, EwHud.WheelSlots + arm * 4 + place, rt, disc, cx - 42f, cy - 42f, 84f, font, null);
                 // turn about its own middle, so the picked slot can grow in place
                 RectTransform slotRect = frame.rectTransform;
                 slotRect.pivot = new Vector2(0.5f, 0.5f);
                 slotRect.anchoredPosition = new Vector2(cx, -cy);
-                parts.wheelSlotRects[arm * 5 + place] = slotRect;
+                parts.wheelSlotRects[arm * 4 + place] = slotRect;
             }
             Image cursor = Box("Cursor", rt, disc, 199f, 199f, 22f, 22f, Cream);
             cursor.rectTransform.pivot = new Vector2(0.5f, 0.5f);

@@ -31,8 +31,8 @@ public static partial class EwProvingGroundBuilder
         public Sprite effectBlank;
         // the Abilities page
         public Image[] rowFrames = new Image[EwAbilityPage.COUNT], rowShadows = new Image[EwAbilityPage.COUNT], rowHoles = new Image[EwAbilityPage.COUNT];
-        public Transform[] rowLifts = new Transform[EwAbilityPage.COUNT], placeLifts = new Transform[10];
-        public Image[] placeShadows = new Image[10];
+        public Transform[] rowLifts = new Transform[EwAbilityPage.COUNT], placeLifts = new Transform[8];
+        public Image[] placeShadows = new Image[8];
         public Image[] tierFrames = new Image[EwAbilityPage.COUNT * 4], tierBacks = new Image[EwAbilityPage.COUNT * 4];
         public Text[] tierNumbers = new Text[EwAbilityPage.COUNT * 4];
         public Image[] buyFrames = new Image[EwAbilityPage.COUNT], buyBacks = new Image[EwAbilityPage.COUNT];
@@ -50,9 +50,9 @@ public static partial class EwProvingGroundBuilder
         public Sprite[] rowIcons = new Sprite[EwAbilityPage.COUNT];
         public Color[] rowColours = new Color[EwAbilityPage.COUNT];
         public GameObject[] handRoots = new GameObject[2], wheelRoots = new GameObject[2];
-        public Image[] handMinis = new Image[10], placeFrames = new Image[10], placeIcons = new Image[10];
+        public Image[] handMinis = new Image[8], placeFrames = new Image[8], placeIcons = new Image[8];
         public Text[] handLetters = new Text[2], handSides = new Text[2], handHints = new Text[2], wheelTitles = new Text[2], wheelLetters = new Text[2];
-        public Text[] placeNames = new Text[10];
+        public Text[] placeNames = new Text[8];
         public Image takeOffFrame;
         // the carried row and the comparison
         public GameObject dragRow, compareCard;
@@ -442,8 +442,8 @@ public static partial class EwProvingGroundBuilder
         tp.backdrop = dim.gameObject;
         dim.gameObject.SetActive(false);
 
-        float[] degrees = { 0f, 72f, 288f, 144f, 216f };       // up, right, left, down right, down left
-        string[] placeKeys = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" };
+        float[] degrees = { 0f, 90f, 270f, 180f };       // up, right, left, down
+        string[] placeKeys = { "1", "2", "3", "4", "5", "6", "7", "8" };
         Color discColour = new Color(0.082f, 0.071f, 0.09f, 0.97f);
 
         // the hands at rest. The main arm is on the right of the page and the off arm on the left.
@@ -451,12 +451,12 @@ public static partial class EwProvingGroundBuilder
         {
             float cx = arm == 0 ? 1378f : 438f;
             RectTransform hand = Group("Hand" + arm, page, new Vector2(0f, 1f), Vector2.zero, new Vector2(1600f, 1000f));
-            for (int place = 0; place < 5; place++)
+            for (int place = 0; place < 4; place++)
             {
                 float a = degrees[place] * Mathf.Deg2Rad;
                 Image lit;
                 Round("Mini" + place, hand, disc, cx + 44f * Mathf.Sin(a), 912f - 44f * Mathf.Cos(a), 10f, 2f, Cream, Ink, out lit);
-                tp.handMinis[arm * 5 + place] = lit;
+                tp.handMinis[arm * 4 + place] = lit;
             }
             Image inner;
             Image dot = Round("Dot", hand, disc, cx, 912f, 56f, 4f, Cream, arm == 0 ? Cream : Ink, out inner);
@@ -486,9 +486,9 @@ public static partial class EwProvingGroundBuilder
             Image middleInner;
             Image middle = Round("Middle", wheel, disc, cx, 760f, 48f, 4f, Cream, arm == 0 ? Cream : Ink, out middleInner);
             tp.wheelLetters[arm] = Plain("Letter", middle.transform, font, 0f, 0f, 48f, 50f, 24, TextAnchor.MiddleCenter, arm == 0 ? Ink : Cream);
-            for (int place = 0; place < 5; place++)
+            for (int place = 0; place < 4; place++)
             {
-                int i = arm * 5 + place;
+                int i = arm * 4 + place;
                 float a = degrees[place] * Mathf.Deg2Rad;
                 float px = cx + 128f * Mathf.Sin(a);
                 float py = 760f - 128f * Mathf.Cos(a);

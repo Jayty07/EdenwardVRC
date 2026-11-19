@@ -99,28 +99,28 @@ public static class EwClassData
         return new int[] { EwAbilityTable.OVERDRIVE, EwAbilityTable.REDLINE, EwAbilityTable.FULL_CHARGE, EwAbilityTable.TAPESTRY, EwAbilityTable.NIGHT_HUNT, EwAbilityTable.EXO_SURGE };
     }
 
-    /// <summary>The proving ground's wheels: ten places a class, the main arm's five then the off arm's.</summary>
+    /// <summary>The proving ground's wheels: eight places a class, the main arm's four then the off arm's.</summary>
     public static int[] Wheels()
     {
         return new int[]
         {
-            EwAbilityTable.SCATTER_SHOT, EwAbilityTable.BARRAGE, EwAbilityTable.FAN_FIRE, EwAbilityTable.DEADEYE, EwAbilityTable.BULLET_STORM,
-            EwAbilityTable.LINE_SHOT, EwAbilityTable.JOLT_ROUND, EwAbilityTable.MENDING_ROUNDS, EwAbilityTable.FIELD_DRESSING, EwAbilityTable.SUTURE_SPRAY,
+            EwAbilityTable.SCATTER_SHOT, EwAbilityTable.BARRAGE, EwAbilityTable.FAN_FIRE, EwAbilityTable.DEADEYE,
+            EwAbilityTable.LINE_SHOT, EwAbilityTable.JOLT_ROUND, EwAbilityTable.MENDING_ROUNDS, EwAbilityTable.FIELD_DRESSING,
 
-            EwAbilityTable.TEETH_IN, EwAbilityTable.SAWTOOTH_ARC, EwAbilityTable.OVERHEAD_RIP, EwAbilityTable.BURY_THE_BLADE, EwAbilityTable.FAULTLINE,
-            EwAbilityTable.CONCUSSION_ROUND, EwAbilityTable.CHALLENGE_FLARE, EwAbilityTable.PLASMA_LANCE, EwAbilityTable.HOLD_THE_LINE, EwAbilityTable.BRACE,
+            EwAbilityTable.TEETH_IN, EwAbilityTable.SAWTOOTH_ARC, EwAbilityTable.OVERHEAD_RIP, EwAbilityTable.BURY_THE_BLADE,
+            EwAbilityTable.CONCUSSION_ROUND, EwAbilityTable.CHALLENGE_FLARE, EwAbilityTable.HOLD_THE_LINE, EwAbilityTable.BRACE,
 
-            EwAbilityTable.ARC_DISCHARGE, EwAbilityTable.STATIC_LANCE, EwAbilityTable.FIELD_BURST, EwAbilityTable.OVERLOAD_FIELD, EwAbilityTable.COLLIDER,
-            EwAbilityTable.MENDING_EMISSION, EwAbilityTable.TRIAGE_BEAM, EwAbilityTable.RESTORATIVE_FIELD, EwAbilityTable.PARALYZE_PULSE, EwAbilityTable.SURGE_HEAL,
+            EwAbilityTable.ARC_DISCHARGE, EwAbilityTable.STATIC_LANCE, EwAbilityTable.FIELD_BURST, EwAbilityTable.COLLIDER,
+            EwAbilityTable.MENDING_EMISSION, EwAbilityTable.RESTORATIVE_FIELD, EwAbilityTable.SURGE_HEAL, EwAbilityTable.PARALYZE_PULSE,
 
-            EwAbilityTable.WARP_LANCE, EwAbilityTable.TWIN_WEAVE, EwAbilityTable.PHANTOM_BLADES, EwAbilityTable.SUNDERING_LINE, EwAbilityTable.MIND_BURST,
-            EwAbilityTable.MENDING_LINE, EwAbilityTable.SOOTHING_LANE, EwAbilityTable.WARDING_WEAVE, EwAbilityTable.SNAP, EwAbilityTable.LIFE_WEAVE,
+            EwAbilityTable.WARP_LANCE, EwAbilityTable.TWIN_WEAVE, EwAbilityTable.PHANTOM_BLADES, EwAbilityTable.MIND_BURST,
+            EwAbilityTable.MENDING_LINE, EwAbilityTable.SOOTHING_LANE, EwAbilityTable.LIFE_WEAVE, EwAbilityTable.SNAP,
 
-            EwAbilityTable.SHRED, EwAbilityTable.IMPALE, EwAbilityTable.EVISCERATE, EwAbilityTable.WHIRLING_CLAWS, EwAbilityTable.RUPTURE,
-            EwAbilityTable.STAGGER, EwAbilityTable.PROVOKING_STRIKE, EwAbilityTable.FERAL_STANCE, EwAbilityTable.NANO_SKIN, EwAbilityTable.SMOKE_VEIL,
+            EwAbilityTable.SHRED, EwAbilityTable.IMPALE, EwAbilityTable.EVISCERATE, EwAbilityTable.WHIRLING_CLAWS,
+            EwAbilityTable.STAGGER, EwAbilityTable.PROVOKING_STRIKE, EwAbilityTable.FERAL_STANCE, EwAbilityTable.NANO_SKIN,
 
-            EwAbilityTable.PULSE_SHOT, EwAbilityTable.BOLT_CASTER, EwAbilityTable.SHOCK_PULSE, EwAbilityTable.ELECTROCUTE, EwAbilityTable.ZAP,
-            EwAbilityTable.ARTILLERY_BOT, EwAbilityTable.CODE_RED, EwAbilityTable.BRUISER_BOT, EwAbilityTable.FLAK_BOT, EwAbilityTable.BULWARK_MODE
+            EwAbilityTable.PULSE_SHOT, EwAbilityTable.BOLT_CASTER, EwAbilityTable.SHOCK_PULSE, EwAbilityTable.ZAP,
+            EwAbilityTable.ARTILLERY_BOT, EwAbilityTable.CODE_RED, EwAbilityTable.BRUISER_BOT, EwAbilityTable.FLAK_BOT
         };
     }
 }

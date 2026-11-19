@@ -97,18 +97,18 @@ public class EwTablet : UdonSharpBehaviour
     public Color[] rowColours;
 
     [Header("Abilities page: the two hands, the main arm first")]
-    [Tooltip("A hand at rest: its dot, its five small dots and its words.")]
+    [Tooltip("A hand at rest: its dot, its four small dots and its words.")]
     public GameObject[] handRoots;
     [Tooltip("Five small dots for each hand, lit for each place that is filled.")]
     public Image[] handMinis;
     public Text[] handLetters;
     public Text[] handSides;
     public Text[] handHints;
-    [Tooltip("A hand's wheel, open: a disc with the five places.")]
+    [Tooltip("A hand's wheel, open: a disc with the four places.")]
     public GameObject[] wheelRoots;
     public Text[] wheelTitles;
     public Text[] wheelLetters;
-    [Tooltip("The ten places: five on the main arm, then five on the off arm.")]
+    [Tooltip("The eight places: four on the main arm, then four on the off arm.")]
     public Image[] placeFrames;
     public Transform[] placeLifts;
     public Image[] placeShadows;
@@ -264,7 +264,7 @@ public class EwTablet : UdonSharpBehaviour
     public const int PageEffects = 8;
 
     /// <summary>Raised whenever the builder has to make the tablet differently.</summary>
-    public const int Version = 18;
+    public const int Version = 19;
 
     private const string KeyMainArm = "ew_main_arm_right";
     private const string KeyPhoto = "ew_photosensitive";
@@ -272,6 +272,9 @@ public class EwTablet : UdonSharpBehaviour
     private const string KeyNumbersOff = "ew_numbers_off";
     private const string KeyPlace = "ew_pg_place_";     // the proving ground's loadout, one number for each place
     private const string KeyPlaceVanguard = "ew_pg_vplace_";   // the Vanguard's loadout, the same way
+    private const string KeyPlaceFour = "w4_";     // after the place key: the wheels saved four places an arm (older saves had five)
+    private const int PerArm = 4;                   // places on one arm's wheel
+    private const int Places = 8;                   // places on both
     private const string KeyTier = "ew_pg_tier_";       // the proving ground's tiers, one number for each ability, by its key
     // the grid: each class's loadout's ranks packed into three numbers of 15 nodes each, 2 bits a node:
     // ew_pg_amp_1_0_2 is the Vanguard's loadout 1, nodes 30 to 44. ew_pg_amp_lo_1 is the Vanguard's loadout in use
@@ -390,7 +393,7 @@ public class EwTablet : UdonSharpBehaviour
         fxLeft = new float[EffectRows];
         fxBad = new bool[EffectRows];
         fxSource = new int[EffectRows];
-        placeKeys = new string[] { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" };
+        placeKeys = new string[] { "1", "2", "3", "4", "5", "6", "7", "8" };
         ranks = new int[EwGridData.Classes * 4 * EwGridData.Count];
         loadouts = new int[EwGridData.Classes];
         nodeSection = EwGridData.Section();
@@ -440,8 +443,8 @@ public class EwTablet : UdonSharpBehaviour
         rowTier = new int[rows];
         rowScale = new float[rows];
         for (int row = 0; row < rows; row++) rowScale[row] = 1f;
-        placeScale = new float[10];
-        for (int i = 0; i < 10; i++) placeScale[i] = 1f;
+        placeScale = new float[Places];
+        for (int i = 0; i < Places; i++) placeScale[i] = 1f;
         // match the page's rows to the game's abilities by name
         int[] slots = EwAbilityTable.Slot();
         rowAbility = new int[rows];
@@ -528,7 +531,7 @@ public class EwTablet : UdonSharpBehaviour
         if (openArm >= 0)
         {
             bool onWheel = (hoverKind == KindDisc || hoverKind == KindHand) && hoverValue == openArm;
-            if (hoverKind == KindPlace && hoverValue / 5 == openArm) onWheel = true;
+            if (hoverKind == KindPlace && hoverValue / PerArm == openArm) onWheel = true;
             if (onWheel) leftWheelAt = Time.time;
             else if (Time.time - leftWheelAt > 0.35f) SetWheel(-1);
         }
@@ -748,7 +751,7 @@ public class EwTablet : UdonSharpBehaviour
         if (ab < 0 || ab >= rowOfAbility.Length) return false;
         int row = rowOfAbility[ab];
         if (row < 0) return false;
-        return rowClass[row] == cls && ArmAllows(row, place / 5);
+        return rowClass[row] == cls && ArmAllows(row, place / PerArm);
     }
 
     /// <summary>The page changes to the class in play: its rows show, the other class's hide, and nothing stays picked up.</summary>
@@ -768,7 +771,7 @@ public class EwTablet : UdonSharpBehaviour
         SetWheel(-1);
     }
 
-    /// <summary>Which of the ten places holds an ability, -1 for none.</summary>
+    /// <summary>Which of the eight places holds an ability, -1 for none.</summary>
     private int PlaceOf(int ab)
     {
         if (combat == null || combat.wheels == null || ab <= 0) return -1;
@@ -886,9 +889,9 @@ public class EwTablet : UdonSharpBehaviour
         }
         if (placeLifts != null)
         {
-            for (int i = 0; i < 10 && i < placeLifts.Length; i++)
+            for (int i = 0; i < Places && i < placeLifts.Length; i++)
             {
-                bool up = openArm == i / 5 && hoverKind == KindPlace && hoverValue == i && (RowAt(i) >= 0 || pick >= 0);
+                bool up = openArm == i / PerArm && hoverKind == KindPlace && hoverValue == i && (RowAt(i) >= 0 || pick >= 0);
                 float target = up ? 1.12f : 1f;
                 if (Mathf.Abs(placeScale[i] - target) < 0.0005f) continue;
                 placeScale[i] = Mathf.Lerp(placeScale[i], target, k);
@@ -981,13 +984,13 @@ public class EwTablet : UdonSharpBehaviour
     private void Assign(int place)
     {
         if (pick < 0 || combat == null || combat.wheels == null || place < 0 || place >= combat.wheels.Length) return;
-        if (place % 5 >= combat.slotsPerArm) return;
+        if (place % PerArm >= combat.slotsPerArm) return;
         if (!Locked())
         {
             int ab = rowAbility[pick];
             int held = combat.wheels[place];
             int from = PlaceOf(ab);
-            if (!ArmAllows(pick, place / 5))
+            if (!ArmAllows(pick, place / PerArm))
             {
                 // the Vanguard's sword abilities stay on the main arm and its cannon abilities on the off arm
                 bool tinkerer = rowClass[pick] == EwClassData.TINKERER;
@@ -1073,9 +1076,9 @@ public class EwTablet : UdonSharpBehaviour
         {
             bool right = (arm == 0) == mainRight;
             int filled = 0;
-            for (int place = 0; place < 5; place++)
+            for (int place = 0; place < PerArm; place++)
             {
-                int i = arm * 5 + place;
+                int i = arm * PerArm + place;
                 int row = RowAt(i);
                 if (row >= 0) filled += 1;
                 if (handMinis != null && i < handMinis.Length && handMinis[i] != null) handMinis[i].color = row >= 0 ? cream : ink;
@@ -1112,7 +1115,7 @@ public class EwTablet : UdonSharpBehaviour
                 if (locked) handHints[arm].text = "LOCKED IN COMBAT";
                 else if (pick >= 0 && !fits) handHints[arm].text = arm == 0 ? "OFF ARM ONLY" : "MAIN ARM ONLY";
                 else if (pick >= 0) handHints[arm].text = "DROP IT HERE";
-                else handHints[arm].text = filled.ToString() + " OF 5 FILLED";
+                else handHints[arm].text = filled.ToString() + " OF " + PerArm.ToString() + " FILLED";
                 handHints[arm].color = locked || (pick >= 0 && fits) ? gold : mute;
             }
         }
@@ -1306,7 +1309,7 @@ public class EwTablet : UdonSharpBehaviour
         if (compareCard.activeSelf != show) compareCard.SetActive(show);
         if (!show) return false;
         // the main arm's wheel is on the right, so its card goes to the wheel's left; the off arm's to its right
-        compareCard.transform.localPosition = hoverValue / 5 == 0 ? new Vector3(-190f, -90f, 0f) : new Vector3(-154f, -90f, 0f);
+        compareCard.transform.localPosition = hoverValue / PerArm == 0 ? new Vector3(-190f, -90f, 0f) : new Vector3(-154f, -90f, 0f);
         FillCompare(0, pick);
         FillCompare(1, other);
         float mine = abCooldown[rowAbility[pick]];
@@ -1907,8 +1910,8 @@ public class EwTablet : UdonSharpBehaviour
     private void SaveLoadout()
     {
         if (combat == null || combat.wheels == null) return;
-        string key = PlaceKey(ClassNow());
-        for (int i = 0; i < combat.wheels.Length && i < 10; i++)
+        string key = PlaceKey(ClassNow()) + KeyPlaceFour;
+        for (int i = 0; i < combat.wheels.Length && i < Places; i++)
         {
             PlayerData.SetInt(key + i.ToString(), combat.wheels[i]);
         }
@@ -1960,15 +1963,25 @@ public class EwTablet : UdonSharpBehaviour
             for (int cls = 0; cls < EwClassData.Count; cls++)
             {
                 string key = PlaceKey(cls);
-                for (int i = 0; i < 10; i++)
+                // the wheels are saved four places an arm; an older save of five an arm keeps its first four
+                int probe;
+                bool four = PlayerData.TryGetInt(player, key + KeyPlaceFour + "0", out probe);
+                int count = four ? Places : 10;
+                for (int i = 0; i < count; i++)
                 {
                     int ab;
-                    if (!PlayerData.TryGetInt(player, key + i.ToString(), out ab)) continue;
+                    if (!PlayerData.TryGetInt(player, (four ? key + KeyPlaceFour : key) + i.ToString(), out ab)) continue;
+                    int place = i;
+                    if (!four)
+                    {
+                        if (i % 5 >= PerArm) continue;
+                        place = (i / 5) * PerArm + i % 5;
+                    }
                     // only an ability of that class that belongs on a wheel and on that arm, or nothing
                     if (ab < 0 || ab >= slots.Length) continue;
                     if (ab > 0 && slots[ab] != EwAbilityTable.SLOT_WHEEL) continue;
-                    if (!PlaceAllows(cls, i, ab)) continue;
-                    combat._SetClassPlace(cls, i, ab);
+                    if (!PlaceAllows(cls, place, ab)) continue;
+                    combat._SetClassPlace(cls, place, ab);
                 }
             }
         }

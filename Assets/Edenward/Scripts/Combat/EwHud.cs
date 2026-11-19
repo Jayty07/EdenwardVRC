@@ -44,7 +44,7 @@ public class EwHud : UdonSharpBehaviour
     public Text holdName;
     public Text holdTime;
 
-    [Header("Slots. 0 and 1 the two weapon attacks, 2 to 11 the hotbar, 12 mobility, 13 signature. 14 to 18 the main arm's wheel, 19 to 23 the off arm's")]
+    [Header("Slots. 0 and 1 the two weapon attacks, 2 to 9 the hotbar (10 and 11 spare), 12 mobility, 13 signature. 14 to 17 the main arm's wheel, 18 to 21 the off arm's")]
     public Image[] slotFrame;
     public Image[] slotIcon;
     [Tooltip("The shade that drains from the top while an ability is on cooldown.")]
@@ -400,6 +400,7 @@ public class EwHud : UdonSharpBehaviour
     }
 
     public const int WheelSlots = 14;      // the first wheel slot's number
+    public const int WheelPlaces = 4;      // places on one arm's wheel
     private const float WheelReach = 175f; // how far the dot may go from the middle, in pixels
 
     /// <summary>
@@ -491,9 +492,9 @@ public class EwHud : UdonSharpBehaviour
         }
         if (wheelLabels != null && arm < wheelLabels.Length && wheelLabels[arm] != null) wheelLabels[arm].text = label.ToUpper();
         if (wheelSlotRects == null) return;
-        for (int place = 0; place < 5; place++)
+        for (int place = 0; place < WheelPlaces; place++)
         {
-            int i = arm * 5 + place;
+            int i = arm * WheelPlaces + place;
             if (i >= wheelSlotRects.Length || wheelSlotRects[i] == null) continue;
             float size = place == pick ? 1.3f : 1f;
             wheelSlotRects[i].localScale = new Vector3(size, size, 1f);
