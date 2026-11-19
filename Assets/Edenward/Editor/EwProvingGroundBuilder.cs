@@ -72,9 +72,9 @@ public static partial class EwProvingGroundBuilder
         if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Edenward/Generated", "ProvingGround");
 
         string[] sources = { "enemy", "own", "ally", "heal" };
-        Texture[] edge = new Texture[4];
-        Texture[] ground = new Texture[4];
-        Texture[] fill = new Texture[4];
+        Texture[] edge = new Texture[12];
+        Texture[] ground = new Texture[12];
+        Texture[] fill = new Texture[12];
         for (int i = 0; i < 4; i++)
         {
             edge[i] = Tile(sources[i], "edge");
@@ -84,6 +84,21 @@ public static partial class EwProvingGroundBuilder
             {
                 EditorUtility.DisplayDialog("Edenward", "A telegraph tile for " + sources[i] + " is missing from " + Art + ". Pull the repository again.", "Close");
                 return;
+            }
+        }
+        // the colour-blind sets: a source with no tinted tile of its own keeps the standard one
+        string[] sets = { "rg", "by" };
+        for (int set = 0; set < 2; set++)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                int at = (set + 1) * 4 + i;
+                edge[at] = Tile(sources[i], "edge_" + sets[set]);
+                ground[at] = Tile(sources[i], "ground_" + sets[set]);
+                fill[at] = Tile(sources[i], "fill_" + sets[set]);
+                if (edge[at] == null) edge[at] = edge[i];
+                if (ground[at] == null) ground[at] = ground[i];
+                if (fill[at] == null) fill[at] = fill[i];
             }
         }
 
@@ -242,9 +257,25 @@ public static partial class EwProvingGroundBuilder
             // the same numbers as LOOK in Tools/telegraph/tele.py: enemy, your own, ally, heal
             telegraphs.edgeWidth = new float[] { 3f, 2f, 2f, 6f };
             telegraphs.lineWidth = new float[] { 0f, 0f, 0f, 1f };
-            telegraphs.lineColour = new Color[] { C15(31, 24, 6), C15(31, 31, 31), C15(12, 18, 26), C15(27, 31, 23) };
-            telegraphs.frontColour = new Color[] { C15(31, 28, 16), C15(31, 31, 31), C15(14, 20, 28), C15(26, 31, 22) };
-            telegraphs.flashColour = new Color[] { C15(31, 23, 11), C15(31, 31, 31), C15(20, 26, 31), C15(24, 31, 22) };
+            // standard, then the red-green and blue-yellow sets that tele.py's PALETTES turn the art toward
+            telegraphs.lineColour = new Color[]
+            {
+                C15(31, 24, 6), C15(31, 31, 31), C15(12, 18, 26), C15(27, 31, 23),
+                C15(31, 24, 6), C15(31, 31, 31), C15(31, 29, 11), C15(23, 31, 30),
+                C15(31, 22, 10), C15(31, 31, 31), C15(29, 18, 25), C15(14, 25, 17)
+            };
+            telegraphs.frontColour = new Color[]
+            {
+                C15(31, 28, 16), C15(31, 31, 31), C15(14, 20, 28), C15(26, 31, 22),
+                C15(31, 28, 16), C15(31, 31, 31), C15(31, 29, 12), C15(22, 31, 30),
+                C15(31, 26, 18), C15(31, 31, 31), C15(31, 20, 27), C15(13, 25, 16)
+            };
+            telegraphs.flashColour = new Color[]
+            {
+                C15(31, 23, 11), C15(31, 31, 31), C15(20, 26, 31), C15(24, 31, 22),
+                C15(31, 23, 11), C15(31, 31, 31), C15(31, 28, 18), C15(22, 30, 31),
+                C15(31, 22, 14), C15(31, 31, 31), C15(31, 23, 29), C15(13, 25, 19)
+            };
             telegraphs.bias = new float[] { -4f, -3f, -1f, -2f };      // enemy on top, then your own, heals, allies
             EditorUtility.SetDirty(telegraphs);
 
@@ -376,6 +407,11 @@ public static partial class EwProvingGroundBuilder
             ui.raidMembers = new EwDummy[15];
             for (int i = 0; i < 15; i++) ui.raidMembers[i] = dummies[13 + i];
             ui.holdRoot = parts.holdRoot;
+            ui.reticleRoot = parts.reticleRoot;
+            ui.reticleScale = parts.reticleScale;
+            ui.reticleDot = parts.reticleDot;
+            ui.reticleRing = parts.reticleRing;
+            ui.reticleCross = parts.reticleCross;
             ui.actionBar = parts.actionBar;
             ui.canvasRect = parts.canvasRect;
             ui.holdFill = parts.holdFill;
@@ -749,6 +785,11 @@ public static partial class EwProvingGroundBuilder
         public Text healthText, chargeText, holdName, holdTime;
         public Image[] dashPips = new Image[2];
         public GameObject holdRoot, actionBar;
+        // the reticle
+        public GameObject reticleRoot;
+        public Transform reticleScale;
+        public Image reticleDot, reticleRing;
+        public Image[] reticleCross = new Image[2];
         // edit mode
         public RectTransform[] editParts = new RectTransform[8];
         public Vector2[] editHalf = new Vector2[8];
@@ -980,10 +1021,26 @@ public static partial class EwProvingGroundBuilder
         Box("Track", holdRect, lean, 3f, 31f, 314f, 14f, InkDeep);
         parts.holdFill = Fill(Box("Fill", holdRect, lean, 3f, 31f, 314f, 14f, Cream), Image.FillMethod.Horizontal, 0);
 
+        // the reticle at the middle of the screen: a ring by default, as on the design canvas's Settings page
+        RectTransform reticle = Group("Reticle", rect, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(40f, 40f));
+        RectTransform reticleScale = Group("Scale", reticle, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(40f, 40f));
+        parts.reticleRoot = reticle.gameObject;
+        parts.reticleScale = reticleScale;
+        parts.reticleDot = Box("Dot", reticleScale, UiSprite("EwUi_disc"), 16f, 16f, 8f, 8f, Cream);
+        parts.reticleRing = Box("Ring", reticleScale, UiSprite("EwUi_reticle_ring"), 8f, 8f, 24f, 24f, Cream);
+        Sprite plain = UiSprite("EwUi_white");
+        parts.reticleCross[0] = Box("CrossAcross", reticleScale, plain, 9f, 18f, 22f, 4f, Cream);
+        parts.reticleCross[1] = Box("CrossDown", reticleScale, plain, 18f, 9f, 4f, 22f, Cream);
+        parts.reticleDot.gameObject.SetActive(false);
+        parts.reticleCross[0].gameObject.SetActive(false);
+        parts.reticleCross[1].gameObject.SetActive(false);
+
         // damage you take: four numbers by the health bar
         for (int i = 0; i < 4; i++)
         {
             Text taken = Words("Taken" + i, v, strike, 620f + i * 96f, 826f, 140f, 60f, 50, TextAnchor.MiddleCenter, HurtRed);
+            Material onTop = OnTop();
+            if (onTop != null) taken.material = onTop;
             parts.takenRoots[i] = taken.rectTransform;
             parts.takenTexts[i] = taken;
         }
@@ -1132,16 +1189,43 @@ public static partial class EwProvingGroundBuilder
     /// The pool of floating combat text: 32 small canvases in the world, each with one Text in
     /// Edenward Strike. EwHud places, turns and fades them.
     /// </summary>
+    /// <summary>
+    /// The material for combat text: Edenward/UI On Top, which skips the depth test and draws after
+    /// everything else, so a number is never hidden inside a large enemy or behind the ground.
+    /// </summary>
+    private static Material OnTop()
+    {
+        Shader shader = Shader.Find("Edenward/UI On Top");
+        if (shader == null)
+        {
+            Debug.LogWarning("[Edenward] The shader Edenward/UI On Top was not found, so combat text can hide inside large enemies. Pull the repository again.");
+            return null;
+        }
+        string path = Folder + "/UI_OnTop.mat";
+        Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null)
+        {
+            m = new Material(shader);
+            AssetDatabase.CreateAsset(m, path);
+        }
+        m.shader = shader;
+        m.renderQueue = 4000;
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
     private static void BuildNumbers(Transform root, Font strike, HudParts parts)
     {
         GameObject pool = new GameObject("CombatText");
         pool.transform.SetParent(root, false);
+        Material onTop = OnTop();
         for (int i = 0; i < parts.numberRoots.Length; i++)
         {
             GameObject go = new GameObject("Number" + i, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
             go.transform.SetParent(pool.transform, false);
             go.layer = BodyLayer;
             go.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+            go.GetComponent<Canvas>().sortingOrder = 50;
             go.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 2f;
             RectTransform rt = go.GetComponent<RectTransform>();
             rt.sizeDelta = new Vector2(600f, 140f);
@@ -1150,6 +1234,7 @@ public static partial class EwProvingGroundBuilder
             Text text = Label("Text", rt, strike, middle, middle, Vector2.zero, new Vector2(600f, 140f), 96, TextAnchor.MiddleCenter);
             text.gameObject.layer = BodyLayer;
             text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            if (onTop != null) text.material = onTop;
             Outline edge = text.GetComponent<Outline>();
             if (edge != null)
             {

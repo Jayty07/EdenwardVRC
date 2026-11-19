@@ -42,6 +42,78 @@ LOOK = {
 }
 
 
+# The Settings page's colour-blind sets (TELEGRAPH COLOURS): the colour each source's art is turned
+# toward, from the Okabe-Ito palette, as on the design canvas. Your own telegraphs stay white in all.
+PALETTES = {
+    # red-green: the enemy's red-orange art is already close to the palette's vermillion, so it stays
+    'rg': {'ally': (0xf0, 0xe4, 0x42), 'heal': (0x56, 0xb4, 0xe9)},
+    'by': {'enemy': (0xe0, 0x30, 0x30), 'ally': (0xcc, 0x79, 0xa7), 'heal': (0x00, 0x9e, 0x73)},
+}
+
+
+def _hsv(rgb):
+    """rgb in 0..1, shape (..., 3) -> h, s, v in 0..1."""
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    mx, mn = rgb.max(-1), rgb.min(-1)
+    d = mx - mn
+    h = np.zeros_like(mx)
+    safe = np.where(d == 0, 1, d)
+    h = np.where(mx == r, ((g - b) / safe) % 6, h)
+    h = np.where(mx == g, (b - r) / safe + 2, h)
+    h = np.where(mx == b, (r - g) / safe + 4, h)
+    h = np.where(d == 0, 0, h) / 6.0
+    s = np.where(mx == 0, 0, d / np.where(mx == 0, 1, mx))
+    return h, s, mx
+
+
+def _rgb(h, s, v):
+    i = np.floor(h * 6) % 6
+    f = h * 6 - np.floor(h * 6)
+    p, q, t = v * (1 - s), v * (1 - f * s), v * (1 - (1 - f) * s)
+    out = np.zeros(h.shape + (3,))
+    for k, (a, b, c) in enumerate(((v, t, p), (q, v, p), (p, v, t), (p, q, v), (t, p, v), (v, p, q))):
+        m = i == k
+        out[m, 0], out[m, 1], out[m, 2] = a[m], b[m], c[m]
+    return out
+
+
+def _mean_hsv(tile):
+    """The mean colour of a tile's solid texels, as h, s, v; the hue as a circular mean."""
+    solid = tile[..., 3] > 0
+    h, s, v = _hsv(tile[..., :3].astype(float) / 255.0)
+    ang = h[solid] * 2 * np.pi
+    mh = (np.arctan2(np.sin(ang).mean(), np.cos(ang).mean()) / (2 * np.pi)) % 1.0
+    return mh, s[solid].mean(), v[solid].mean()
+
+
+def turn_colour(rgb, key_tile, target):
+    """One colour of a source turned the same way recolour() turns its tiles."""
+    t = np.zeros((1, 1, 4), np.uint8)
+    t[0, 0] = (rgb[0], rgb[1], rgb[2], 255)
+    out = recolour(t, key_tile, target)
+    return int(out[0, 0, 0]), int(out[0, 0, 1]), int(out[0, 0, 2])
+
+
+def recolour(tile, key_tile, target):
+    """
+    A copy of a tile turned toward a target colour: every texel's hue turns by the angle between the
+    key tile's mean hue and the target's, and saturation and brightness scale by the same ratios, so
+    the pattern and its light and dark keep their places. Colours stay 15-bit; clear texels stay clear.
+    """
+    kh, ks, kv = _mean_hsv(key_tile)
+    th, ts, tv = _hsv(np.array(target, float).reshape(1, 3) / 255.0)
+    th, ts, tv = th[0], ts[0], tv[0]
+    h, s, v = _hsv(tile[..., :3].astype(float) / 255.0)
+    h = (h + (th - kh)) % 1.0
+    s = np.clip(s * (ts / max(ks, 0.05)), 0, 1)
+    v = np.clip(v * (tv / max(kv, 0.05)), 0, 1)
+    rgb = _rgb(h, s, v)
+    q = np.round(rgb * 31) * 255 / 31
+    out = tile.copy()
+    out[..., :3] = np.round(q).astype(np.uint8)
+    return out
+
+
 def _blank(rgb):
     """A fully transparent tile. Its hidden colour is the tile's main colour, so filtering never pulls in black."""
     t = np.zeros((TILE, TILE, 4), np.uint8)

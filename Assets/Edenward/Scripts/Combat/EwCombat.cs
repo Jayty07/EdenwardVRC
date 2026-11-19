@@ -66,6 +66,8 @@ public class EwCombat : UdonSharpBehaviour
     public float maxHealth = 326f;
     [Tooltip("Grid nodes found in the world, of the ten. Grid points are one every two levels plus these. The proving ground counts all ten, as it opens all five wheel places.")]
     public int gridFound = 10;
+    [Tooltip("The dash style from the Settings page: off blinks, on carries the player over DASH_SMOOTH_SECONDS.")]
+    public bool smoothDash = false;
     public float armor = 24f;
 
     [Header("The action set: rows of the ability table")]
@@ -170,6 +172,10 @@ public class EwCombat : UdonSharpBehaviour
     private float gridHealing = 1f;
     private float baseHealth;
     private bool sureCrit;                 // Dead Centre: the shot being resolved always crits
+    // a smooth dash under way
+    private float dashUntil;
+    private Vector3 dashVelocity;
+    private bool dashFromDanger;
     private bool downed;
     private float downedUntil;
     private float lastCombat = -100f;
@@ -973,6 +979,7 @@ public class EwCombat : UdonSharpBehaviour
 
         if (doubleJumped && me.IsPlayerGrounded()) doubleJumped = false;
         TickSprint(dt, inCombat);
+        TickDash();
 
         if (dashCharges < EwTuning.DASH_CHARGES)
         {
@@ -1168,6 +1175,15 @@ public class EwCombat : UdonSharpBehaviour
 
         bool wasInside = telegraphs._InsideAny(EwTelegraphs.SOURCE_ENEMY, start, EwTuning.BODY_RADIUS);
         dashCharges -= 1f;
+        if (smoothDash && EwTuning.DASH_SMOOTH_SECONDS > 0.01f)
+        {
+            // the same distance, carried over a moment; the dodge is judged where it ends
+            dashUntil = now + EwTuning.DASH_SMOOTH_SECONDS;
+            dashVelocity = (landing - start) / EwTuning.DASH_SMOOTH_SECONDS;
+            dashVelocity.y = 0f;
+            dashFromDanger = wasInside;
+            return true;
+        }
         me.TeleportTo(landing, me.GetRotation());
         if (wasInside && !telegraphs._InsideAny(EwTelegraphs.SOURCE_ENEMY, landing, EwTuning.BODY_RADIUS))
         {
@@ -1177,7 +1193,26 @@ public class EwCombat : UdonSharpBehaviour
         return true;
     }
 
-    /// <summary>An enemy's telegraph has landed on the player.</summary>
+    /// <summary>A smooth dash: holds the dash's speed until it ends, then judges the dodge.</summary>
+    private void TickDash()
+    {
+        if (dashUntil <= 0f) return;
+        Vector3 v = me.GetVelocity();
+        if (now < dashUntil && !downed)
+        {
+            me.SetVelocity(new Vector3(dashVelocity.x, v.y, dashVelocity.z));
+            return;
+        }
+        dashUntil = 0f;
+        me.SetVelocity(new Vector3(0f, v.y, 0f));
+        if (dashFromDanger && !telegraphs._InsideAny(EwTelegraphs.SOURCE_ENEMY, Feet(), EwTuning.BODY_RADIUS))
+        {
+            AddCharge(EwTuning.QUICKSTEP_BONUS);
+            Say("Dodged: Charge gained");
+        }
+        dashFromDanger = false;
+    }
+
     /// <summary>Field Dressing, tier 2: allies inside it take 10% less damage. True when the player stands in a landed one.</summary>
     private bool InsideDressing()
     {
@@ -1571,6 +1606,15 @@ public class EwCombat : UdonSharpBehaviour
         return reached;
     }
 
+    /// <summary>
+    /// Where combat text starts on a target, as the point the display adds 1.7 m to. Only the local
+    /// player's own hits and heals make combat text; nobody else's, even once parties are synced.
+    /// </summary>
+    private Vector3 TextAt(EwDummy d)
+    {
+        return d.transform.position + Vector3.up * (d._TextHeight() - 1.7f);
+    }
+
     private void Strike(EwDummy d, int ab, float size, bool interrupts)
     {
         bool crit = sureCrit || Random.value * 100f < precision;
@@ -1581,7 +1625,7 @@ public class EwCombat : UdonSharpBehaviour
         damageBy[ab] += dealt;
         if (ui != null)
         {
-            ui._Hit(d.transform.position, dealt, crit, hitSide, d.maxHealth > 0f ? dealt / d.maxHealth : 0f);
+            ui._Hit(TextAt(d), dealt, crit, hitSide, d.maxHealth > 0f ? dealt / d.maxHealth : 0f);
         }
         if (interrupts)
         {
@@ -1589,8 +1633,8 @@ public class EwCombat : UdonSharpBehaviour
             if (result == 0) Say("Nothing to interrupt");
             else if (result == 1) Say("Armor pip removed");
             else Say("Cast broken: " + d.title + " is Exposed");
-            if (ui != null && result == 1) ui._Word(d.transform.position, "ARMOR -1", false);
-            if (ui != null && result == 2) ui._Word(d.transform.position, "EXPOSED!", true);
+            if (ui != null && result == 1) ui._Word(TextAt(d), "ARMOR -1", false);
+            if (ui != null && result == 2) ui._Word(TextAt(d), "EXPOSED!", true);
             if (result == 2 && ab == EwAbilityTable.JOLT_ROUND)
             {
                 // Jolt Round, tier 2: breaking a cast returns 30 Charge; tier 4: it also resets the cooldown
@@ -1609,7 +1653,7 @@ public class EwCombat : UdonSharpBehaviour
         if (crit) size *= 1f + EwTuning.CRIT_BONUS;
         float restored = d._Heal(size);
         if (restored <= 0f) return;
-        if (ui != null) ui._Healed(d.transform.position, restored, crit);
+        if (ui != null) ui._Healed(TextAt(d), restored, crit);
         InCombat();
         fightHealing += restored;
         healingBy[ab] += restored;

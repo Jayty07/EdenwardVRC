@@ -194,6 +194,11 @@ def all_pictures():
     pen = Pen(32, 32, 0, 0)
     pen.fill([(16, 0), (32, 16), (16, 32), (0, 16)], WHITE)
     out['EwUi_diamond'] = pen.done()
+    # the reticle's ring: 64 across with a stroke of 8, so at 24 pixels on screen the stroke is 3
+    pen = Pen(64, 64, 0, 0)
+    pen.d.ellipse((0, 0, 64 * pen.k - 1, 64 * pen.k - 1), fill=WHITE)
+    pen.d.ellipse((8 * pen.k, 8 * pen.k, 56 * pen.k - 1, 56 * pen.k - 1), fill=(0, 0, 0, 0))
+    out['EwUi_reticle_ring'] = pen.done()
     out['EwUi_crest_outlaws'] = crest('outlaws')
     out['EwUi_crest_ashcloak'] = crest('ashcloak')
     return out

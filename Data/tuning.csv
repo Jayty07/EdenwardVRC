@@ -10,6 +10,7 @@ SECOND_PISTOL_RATE,1,While a held shot such as Line Shot is on cooldown its trig
 LINE_SHOT_SLOW,0.3,Share of movement speed lost while Line Shot is held
 QUICKSTEP_DISTANCE,6,Metres a Quickstep carries the player
 QUICKSTEP_BONUS,10,Charge gained when a Quickstep carries the player out of an enemy telegraph
+DASH_SMOOTH_SECONDS,0.15,Seconds a Quickstep takes with the Smooth dash style; the Blink style is instant
 DASH_CHARGES,2,Dash charges a player holds
 DASH_RECHARGE,6,Seconds for one dash charge to return
 JUMP_HEIGHT,2,Jump height as a multiple of the world's own: 2 is twice as high. The double jump goes as high as a jump

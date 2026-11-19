@@ -28,6 +28,14 @@ public class EwHud : UdonSharpBehaviour
     [Tooltip("The sprint bar beside the dash charges.")]
     public Image sprintFill;
 
+    [Header("The reticle, on desktop: a dot, a ring or a cross at the middle of the screen")]
+    public GameObject reticleRoot;
+    [Tooltip("What the reticle's size setting scales.")]
+    public Transform reticleScale;
+    public Image reticleDot;
+    public Image reticleRing;
+    [Tooltip("The cross's two bars.")]
+    public Image[] reticleCross;
     [Header("The bar under the reticle, for a held shot")]
     public GameObject holdRoot;
     public Image holdFill;
@@ -363,8 +371,35 @@ public class EwHud : UdonSharpBehaviour
     /// In VR the keyboard's twelve slots go, since the wheels take their place. Mobility and
     /// signature stay, and their chips say how the hands use them.
     /// </summary>
+    /// <summary>The Settings page's reticle: shape 0 dot, 1 ring, 2 cross; size as a scale; and its colour.</summary>
+    public void _Reticle(int shape, float size, Color colour)
+    {
+        if (reticleDot != null)
+        {
+            reticleDot.gameObject.SetActive(shape == 0);
+            reticleDot.color = colour;
+        }
+        if (reticleRing != null)
+        {
+            reticleRing.gameObject.SetActive(shape == 1);
+            reticleRing.color = colour;
+        }
+        if (reticleCross != null)
+        {
+            for (int i = 0; i < reticleCross.Length; i++)
+            {
+                if (reticleCross[i] == null) continue;
+                reticleCross[i].gameObject.SetActive(shape == 2);
+                reticleCross[i].color = colour;
+            }
+        }
+        if (reticleScale != null) reticleScale.localScale = new Vector3(size, size, 1f);
+    }
+
     public void _SetVR(bool vr)
     {
+        // in VR each hand aims, so there is no reticle in the middle of the view
+        if (vr && reticleRoot != null) reticleRoot.SetActive(false);
         if (!vr) return;
         if (slotFrame != null)
         {

@@ -26,6 +26,8 @@ public static class EwTuning
     public const float QUICKSTEP_DISTANCE = 6f;
     // Charge gained when a Quickstep carries the player out of an enemy telegraph
     public const float QUICKSTEP_BONUS = 10f;
+    // Seconds a Quickstep takes with the Smooth dash style; the Blink style is instant
+    public const float DASH_SMOOTH_SECONDS = 0.15f;
     // Dash charges a player holds
     public const float DASH_CHARGES = 2f;
     // Seconds for one dash charge to return

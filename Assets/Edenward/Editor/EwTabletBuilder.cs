@@ -55,7 +55,16 @@ public static partial class EwProvingGroundBuilder
         public Image[] clipOutlines = new Image[6], clipFills = new Image[6];
         // the other pages
         public Text characterText;
-        public Text[] settingValues = new Text[5];
+        // the Settings page: every drawn choice with its setting and number, the two bars, and the previews
+        public Image[] optionFrames, optionBacks;
+        public Text[] optionTexts;
+        public int[] optionSetting, optionChoice;
+        public Image[] settingBars = new Image[EwSettingsData.COUNT];
+        public Text[] settingBarTexts = new Text[EwSettingsData.COUNT];
+        public Image[] telegraphChips = new Image[4];
+        public Image[] reticlePreview = new Image[4];
+        public RectTransform reticlePreviewScale;
+        public Text editText, editNote;
         public GridParts grid = new GridParts();
         // everything that can be pointed at
         public List<RectTransform> hotSpots = new List<RectTransform>();
@@ -64,6 +73,11 @@ public static partial class EwProvingGroundBuilder
     }
 
     private static readonly Color Ink3 = new Color(0.271f, 0.243f, 0.302f, 1f);
+
+    private static Color Hex(int rgb)
+    {
+        return new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, 1f);
+    }
     private static readonly Color Mute = new Color(0.725f, 0.69f, 0.635f, 1f);
 
     /// <summary>A type by its full name, from whichever of the project's assemblies has it.</summary>
@@ -236,7 +250,7 @@ public static partial class EwProvingGroundBuilder
         Later(tp.pages[4].transform, font, "THE QUEST LOG", "The story, tasks and zone events you are on. It comes with the first quests.");
         Later(tp.pages[5].transform, font, "THE MAP", "The zone as you have explored it, with discoveries and survey points. It comes with the first zone.");
         Later(tp.pages[6].transform, font, "PARTY AND RAID", "Your party of five, ready checks and invites. It comes with sync.");
-        SettingsPage(tp.pages[7].transform, font, white, tp);
+        SettingsPage(tp.pages[7].transform, font, body, white, tp);
 
         // over every page: the hover card, then the icon that follows the pointer during a drag.
         // Both are measured from the board's middle, and nothing on them takes the pointer.
@@ -633,31 +647,133 @@ public static partial class EwProvingGroundBuilder
             "NAME, CREST AND TITLE\nFACTION AND ORIGIN\nEXPERIENCE TO THE NEXT LEVEL\nSTANDING WITH YOUR FACTION\nOTHER CLASSES YOU HAVE TRAINED";
     }
 
-    private static void SettingsPage(Transform page, Font font, Sprite white, TabletParts tp)
+    /// <summary>
+    /// The Settings page as on the design canvas: Comfort and Effects, Accessibility, and Interface
+    /// in three columns. Every setting is a row with its name and its choices, or a bar with less and
+    /// more. A setting that waits for its system says what it waits for in place of its choices.
+    /// </summary>
+    private static void SettingsPage(Transform page, Font font, Font body, Sprite white, TabletParts tp)
     {
-        Head(page, font, white, 248f, 150f, 900f, "SETTINGS THAT WORK IN THE PROVING GROUND");
-        string[] names = { "MAIN ARM", "PHOTOSENSITIVITY MODE", "COMBAT METER", "FLOATING COMBAT TEXT", "INTERFACE" };
-        string[] helps =
+        float[] columnX = { 248f, 696f, 1144f };
+        const float W = 424f;
+        string[] groupNames = { "COMFORT", "EFFECTS", "ACCESSIBILITY", "INTERFACE" };
+        int[] groupColumn = { 0, 0, 1, 2 };
+        string[] labels = EwSettingsData.Label();
+        string[] options = EwSettingsData.Options();
+        string[] hints = EwSettingsData.Hint();
+        string[] waits = EwSettingsData.Waits();
+        int[] groups = EwSettingsData.Group();
+        bool[] bars = EwSettingsData.Bar();
+        bool[] built = EwSettingsData.Built();
+        int[] unbuilt = EwSettingsData.Unbuilt();
+        Sprite disc = UiSprite("EwUi_disc");
+
+        Wrapped("Shared", page, body, 620f, 62f, 560f, 30f, 17, TextAnchor.UpperLeft, Mute).text = "Saved for your account, so every character shares them.";
+        Image inside;
+        Image resetAll = Edged("ResetAll", page, white, 1240f, 48f, 150f, 48f, Ink3, Ink, out inside);
+        Plain("Text", resetAll.transform, font, 0f, 0f, 150f, 50f, 20, TextAnchor.MiddleCenter, Cream).text = "RESET ALL";
+        Hot(tp, resetAll, EwTablet.KindSettingsReset, 0, true);
+
+        float[] columnY = { 150f, 150f, 150f };
+        List<Image> frames = new List<Image>();
+        List<Image> backs = new List<Image>();
+        List<Text> texts = new List<Text>();
+        List<int> optionSetting = new List<int>();
+        List<int> optionChoice = new List<int>();
+        for (int g = 0; g < 4; g++)
         {
-            "THE ARM ON THE LEFT MOUSE BUTTON AND THE ODD KEYS. IN VR, YOUR STRONGER HAND.",
-            "NO FLASH WHEN A TELEGRAPH LANDS, NO MUZZLE FLASH, AND NO POP ON A CRITICAL HIT.",
-            "THE PANEL ON THE RIGHT EDGE WITH YOUR DAMAGE, HEALING AND DAMAGE TAKEN.",
-            "THE NUMBERS THAT RISE FROM A TARGET, AND THE DAMAGE YOU TAKE BY THE HEALTH BAR.",
-            "EDIT MODE: MOVE, SIZE AND HIDE EACH PART OF THE DISPLAY, WITH THREE PRESETS. DESKTOP ONLY FOR NOW."
-        };
-        for (int i = 0; i < 5; i++)
-        {
-            float top = 204f + i * 110f;
-            Box("Row" + i, page, white, 248f, top, 900f, 96f, Ink2);
-            Plain("Name" + i, page, font, 272f, top + 14f, 560f, 36f, 28, TextAnchor.UpperLeft, Cream).text = names[i];
-            Text help = Plain("Help" + i, page, font, 272f, top + 54f, 600f, 40f, 16, TextAnchor.UpperLeft, Mute);
-            help.text = helps[i];
-            Image value = Box("Value" + i, page, white, 908f, top + 20f, 220f, 56f, Cream);
-            tp.settingValues[i] = Plain("Text", value.transform, font, 0f, 0f, 220f, 58f, 26, TextAnchor.MiddleCenter, Ink);
-            Hot(tp, value, EwTablet.KindSetting, i, true);
+            int c = groupColumn[g];
+            float x = columnX[c];
+            float y = columnY[c];
+            Plain("Group" + g, page, font, x, y, W, 30f, 26, TextAnchor.UpperLeft, Cream).text = groupNames[g];
+            Box("Rule" + g, page, white, x, y + 30f, W, 2f, Ink3);
+            y += 42f;
+            if (g == 3)
+            {
+                // where the display is rearranged
+                Image edit = Box("Edit", page, white, x, y + 4f, W, 56f, ChargeGold);
+                tp.editText = Plain("Text", edit.transform, font, 0f, 0f, W, 58f, 26, TextAnchor.MiddleCenter, Ink);
+                tp.editText.text = "EDIT INTERFACE";
+                Hot(tp, edit, EwTablet.KindEdit, 0, true);
+                tp.editNote = Wrapped("EditNote", page, body, x, y + 68f, W, 50f, 15, TextAnchor.UpperLeft, Mute);
+                tp.editNote.text = "Move and resize every part of the display.";
+                y += 132f;
+            }
+            for (int k = 0; k < EwSettingsData.COUNT; k++)
+            {
+                if (groups[k] != g) continue;
+                Plain("Name" + k, page, font, x, y, W, 24f, 20, TextAnchor.UpperLeft, built[k] ? Cream : Mute).text = labels[k];
+                float top = y + 26f;
+                string[] choices = options[k].Split('|');
+                if (k == EwSettingsData.TELEGRAPH_SET)
+                {
+                    // the four colours of the chosen set: enemy, yours, ally, healing
+                    for (int t = 0; t < 4; t++) tp.telegraphChips[t] = Box("Chip" + t, page, white, x + W - 76f + t * 20f, y + 2f, 16f, 16f, Cream);
+                }
+                else if (k == EwSettingsData.RETICLE_SHAPE)
+                {
+                    // the reticle as it will look, on a patch of grass
+                    Image patch = Edged("Preview", page, white, x + W - 40f, y - 8f, 40f, 40f, InkDeep, new Color(0.365f, 0.439f, 0.333f, 1f), out inside);
+                    RectTransform scale = Group("Scale", patch.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(26f, 26f));
+                    tp.reticlePreviewScale = scale;
+                    tp.reticlePreview[0] = Box("Dot", scale, disc, 9f, 9f, 8f, 8f, Cream);
+                    tp.reticlePreview[1] = Box("Ring", scale, UiSprite("EwUi_reticle_ring"), 2f, 2f, 22f, 22f, Cream);
+                    tp.reticlePreview[2] = Box("CrossAcross", scale, white, 2f, 11f, 22f, 4f, Cream);
+                    tp.reticlePreview[3] = Box("CrossDown", scale, white, 11f, 2f, 4f, 22f, Cream);
+                }
+                else if (built[k] && hints[k].Length > 0)
+                {
+                    Plain("Hint" + k, page, body, x + 150f, y + 3f, W - 150f, 20f, 14, TextAnchor.UpperRight, Mute).text = hints[k];
+                }
+
+                if (!built[k])
+                {
+                    // what it waits for, in place of its choices
+                    Image wait = Edged("Waits" + k, page, white, x, top, W, 44f, Ink3, Ink, out inside);
+                    Plain("Text", wait.transform, font, 0f, 0f, W, 46f, 16, TextAnchor.MiddleCenter, Mute).text = waits[k];
+                }
+                else if (bars[k])
+                {
+                    Image less = Edged("Less" + k, page, white, x, top, 52f, 44f, Ink3, Ink2, out inside);
+                    Plain("Text", less.transform, font, 0f, 0f, 52f, 46f, 24, TextAnchor.MiddleCenter, Cream).text = "-";
+                    Hot(tp, less, EwTablet.KindSetting, k * 16 + 14, true);
+                    Image more = Edged("More" + k, page, white, x + W - 52f, top, 52f, 44f, Ink3, Ink2, out inside);
+                    Plain("Text", more.transform, font, 0f, 0f, 52f, 46f, 24, TextAnchor.MiddleCenter, Cream).text = "+";
+                    Hot(tp, more, EwTablet.KindSetting, k * 16 + 15, true);
+                    float bw = W - 2f * 52f - 2f * 6f;
+                    Edged("Bar" + k, page, white, x + 58f, top, bw, 44f, Ink3, InkDeep, out inside);
+                    tp.settingBars[k] = Fill(Box("Fill" + k, page, white, x + 60f, top + 2f, bw - 4f, 40f, Ink3), Image.FillMethod.Horizontal, 0);
+                    tp.settingBarTexts[k] = Words("Value" + k, page, font, x + 58f, top, bw, 46f, 20, TextAnchor.MiddleCenter, Cream);
+                }
+                else
+                {
+                    int n = choices.Length;
+                    float bw = (W - 6f * (n - 1)) / n;
+                    for (int j = 0; j < n; j++)
+                    {
+                        Image back;
+                        Image frame = Edged("Choice" + k + "_" + j, page, white, x + j * (bw + 6f), top, bw, 44f, Ink3, Ink2, out back);
+                        Text words = Plain("Text", frame.transform, font, 0f, 0f, bw, 46f, choices[j].Length > 12 ? 16 : 18, TextAnchor.MiddleCenter, Cream);
+                        words.text = choices[j];
+                        bool waiting = false;
+                        for (int u = 0; u < unbuilt.Length; u++) if (unbuilt[u] == k * 8 + j) waiting = true;
+                        if (!waiting) Hot(tp, frame, EwTablet.KindSetting, k * 16 + j, true);
+                        frames.Add(frame);
+                        backs.Add(back);
+                        texts.Add(words);
+                        optionSetting.Add(k);
+                        optionChoice.Add(j);
+                    }
+                }
+                y += 80f;
+            }
+            columnY[c] = y + 18f;
         }
-        Plain("Note", page, font, 248f, 770f, 900f, 80f, 20, TextAnchor.UpperLeft, Mute).text =
-            "EACH SETTING IS SAVED FOR YOUR NEXT VISIT. THE REST OF THE SETTINGS ON THE DESIGN CANVAS COME AS THEIR SYSTEMS ARE BUILT.";
+        tp.optionFrames = frames.ToArray();
+        tp.optionBacks = backs.ToArray();
+        tp.optionTexts = texts.ToArray();
+        tp.optionSetting = optionSetting.ToArray();
+        tp.optionChoice = optionChoice.ToArray();
     }
 
     /// <summary>A post that opens the tablet when used. It stands in for the off-hand gesture of VR.</summary>
@@ -766,7 +882,25 @@ public static partial class EwProvingGroundBuilder
         tablet.compareWords = tp.compareWords;
         tablet.compareAction = tp.compareAction;
         tablet.characterText = tp.characterText;
-        tablet.settingValues = tp.settingValues;
+        tablet.optionFrames = tp.optionFrames;
+        tablet.optionBacks = tp.optionBacks;
+        tablet.optionTexts = tp.optionTexts;
+        tablet.optionSetting = tp.optionSetting;
+        tablet.optionChoice = tp.optionChoice;
+        tablet.settingBars = tp.settingBars;
+        tablet.settingBarTexts = tp.settingBarTexts;
+        tablet.telegraphChips = tp.telegraphChips;
+        tablet.reticlePreview = tp.reticlePreview;
+        tablet.reticlePreviewScale = tp.reticlePreviewScale;
+        tablet.editText = tp.editText;
+        tablet.editNote = tp.editNote;
+        // the canvas's telegraph colours for the chips: standard, red-green, blue-yellow; enemy, yours, ally, healing
+        tablet.telegraphPreview = new Color[]
+        {
+            Hex(0xf0541e), Hex(0xf4ecdc), Hex(0x6394d6), Hex(0x4fd06a),
+            Hex(0xd55e00), Hex(0xf4ecdc), Hex(0xf0e442), Hex(0x56b4e9),
+            Hex(0xe03030), Hex(0xf4ecdc), Hex(0xcc79a7), Hex(0x009e73)
+        };
         WireGrid(tablet, tp.grid);
 
         int count = tp.hotSpots.Count;

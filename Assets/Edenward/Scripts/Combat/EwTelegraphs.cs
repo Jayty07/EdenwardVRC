@@ -42,10 +42,13 @@ public class EwTelegraphs : UdonSharpBehaviour
     public float height = 20f;
 
     [Header("Photosensitivity")]
-    [Tooltip("Photosensitivity mode: no telegraph flashes. One that lands shows full for a moment and clears. This will be a player setting; until the settings page exists it is this tick box.")]
+    [Tooltip("Photosensitivity mode: no telegraph flashes. One that lands shows full for a moment and clears. The tablet's Settings page sets it.")]
     public bool photosensitive = false;
 
     [Header("The look of each source: enemy, your own, ally, heal")]
+    [Tooltip("The telegraph colour set from the Settings page: 0 standard, 1 red-green, 2 blue-yellow.")]
+    public int palette = 0;
+    [Tooltip("Four tiles a set, the sets one after another: standard, then red-green, then blue-yellow. With only four, every set looks standard.")]
     public Texture[] edgeTiles;
     public Texture[] groundTiles;
     public Texture[] fillTiles;
@@ -53,6 +56,7 @@ public class EwTelegraphs : UdonSharpBehaviour
     public float[] edgeWidth;
     [Tooltip("Width of the solid line on the outline itself, in texels. 0 for none.")]
     public float[] lineWidth;
+    [Tooltip("Four colours a set, as the tiles.")]
     public Color[] lineColour;
     public Color[] frontColour;
     public Color[] flashColour;
@@ -158,14 +162,19 @@ public class EwTelegraphs : UdonSharpBehaviour
         landed[slot] = false;
 
         Material m = materials[slot];
-        m.SetTexture("_EdgeTex", edgeTiles[sourceKind]);
-        m.SetTexture("_GroundTex", groundTiles[sourceKind]);
-        m.SetTexture("_FillTex", fillTiles[sourceKind]);
+        // the colour set's own tiles and colours, where it has them
+        int tile = palette * 4 + sourceKind;
+        if (palette < 0 || tile >= edgeTiles.Length || tile >= groundTiles.Length || tile >= fillTiles.Length) tile = sourceKind;
+        int tint = palette * 4 + sourceKind;
+        if (palette < 0 || tint >= lineColour.Length || tint >= frontColour.Length || tint >= flashColour.Length) tint = sourceKind;
+        m.SetTexture("_EdgeTex", edgeTiles[tile]);
+        m.SetTexture("_GroundTex", groundTiles[tile]);
+        m.SetTexture("_FillTex", fillTiles[tile]);
         m.SetFloat("_EdgeWidth", edgeWidth[sourceKind]);
         m.SetFloat("_LineWidth", lineWidth[sourceKind]);
-        m.SetColor("_LineColor", lineColour[sourceKind]);
-        m.SetColor("_FrontColor", frontColour[sourceKind]);
-        m.SetColor("_FlashColor", flashColour[sourceKind]);
+        m.SetColor("_LineColor", lineColour[tint]);
+        m.SetColor("_FrontColor", frontColour[tint]);
+        m.SetColor("_FlashColor", flashColour[tint]);
         m.SetFloat("_Bias", bias[sourceKind]);
         m.SetVector("_EwShape", new Vector4(shapeKind, a, b, 0f));
         m.SetVector("_EwBox", new Vector4(reach[slot] * 2f, reach[slot] * 2f, EwGeo.BoxForward(shapeKind, a, b), 0f));

@@ -57,6 +57,8 @@ public class EwDummy : UdonSharpBehaviour
     [Header("The plate, built for its rank by Edenward > Build proving ground")]
     [Tooltip("The plate's canvas, which turns to face the player.")]
     public Transform plateRoot;
+    [Tooltip("The plate shows only within this many metres of the player: the Settings page's nameplate distance.")]
+    public float plateRange = 15f;
     [Tooltip("The small line of test words under the bars: provoked, Exposed, health, damage taken and healed, notes. A UI Text, since Udon cannot write to a 3D TextMesh.")]
     public Text plate;
     [Tooltip("Its name, in the colour of how it treats the player.")]
@@ -264,6 +266,17 @@ public class EwDummy : UdonSharpBehaviour
         }
     }
 
+    /// <summary>
+    /// How high over its feet the player's combat text starts on this target: just under its plate,
+    /// so the numbers clear a large body. 1.7 m for a dummy of the usual size.
+    /// </summary>
+    public float _TextHeight()
+    {
+        if (plateRoot == null) return 1.7f;
+        float h = plateRoot.position.y - transform.position.y - 0.4f;
+        return h > 1.7f ? h : 1.7f;
+    }
+
     /// <summary>Turns the plate about the upright axis so the local player reads it from any side.</summary>
     private void FacePlayer()
     {
@@ -272,6 +285,10 @@ public class EwDummy : UdonSharpBehaviour
         if (!Utilities.IsValid(player)) return;
         Vector3 away = plateRoot.position - player.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position;
         away.y = 0f;
+        // past the nameplate distance the plate is put away
+        bool near = away.sqrMagnitude <= plateRange * plateRange;
+        if (plateRoot != transform && plateRoot.gameObject.activeSelf != near) plateRoot.gameObject.SetActive(near);
+        if (!near) return;
         // a canvas reads correctly when its forward axis points away from the viewer
         if (away.sqrMagnitude > 0.01f) plateRoot.rotation = Quaternion.LookRotation(away, Vector3.up);
     }

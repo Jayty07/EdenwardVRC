@@ -169,9 +169,26 @@ public class EwTablet : UdonSharpBehaviour
     public Text tipKind;
     public Text tipText;
     public Text tipState;
-    [Header("Character and Settings pages")]
+    [Header("Settings page: every drawn choice, its setting and its number")]
+    public Image[] optionFrames;
+    public Image[] optionBacks;
+    public Text[] optionTexts;
+    public int[] optionSetting;
+    public int[] optionChoice;
+    [Tooltip("For each setting that is a bar, its fill and its value; empty for the rest.")]
+    public Image[] settingBars;
+    public Text[] settingBarTexts;
+    [Tooltip("Four chips that show the chosen telegraph colours: enemy, yours, ally, healing.")]
+    public Image[] telegraphChips;
+    [Tooltip("The canvas's colours for the chips, four a set: standard, red-green, blue-yellow.")]
+    public Color[] telegraphPreview;
+    [Tooltip("The reticle preview: dot, ring, and the cross's two bars.")]
+    public Image[] reticlePreview;
+    public RectTransform reticlePreviewScale;
+    public Text editText;
+    public Text editNote;
+    [Header("Character page")]
     public Text characterText;
-    public Text[] settingValues;
 
     [Header("Desktop keys")]
     public KeyCode openKey = KeyCode.I;
@@ -194,6 +211,8 @@ public class EwTablet : UdonSharpBehaviour
     public const int KindNode = 11;
     public const int KindLoadout = 12;
     public const int KindGridReset = 13;
+    public const int KindEdit = 14;
+    public const int KindSettingsReset = 15;
 
     public const int PageCharacter = 0;
     public const int PageAbilities = 1;
@@ -203,7 +222,7 @@ public class EwTablet : UdonSharpBehaviour
     public const int PageSettings = 7;
 
     /// <summary>Raised whenever the builder has to make the tablet differently.</summary>
-    public const int Version = 7;
+    public const int Version = 8;
 
     private const string KeyMainArm = "ew_main_arm_right";
     private const string KeyPhoto = "ew_photosensitive";
@@ -213,6 +232,7 @@ public class EwTablet : UdonSharpBehaviour
     private const string KeyTier = "ew_pg_tier_";       // the proving ground's tiers, one number for each ability, by its key
     private const string KeyGrid = "ew_pg_grid_";       // nodes bought, by loadout and path: ew_pg_grid_0_2 is loadout 1's Versatile
     private const string KeyGridLoadout = "ew_pg_grid_loadout";
+    private const string KeySetting = "ew_set_";           // each setting's choice, by its key
 
     private VRCPlayerApi me;
     private bool inVR;
@@ -282,6 +302,14 @@ public class EwTablet : UdonSharpBehaviour
     private string[] gridKeyNames;
     private string[] gridKeyTexts;
     private bool[] gridKeyBuilt;
+    // settings: each one's choice, and what the data says about it
+    private int[] choice;
+    private int[] settingDefault;
+    private string[] settingKeys;
+    private bool[] settingBuilt;
+    private bool[] settingBar;
+    private int[] settingCount;
+    private string[] settingOptions;
 
     private void Start()
     {
@@ -304,6 +332,22 @@ public class EwTablet : UdonSharpBehaviour
         gridKeyNames = EwGridData.KeyName();
         gridKeyTexts = EwGridData.KeyText();
         gridKeyBuilt = EwGridData.KeyBuilt();
+        settingDefault = EwSettingsData.Default();
+        settingKeys = EwSettingsData.Key();
+        settingBuilt = EwSettingsData.Built();
+        settingBar = EwSettingsData.Bar();
+        string[] options = EwSettingsData.Options();
+        settingCount = new int[EwSettingsData.COUNT];
+        settingOptions = new string[EwSettingsData.COUNT];
+        choice = new int[EwSettingsData.COUNT];
+        for (int k = 0; k < EwSettingsData.COUNT; k++)
+        {
+            settingCount[k] = options[k].Split('|').Length;
+            settingOptions[k] = options[k];
+            choice[k] = settingDefault[k];
+            // the main arm is set by the combat manager and the switch in the world
+            if (k != EwSettingsData.MAIN_ARM) ApplySetting(k);
+        }
 
         rows = EwAbilityPage.COUNT;
         rowNames = EwAbilityPage.Name();
@@ -758,6 +802,8 @@ public class EwTablet : UdonSharpBehaviour
             if (kind == KindTab) ShowPage(value);
             else if (kind == KindClose) Close();
             else if (kind == KindSetting) SettingClicked(value);
+            else if (kind == KindEdit) EditClicked();
+            else if (kind == KindSettingsReset) ResetSettings();
             else if (kind == KindBuy) BuyTier(value);
             else if (kind == KindReset) ResetTiers();
             else if (kind == KindNode) NodeClicked(value);
@@ -1380,42 +1426,110 @@ public class EwTablet : UdonSharpBehaviour
 
     // ---- settings and saving ----------------------------------------------------------------
 
-    private void SettingClicked(int which)
+    /// <summary>A choice was clicked: value is the setting times 16 and the choice, or 14 for less and 15 for more on a bar.</summary>
+    private void SettingClicked(int value)
     {
-        if (which == 0)
+        int k = value / 16;
+        int j = value % 16;
+        if (k < 0 || k >= EwSettingsData.COUNT || !settingBuilt[k]) return;
+        int now = k == EwSettingsData.MAIN_ARM ? (combat != null && !combat._MainArmIsRight() ? 1 : 0) : choice[k];
+        int next = j;
+        if (settingBar[k])
+        {
+            if (j == 14) next = now - 1;
+            else if (j == 15) next = now + 1;
+            else return;
+        }
+        if (next < 0 || next >= settingCount[k] || next == now) return;
+        // the party meter waits for sync
+        if (k == EwSettingsData.METER && next == 1) return;
+        choice[k] = next;
+        ApplySetting(k);
+        SaveSetting(k);
+    }
+
+    /// <summary>Makes the game follow one setting's choice.</summary>
+    private void ApplySetting(int k)
+    {
+        int c = choice[k];
+        if (k == EwSettingsData.MAIN_ARM)
         {
             if (combat == null) return;
-            bool right = !combat._MainArmIsRight();
-            combat._SetMainArm(right);
-            PlayerData.SetBool(KeyMainArm, right);
+            combat._SetMainArm(c == 0);
             if (mainArmSwitch != null) mainArmSwitch._Refresh();
         }
-        else if (which == 1)
+        else if (k == EwSettingsData.DASH)
         {
-            bool on = telegraphs != null && !telegraphs.photosensitive;
-            SetPhoto(on);
-            PlayerData.SetBool(KeyPhoto, on);
+            if (combat != null) combat.smoothDash = c == 1;
         }
-        else if (which == 2)
+        else if (k == EwSettingsData.NUMBERS)
         {
-            if (meterPanel == null) return;
-            bool hidden = meterPanel.activeSelf;
-            meterPanel.SetActive(!hidden);
-            PlayerData.SetBool(KeyMeterHidden, hidden);
+            if (ui != null) ui.showNumbers = c == 0;
         }
-        else if (which == 3)
+        else if (k == EwSettingsData.PHOTO) SetPhoto(c == 1);
+        else if (k == EwSettingsData.TELEGRAPH_SET)
         {
-            if (ui == null) return;
-            ui.showNumbers = !ui.showNumbers;
-            PlayerData.SetBool(KeyNumbersOff, !ui.showNumbers);
+            if (telegraphs != null) telegraphs.palette = c;
         }
-        else if (which == 4)
+        else if (k == EwSettingsData.PLATES)
         {
-            // edit mode works over the game, so the tablet goes away first
-            if (hudEdit == null || inVR) return;
-            Close();
-            hudEdit._Begin();
+            float range = 5f + 5f * c;
+            if (combat != null && combat.dummies != null)
+            {
+                for (int i = 0; i < combat.dummies.Length; i++)
+                {
+                    if (combat.dummies[i] != null) combat.dummies[i].plateRange = range;
+                }
+            }
         }
+        else if (k == EwSettingsData.METER)
+        {
+            if (meterPanel != null) meterPanel.SetActive(c != 2);
+        }
+        else if (k == EwSettingsData.RETICLE_SHAPE || k == EwSettingsData.RETICLE_SIZE || k == EwSettingsData.RETICLE_COLOUR)
+        {
+            if (ui != null) ui._Reticle(choice[EwSettingsData.RETICLE_SHAPE], ReticleSize(), ReticleColour());
+        }
+    }
+
+    private float ReticleSize()
+    {
+        int c = choice[EwSettingsData.RETICLE_SIZE];
+        return c == 0 ? 0.7f : (c == 2 ? 1.3f : 1f);
+    }
+
+    private Color ReticleColour()
+    {
+        int c = choice[EwSettingsData.RETICLE_COLOUR];
+        if (c == 1) return gold;
+        if (c == 2) return new Color(0.561f, 0.816f, 1f, 1f);
+        return cream;
+    }
+
+    private void SaveSetting(int k)
+    {
+        if (k == EwSettingsData.MAIN_ARM) PlayerData.SetBool(KeyMainArm, choice[k] == 0);       // the key the world switch uses too
+        else PlayerData.SetInt(KeySetting + settingKeys[k], choice[k]);
+    }
+
+    /// <summary>Every setting back to where it starts, saved.</summary>
+    private void ResetSettings()
+    {
+        for (int k = 0; k < EwSettingsData.COUNT; k++)
+        {
+            if (!settingBuilt[k]) continue;
+            choice[k] = settingDefault[k];
+            ApplySetting(k);
+            SaveSetting(k);
+        }
+    }
+
+    /// <summary>Edit mode works over the game, so the tablet goes away first.</summary>
+    private void EditClicked()
+    {
+        if (hudEdit == null || inVR) return;
+        Close();
+        hudEdit._Begin();
     }
 
     private void SetPhoto(bool on)
@@ -1437,10 +1551,19 @@ public class EwTablet : UdonSharpBehaviour
     public override void OnPlayerRestored(VRCPlayerApi player)
     {
         if (!Utilities.IsValid(player) || !player.isLocal) return;
+        // settings: each saved choice, or for the first four the older yes-or-no keys
         bool flag;
-        if (PlayerData.TryGetBool(player, KeyPhoto, out flag)) SetPhoto(flag);
-        if (meterPanel != null && PlayerData.TryGetBool(player, KeyMeterHidden, out flag)) meterPanel.SetActive(!flag);
-        if (ui != null && PlayerData.TryGetBool(player, KeyNumbersOff, out flag)) ui.showNumbers = !flag;
+        if (PlayerData.TryGetBool(player, KeyPhoto, out flag)) choice[EwSettingsData.PHOTO] = flag ? 1 : 0;
+        if (PlayerData.TryGetBool(player, KeyMeterHidden, out flag)) choice[EwSettingsData.METER] = flag ? 2 : 0;
+        if (PlayerData.TryGetBool(player, KeyNumbersOff, out flag)) choice[EwSettingsData.NUMBERS] = flag ? 1 : 0;
+        for (int k = 0; k < EwSettingsData.COUNT; k++)
+        {
+            if (k == EwSettingsData.MAIN_ARM || !settingBuilt[k]) continue;
+            int saved;
+            if (PlayerData.TryGetInt(player, KeySetting + settingKeys[k], out saved) && saved >= 0 && saved < settingCount[k]) choice[k] = saved;
+            if (k == EwSettingsData.METER && choice[k] == 1) choice[k] = 0;
+            ApplySetting(k);
+        }
         // tiers: taken only if the saved total fits the points this character has
         int[] saved = new int[rows];
         int total = 0;
@@ -1534,11 +1657,59 @@ public class EwTablet : UdonSharpBehaviour
 
     private void ShowSettings()
     {
-        if (settingValues == null || settingValues.Length < 4) return;
-        if (settingValues[0] != null) settingValues[0].text = combat != null && !combat._MainArmIsRight() ? "LEFT" : "RIGHT";
-        if (settingValues[1] != null) settingValues[1].text = telegraphs != null && telegraphs.photosensitive ? "ON" : "OFF";
-        if (settingValues[2] != null) settingValues[2].text = meterPanel != null && !meterPanel.activeSelf ? "HIDDEN" : "SHOWN";
-        if (settingValues[3] != null) settingValues[3].text = ui != null && !ui.showNumbers ? "OFF" : "ON";
-        if (settingValues.Length > 4 && settingValues[4] != null) settingValues[4].text = inVR ? "DESKTOP ONLY" : "EDIT";
+        if (choice == null) return;
+        int arm = combat != null && !combat._MainArmIsRight() ? 1 : 0;
+        if (optionFrames != null && optionSetting != null && optionChoice != null)
+        {
+            for (int i = 0; i < optionFrames.Length && i < optionSetting.Length && i < optionChoice.Length; i++)
+            {
+                int k = optionSetting[i];
+                int now = k == EwSettingsData.MAIN_ARM ? arm : choice[k];
+                bool on = now == optionChoice[i];
+                bool waiting = k == EwSettingsData.METER && optionChoice[i] == 1;
+                if (optionFrames[i] != null) optionFrames[i].color = on ? cream : ink3;
+                if (optionBacks != null && i < optionBacks.Length && optionBacks[i] != null) optionBacks[i].color = on ? cream : (waiting ? ink : new Color(0.173f, 0.153f, 0.192f, 1f));
+                if (optionTexts != null && i < optionTexts.Length && optionTexts[i] != null) optionTexts[i].color = on ? ink : (waiting ? ink3 : cream);
+            }
+        }
+        if (settingBars != null)
+        {
+            for (int k = 0; k < settingBars.Length && k < EwSettingsData.COUNT; k++)
+            {
+                if (settingBars[k] == null) continue;
+                settingBars[k].fillAmount = settingCount[k] > 1 ? choice[k] / (float)(settingCount[k] - 1) : 0f;
+                if (settingBarTexts != null && k < settingBarTexts.Length && settingBarTexts[k] != null)
+                {
+                    string[] values = settingOptions[k].Split('|');
+                    settingBarTexts[k].text = values[choice[k]];
+                }
+            }
+        }
+        if (telegraphChips != null && telegraphPreview != null)
+        {
+            int set = choice[EwSettingsData.TELEGRAPH_SET];
+            for (int t = 0; t < telegraphChips.Length && t < 4; t++)
+            {
+                if (telegraphChips[t] != null && set * 4 + t < telegraphPreview.Length) telegraphChips[t].color = telegraphPreview[set * 4 + t];
+            }
+        }
+        if (reticlePreview != null)
+        {
+            int shape = choice[EwSettingsData.RETICLE_SHAPE];
+            Color colour = ReticleColour();
+            for (int r = 0; r < reticlePreview.Length; r++)
+            {
+                if (reticlePreview[r] == null) continue;
+                int of = r < 2 ? r : 2;
+                reticlePreview[r].gameObject.SetActive(of == shape);
+                reticlePreview[r].color = colour;
+            }
+            float size = ReticleSize();
+            if (reticlePreviewScale != null) reticlePreviewScale.localScale = new Vector3(size, size, 1f);
+        }
+        if (editText != null) editText.text = inVR ? "EDIT INTERFACE: DESKTOP ONLY" : "EDIT INTERFACE";
+        if (editNote != null) editNote.text = inVR
+            ? "Edit mode in VR comes next."
+            : "Move, resize and hide every part of the display, with three presets.";
     }
 }

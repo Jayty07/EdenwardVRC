@@ -23,6 +23,15 @@ def main():
             path = os.path.join(OUT, 'EwTele_%s_%s.png' % (src, name))
             Image.fromarray(ts[src][name], 'RGBA').save(path)
     print('wrote 12 tiles to', os.path.normpath(OUT))
+    # the colour-blind sets of the Settings page, as tinted copies; your own telegraphs stay white
+    written = 0
+    for suffix, targets in tele.PALETTES.items():
+        for src, target in targets.items():
+            for name in ('edge', 'ground', 'fill'):
+                t = tele.recolour(ts[src][name], ts[src]['fill'], target)
+                Image.fromarray(t, 'RGBA').save(os.path.join(OUT, 'EwTele_%s_%s_%s.png' % (src, name, suffix)))
+                written += 1
+    print('wrote', written, 'colour-blind tiles')
     if len(sys.argv) > 1:
         z, pad, top = 6, 16, 28
         w = pad + 3 * (tele.TILE * z + pad) + 90
