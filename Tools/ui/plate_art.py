@@ -191,6 +191,9 @@ def all_pictures():
     for kind in ('friendly', 'neutral', 'hostile'):
         out['EwUi_mark_' + kind] = mark(kind)
     out['EwUi_pip'] = pip()
+    pen = Pen(32, 32, 0, 0)
+    pen.fill([(16, 0), (32, 16), (16, 32), (0, 16)], WHITE)
+    out['EwUi_diamond'] = pen.done()
     out['EwUi_crest_outlaws'] = crest('outlaws')
     out['EwUi_crest_ashcloak'] = crest('ashcloak')
     return out

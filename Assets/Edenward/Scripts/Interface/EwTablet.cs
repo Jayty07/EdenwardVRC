@@ -8,11 +8,12 @@ using VRC.SDK3.Persistence;
 /// The tablet: the game's menu (design document, section 19). Eight pages on a board that opens
 /// in front of the player and stays where it opened, so the player can look across it.
 ///
-/// Three pages work. Abilities is laid out as on the design canvas: the twenty abilities as rows
+/// Four pages work. Abilities is laid out as on the design canvas: the twenty abilities as rows
 /// in three columns, a hover card with a placeholder clip, and the two hands as dots at the
 /// bottom. Dragging an ability onto a hand opens that hand's wheel, and dropping it on a place
-/// puts it there. Character reads the test character's numbers. Settings has the four settings
-/// that exist in the proving ground.
+/// puts it there. Grid is the passive grid: three lines of twelve nodes, bought in order, with a
+/// split for each of four loadouts. Character reads the test character's numbers. Settings has
+/// the settings that exist in the proving ground.
 ///
 /// On desktop the pointer is the middle of the view, so this script works out for itself what
 /// the pointer is on and reads the mouse button. That needs nothing from VRChat's interface
@@ -135,6 +136,39 @@ public class EwTablet : UdonSharpBehaviour
     public Text[] compareWords;
     public Text compareAction;
 
+    [Header("Grid page: 36 nodes, path by path, and the nine keystones' names")]
+    public Image[] nodeRings;
+    public Image[] nodeEdges;
+    public Image[] nodeInners;
+    public Text[] nodeNumbers;
+    public Text[] keyNames;
+    public Text[] pathCounts;
+    [Tooltip("The bought part of each path's line.")]
+    public Image[] trackFills;
+    public Color[] pathColours;
+    public Image gridPointsFrame;
+    public Image gridPointsBack;
+    public Text gridPointsText;
+    public Text gridClassText;
+    public Image[] loadoutFrames;
+    public Image[] loadoutBacks;
+    public Text[] loadoutTexts;
+    public Text gridDamageText;
+    public Text gridHealingText;
+    public Text gridHealthText;
+    public Text gridKeysText;
+    public Text gridRoleText;
+    public Text gridTotalText;
+    public Text gridSpentText;
+    public Text gridLevelsText;
+    public Text gridFoundText;
+    public Image[] gridFoundPips;
+    [Tooltip("The card that says what the node under the pointer gives.")]
+    public RectTransform gridTip;
+    public Text tipTitle;
+    public Text tipKind;
+    public Text tipText;
+    public Text tipState;
     [Header("Character and Settings pages")]
     public Text characterText;
     public Text[] settingValues;
@@ -157,15 +191,19 @@ public class EwTablet : UdonSharpBehaviour
     public const int KindDisc = 8;
     public const int KindBuy = 9;
     public const int KindReset = 10;
+    public const int KindNode = 11;
+    public const int KindLoadout = 12;
+    public const int KindGridReset = 13;
 
     public const int PageCharacter = 0;
     public const int PageAbilities = 1;
+    public const int PageGrid = 2;
     public const int PageQuests = 4;
     public const int PageMap = 5;
     public const int PageSettings = 7;
 
     /// <summary>Raised whenever the builder has to make the tablet differently.</summary>
-    public const int Version = 6;
+    public const int Version = 7;
 
     private const string KeyMainArm = "ew_main_arm_right";
     private const string KeyPhoto = "ew_photosensitive";
@@ -173,6 +211,8 @@ public class EwTablet : UdonSharpBehaviour
     private const string KeyNumbersOff = "ew_numbers_off";
     private const string KeyPlace = "ew_pg_place_";     // the proving ground's loadout, one number for each place
     private const string KeyTier = "ew_pg_tier_";       // the proving ground's tiers, one number for each ability, by its key
+    private const string KeyGrid = "ew_pg_grid_";       // nodes bought, by loadout and path: ew_pg_grid_0_2 is loadout 1's Versatile
+    private const string KeyGridLoadout = "ew_pg_grid_loadout";
 
     private VRCPlayerApi me;
     private bool inVR;
@@ -234,6 +274,14 @@ public class EwTablet : UdonSharpBehaviour
     private Color mute;
     private Color gold;
     private Color green;
+    // the grid: each loadout's split, three numbers each, and the loadout shown
+    private int[] splits;
+    private int loadout;
+    private string[] gridPathNames;
+    private string[] gridSmall;
+    private string[] gridKeyNames;
+    private string[] gridKeyTexts;
+    private bool[] gridKeyBuilt;
 
     private void Start()
     {
@@ -250,6 +298,12 @@ public class EwTablet : UdonSharpBehaviour
         names = EwAbilityTable.Name();
         pageNames = new string[] { "CHARACTER", "ABILITIES", "GRID", "INVENTORY", "QUESTS", "MAP", "GROUP", "SETTINGS" };
         placeKeys = new string[] { "1", "3", "5", "7", "9", "2", "4", "6", "8", "0" };
+        splits = new int[4 * EwGridData.Paths];
+        gridPathNames = EwGridData.PathName();
+        gridSmall = EwGridData.SmallText();
+        gridKeyNames = EwGridData.KeyName();
+        gridKeyTexts = EwGridData.KeyText();
+        gridKeyBuilt = EwGridData.KeyBuilt();
 
         rows = EwAbilityPage.COUNT;
         rowNames = EwAbilityPage.Name();
@@ -309,6 +363,7 @@ public class EwTablet : UdonSharpBehaviour
         if (card != null) card.SetActive(false);
         if (dragRow != null) dragRow.SetActive(false);
         if (compareCard != null) compareCard.SetActive(false);
+        if (gridTip != null) gridTip.gameObject.SetActive(false);
         // both hands at rest, no wheel open
         for (int arm = 0; arm < 2; arm++)
         {
@@ -412,6 +467,7 @@ public class EwTablet : UdonSharpBehaviour
         SetWheel(-1);
         if (card != null) card.SetActive(false);
         if (compareCard != null) compareCard.SetActive(false);
+        if (gridTip != null) gridTip.gameObject.SetActive(false);
         if (root != null) root.SetActive(false);
         if (combat != null) combat.uiOpen = false;
         if (ui != null && !inVR) ui._Hide(false);
@@ -427,6 +483,7 @@ public class EwTablet : UdonSharpBehaviour
         SetWheel(-1);
         if (card != null) card.SetActive(false);
         if (compareCard != null) compareCard.SetActive(false);
+        if (gridTip != null) gridTip.gameObject.SetActive(false);
         if (pages != null)
         {
             for (int i = 0; i < pages.Length; i++)
@@ -487,6 +544,7 @@ public class EwTablet : UdonSharpBehaviour
         if (pressed && pick >= 0 && kind == KindHand) SetWheel(value);
         ShowCard();
         if (pick >= 0 && page == PageAbilities) ShowAbilities();      // the place under a carried ability lights at once
+        if (page == PageGrid) ShowGridTip();
     }
 
     /// <summary>VR: the laser came onto, or left, a button. VRChat can send each twice; a repeat changes nothing.</summary>
@@ -702,6 +760,9 @@ public class EwTablet : UdonSharpBehaviour
             else if (kind == KindSetting) SettingClicked(value);
             else if (kind == KindBuy) BuyTier(value);
             else if (kind == KindReset) ResetTiers();
+            else if (kind == KindNode) NodeClicked(value);
+            else if (kind == KindLoadout) SetLoadout(value);
+            else if (kind == KindGridReset) ResetGrid();
         }
         if (open) Refresh();
     }
@@ -1101,6 +1162,222 @@ public class EwTablet : UdonSharpBehaviour
         fill.color = colour;
     }
 
+    // ---- the Grid page ----------------------------------------------------------------------
+
+    /// <summary>Grid points: one every two levels, and one for each node found in the world.</summary>
+    private int GridTotal()
+    {
+        if (combat == null) return 0;
+        return combat.level / 2 + Mathf.Clamp(combat.gridFound, 0, 10);
+    }
+
+    private int GridHave(int path)
+    {
+        return splits[loadout * EwGridData.Paths + path];
+    }
+
+    private int GridLeft()
+    {
+        int spent = 0;
+        for (int p = 0; p < EwGridData.Paths; p++) spent += GridHave(p);
+        return GridTotal() - spent;
+    }
+
+    /// <summary>A click on the next node in a line buys it; a click on the last bought node takes it back.</summary>
+    private void NodeClicked(int value)
+    {
+        if (Locked() || value < 0 || value >= EwGridData.Paths * EwGridData.Nodes) return;
+        int path = value / EwGridData.Nodes;
+        int i = value % EwGridData.Nodes;
+        int have = GridHave(path);
+        if (i == have && GridLeft() > 0) have += 1;
+        else if (i == have - 1) have -= 1;
+        else return;
+        splits[loadout * EwGridData.Paths + path] = have;
+        PlayerData.SetInt(KeyGrid + loadout.ToString() + "_" + path.ToString(), have);
+        ApplyGrid();
+    }
+
+    /// <summary>Each loadout keeps its own split. For now only the grid follows the loadout.</summary>
+    private void SetLoadout(int which)
+    {
+        if (Locked() || which < 0 || which > 3) return;
+        loadout = which;
+        PlayerData.SetInt(KeyGridLoadout, loadout);
+        ApplyGrid();
+    }
+
+    private void ResetGrid()
+    {
+        if (Locked()) return;
+        for (int p = 0; p < EwGridData.Paths; p++)
+        {
+            splits[loadout * EwGridData.Paths + p] = 0;
+            PlayerData.SetInt(KeyGrid + loadout.ToString() + "_" + p.ToString(), 0);
+        }
+        ApplyGrid();
+    }
+
+    private void ApplyGrid()
+    {
+        if (combat != null) combat._SetGrid(GridHave(0), GridHave(1), GridHave(2));
+    }
+
+    private string Percent(float value)
+    {
+        return "+" + value.ToString("0.##") + "%";
+    }
+
+    /// <summary>The role the gate board will suggest, from the heaviest path.</summary>
+    private int GridRole()
+    {
+        int a = GridHave(0);
+        int r = GridHave(1);
+        int v = GridHave(2);
+        if (a + r + v == 0) return -1;
+        if (v > a && v > r) return 2;
+        return a >= r ? 0 : 1;
+    }
+
+    private void ShowGrid()
+    {
+        if (combat == null || splits == null) return;
+        int left = GridLeft();
+        bool locked = Locked();
+        for (int p = 0; p < EwGridData.Paths; p++)
+        {
+            int have = GridHave(p);
+            Color colour = pathColours != null && p < pathColours.Length ? pathColours[p] : cream;
+            for (int i = 0; i < EwGridData.Nodes; i++)
+            {
+                int n = p * EwGridData.Nodes + i;
+                bool bought = i < have;
+                bool canBuy = i == have && left > 0 && !locked;
+                if (nodeEdges != null && n < nodeEdges.Length && nodeEdges[n] != null) nodeEdges[n].color = bought ? colour : (canBuy ? gold : ink3);
+                if (nodeInners != null && n < nodeInners.Length && nodeInners[n] != null) nodeInners[n].color = bought ? colour : inkDeep;
+                if (nodeNumbers != null && n < nodeNumbers.Length && nodeNumbers[n] != null) nodeNumbers[n].color = bought ? ink : (canBuy ? gold : mute);
+                if (nodeRings != null && n < nodeRings.Length && nodeRings[n] != null) nodeRings[n].color = canBuy ? gold : new Color(0f, 0f, 0f, 0f);
+                if ((i + 1) % 4 == 0 && keyNames != null)
+                {
+                    int k = p * 3 + (i + 1) / 4 - 1;
+                    if (k < keyNames.Length && keyNames[k] != null) keyNames[k].color = bought ? cream : mute;
+                }
+            }
+            if (trackFills != null && p < trackFills.Length && trackFills[p] != null) trackFills[p].fillAmount = have > 1 ? (have - 1) / 11f : 0f;
+            if (pathCounts != null && p < pathCounts.Length && pathCounts[p] != null) pathCounts[p].text = have.ToString() + " OF 12";
+        }
+
+        if (gridClassText != null) gridClassText.text = "GUNSLINGER, LEVEL " + combat.level.ToString();
+        if (gridPointsText != null)
+        {
+            gridPointsText.text = left.ToString() + (left == 1 ? " GRID POINT TO SPEND" : " GRID POINTS TO SPEND");
+            gridPointsText.color = left > 0 ? ink : mute;
+        }
+        if (gridPointsFrame != null) gridPointsFrame.color = left > 0 ? gold : ink3;
+        if (gridPointsBack != null) gridPointsBack.color = left > 0 ? gold : ink;
+        for (int b = 0; b < 4; b++)
+        {
+            bool on = b == loadout;
+            bool used = splits[b * 3] + splits[b * 3 + 1] + splits[b * 3 + 2] > 0;
+            if (loadoutFrames != null && b < loadoutFrames.Length && loadoutFrames[b] != null) loadoutFrames[b].color = on ? cream : ink3;
+            if (loadoutBacks != null && b < loadoutBacks.Length && loadoutBacks[b] != null) loadoutBacks[b].color = on ? cream : (used ? new Color(0.173f, 0.153f, 0.192f, 1f) : ink);
+            if (loadoutTexts != null && b < loadoutTexts.Length && loadoutTexts[b] != null) loadoutTexts[b].color = on ? ink : (used ? cream : mute);
+        }
+
+        if (gridDamageText != null) gridDamageText.text = Percent(combat._GridPercent(0));
+        if (gridHealingText != null) gridHealingText.text = Percent(combat._GridPercent(1));
+        if (gridHealthText != null) gridHealthText.text = Percent(combat._GridPercent(2));
+        if (gridKeysText != null)
+        {
+            string keys = "";
+            for (int k = 0; k < gridKeyNames.Length; k++)
+            {
+                if (GridHave(k / 3) < 4 * (k % 3 + 1)) continue;
+                if (keys.Length > 0) keys += ", ";
+                keys += gridKeyNames[k];
+            }
+            gridKeysText.text = keys.Length > 0 ? keys : "NONE YET";
+        }
+        if (gridRoleText != null)
+        {
+            int role = GridRole();
+            gridRoleText.text = role == 0 ? "DAMAGE" : (role == 1 ? "HEALER" : (role == 2 ? "ALL-ROUNDER" : "NONE YET"));
+            gridRoleText.color = (role == 0 || role == 1) && pathColours != null && role < pathColours.Length ? pathColours[role] : cream;
+        }
+        int found = Mathf.Clamp(combat.gridFound, 0, 10);
+        int total = GridTotal();
+        if (gridTotalText != null) gridTotalText.text = total.ToString() + (total == 1 ? " POINT" : " POINTS");
+        if (gridSpentText != null) gridSpentText.text = (total - left).ToString() + " SPENT, " + left.ToString() + " TO SPEND";
+        if (gridLevelsText != null) gridLevelsText.text = (combat.level / 2).ToString() + " FROM LEVELS, ONE EVERY TWO LEVELS";
+        if (gridFoundText != null) gridFoundText.text = found == 10 ? "ALL 10 WORLD NODES COUNT HERE" : found.ToString() + " OF 10 FOUND IN THE WORLD";
+        if (gridFoundPips != null)
+        {
+            for (int k = 0; k < gridFoundPips.Length; k++)
+            {
+                if (gridFoundPips[k] != null) gridFoundPips[k].color = k < found ? cream : ink3;
+            }
+        }
+        ShowGridTip();
+    }
+
+    /// <summary>The card beside the node under the pointer: what it gives and whether it can be bought.</summary>
+    private void ShowGridTip()
+    {
+        if (gridTip == null) return;
+        bool show = open && !stale && page == PageGrid && hoverKind == KindNode && hoverValue >= 0 && hoverValue < EwGridData.Paths * EwGridData.Nodes;
+        gridTip.gameObject.SetActive(show);
+        if (!show) return;
+        int path = hoverValue / EwGridData.Nodes;
+        int i = hoverValue % EwGridData.Nodes;
+        int have = GridHave(path);
+        int left = GridLeft();
+        bool key = (i + 1) % 4 == 0;
+        // placed as on the canvas: under the first two lines, over the third
+        float x = 520f + i * 90f;
+        float cy = 160f + path * 186f + 78f;
+        float tipLeft = Mathf.Clamp(x - 170f, 248f, 1560f - 340f);
+        float tipTop = path < 2 ? cy + 84f : cy - 56f - 200f;
+        gridTip.anchoredPosition = new Vector2(tipLeft, -tipTop);
+        Color colour = pathColours != null && path < pathColours.Length ? pathColours[path] : cream;
+        if (tipTitle != null) tipTitle.color = colour;
+        if (key)
+        {
+            int k = path * 3 + (i + 1) / 4 - 1;
+            if (tipTitle != null) tipTitle.text = gridKeyNames[k];
+            if (tipKind != null) tipKind.text = "KEYSTONE AT " + (i + 1).ToString() + " POINTS" + (gridKeyBuilt[k] ? "" : ", NOT BUILT YET");
+            if (tipText != null) tipText.text = gridKeyTexts[k];
+        }
+        else
+        {
+            if (tipTitle != null) tipTitle.text = gridPathNames[path] + ", NODE " + (i + 1).ToString();
+            if (tipKind != null) tipKind.text = "SMALL NODE";
+            if (tipText != null) tipText.text = gridSmall[path];
+        }
+        string state;
+        Color stateColour = mute;
+        if (i < have)
+        {
+            state = i == have - 1 ? "BOUGHT. CLICK IT TO TAKE THE POINT BACK." : "BOUGHT";
+            stateColour = cream;
+        }
+        else if (i == have)
+        {
+            state = left > 0 ? "NEXT IN LINE. CLICK IT TO SPEND 1 POINT." : "NEXT IN LINE, BUT NO POINTS ARE LEFT.";
+            stateColour = gold;
+        }
+        else state = "NEEDS THE NODES BEFORE IT";
+        if (Locked() && i >= have - 1 && i <= have)
+        {
+            state = "IN A FIGHT. THE GRID CHANGES ONCE IT ENDS.";
+            stateColour = mute;
+        }
+        if (tipState != null)
+        {
+            tipState.text = state;
+            tipState.color = stateColour;
+        }
+    }
+
     // ---- settings and saving ----------------------------------------------------------------
 
     private void SettingClicked(int which)
@@ -1179,6 +1456,27 @@ public class EwTablet : UdonSharpBehaviour
             rowTier[row] = fits ? saved[row] : 0;
             if (combat != null && rowAbility[row] > 0) combat._SetTier(rowAbility[row], rowTier[row]);
         }
+        // the grid: each loadout's split, taken only if it fits the points this character has
+        int points = GridTotal();
+        for (int lo = 0; lo < 4; lo++)
+        {
+            int used = 0;
+            for (int p = 0; p < EwGridData.Paths; p++)
+            {
+                int bought;
+                int have = 0;
+                if (PlayerData.TryGetInt(player, KeyGrid + lo.ToString() + "_" + p.ToString(), out bought)) have = Mathf.Clamp(bought, 0, EwGridData.Nodes);
+                splits[lo * EwGridData.Paths + p] = have;
+                used += have;
+            }
+            if (used > points)
+            {
+                for (int p = 0; p < EwGridData.Paths; p++) splits[lo * EwGridData.Paths + p] = 0;
+            }
+        }
+        int savedLoadout;
+        if (PlayerData.TryGetInt(player, KeyGridLoadout, out savedLoadout)) loadout = Mathf.Clamp(savedLoadout, 0, 3);
+        ApplyGrid();
         if (combat != null && combat.wheels != null)
         {
             int[] slots = EwAbilityTable.Slot();
@@ -1211,6 +1509,7 @@ public class EwTablet : UdonSharpBehaviour
             ShowAbilities();
             ShowCard();
         }
+        else if (page == PageGrid) ShowGrid();
         else if (page == PageCharacter) ShowCharacter();
         else if (page == PageSettings) ShowSettings();
     }

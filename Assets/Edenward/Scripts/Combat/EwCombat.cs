@@ -64,6 +64,8 @@ public class EwCombat : UdonSharpBehaviour
     [Tooltip("Speeds up Charge, in percent.")]
     public float flow = 6f;
     public float maxHealth = 326f;
+    [Tooltip("Grid nodes found in the world, of the ten. Grid points are one every two levels plus these. The proving ground counts all ten, as it opens all five wheel places.")]
+    public int gridFound = 10;
     public float armor = 24f;
 
     [Header("The action set: rows of the ability table")]
@@ -158,6 +160,16 @@ public class EwCombat : UdonSharpBehaviour
     private float dashCharges;
     private bool overdrive;
     private bool mending;
+    // the passive grid: nodes bought on each path, what they add, and which keystones are owned
+    private int[] gridSplit;
+    private bool[] gridKeys;
+    private float gridDamagePercent;
+    private float gridHealingPercent;
+    private float gridHealthPercent;
+    private float gridDamage = 1f;
+    private float gridHealing = 1f;
+    private float baseHealth;
+    private bool sureCrit;                 // Dead Centre: the shot being resolved always crits
     private bool downed;
     private float downedUntil;
     private float lastCombat = -100f;
@@ -356,6 +368,8 @@ public class EwCombat : UdonSharpBehaviour
         castYaw = new float[MaxCasts];
 
         inVR = me.IsUserInVR();
+        GridArrays();
+        if (baseHealth <= 0f) baseHealth = maxHealth;
         health = maxHealth;
         dashCharges = EwTuning.DASH_CHARGES;
         if (hud != null && inVR) hud.localScale = hud.localScale * 0.55f;
@@ -942,7 +956,9 @@ public class EwCombat : UdonSharpBehaviour
 
         if (overdrive)
         {
-            charge -= EwTuning.OVERDRIVE_DRAIN * dt;
+            // Hot Barrels, a grid keystone: Overdrive drains 25% slower while Mending Rounds is off
+            float drain = (!mending && GridKey(EwGridData.HOT_BARRELS)) ? 0.75f : 1f;
+            charge -= EwTuning.OVERDRIVE_DRAIN * drain * dt;
             if (charge <= 0f)
             {
                 charge = 0f;
@@ -1280,8 +1296,10 @@ public class EwCombat : UdonSharpBehaviour
 
     private float HoldSeconds(int ab)
     {
-        if (overdrive && ab == EwAbilityTable.LINE_SHOT) return EwTuning.OVERDRIVE_LINE_SHOT_HOLD;
-        return abHold[ab];
+        float seconds = (overdrive && ab == EwAbilityTable.LINE_SHOT) ? EwTuning.OVERDRIVE_LINE_SHOT_HOLD : abHold[ab];
+        // Steady Hands, a grid keystone: Line Shot holds fill 15% faster
+        if (ab == EwAbilityTable.LINE_SHOT && GridKey(EwGridData.STEADY_HANDS)) seconds /= 1.15f;
+        return seconds;
     }
 
     /// <summary>
@@ -1331,7 +1349,10 @@ public class EwCombat : UdonSharpBehaviour
         FiredHard(holdArm);
         if (heldFor >= 0.5f) Burst(holdAbility, at, yaw, holdHeals);      // only a shot charged at least half way lands with a burst
         hitSide = SideOfArm(holdArm);
+        // Dead Centre, a grid keystone: a full-hold Line Shot always lands a critical hit
+        sureCrit = holdAbility == EwAbilityTable.LINE_SHOT && heldFor >= 0.999f && GridKey(EwGridData.DEAD_CENTRE);
         Resolve(holdAbility, at, yaw, heldFor, holdHeals);
+        sureCrit = false;
         // Line Shot, tier 4: a full hold fires an echo along the same line 0.5 s later for half damage
         if (holdAbility == EwAbilityTable.LINE_SHOT && TierOf(holdAbility) >= 4 && heldFor >= 0.999f && !holdHeals)
         {
@@ -1385,6 +1406,8 @@ public class EwCombat : UdonSharpBehaviour
         }
         int pulses = abPulses[ab];
         if (pulses < 1) pulses = 1;
+        // Long Dressing, a grid keystone: Field Dressing lasts 2 seconds longer
+        if (ab == EwAbilityTable.FIELD_DRESSING && GridKey(EwGridData.LONG_DRESSING) && abPulseGap[ab] > 0f) pulses += Mathf.RoundToInt(2f / abPulseGap[ab]);
         float stay = (pulses - 1) * abPulseGap[ab];
         if (abLinger[ab] > stay) stay = abLinger[ab];
         telegraphs._Timed(t, abCast[ab], stay);
@@ -1473,6 +1496,7 @@ public class EwCombat : UdonSharpBehaviour
         // tiers 1 and 3; a mending shot takes Mending Rounds' tiers
         int tiered = (heals && mending && (abFlags[ab] & EwAbilityTable.FLAG_MEND) != 0) ? EwAbilityTable.MENDING_ROUNDS : ab;
         size *= TierPower(tiered) * resolveScale;
+        size *= heals ? gridHealing : gridDamage;          // the passive grid's small nodes and Broad Training
         bool interrupts = (abFlags[ab] & EwAbilityTable.FLAG_INTERRUPT) != 0;
         int reached = 0;
 
@@ -1549,7 +1573,7 @@ public class EwCombat : UdonSharpBehaviour
 
     private void Strike(EwDummy d, int ab, float size, bool interrupts)
     {
-        bool crit = Random.value * 100f < precision;
+        bool crit = sureCrit || Random.value * 100f < precision;
         if (crit) size *= 1f + EwTuning.CRIT_BONUS;
         float dealt = d._Hit(size, level, crit);
         InCombat();
@@ -1578,7 +1602,10 @@ public class EwCombat : UdonSharpBehaviour
 
     private void Mend(EwDummy d, int ab, float size)
     {
-        bool crit = Random.value * 100f < precision;
+        // Triage, a grid keystone: mending shots heal 25% more on allies below 40% health
+        if (GridKey(EwGridData.TRIAGE) && mending && (abFlags[ab] & EwAbilityTable.FLAG_MEND) != 0
+            && d.maxHealth > 0f && d.health < d.maxHealth * 0.4f) size *= 1.25f;
+        bool crit = sureCrit || Random.value * 100f < precision;
         if (crit) size *= 1f + EwTuning.CRIT_BONUS;
         float restored = d._Heal(size);
         if (restored <= 0f) return;
@@ -1586,6 +1613,74 @@ public class EwCombat : UdonSharpBehaviour
         InCombat();
         fightHealing += restored;
         healingBy[ab] += restored;
+    }
+
+    // =====================================================================================
+    // the passive grid
+    // =====================================================================================
+    private void GridArrays()
+    {
+        if (gridSplit == null) gridSplit = new int[EwGridData.Paths];
+        if (gridKeys == null) gridKeys = new bool[EwGridData.Paths * 3];
+    }
+
+    private bool GridKey(int key)
+    {
+        return gridKeys != null && key >= 0 && key < gridKeys.Length && gridKeys[key];
+    }
+
+    /// <summary>The small nodes among the first n of a path: nodes 4, 8 and 12 are keystones.</summary>
+    private int SmallNodes(int n)
+    {
+        int small = n;
+        if (n >= 4) small -= 1;
+        if (n >= 8) small -= 1;
+        if (n >= 12) small -= 1;
+        return small;
+    }
+
+    /// <summary>
+    /// The tablet's Grid page sets how many nodes are bought on each path. Small nodes add damage,
+    /// healing or health, and a keystone is owned once its path reaches 4, 8 or 12.
+    /// </summary>
+    public void _SetGrid(int assault, int remedy, int versatile)
+    {
+        GridArrays();
+        if (baseHealth <= 0f) baseHealth = maxHealth;
+        gridSplit[0] = Mathf.Clamp(assault, 0, EwGridData.Nodes);
+        gridSplit[1] = Mathf.Clamp(remedy, 0, EwGridData.Nodes);
+        gridSplit[2] = Mathf.Clamp(versatile, 0, EwGridData.Nodes);
+        int deep = 0;
+        for (int p = 0; p < EwGridData.Paths; p++)
+        {
+            if (gridSplit[p] >= 4) deep += 1;
+        }
+        for (int k = 0; k < gridKeys.Length; k++) gridKeys[k] = gridSplit[k / 3] >= 4 * (k % 3 + 1);
+        float broad = gridKeys[EwGridData.BROAD_TRAINING] ? 3f * deep : 0f;
+        float each = 0.75f * SmallNodes(gridSplit[2]);
+        gridDamagePercent = 1.5f * SmallNodes(gridSplit[0]) + each + broad;
+        gridHealingPercent = 1.5f * SmallNodes(gridSplit[1]) + each + broad;
+        gridHealthPercent = each + broad;
+        gridDamage = 1f + gridDamagePercent / 100f;
+        gridHealing = 1f + gridHealingPercent / 100f;
+        // more health keeps the same share of it
+        float share = maxHealth > 0f ? health / maxHealth : 1f;
+        maxHealth = baseHealth * (1f + gridHealthPercent / 100f);
+        if (!downed) health = share * maxHealth;
+    }
+
+    /// <summary>What the grid adds, in percent: 0 damage, 1 healing, 2 health.</summary>
+    public float _GridPercent(int which)
+    {
+        if (which == 0) return gridDamagePercent;
+        if (which == 1) return gridHealingPercent;
+        return gridHealthPercent;
+    }
+
+    /// <summary>The health from gear and level, before the grid.</summary>
+    public float _BaseHealth()
+    {
+        return baseHealth > 0f ? baseHealth : maxHealth;
     }
 
     // =====================================================================================

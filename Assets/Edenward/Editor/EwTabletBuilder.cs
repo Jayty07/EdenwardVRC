@@ -10,7 +10,7 @@ using VRC.Udon;
 /// <summary>
 /// The part of Edenward > Build proving ground that makes the tablet: a board of 1.6 m by 1 m
 /// with the rail of eight pages, laid out on the same 1600 by 1000 grid as the design canvas.
-/// Abilities, Character and Settings work; the other five pages say what they will hold.
+/// Character, Abilities, Grid and Settings work; the other four pages say what they will hold.
 /// </summary>
 public static partial class EwProvingGroundBuilder
 {
@@ -56,6 +56,7 @@ public static partial class EwProvingGroundBuilder
         // the other pages
         public Text characterText;
         public Text[] settingValues = new Text[5];
+        public GridParts grid = new GridParts();
         // everything that can be pointed at
         public List<RectTransform> hotSpots = new List<RectTransform>();
         public List<int> hotKinds = new List<int>();
@@ -230,7 +231,7 @@ public static partial class EwProvingGroundBuilder
         }
         CharacterPage(tp.pages[0].transform, font, white, tp);
         AbilitiesPage(tp.pages[1].transform, font, white, tp);
-        Later(tp.pages[2].transform, font, "THE PASSIVE GRID", "Three paths of twelve nodes and their keystones. It comes with levels and grid points.");
+        GridPage(tp.pages[2].transform, font, body, white, tp.grid, tp);
         Later(tp.pages[3].transform, font, "GEAR AND SUPPLIES", "The six gear slots with their trays, and the supplies bag. It comes with items.");
         Later(tp.pages[4].transform, font, "THE QUEST LOG", "The story, tasks and zone events you are on. It comes with the first quests.");
         Later(tp.pages[5].transform, font, "THE MAP", "The zone as you have explored it, with discoveries and survey points. It comes with the first zone.");
@@ -766,6 +767,7 @@ public static partial class EwProvingGroundBuilder
         tablet.compareAction = tp.compareAction;
         tablet.characterText = tp.characterText;
         tablet.settingValues = tp.settingValues;
+        WireGrid(tablet, tp.grid);
 
         int count = tp.hotSpots.Count;
         tablet.hotSpots = new Transform[count];
