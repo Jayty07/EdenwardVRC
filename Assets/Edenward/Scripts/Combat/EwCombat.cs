@@ -94,7 +94,7 @@ public class EwCombat : UdonSharpBehaviour
     public Transform[] tinkerBots;
 
     [Header("Desktop keys. The mouse buttons are the two arms' weapon attacks")]
-    [Tooltip("The hotbar. Keys 1, 3, 5, 7 and 9 are the main arm's five places and keys 2, 4, 6, 8 and 0 the off arm's, so a newly opened place never moves an old key.")]
+    [Tooltip("The hotbar. Keys 1 to 5 are the main arm's five places and keys 6 to 0 the off arm's.")]
     public KeyCode hotbarKey1 = KeyCode.Alpha1;
     public KeyCode hotbarKey2 = KeyCode.Alpha2;
     public KeyCode hotbarKey3 = KeyCode.Alpha3;
@@ -1127,10 +1127,10 @@ public class EwCombat : UdonSharpBehaviour
             Use(signature, 0, button);
             return;
         }
-        // a hotbar key: odd keys are the main arm's places, even keys the off arm's
+        // a hotbar key: 1 to 5 are the main arm's places, 6 to 0 the off arm's
         int key = button - BtnHotbar;
-        int arm = key % 2;
-        int place = key / 2;
+        int arm = key < WheelSize ? 0 : 1;
+        int place = key % WheelSize;
         if (place >= slotsPerArm) return;
         int chosen = wheels[arm * WheelSize + place];
         if (Use(chosen, arm, button) && chosen > 0 && abHold[chosen] <= 0f && abShape[chosen] >= 0 && playerClass == 0) FiredHard(arm);
@@ -3441,9 +3441,9 @@ public class EwCombat : UdonSharpBehaviour
         }
         for (int k = 0; k < 10; k++)
         {
-            // the keys alternate arms: 1, 3, 5, 7, 9 are the main arm's places and 2, 4, 6, 8, 0 the off arm's
-            int arm = k % 2;
-            int place = k / 2;
+            // keys 1 to 5 are the main arm's places and 6 to 0 the off arm's
+            int arm = k < WheelSize ? 0 : 1;
+            int place = k % WheelSize;
             int ab = place < slotsPerArm ? wheels[arm * WheelSize + place] : 0;
             FeedSlot(BtnHotbar + k, ab, ab > 0 && armed[arm] == ab);
         }

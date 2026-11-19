@@ -443,7 +443,7 @@ public static partial class EwProvingGroundBuilder
         dim.gameObject.SetActive(false);
 
         float[] degrees = { 0f, 72f, 288f, 144f, 216f };       // up, right, left, down right, down left
-        string[] placeKeys = { "1", "3", "5", "7", "9", "2", "4", "6", "8", "0" };
+        string[] placeKeys = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" };
         Color discColour = new Color(0.082f, 0.071f, 0.09f, 0.97f);
 
         // the hands at rest. The main arm is on the right of the page and the off arm on the left.

@@ -1059,8 +1059,9 @@ public static partial class EwProvingGroundBuilder
         for (int i = 0; i < 14; i++)
         {
             float size = i == 13 ? 84f : 68f;
-            float x = i == 0 ? 404f : i == 1 ? 480f : i == 12 ? 1356f : i == 13 ? 1432f : 576f + (i - 2) * 76f;
-            float top = i == 13 ? 962f : (i == 12 || i % 2 == 0) ? 970f : 984f;
+            // keys 1 to 5 (the main arm) sit high, keys 6 to 0 (the off arm) low, with a gap between the two arms
+            float x = i == 0 ? 404f : i == 1 ? 480f : i == 12 ? 1356f : i == 13 ? 1432f : 576f + (i - 2) * 76f + (i >= 7 ? 12f : 0f);
+            float top = i == 13 ? 962f : (i == 12 || (i >= 2 && i <= 6)) ? 970f : 984f;
             Slot(parts, i, actionRect, white, x, top, size, font, keys[i]);
         }
 

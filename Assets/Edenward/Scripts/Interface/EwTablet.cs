@@ -264,7 +264,7 @@ public class EwTablet : UdonSharpBehaviour
     public const int PageEffects = 8;
 
     /// <summary>Raised whenever the builder has to make the tablet differently.</summary>
-    public const int Version = 17;
+    public const int Version = 18;
 
     private const string KeyMainArm = "ew_main_arm_right";
     private const string KeyPhoto = "ew_photosensitive";
@@ -390,7 +390,7 @@ public class EwTablet : UdonSharpBehaviour
         fxLeft = new float[EffectRows];
         fxBad = new bool[EffectRows];
         fxSource = new int[EffectRows];
-        placeKeys = new string[] { "1", "3", "5", "7", "9", "2", "4", "6", "8", "0" };
+        placeKeys = new string[] { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" };
         ranks = new int[EwGridData.Classes * 4 * EwGridData.Count];
         loadouts = new int[EwGridData.Classes];
         nodeSection = EwGridData.Section();
