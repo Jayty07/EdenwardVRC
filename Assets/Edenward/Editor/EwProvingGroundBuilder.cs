@@ -1105,10 +1105,10 @@ public static partial class EwProvingGroundBuilder
         }
         BuildEditUi(rect, font, white, parts);
         // the display draws over everything, so the sword, the revolvers or a wall never hide it
-        Material onTop = OnTop();
-        if (onTop != null)
+        Material hudOnTop = OnTop();
+        if (hudOnTop != null)
         {
-            foreach (Graphic g in hud.GetComponentsInChildren<Graphic>(true)) g.material = onTop;
+            foreach (Graphic g in hud.GetComponentsInChildren<Graphic>(true)) g.material = hudOnTop;
         }
         canvas.sortingOrder = 100;
         return hud;
