@@ -649,17 +649,136 @@ def say(S, who, text, t, d=None):
     return S.say(who, text, at=t, dur=d)
 
 
-def freeze(S, sid, slate, who, tagline, cam, fov=40, dur=2.4):
-    """A freeze frame: the fight holds still while the fighter's name and line come up, as Borderlands introduces its characters."""
+def freeze(S, sid, slate, who, tagline, cam, fov=40, dur=2.4, splash=None):
+    """A freeze frame: the fight holds still while the fighter's name and line come up, as Borderlands introduces its characters.
+
+    With splash (a dict: subject, the world point the fighter's chest is at, and the panel's colours), the background
+    behind the fighter turns into a hand-drawn comic splash panel with the name lettered on it, as the art style
+    guide's cinematics part asks, and the name card is left off.
+    """
     t = S.begin(sid, SET, slate, SKY, core=True)
-    S.card(who, tagline, dur - 0.2, at=t + 0.1)
-    S.note('FREEZE FRAME: the picture holds, desaturated, with a hand-lettered name card', dur - 0.2, at=t + 0.1)
-    S.wait(dur)
     pos, look = cam
     fx, fz = look[0] - pos[0], look[2] - pos[2]
     d = math.hypot(fx, fz)
     k = 0.36                                    # the fighter sits on the left third, clear of the centred name card
-    S.end(still(pos, (look[0] + fz * k, look[1], look[2] - fx * k)), fov=fov)
+    look = (look[0] + fz * k, look[1], look[2] - fx * k)
+    if splash:
+        splash_panel(S, t, dur, pos, look, fov, who, tagline, **splash)
+        S.note('FREEZE FRAME: the picture holds; the background turns into a hand-drawn splash panel', dur - 0.2, at=t + 0.1)
+    else:
+        S.card(who, tagline, dur - 0.2, at=t + 0.1)
+        S.note('FREEZE FRAME: the picture holds, desaturated, with a hand-lettered name card', dur - 0.2, at=t + 0.1)
+    S.wait(dur)
+    S.end(still(pos, look), fov=fov)
+
+
+def splash_panel(S, t, dur, cam, look, fov, who, tagline, subject, keep=(), field='crimson', streak='crimson2', burst='parch2', depth=1.6):
+    """A comic splash panel set up square to the camera just behind the fighter, filling the picture: cream paper at
+    the edges, a thick ink border, a field of the faction's colour, speed streaks bursting from behind the fighter,
+    halftone dots, a jagged burst and two lettered caption boxes. It snaps in at t, built in a quarter of a second
+    (paper, streaks, burst, then the name slammed on), and snaps away at t + dur. Every part is still except six groups."""
+    f = (look[0] - cam[0], look[1] - cam[1], look[2] - cam[2])
+    n = math.sqrt(f[0] ** 2 + f[1] ** 2 + f[2] ** 2)
+    f = (f[0] / n, f[1] / n, f[2] / n)
+    yaw, pitch = math.degrees(math.atan2(f[0], f[2])), -math.degrees(math.asin(f[1]))
+    rn = math.hypot(f[0], f[2])
+    right = (f[2] / rn, 0.0, -f[0] / rn)
+    up = (f[1] * right[2] - f[2] * right[1], f[2] * right[0] - f[0] * right[2], f[0] * right[1] - f[1] * right[0])
+    rel = (subject[0] - cam[0], subject[1] - cam[1], subject[2] - cam[2])
+    D = rel[0] * f[0] + rel[1] * f[1] + rel[2] * f[2] + depth          # the panel stands this far behind the fighter
+    centre = (cam[0] + f[0] * D, cam[1] + f[1] * D, cam[2] + f[2] * D)
+    hh = D * math.tan(math.radians(fov) / 2)                           # half the picture's height at the panel
+    hw = hh * 16 / 9
+    p = (cam[0] + rel[0] * D / (D - depth), cam[1] + rel[1] * D / (D - depth), cam[2] + rel[2] * D / (D - depth))
+    q = (p[0] - centre[0], p[1] - centre[1], p[2] - centre[2])
+    fxl = q[0] * right[0] + q[1] * right[1] + q[2] * right[2]          # the fighter's chest, on the panel
+    fyl = q[0] * up[0] + q[1] * up[1] + q[2] * up[2]
+    rng = random.Random(13)
+    parts = []
+    with S.group('splash', centre, (pitch, yaw, 0)) as G:
+        # paper and border: a cream sheet larger than the picture, an ink frame inset from its edges, the field inside
+        with S.group('sheet', (0, 0, 0)) as sheet:
+            S.box('paper', (0, 0, 0.06), (hw * 2.6, hh * 2.6, 0.02), 'parch')
+            bw, bh, th = hw * 0.93, hh * 0.9, hh * 0.035
+            S.box('field', (0, 0, 0.04), (bw * 2, bh * 2, 0.02), field)
+            for x, y, w, h in ((0, bh, bw * 2 + th, th), (0, -bh, bw * 2 + th, th), (bw, 0, th, bh * 2 + th), (-bw, 0, th, bh * 2 + th)):
+                S.box('border', (x, y, 0.0), (w, h, 0.02), 'ink')
+            # halftone dots, shrinking toward the fighter, in the top corner away from him
+            for i in range(9):
+                for j in range(6):
+                    x, y = bw - 0.18 - i * 0.2, bh - 0.18 - j * 0.2
+                    r = 0.13 * (1.0 - (i + j) / 14.0)
+                    if r > 0.025:
+                        S.cyl('dot', (x, y, 0.02), r, 0.02, streak, rot=(90, 0, 0))
+        parts.append(sheet)
+        # speed streaks: thin wedges round the fighter, long and dark, short and light, between them
+        with S.group('streaks', (fxl, fyl, 0.0)) as st:
+            for i in range(30):
+                a = 2 * math.pi * i / 30 + rng.uniform(-0.05, 0.05)
+                ink = i % 2 == 0
+                r0 = hh * (0.55 if ink else 0.8) + rng.uniform(0, 0.25)
+                ln = hh * (2.6 if ink else 1.2)
+                w = (0.07 if ink else 0.04) * hh
+                mid = r0 + ln / 2
+                S.box('streak', (mid * math.cos(a), mid * math.sin(a), 0.01), (ln, w, 0.01), 'ink' if ink else streak,
+                      rot=(0, 0, math.degrees(a)))
+        parts.append(st)
+        # the jagged burst right behind the fighter
+        with S.group('burst', (fxl, fyl, -0.01)) as bu:
+            for i in range(12):
+                a = 2 * math.pi * i / 12
+                ln = hh * (0.95 if i % 2 == 0 else 0.62)
+                S.box('spike', (ln * 0.5 * math.cos(a), ln * 0.5 * math.sin(a), 0), (ln, hh * 0.22, 0.01), burst,
+                      rot=(0, 0, math.degrees(a)))
+            S.cyl('core', (0, 0, 0), hh * 0.7, 0.01, burst, rot=(90, 0, 0))
+        parts.append(bu)
+        # the name, slammed on in a tilted caption box
+        tx, ty = hw * 0.3, -hh * 0.4                                     # low on the right, clear of the blade
+        with S.group('title', (tx, ty, -0.05), (0, 0, 4)) as ti:
+            S.box('box', (0, 0, 0.01), (hw * 0.98, hh * 0.34, 0.01), 'ink')
+            S.box('inner', (0, 0, 0.0), (hw * 0.92, hh * 0.26, 0.01), 'parch2')
+            S.label('name', (0, -hh * 0.02, -0.02), who, hh * 0.15, (40, 34, 30), rot=(0, 0, 0))
+        parts.append(ti)
+        with S.group('tagline', (tx + hw * 0.08, ty - hh * 0.3, -0.06), (0, 0, -2)) as tg:
+            S.box('box', (0, 0, 0.01), (hw * 0.8, hh * 0.15, 0.01), 'ink')
+            S.label('line', (0, -hh * 0.018, -0.02), tagline.upper(), hh * 0.065, (246, 238, 214), rot=(0, 0, 0))
+        parts.append(tg)
+    S.hide(G)
+    S.appear(G, t, 0.001, scl=(1, 1, 1))
+    # anything of the battlefield standing between the camera and the panel, other than the fighter, steps out for the freeze
+    for nd in list(S.nodes):
+        if nd.set != S.nodes[G].set or nd.prim is None or nd.parent >= 0 or nd.ix == G or nd.ix in keep:
+            continue
+        sc = nd.local_at(t)[2]
+        if abs(sc[0]) + abs(sc[1]) + abs(sc[2]) < 1e-6 or (nd.keys and nd.keys[-1][0] > t):
+            continue
+        w = wpos(S, nd.ix, t)
+        r = (w[0] - cam[0], w[1] - cam[1], w[2] - cam[2])
+        dd = r[0] * f[0] + r[1] * f[1] + r[2] * f[2]
+        if 0.2 < dd < D + 1.2:                                       # a long piece just behind the panel can poke through it
+            x = r[0] * right[0] + r[1] * right[1] + r[2] * right[2]
+            y = r[0] * up[0] + r[1] * up[1] + r[2] * up[2]
+            if abs(x) < dd * hw / D * 1.8 and abs(y) < dd * hh / D * 1.8:
+                S.move(nd.ix, t, t + 0.001, scl=(0, 0, 0), ease='lin')
+                S.move(nd.ix, t + dur - 0.001, t + dur, scl=sc, ease='lin')
+    S.vanish(G, t + dur - 0.02, 0.02)
+    sheet, st, bu, ti, tg = parts
+    S.hide(sheet)
+    S.move(sheet, t, t + 0.001, scl=(1, 0.02, 1), ease='lin')               # the paper wipes open top and bottom
+    S.key(sheet, t + 0.12, scl=(1, 1, 1), ease='out')
+    S.hide(st)
+    S.move(st, t + 0.05, t + 0.051, scl=(0.05, 0.05, 1), ease='lin')         # the streaks shoot out from behind him
+    S.key(st, t + 0.3, scl=(1, 1, 1), ease='out')
+    S.hide(bu)
+    S.move(bu, t + 0.1, t + 0.101, scl=(0.1, 0.1, 1), ease='lin')            # the burst pops, overshoots and settles
+    S.key(bu, t + 0.24, scl=(1.15, 1.15, 1), ease='out')
+    S.key(bu, t + 0.34, scl=(1, 1, 1), ease='io')
+    S.hide(ti)
+    S.move(ti, t + 0.3, t + 0.301, scl=(1.7, 1.7, 1), ease='lin')            # the name slams down
+    S.key(ti, t + 0.42, scl=(1, 1, 1), ease='in')
+    S.hide(tg)
+    S.move(tg, t + 0.55, t + 0.551, scl=(0.4, 1, 1), ease='lin')             # and the line slides out under it
+    S.key(tg, t + 0.7, scl=(1, 1, 1), ease='out')
 
 
 # ---- Scene 12: Breaking the Front Line ---------------------------------------------
@@ -670,7 +789,7 @@ def scene12(S, B, F, T):
         S.cap('casing', (0, 0, 0), 0.5, 1.8, 'plate', rot=(90, 0, 0))
         S.sph('tip', (0, 0, 0.95), 0.48, 'crimson')
         S.box('band', (0, 0, -0.3), (0.56, 0.56, 0.12), 'crimson2')
-        S.label('stencil', (0.27, 0, 0.0), 'DIPLOMATIC SOLUTION - MK. IV', 0.075, (240, 228, 200), rot=(0, 90, 0))
+        S.label('stencil', (0.27, 0, 0.0), 'DIPLOMATIC SOLUTION - MK. IV', 0.075, (240, 228, 200), rot=(0, -90, 0))
     t = S.begin('Q12a', SET, 'Extreme close-up: an Ashcloak artillery shell rotates through the air. DIPLOMATIC SOLUTION - MK. IV.', SKY)
     S.fade(t, BLACK, 1.0)
     S.fade(t + 0.5, BLACK, 0.0)
@@ -817,8 +936,11 @@ def scene13(S, B, F, T):
     S.note('SOUND: a rising whine, then a bass hit', 1.2, at=t)
     S.wait(2.0)
     S.end(track((-45.0, 2.4, -33.0), (-45.6, 1.4, -27.6), (-45.0, 2.2, -33.0), (-44.0, 1.4, -28.6)), fov=44, orbit=120)
-    freeze(S, 'Q13g', 'FREEZE FRAME on the Vanguard.', 'THE VANGUARD', 'When subtlety stops working.',
-           ((-39.0, 1.4, -32.6), (-41.6, 1.6, -30.4)), fov=38)
+    vp, vr, _ = S.nodes[v.g].local_at(S.now)
+    chest = wpos(S, v.body, S.now, (0, 1.3, 0))
+    freeze(S, 'Q13g', 'FREEZE FRAME on the Vanguard: the background turns into a hand-drawn splash panel.', 'THE VANGUARD',
+           'When subtlety stops working.', (at(vp, vr[1], 3.6, -1.4, 1.0), chest), fov=40,      # low, in front: a hero angle
+           splash={'subject': chest})
     t = S.begin('Q13h', SET, 'The Vanguard recovers, both hands on the sword. The Gunslinger twirls the right pistol.', SKY)
     S.move(v.armR, t, t + 0.6, rot=(-60, 0, 0))
     S.move(v.armL, t, t + 0.6, rot=(-60, 20, 0))
@@ -1435,11 +1557,11 @@ def scene19(S, B, F, T):
 
     # beat 1: interrupt armor
     t = S.begin('R19b', SET, 'Beat 1: the channel begins; one interrupt armor pip appears over the machine. The Vanguard steps in front, guard up. The Mender fires an interrupt; the pip shatters. The channel goes on.', SKY)
-    pip = S.box('pip', (1.0, 12.4, 23.0), (0.9, 0.9, 0.2), 'boom', rot=(0, 0, 45))
-    plate = S.label('plate', (1.0, 15.2, 22.9), 'GROUNDSKEEPER - ELITE WARDEN', 1.0, (255, 230, 180))
+    pip = S.box('pip', (1.0, 10.0, 23.0), (0.9, 0.9, 0.2), 'boom', rot=(0, 0, 45))
+    plate = S.label('plate', (1.0, 11.8, 22.9), 'GROUNDSKEEPER - ELITE WARDEN', 1.0, (255, 230, 180))
     S.hide(plate)
     S.appear(plate, t + 0.3, 0.2, scl=1.0)
-    tag = S.label('status', (1.0, 13.6, 22.9), 'ARMOR ACTIVE - REPAIR CAST', 0.8, (255, 200, 120))
+    tag = S.label('status', (1.0, 11.0, 22.9), 'ARMOR ACTIVE - REPAIR CAST', 0.8, (255, 200, 120))
     S.hide(pip)
     S.hide(tag)
     S.appear(pip, t + 0.3, 0.2, scl=(0.9, 0.9, 0.2))
@@ -1448,13 +1570,13 @@ def scene19(S, B, F, T):
     S.move(v.armR, t + 1.4, t + 1.7, rot=(-100, 0, 0))
     S.move(m.g, t, t + 1.0, pos=(-12.0, 0, 8.0), rot=(0, 30, 0))
     S.move(m.armR, t + 1.8, t + 2.0, rot=(-110, 0, 0))
-    F.bolt((-11.6, 1.8, 8.6), (1.0, 12.0, 23.0), t + 2.0, mat='heal', life=0.3, hit=False)
+    F.bolt((-11.6, 1.8, 8.6), (1.0, 10.0, 23.0), t + 2.0, mat='heal', life=0.3, hit=False)
     S.vanish(pip, t + 2.3, 0.05)
     S.vanish(tag, t + 2.3, 0.05)
-    tag = S.label('status', (1.0, 13.6, 22.9), 'ARMOR BROKEN - STILL CASTING', 0.8, (255, 200, 120))
+    tag = S.label('status', (1.0, 11.0, 22.9), 'ARMOR BROKEN - STILL CASTING', 0.8, (255, 200, 120))
     S.hide(tag)
     S.appear(tag, t + 2.35, 0.1, scl=1.0)
-    F.sparks((1.0, 12.4, 23.0), t + 2.3, n=12, reach=1.8, mats=('boom', 'white'))
+    F.sparks((1.0, 10.0, 23.0), t + 2.3, n=12, reach=1.8, mats=('boom', 'white'))
     S.wait(3.4)
     S.end(still((-10.0, 3.0, 4.0), (0.0, 7.0, 22.0)), fov=50)
 
@@ -1476,7 +1598,7 @@ def scene19(S, B, F, T):
     S.vanish(rb, t + 0.4, 0.1)
     S.move(K['repair'], t + 0.5, t + 1.0, rot=(140, 0, 0))
     S.vanish(tag, t + 0.4, 0.05)
-    exp = S.label('exposed', (1.0, 13.6, 22.9), 'EXPOSED', 1.2, (255, 120, 90))
+    exp = S.label('exposed', (1.0, 11.0, 22.9), 'EXPOSED', 1.2, (255, 120, 90))
     S.hide(exp)
     S.appear(exp, t + 0.5, 0.15, scl=1.0)
     F.sparks((0.6, 6.0, 22.4), t + 0.35, n=14, reach=2.6, mats=('holo', 'white', 'boom'))

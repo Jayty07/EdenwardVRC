@@ -109,7 +109,7 @@ In the table, *Starts* is the time on the timeline, and *Cuts* lists the cuts th
 | Q13d | 6:13 | 3.0 s | 0 1 2 3 | Beat 3, side-on tracking: three heavy steps and a diagonal strike; the Gunslinger dashes aside as the blade hits the ground. Quick Draw from the right pistol, Line Shot charging in the left. |  |
 | Q13e | 6:16 | 1.6 s | 0 1 2 3 | Beat 4: the Vanguard turns and raises the sword for another sweep. Extreme close-up: the left pistol's chamber reaches full brightness. |  |
 | Q13f | 6:18 | 2.0 s | 0 1 2 3 | The Gunslinger releases Line Shot. A 120-degree orbit: it strikes the raised guard and the Vanguard staggers back. |  |
-| Q13g | 6:20 | 2.4 s | 0 1 2 3 | FREEZE FRAME on the Vanguard. |  |
+| Q13g | 6:20 | 2.4 s | 0 1 2 3 | FREEZE FRAME on the Vanguard: the background turns into a hand-drawn splash panel. |  |
 | Q13h | 6:22 | 1.6 s | 0 1 2 3 | The Vanguard recovers, both hands on the sword. The Gunslinger twirls the right pistol. |  |
 | Q13i | 6:24 | 2.4 s | 0 1 2 3 | FREEZE FRAME on the Gunslinger. |  |
 | Q13j | 6:26 | 2.4 s | 0 1 2 3 | Beat 5: the Vanguard begins another charge. The Gunslinger spreads both arms and starts Overdrive; both pistols light up. A shell lands between them. | **OUTLAW GUNSLINGER:** THIRD PARTY! THIRD PARTY! |

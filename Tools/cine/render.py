@@ -298,7 +298,8 @@ class Renderer:
             x = (p[0] / p[2] * fx * 0.5 + 0.5) * sw
             y = (0.5 - p[1] / p[2] * fy * 0.5) * shh
             font = self.font('SemiBold', min(px, 600))
-            roll = math.degrees(math.atan2(m[1, 0], m[0, 0]))
+            ax = m[:3, 0] @ basis                       # the text's reading direction, as it lies on the screen
+            roll = math.degrees(math.atan2(ax[1], ax[0]))
             if abs(roll) < 1.0:
                 ImageDraw.Draw(img).text((x, y), n.text, font=font, fill=n.rgb, anchor='mm')
                 continue
