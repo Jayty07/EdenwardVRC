@@ -50,8 +50,9 @@ Columns of enemies.csv (design document, section 15):
   id           the row's number, counting from 0 with no gaps
   key, name    as for abilities
   family       warden, bloom, spark or echo
-  rank         minion, standard, elite, champion or boss. The rank sets its health: 0.3, 1, 4, 12 and 12 times
-               ENEMY_HEALTH_PER_LEVEL x its level. A boss's health also grows with the group
+  rank         minion, standard, elite, champion or boss. The rank sets its health: 0.3, 1, 4, 12 and
+               BOSS_HEALTH_RANK times ENEMY_HEALTH_PER_LEVEL x its level. A boss's health also grows with
+               the group, and so does its interrupt armor: one pip for each player beyond the first
   level        its level, which sets how hard its attacks hit
   armor        its Armor
   speed        metres a second. 0 for one that stands still
@@ -301,7 +302,8 @@ def tuning():
 
 
 RANKS = ['minion', 'standard', 'elite', 'champion', 'boss']          # EwDummy's rank numbers, 0 to 4
-RANK_HEALTH = [0.3, 1.0, 4.0, 12.0, 12.0]                            # times one standard enemy, from the rank table in section 15
+RANK_HEALTH = [0.3, 1.0, 4.0, 12.0, 8.0]                             # times one standard enemy, from the rank table in section 15;
+                                                                     # a boss's is BOSS_HEALTH_RANK in tuning.csv when that is there
 RANK_TELEGRAPHS = [1, 2, 3, 4, 0]                                    # how many telegraphs a rank has; a boss has patterns
 FAMILIES = ['warden', 'bloom', 'spark', 'echo']
 ENEMY_FLAGS = ['charge', 'repair', 'centred', 'offset']
@@ -313,6 +315,8 @@ MAX_SHAPES = 6                                                       # shapes on
 def enemies():
     tuning_rows = {r['key']: float(r['value']) for r in csv.DictReader(open(os.path.join(DATA, 'tuning.csv'), newline='', encoding='utf-8'))}
     per_level = tuning_rows['ENEMY_HEALTH_PER_LEVEL']
+    if 'BOSS_HEALTH_RANK' in tuning_rows:
+        RANK_HEALTH[RANKS.index('boss')] = float(tuning_rows['BOSS_HEALTH_RANK'])
     attacks = list(csv.DictReader(open(os.path.join(DATA, 'enemy_attacks.csv'), newline='', encoding='utf-8')))
     rows = list(csv.DictReader(open(os.path.join(DATA, 'enemies.csv'), newline='', encoding='utf-8')))
     by_key = {}

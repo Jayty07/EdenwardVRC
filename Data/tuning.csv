@@ -85,7 +85,8 @@ REVIVE_REACH,0.6,VR: metres from a downed player's marker within which a hand co
 REVIVE_RANGE,3,Desktop: metres within which the interact key revives; walking further away stops it
 REVIVE_HEALTH,0.5,Share of full health a revived player stands up with. A starting value
 BATTLE_REVIVE_RANGE,40,An enemy fighting within this many metres of a downed player makes it a battle revive: only a Mender can do it
-ENEMY_HEALTH_PER_LEVEL,250,Health of a standard enemy for each of its levels. The ranks multiply it: minion 0.3 standard 1 elite 4 champion 12 boss 12
+ENEMY_HEALTH_PER_LEVEL,250,Health of a standard enemy for each of its levels. The ranks multiply it: minion 0.3 standard 1 elite 4 champion 12 and a boss by BOSS_HEALTH_RANK
+BOSS_HEALTH_RANK,8,A boss's health against one player as a multiple of a standard enemy's. It was 12 until the first solo test took 10 to 20 minutes. A starting value: raise it for a longer fight
 BOSS_HEALTH_PER_PLAYER,0.8,Share of a boss's health added for each player in the fight beyond the first. A starting value
 BOSS_SCALE_RANGE,40,Players within this many metres when a boss is first attacked count toward its health
 ENEMY_THINK,0.25,Seconds between one enemy's thoughts: four times a second

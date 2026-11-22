@@ -42,7 +42,7 @@
 | `Scripts/Core/EwGeo.cs` | Hit tests for the four telegraph shapes from section 10 |
 | `Scripts/Save/EwSave.cs` | The save record layout from section 22, with its field accessors |
 | `Scripts/Save/EwSaveStore.cs` | Loads, checks and writes the local player's save |
-| `Scripts/Dev/EwSelfTest.cs` | Runs 88 checks inside Udon and times one seal |
+| `Scripts/Dev/EwSelfTest.cs` | Runs 90 checks inside Udon and times one seal |
 | `Scripts/Dev/EwSaveDevPoke.cs` | A throwaway object that adds experience, to test saving |
 | `Scripts/Cutscene/EwCutsceneStationTest.cs` | The milestone 1 test of the dance-world station method |
 | `Scripts/Cutscene/EwCinePlayer.cs` | Plays a blockout cinematic on the cutscene screen, with a live camera on a hidden set, the black room and the fades |
@@ -51,7 +51,7 @@
 | `Scripts/Data/EwAbilityTable.cs` | The ability table. Generated from `Data/abilities.csv`: do not edit by hand |
 | `Scripts/Data/EwTuning.cs` | Tuning numbers that belong to no single ability. Generated from `Data/tuning.csv` |
 | `Scripts/Core/EwCombatMath.cs` | The size of a hit: weapon damage, Power, Armor, Tempo and Flow, from sections 10 and 12 |
-| `Scripts/Combat/EwTelegraphs.cs` | The telegraph pool: 64 projectors that are handed out and taken back |
+| `Scripts/Combat/EwTelegraphs.cs` | The telegraph pool: 80 projectors that are handed out and taken back |
 | `Scripts/Combat/EwCombat.cs` | The combat manager: input, the action set, casting, hits, the player's bars and the combat meter |
 | `Scripts/Combat/EwDummy.cs` | A training dummy: counts damage, attacks with a telegraph, can be interrupted, or is an ally to heal. With `Net` set it is the view of one real enemy |
 | `Scripts/Combat/EwEnemies.cs` | The enemy manager of a zone: the one synced object that carries every enemy. The instance master runs them; everyone else draws them |
@@ -204,7 +204,7 @@ Then build the prototype again from the menu. The tools need Python 3 with numpy
 The Gunslinger against training dummies, on a grey-box field, with abilities on both arms and telegraphs in the game's PlayStation-era style. The dummies are local to each player: a second player sees dummies of their own. The enemies that everyone sees the same are in the Warden yard, in Test 6.
 
 1. Open a new test scene with the VRCWorld prefab at the origin, apart from the cinematic's scene, since both builders put their object at the origin.
-2. Choose **Edenward > Build proving ground**. It makes `EwProvingGround`: a low-poly field 64 m wide and 190 m long, 64 telegraph projectors, the dummies, the Warden yard, the drawn display, 32 floating numbers and the combat manager. The materials and the ground's mesh go to `Assets/Edenward/Generated/ProvingGround`. The menu item also sets how Unity imports the twelve tiles and the interface's pictures in `Assets/Edenward/Art/UI`.
+2. Choose **Edenward > Build proving ground**. It makes `EwProvingGround`: a low-poly field 64 m wide and 190 m long, drawn in 8 m tiles, 80 telegraph projectors, the dummies, the Warden yard, the drawn display, 32 floating numbers and the combat manager. The materials and the ground's mesh go to `Assets/Edenward/Generated/ProvingGround`. The menu item also sets how Unity imports the twelve tiles and the interface's pictures in `Assets/Edenward/Art/UI`.
 3. Press Play. You stand on the flat west side of the field. The east side rolls, and along the north runs a slope of exactly 45 degrees. A second and a half after the start, movement becomes 50% faster than VRChat's own: 3 m a second walking, 6 running and 3 sideways, and jumps go twice as high. `MOVE_SPEED` and `JUMP_HEIGHT` in `Data/tuning.csv` set the two factors.
 
 **Sprint.** Move forward, within 45 degrees of where you face, for 1 second and you sprint by yourself, 40% faster than running. Out of combat sprint is unlimited. In combat it drains the sprint bar, the thin cream bar beside the dash charges: a full bar holds 6 seconds of sprint and fills again in 3 when you stop. A bar that runs dry turns red and sprint waits until it is a quarter full. The first line of the meter panel reads your ground speed and says SPRINT while you sprint, and the Console logs each time sprint starts or stops. Holding a shot ends a sprint. The numbers are `SPRINT_SPEED`, `SPRINT_DELAY`, `SPRINT_ANGLE`, `SPRINT_SECONDS`, `SPRINT_REFILL` and `SPRINT_RESUME` in `Data/tuning.csv`. The owner set the 1 second on 18 November 2026; the Fleet origin will shorten it by 1, so a Fleet player sprints at once.
@@ -263,7 +263,9 @@ The display shows health, Charge, dash charges and the action set with cooldowns
 
 ### The telegraphs
 
-A telegraph is drawn by a Unity Projector that hangs 20 m above it and looks straight down, so the shape lies exactly on the ground under it, slopes included. The picture is laid out on the map, as a hit test is. `EwTelegraphs` owns 64 projectors, 40 small and 24 large, each with a material of its own, and hands them out.
+A telegraph is drawn by a Unity Projector that hangs 20 m above it and looks straight down, so the shape lies exactly on the ground under it, slopes included. The picture is laid out on the map, as a hit test is. `EwTelegraphs` owns 80 projectors, each with a material of its own, and hands them out: 40 small squares for shapes up to 12 m across, 24 lanes that are 40 m long and 6 m wide, and 16 large squares for shapes up to 32 m across.
+
+**What a telegraph costs.** A Projector redraws every renderer it touches, whole, with the telegraph's shader. The ground was one mesh until code drop 32, so each telegraph redrew the entire field and the Groundskeeper's five lanes cost five more fields a frame. The ground is now drawn in 8 m tiles, with one unseen mesh for the collider, and a lane takes a projector no wider than itself, so a telegraph redraws only the few tiles under it. Anything else that should receive telegraphs is best kept in small pieces too.
 
 - **The style.** Square texels on the ground, 16 to the metre, so outlines are stair-stepped. Tiles of 32 by 32 texels with at most 16 colours, every colour a 15-bit value. Stipple in place of blended transparency. An ordered 4 by 4 dither when a telegraph clears. No vertex jitter and no affine warping, as section 6 of the design document rules.
 - **Nothing stretches with size.** The tiles repeat in metres on the map, and the edge band, the outline and the fill front have fixed widths in texels. A bigger attack shows more of the pattern at the same size.
@@ -461,7 +463,7 @@ South of the dummies the field now runs on, flat, for 120 m. Walk south from the
 | A Sprinkler and a Pruner | 60 m past the gate | The Sprinkler stands still and drops three slow circles on you from 30 m. Close the distance: its Mist Ring leaves the ground beside it safe |
 | The Groundskeeper and two Mowers | 96 m past the gate | The boss. See below |
 
-**The Groundskeeper.** Two armor pips, two phases, and health for the number of players within 40 m when the fight starts.
+**The Groundskeeper.** Two phases, and health and armor pips for the number of players within 40 m when the fight starts. Alone it has 14,000 health and no pips, so one interrupt breaks a cast; each further player adds 80% health and one pip, up to its two. `BOSS_HEALTH_RANK` in `Data/tuning.csv` sets the health: 8 times a standard enemy against one player (it was 12 until the first solo test took 10 to 20 minutes, most of it Restore, which a lone player could not break through two pips).
 - **Hedge Trim** is a heavy cone at whoever it is fighting.
 - **Mow the Lawn** is five lanes across the arena with safe ground between them, and **Second Pass** follows at once in the gaps, so the safe ground swaps.
 - **Restore** has no shape to dodge. It starts when one of its Mowers is down or it is below 70% health. If the cast ends, its Mowers stand up at half health and it repairs 15% of its own. Two interrupts remove its armor pips and a third breaks the cast, which leaves it Exposed for 4 seconds: it stands still and takes 50% more.

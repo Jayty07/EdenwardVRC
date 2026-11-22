@@ -87,6 +87,21 @@ public static class EwGeo
         return a;
     }
 
+    // Half the width of the smallest box that covers the shape, across the way it faces. A lane is
+    // far narrower than it is long, and a projector no wider than the lane redraws far less ground.
+    public static float BoxSide(int shape, float a, float b)
+    {
+        if (shape == SHAPE_RECT) return b * 0.5f;
+        return BoxReach(shape, a, b);
+    }
+
+    // Half the length of that box, along the way the shape faces.
+    public static float BoxLength(int shape, float a, float b)
+    {
+        if (shape == SHAPE_RECT) return a * 0.5f;
+        return BoxReach(shape, a, b);
+    }
+
     // How far in front of the shape's origin the middle of its covering square sits.
     public static float BoxForward(int shape, float a, float b)
     {

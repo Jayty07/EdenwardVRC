@@ -176,8 +176,10 @@ public static class EwTuning
     public const float REVIVE_HEALTH = 0.5f;
     // An enemy fighting within this many metres of a downed player makes it a battle revive: only a Mender can do it
     public const float BATTLE_REVIVE_RANGE = 40f;
-    // Health of a standard enemy for each of its levels. The ranks multiply it: minion 0.3 standard 1 elite 4 champion 12 boss 12
+    // Health of a standard enemy for each of its levels. The ranks multiply it: minion 0.3 standard 1 elite 4 champion 12 and a boss by BOSS_HEALTH_RANK
     public const float ENEMY_HEALTH_PER_LEVEL = 250f;
+    // A boss's health against one player as a multiple of a standard enemy's. It was 12 until the first solo test took 10 to 20 minutes. A starting value: raise it for a longer fight
+    public const float BOSS_HEALTH_RANK = 8f;
     // Share of a boss's health added for each player in the fight beyond the first. A starting value
     public const float BOSS_HEALTH_PER_PLAYER = 0.8f;
     // Players within this many metres when a boss is first attacked count toward its health

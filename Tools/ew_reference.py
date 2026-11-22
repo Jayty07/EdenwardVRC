@@ -179,7 +179,13 @@ def shape_origin(shape, shapes, spread, flags, a, k, aim, yaw_deg):
     return (ax + math.sin(turn) * out, az + math.cos(turn) * out)
 
 
+def group_pips(pips, players):
+    return min(pips, max(players, 1) - 1)
+
+
 def net_checks():
+    # a boss's interrupt armor: none alone, then one pip for each player beyond the first
+    assert [group_pips(2, p) for p in (0, 1, 2, 3, 5)] == [0, 0, 1, 2, 2] and group_pips(0, 4) == 0
     # every field survives packing, at its largest and smallest
     for state, pips, cast, group, enrage, yaw in ((0, 0, 0, 1, 0, 0.0), (3, 3, 15, 63, 15, 359.9), (1, 2, 4, 5, 7, 123.4), (2, 0, 9, 40, 1, -90.0)):
         a = pack_a(state, pips, cast, group, enrage, yaw)

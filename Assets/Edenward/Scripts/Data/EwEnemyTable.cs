@@ -63,7 +63,7 @@ public static class EwEnemyTable
     {
         return new float[]
         {
-            450f, 1500f, 1500f, 21000f
+            450f, 1500f, 1500f, 14000f
         };
     }
 

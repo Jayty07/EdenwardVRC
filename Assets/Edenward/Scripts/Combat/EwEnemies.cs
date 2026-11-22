@@ -259,7 +259,7 @@ public class EwEnemies : UdonSharpBehaviour
             group[i] = 1;
             full[i] = tHealth[kinds[i]];
             health[i] = full[i];
-            pips[i] = tPips[kinds[i]];
+            pips[i] = PipsOf(i);
             target[i] = -1;
             tauntBy[i] = -1;
             shownCast[i] = -1;
@@ -488,6 +488,7 @@ public class EwEnemies : UdonSharpBehaviour
             }
             full[j] = EwNet.GroupHealth(tHealth[kinds[j]], group[j]);
             health[j] = full[j];
+            pips[j] = PipsOf(j);
             target[j] = playerId;
             AddThreat(j, playerId, 1f);
         }
@@ -518,7 +519,7 @@ public class EwEnemies : UdonSharpBehaviour
             target[j] = -1;
             exposed[j] = 0;
             enrage[j] = 0;
-            pips[j] = tPips[kinds[j]];
+            pips[j] = PipsOf(j);
             tauntUntil[j] = 0f;
         }
         urgent = true;
@@ -547,7 +548,7 @@ public class EwEnemies : UdonSharpBehaviour
         target[i] = -1;
         exposed[i] = 0;
         enrage[i] = 0;
-        pips[i] = tPips[kinds[i]];
+        pips[i] = PipsOf(i);
         urgent = true;
     }
 
@@ -685,7 +686,7 @@ public class EwEnemies : UdonSharpBehaviour
         castYaw[i] = EwNet.Yaw(EwNet.PackA(0, 0, 0, 0, 0, yaw));
         cast[i] = k + 1;
         castStart[i] = ms;
-        pips[i] = tPips[kinds[i]];
+        pips[i] = PipsOf(i);
         attackReady[i * MaxAttacks + k] = now + aCooldown[row];
         urgent = true;
     }
@@ -717,7 +718,7 @@ public class EwEnemies : UdonSharpBehaviour
             if (health[i] > full[i]) health[i] = full[i];
         }
         cast[i] = 0;
-        pips[i] = tPips[kinds[i]];
+        pips[i] = PipsOf(i);
         nextAttack[i] = now + aRecover[row] + Random.value * 0.4f;
         urgent = true;
         int then = aThen[row];
@@ -790,6 +791,13 @@ public class EwEnemies : UdonSharpBehaviour
         ApplyInterrupt(i);
     }
 
+    /// <summary>The interrupt armor an enemy starts each cast with. A boss's follows the size of its group.</summary>
+    private int PipsOf(int i)
+    {
+        if (tRank[kinds[i]] == EwEnemyTable.RANK_BOSS) return EwNet.GroupPips(tPips[kinds[i]], group[i]);
+        return tPips[kinds[i]];
+    }
+
     private void ApplyInterrupt(int i)
     {
         if (i < 0 || i >= n || state[i] != EwNet.COMBAT || cast[i] == 0) return;
@@ -802,7 +810,7 @@ public class EwEnemies : UdonSharpBehaviour
         int row = RowOf(i);
         int ms = ServerNow();
         cast[i] = 0;
-        pips[i] = tPips[kinds[i]];
+        pips[i] = PipsOf(i);
         exposed[i] = ms + Mathf.RoundToInt(EwTuning.EXPOSED_SECONDS * 1000f);
         if (exposed[i] == 0) exposed[i] = 1;
         nextAttack[i] = Time.time + EwTuning.EXPOSED_SECONDS + aRecover[row] * 0.5f;

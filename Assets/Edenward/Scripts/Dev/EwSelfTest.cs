@@ -321,6 +321,8 @@ public class EwSelfTest : UdonSharpBehaviour
         _Check("net cast length", Mathf.Abs(EwNet.CastLength(3f, 3, 0.6f, 0) - 4.2f) < 0.0001f
             && Mathf.Abs(EwNet.CastLength(1.6f, 1, 0f, EwEnemyTable.FLAG_CHARGE) - 1.6f - EwTuning.ENEMY_CHARGE_SECONDS) < 0.0001f);
         _Check("net group health", Mathf.Abs(EwNet.GroupHealth(1000f, 3) - 1000f * (1f + 2f * EwTuning.BOSS_HEALTH_PER_PLAYER)) < 0.01f);
+        _Check("net group pips", EwNet.GroupPips(2, 1) == 0 && EwNet.GroupPips(2, 2) == 1 && EwNet.GroupPips(2, 3) == 2 && EwNet.GroupPips(2, 5) == 2 && EwNet.GroupPips(3, 0) == 0 && EwNet.GroupPips(0, 4) == 0);
+        _Check("geo lane box", EwGeo.BoxSide(EwGeo.SHAPE_RECT, 30f, 3f) == 1.5f && EwGeo.BoxLength(EwGeo.SHAPE_RECT, 30f, 3f) == 15f && EwGeo.BoxSide(EwGeo.SHAPE_CIRCLE, 3f, 0f) == 3f && EwGeo.BoxLength(EwGeo.SHAPE_RING, 5f, 16f) == 16f);
         _Check("net phase", EwNet.Phase(1f, 2) == 1 && EwNet.Phase(0.51f, 2) == 1 && EwNet.Phase(0.49f, 2) == 2 && EwNet.Phase(0f, 2) == 2 && EwNet.Phase(0.2f, 1) == 1);
     }
 

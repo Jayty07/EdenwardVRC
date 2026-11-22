@@ -9,9 +9,11 @@ using UnityEngine;
 /// set of projectors, each with a material of its own, and hands them out. Nothing is created
 /// or destroyed while the game runs.
 ///
-/// The projectors come in sizes. Each has a square frustum, and Reach is half its side in
-/// metres. A telegraph takes the smallest free projector that covers it, so a small circle
-/// does not make Unity redraw a wide stretch of ground.
+/// The projectors come in sizes. Reach is half a projector's length in metres, along the way
+/// its telegraph faces, and Reach Side is half its width. Most are square; the lane projectors
+/// are long and narrow. A telegraph takes the first free projector that covers it, so a small
+/// circle or a thin lane does not make Unity redraw a wide stretch of ground. A projector
+/// redraws every piece of ground it touches, whole, which is why the ground is built in tiles.
 ///
 /// This behaviour never touches the Projector component itself. It moves the projector's
 /// object, switches it on and off, and sets values on its material. The frustum, the layers
@@ -36,8 +38,10 @@ public class EwTelegraphs : UdonSharpBehaviour
     public Transform[] projectors;
     [Tooltip("The material of each projector, in the same order. Every projector needs a material of its own.")]
     public Material[] materials;
-    [Tooltip("Half the side of each projector's square frustum, in metres. It must match the projector's Orthographic Size.")]
+    [Tooltip("Half the length of each projector's frustum, in metres. It must match the projector's Orthographic Size.")]
     public float[] reach;
+    [Tooltip("Half the width of each projector's frustum, in metres: Reach times the projector's Aspect Ratio. Left empty, every projector is square.")]
+    public float[] reachSide;
     [Tooltip("How far above a telegraph its projector hangs, in metres. The projector's Far Clip Plane must be twice this, so ground this far above or below still receives the picture.")]
     public float height = 20f;
 
@@ -101,6 +105,12 @@ public class EwTelegraphs : UdonSharpBehaviour
             return;
         }
         count = projectors.Length;
+        if (reachSide == null || reachSide.Length != count)
+        {
+            // a scene built before the lane projectors: every projector is square
+            reachSide = new float[count];
+            for (int i = 0; i < count; i++) reachSide[i] = reach[i];
+        }
         phase = new int[count];
         objects = new GameObject[count];
         source = new int[count];
@@ -139,11 +149,12 @@ public class EwTelegraphs : UdonSharpBehaviour
     {
         if (!ready) return -1;
         if (sourceKind < 0 || sourceKind > 3) return -1;
-        float need = EwGeo.BoxReach(shapeKind, a, b) + 0.1f;
+        float needSide = EwGeo.BoxSide(shapeKind, a, b) + 0.1f;
+        float needLength = EwGeo.BoxLength(shapeKind, a, b) + 0.1f;
         int slot = -1;
         for (int i = 0; i < count; i++)
         {
-            if (phase[i] == 0 && reach[i] >= need)
+            if (phase[i] == 0 && reach[i] >= needLength && reachSide[i] >= needSide)
             {
                 slot = i;
                 break;
@@ -177,7 +188,7 @@ public class EwTelegraphs : UdonSharpBehaviour
         m.SetColor("_FlashColor", flashColour[tint]);
         m.SetFloat("_Bias", bias[sourceKind]);
         m.SetVector("_EwShape", new Vector4(shapeKind, a, b, 0f));
-        m.SetVector("_EwBox", new Vector4(reach[slot] * 2f, reach[slot] * 2f, EwGeo.BoxForward(shapeKind, a, b), 0f));
+        m.SetVector("_EwBox", new Vector4(reachSide[slot] * 2f, reach[slot] * 2f, EwGeo.BoxForward(shapeKind, a, b), 0f));
         m.SetVector("_EwState", new Vector4(0f, 0f, 1f, 0f));
         stale[slot] = false;
 

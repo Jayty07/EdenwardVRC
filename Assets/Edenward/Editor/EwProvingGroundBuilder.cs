@@ -41,10 +41,15 @@ public static partial class EwProvingGroundBuilder
     private const int CellsZ1 = 20;                // ... to z = 40
 
     private const float ProjectorHeight = 20f;     // how far above a telegraph its projector hangs
+    private const int GroundTile = 4;              // the ground is drawn in tiles this many cells on a side: 8 m.
+                                                   // A projector redraws every tile it touches, whole, so small tiles keep a telegraph cheap
     private const int SmallCount = 40;
     private const float SmallReach = 6.2f;         // half the side of a small projector's square: shapes up to 12 m across
-    private const int LargeCount = 24;
-    private const float LargeReach = 16.2f;        // shapes up to 32 m across, such as a 30 m line
+    private const int LaneCount = 24;
+    private const float LaneReach = 20.2f;         // half the length of a lane projector: lines up to 40 m long ...
+    private const float LaneSide = 3.2f;           // ... and half its width: up to 6 m wide
+    private const int LargeCount = 16;
+    private const float LargeReach = 16.2f;        // shapes up to 32 m across, such as a 16 m ring
     private const int ReceivingLayers = (1 << 0) | (1 << 11);     // Default and Environment
     private const int BodyLayer = 17;              // Walkthrough: drawn as usual, never painted by a projector
 
@@ -118,13 +123,17 @@ public static partial class EwProvingGroundBuilder
         // ---- the telegraph pool ----
         GameObject pool = new GameObject("Telegraphs");
         pool.transform.SetParent(root.transform, false);
-        int count = SmallCount + LargeCount;
+        // smallest first: the pool hands out the first free projector that covers a shape
+        int count = SmallCount + LaneCount + LargeCount;
         Transform[] projectors = new Transform[count];
         Material[] materials = new Material[count];
         float[] reach = new float[count];
+        float[] reachSide = new float[count];
         for (int i = 0; i < count; i++)
         {
-            float r = i < SmallCount ? SmallReach : LargeReach;
+            bool lane = i >= SmallCount && i < SmallCount + LaneCount;
+            float r = i < SmallCount ? SmallReach : (lane ? LaneReach : LargeReach);
+            float side = lane ? LaneSide : r;
             string path = Folder + "/Telegraph_" + i.ToString("00") + ".mat";
             Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null)
@@ -136,17 +145,17 @@ public static partial class EwProvingGroundBuilder
             m.SetTexture("_EdgeTex", edge[0]);
             m.SetTexture("_GroundTex", ground[0]);
             m.SetTexture("_FillTex", fill[0]);
-            m.SetVector("_EwBox", new Vector4(r * 2f, r * 2f, 0f, 0f));
+            m.SetVector("_EwBox", new Vector4(side * 2f, r * 2f, 0f, 0f));
             EditorUtility.SetDirty(m);
 
-            GameObject go = new GameObject("Projector_" + i.ToString("00") + (i < SmallCount ? "_small" : "_large"));
+            GameObject go = new GameObject("Projector_" + i.ToString("00") + (i < SmallCount ? "_small" : (lane ? "_lane" : "_large")));
             go.transform.SetParent(pool.transform, false);
             go.transform.localPosition = new Vector3(0f, ProjectorHeight, 0f);
             go.transform.localRotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
             Projector p = go.AddComponent<Projector>();
             p.orthographic = true;
             p.orthographicSize = r;
-            p.aspectRatio = 1f;
+            p.aspectRatio = side / r;              // width over length: a lane projector is long and narrow
             p.nearClipPlane = 0.1f;
             p.farClipPlane = ProjectorHeight * 2f;
             p.ignoreLayers = ~ReceivingLayers;
@@ -156,6 +165,7 @@ public static partial class EwProvingGroundBuilder
             projectors[i] = go.transform;
             materials[i] = m;
             reach[i] = r;
+            reachSide[i] = side;
         }
         AssetDatabase.SaveAssets();
 
@@ -254,6 +264,7 @@ public static partial class EwProvingGroundBuilder
             telegraphs.projectors = projectors;
             telegraphs.materials = materials;
             telegraphs.reach = reach;
+            telegraphs.reachSide = reachSide;
             telegraphs.height = ProjectorHeight;
             telegraphs.edgeTiles = edge;
             telegraphs.groundTiles = ground;
@@ -501,7 +512,7 @@ public static partial class EwProvingGroundBuilder
 
         EditorSceneManager.MarkSceneDirty(root.scene);
         Selection.activeGameObject = root;
-        Debug.Log("[Edenward] Proving ground built: a 64 m by 190 m field, " + count + " telegraph projectors (" + SmallCount + " small, " + LargeCount
+        Debug.Log("[Edenward] Proving ground built: a 64 m by 190 m field in 8 m tiles, " + count + " telegraph projectors (" + SmallCount + " small, " + LaneCount + " lanes, " + LargeCount
             + " large), the dummies, the Warden yard with ten enemies, two placeholder revolvers, the main arm switch, the drawn display and 32 floating numbers. " + added + " Press Play: the left mouse button fires Quick Draw.");
     }
 
@@ -538,40 +549,53 @@ public static partial class EwProvingGroundBuilder
         return h00 + (h11 - h01) * fx + (h01 - h00) * fz;
     }
 
-    private static void BuildGround(Transform root)
+    /// <summary>The ground's triangles for the cells from (x0, z0) up to but not including (x1, z1): two flat triangles a cell, each with corners of its own.</summary>
+    private static Mesh GroundMesh(string name, int x0, int x1, int z0, int z1)
     {
-        int cells = (CellsX1 - CellsX0) * (CellsZ1 - CellsZ0);
+        int cells = (x1 - x0) * (z1 - z0);
         Vector3[] vertices = new Vector3[cells * 6];
         int[] triangles = new int[cells * 6];
         int v = 0;
-        for (int iz = CellsZ0; iz < CellsZ1; iz++)
+        for (int iz = z0; iz < z1; iz++)
         {
-            for (int ix = CellsX0; ix < CellsX1; ix++)
+            for (int ix = x0; ix < x1; ix++)
             {
-                float x0 = ix * Grid;
-                float x1 = (ix + 1) * Grid;
-                float z0 = iz * Grid;
-                float z1 = (iz + 1) * Grid;
-                Vector3 p00 = new Vector3(x0, Smooth(x0, z0), z0);
-                Vector3 p10 = new Vector3(x1, Smooth(x1, z0), z0);
-                Vector3 p01 = new Vector3(x0, Smooth(x0, z1), z1);
-                Vector3 p11 = new Vector3(x1, Smooth(x1, z1), z1);
-                // two flat triangles, cut along the diagonal from p00 to p11, each with corners of its own
+                float ax = ix * Grid;
+                float bx = (ix + 1) * Grid;
+                float az = iz * Grid;
+                float bz = (iz + 1) * Grid;
+                Vector3 p00 = new Vector3(ax, Smooth(ax, az), az);
+                Vector3 p10 = new Vector3(bx, Smooth(bx, az), az);
+                Vector3 p01 = new Vector3(ax, Smooth(ax, bz), bz);
+                Vector3 p11 = new Vector3(bx, Smooth(bx, bz), bz);
+                // cut along the diagonal from p00 to p11
                 vertices[v] = p00; vertices[v + 1] = p11; vertices[v + 2] = p10;
                 vertices[v + 3] = p00; vertices[v + 4] = p01; vertices[v + 5] = p11;
                 for (int k = 0; k < 6; k++) triangles[v + k] = v + k;
                 v += 6;
             }
         }
-        string path = Folder + "/Ground.asset";
-        if (AssetDatabase.LoadAssetAtPath<Mesh>(path) != null) AssetDatabase.DeleteAsset(path);
         Mesh mesh = new Mesh();
-        mesh.name = "ProvingGround";
+        mesh.name = name;
         mesh.vertices = vertices;
         mesh.triangles = triangles;
         mesh.RecalculateNormals();
         mesh.RecalculateBounds();
-        AssetDatabase.CreateAsset(mesh, path);
+        return mesh;
+    }
+
+    /// <summary>
+    /// The ground: one mesh for the collider, and the same ground again in tiles for drawing.
+    /// A Projector redraws every renderer it touches, whole. As one mesh, each telegraph redrew
+    /// the entire field, and five lanes at once cost five more fields; in tiles a telegraph
+    /// redraws only the few tiles under it.
+    /// </summary>
+    private static void BuildGround(Transform root)
+    {
+        string path = Folder + "/Ground.asset";
+        if (AssetDatabase.LoadAssetAtPath<Mesh>(path) != null) AssetDatabase.DeleteAsset(path);
+        Mesh whole = GroundMesh("ProvingGround", CellsX0, CellsX1, CellsZ0, CellsZ1);
+        AssetDatabase.CreateAsset(whole, path);
 
         string matPath = Folder + "/Ground.mat";
         Material m = AssetDatabase.LoadAssetAtPath<Material>(matPath);
@@ -587,14 +611,36 @@ public static partial class EwProvingGroundBuilder
         m.SetFloat("_Metallic", 0f);
         EditorUtility.SetDirty(m);
 
+        // the collider: nothing draws it
         GameObject go = new GameObject("Ground");
         go.transform.SetParent(root, false);
         go.layer = 0;
-        go.AddComponent<MeshFilter>().sharedMesh = mesh;
-        MeshRenderer r = go.AddComponent<MeshRenderer>();
-        r.sharedMaterial = m;
-        r.shadowCastingMode = ShadowCastingMode.Off;
-        go.AddComponent<MeshCollider>().sharedMesh = mesh;
+        go.AddComponent<MeshCollider>().sharedMesh = whole;
+
+        // the tiles: every tile's mesh is kept in one asset
+        string tilesPath = Folder + "/GroundTiles.asset";
+        if (AssetDatabase.LoadMainAssetAtPath(tilesPath) != null) AssetDatabase.DeleteAsset(tilesPath);
+        bool first = true;
+        for (int tz = CellsZ0; tz < CellsZ1; tz += GroundTile)
+        {
+            for (int tx = CellsX0; tx < CellsX1; tx += GroundTile)
+            {
+                string name = "Tile_" + (tx - CellsX0).ToString("00") + "_" + (tz - CellsZ0).ToString("00");
+                Mesh tile = GroundMesh(name, tx, Mathf.Min(tx + GroundTile, CellsX1), tz, Mathf.Min(tz + GroundTile, CellsZ1));
+                if (first) AssetDatabase.CreateAsset(tile, tilesPath);
+                else AssetDatabase.AddObjectToAsset(tile, tilesPath);
+                first = false;
+
+                GameObject t = new GameObject(name);
+                t.transform.SetParent(go.transform, false);
+                t.layer = 0;
+                t.AddComponent<MeshFilter>().sharedMesh = tile;
+                MeshRenderer r = t.AddComponent<MeshRenderer>();
+                r.sharedMaterial = m;
+                r.shadowCastingMode = ShadowCastingMode.Off;
+            }
+        }
+        AssetDatabase.SaveAssets();
     }
 
     // ---- assets ------------------------------------------------------------------

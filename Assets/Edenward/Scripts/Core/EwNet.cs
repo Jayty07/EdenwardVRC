@@ -112,6 +112,14 @@ public static class EwNet
         return health * (1f + EwTuning.BOSS_HEALTH_PER_PLAYER * (players - 1));
     }
 
+    // A boss's interrupt armor for a group: one pip for each player beyond the first, up to its
+    // own number. Every player carries one interrupt, so a lone player can always break a cast.
+    public static int GroupPips(int pips, int players)
+    {
+        if (players < 1) players = 1;
+        return Mathf.Min(pips, players - 1);
+    }
+
     // The phase of a health bar marked in equal parts: 1 at full health.
     public static int Phase(float share, int phases)
     {
