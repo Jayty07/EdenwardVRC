@@ -492,7 +492,7 @@ South of the dummies the field now runs on, flat, for 120 m. Walk south from the
 
 ## Test 7: the Harvester, a raid boss (code drop 33)
 
-Past the Groundskeeper, at the far end of the field (205 m south of the dummies), stands **The Harvester**: Longacre's world boss from the bestiary, built for a raid of 12 to 20. It is here to push everything at once: the most telegraphs, the most enemies and the most network traffic the proving ground can ask for. Its big bar shows at the top of the screen.
+Past the Groundskeeper, at the far end of the field (205 m south of the dummies), stands **The Harvester**: Longacre's world boss from the bestiary, built for a raid of 12 to 20. Its arena is a round garden 60 m across inside a hedge, with a gate on the north side, a dais where it stands, a bay for each of its six reserve machines, and an outpost of its own 8 m outside the gate. The hedge is for the eye only: players can walk through it, and the boss's 45 m leash ends a fight carried outside. It is here to push everything at once: the most telegraphs, the most enemies and the most network traffic the proving ground can ask for. Its big bar shows at the top of the screen.
 
 **How it scales.** It is built for 12 to 20 players, and is never sized for fewer than 12: 490,000 health and three armor pips against anything up to twelve players, then 80% of 50,000 more for each further player within 40 m when the fight starts, so 810,000 for 20. The `least` column of `Data/enemies.csv` sets the 12. Its soft enrage starts 8 minutes in.
 
@@ -507,7 +507,7 @@ Past the Groundskeeper, at the far end of the field (205 m south of the dummies)
 2. The sign at the gate: with 17 enemies the master now sends more than before. Please send me its KB a second during phase 2.
 3. Alone you cannot win, and are not meant to: Rebuild needs four interrupts, and Bale's hit is 3 shots for each of twelve players with nobody to share it, so it downs you. To watch every mechanic alone, set `least` to 1 for a test and bake. Scatter Seed follows you and is 2.5 shots. With a second client, check that each circle follows its player on both screens and that standing together doubles Scatter Seed and halves Bale.
 4. `Shredded x1`, `x2`, `x3` in the messages as Reap hits you.
-5. A downed player returns at the outpost by the gate, which is a long run. An outpost by the arena is not built.
+5. A downed player returns at the nearest outpost, which here is the one outside the arena's gate.
 
 Nothing here is balanced: the numbers are first guesses, and the fight has never been run.
 

@@ -376,7 +376,8 @@ public static partial class EwProvingGroundBuilder
             // the Warden yard: real enemies, run by the instance master. The combat manager sees each one as one more thing to hit
             EwDummy[] wardenViews;
             Transform outpost;
-            EwEnemies yard = BuildYard(root.transform, font, telegraphs, out wardenViews, out outpost);
+            Transform arenaOutpost;
+            EwEnemies yard = BuildYard(root.transform, font, telegraphs, out wardenViews, out outpost, out arenaOutpost);
             EwDummy[] targets = new EwDummy[dummies.Length + wardenViews.Length];
             for (int i = 0; i < dummies.Length; i++) targets[i] = dummies[i];
             for (int i = 0; i < wardenViews.Length; i++) targets[dummies.Length + i] = wardenViews[i];
@@ -386,6 +387,7 @@ public static partial class EwProvingGroundBuilder
             combat.dummies = targets;
             combat.enemies = yard;
             combat.reprintPoint = outpost;
+            combat.reprintPoints = new Transform[] { outpost, arenaOutpost };
             yard.combat = combat;
             EditorUtility.SetDirty(yard);
             BuildPlayerState(root.transform, font, combat, telegraphs);

@@ -24,6 +24,8 @@ public static partial class EwProvingGroundBuilder
 {
     private const float YardGateZ = -34f;
     private const float HarvesterZ = -205f;          // the middle of the raid boss's arena
+    private const float ArenaRadius = 30f;           // to the inside of its hedge. The field is 32 m to either side
+    private const int ArenaHedges = 32;              // lengths of hedge around it; the two at the north are left out for the gate
 
     private static Transform WardenRoot(Transform under, string name, float x, float z)
     {
@@ -84,7 +86,113 @@ public static partial class EwProvingGroundBuilder
     }
 
     /// <summary>Makes the yard and wires its scripts. Returns the manager, a view for each enemy, and the outpost.</summary>
-    private static EwEnemies BuildYard(Transform root, Font font, EwTelegraphs telegraphs, out EwDummy[] views, out Transform outpost)
+    /// <summary>
+    /// The Harvester's arena: a round garden 60 m across with a hedge around it, a gate on the
+    /// north side toward the yard, a dais where the boss stands, a bay for each machine it holds
+    /// in reserve, and an outpost outside the gate where the fallen return.
+    ///
+    /// Nothing here has a collider, so enemies stand on the ground alone and players can walk
+    /// through the hedge: it is the boss's leash, not the hedge, that ends a fight carried
+    /// outside. The hedge and the gate are on the Walkthrough layer and take no telegraphs; the
+    /// dais and the bays lie flat on the ground and take them, as small pieces that cost a
+    /// telegraph little. Returns the outpost.
+    /// </summary>
+    private static Transform BuildArena(Transform yard, Font font, Material stone, Material light, float[] xs, float[] zs, bool[] reserve)
+    {
+        GameObject arena = new GameObject("Arena");
+        arena.transform.SetParent(yard, false);
+        Material hedge = Flat("Arena_Hedge", new Color(0.2f, 0.36f, 0.2f));
+        Material hedgeTop = Flat("Arena_HedgeTop", new Color(0.27f, 0.45f, 0.24f));
+
+        // ---- the hedge ----
+        float turn = 360f / ArenaHedges;
+        float middle = ArenaRadius + 0.7f;                                           // the middle of a hedge 1.4 m thick
+        float length = 2f * middle * Mathf.Tan(Mathf.PI / ArenaHedges) + 0.15f;      // a little long, so the lengths meet
+        for (int k = 1; k < ArenaHedges - 1; k++)
+        {
+            float angle = (k + 0.5f) * turn;
+            float rad = angle * Mathf.Deg2Rad;
+            float x = Mathf.Sin(rad) * middle;
+            float z = HarvesterZ + Mathf.Cos(rad) * middle;
+            GameObject piece = Body(PrimitiveType.Cube, "Hedge_" + k.ToString("00"), arena.transform, hedge);
+            piece.transform.localPosition = new Vector3(x, Height(x, z) + 1.1f, z);
+            piece.transform.localRotation = Quaternion.Euler(0f, angle, 0f);
+            piece.transform.localScale = new Vector3(length, 2.2f, 1.4f);
+            GameObject top = Body(PrimitiveType.Cube, "HedgeTop_" + k.ToString("00"), arena.transform, hedgeTop);
+            top.transform.localPosition = new Vector3(x, Height(x, z) + 2.3f, z);
+            top.transform.localRotation = Quaternion.Euler(0f, angle, 0f);
+            top.transform.localScale = new Vector3(length, 0.25f, 1.0f);
+        }
+
+        // ---- the gate, on the north side: two pillars, a beam and the boss's name ----
+        float gateZ = HarvesterZ + Mathf.Cos(turn * Mathf.Deg2Rad) * middle;
+        float gateHalf = Mathf.Sin(turn * Mathf.Deg2Rad) * middle;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            GameObject pillar = Body(PrimitiveType.Cube, side < 0 ? "GatePillar_West" : "GatePillar_East", arena.transform, stone);
+            pillar.transform.localPosition = new Vector3(side * gateHalf, Height(side * gateHalf, gateZ) + 3f, gateZ);
+            pillar.transform.localScale = new Vector3(1.8f, 6f, 1.8f);
+            GameObject lamp = Body(PrimitiveType.Cube, side < 0 ? "GateLamp_West" : "GateLamp_East", arena.transform, light);
+            lamp.transform.localPosition = new Vector3(side * gateHalf, Height(side * gateHalf, gateZ) + 6.2f, gateZ);
+            lamp.transform.localScale = new Vector3(0.9f, 0.4f, 0.9f);
+        }
+        GameObject beam = Body(PrimitiveType.Cube, "GateBeam", arena.transform, stone);
+        beam.transform.localPosition = new Vector3(0f, Height(0f, gateZ) + 5.4f, gateZ);
+        beam.transform.localScale = new Vector3(gateHalf * 2f + 1.8f, 1.2f, 1.4f);
+
+        GameObject banner = new GameObject("GateSign", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+        banner.transform.SetParent(arena.transform, false);
+        banner.layer = BodyLayer;
+        banner.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+        banner.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 3f;
+        RectTransform bannerRect = banner.GetComponent<RectTransform>();
+        bannerRect.sizeDelta = new Vector2(1100f, 260f);
+        bannerRect.pivot = new Vector2(0.5f, 0.5f);
+        bannerRect.localScale = new Vector3(0.008f, 0.008f, 0.008f);
+        bannerRect.localPosition = new Vector3(0f, Height(0f, gateZ) + 5.4f, gateZ + 0.75f);       // on the beam's north face
+        bannerRect.localRotation = Quaternion.Euler(0f, 180f, 0f);                                  // read by players coming from the yard
+        Vector2 centre = new Vector2(0.5f, 0.5f);
+        Text bannerWords = Label("Words", bannerRect, font, centre, centre, Vector2.zero, new Vector2(1100f, 260f), 64, TextAnchor.MiddleCenter);
+        bannerWords.gameObject.layer = BodyLayer;
+        bannerWords.text = "THE HARVESTER\n<size=36>RAID BOSS  -  12 TO 20 PLAYERS</size>";
+        bannerWords.supportRichText = true;
+
+        // ---- the dais under the boss, and a bay for each machine in reserve ----
+        GameObject dais = Body(PrimitiveType.Cylinder, "Dais", arena.transform, stone);
+        dais.transform.localPosition = new Vector3(0f, Height(0f, HarvesterZ) + 0.02f, HarvesterZ);
+        dais.transform.localScale = new Vector3(9f, 0.02f, 9f);
+        GameObject daisRing = Body(PrimitiveType.Cylinder, "DaisRing", arena.transform, light);
+        daisRing.transform.localPosition = new Vector3(0f, Height(0f, HarvesterZ) + 0.01f, HarvesterZ);
+        daisRing.transform.localScale = new Vector3(9.6f, 0.02f, 9.6f);
+        // what lies flat on the ground takes telegraphs like the ground, or it would hide them: the Default layer
+        dais.layer = 0;
+        daisRing.layer = 0;
+        for (int i = 0; i < reserve.Length; i++)
+        {
+            if (!reserve[i]) continue;
+            GameObject bay = Body(PrimitiveType.Cylinder, "Bay_" + i.ToString("00"), arena.transform, stone);
+            bay.transform.localPosition = new Vector3(xs[i], Height(xs[i], zs[i]) + 0.02f, zs[i]);
+            bay.transform.localScale = new Vector3(3.2f, 0.02f, 3.2f);
+            GameObject bayLight = Body(PrimitiveType.Cylinder, "BayLight_" + i.ToString("00"), arena.transform, light);
+            bayLight.transform.localPosition = new Vector3(xs[i], Height(xs[i], zs[i]) + 0.04f, zs[i]);
+            bayLight.transform.localScale = new Vector3(0.9f, 0.02f, 0.9f);
+            bay.layer = 0;
+            bayLight.layer = 0;
+        }
+
+        // ---- the outpost outside the gate: out of the boss's sight, a short walk from the fight ----
+        float postZ = gateZ + 8f;
+        GameObject post = new GameObject("ArenaOutpost");
+        post.transform.SetParent(arena.transform, false);
+        post.transform.localPosition = new Vector3(0f, Height(0f, postZ) + 0.05f, postZ);
+        post.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);            // facing the gate
+        GameObject pad = Body(PrimitiveType.Cylinder, "Pad", post.transform, Unlit("Outpost_Pad", new Color(0.35f, 0.95f, 0.85f)));
+        pad.transform.localPosition = new Vector3(0f, 0f, 0f);
+        pad.transform.localScale = new Vector3(1.6f, 0.02f, 1.6f);
+        return post.transform;
+    }
+
+    private static EwEnemies BuildYard(Transform root, Font font, EwTelegraphs telegraphs, out EwDummy[] views, out Transform outpost, out Transform arenaOutpost)
     {
         EwProgramAssets.Ensure(typeof(EwEnemies));
         EwProgramAssets.Ensure(typeof(EwYardReset));
@@ -208,6 +316,8 @@ public static partial class EwProvingGroundBuilder
         Text signWords = Label("Words", signRect, font, bottom, bottom, Vector2.zero, new Vector2(900f, 300f), 40, TextAnchor.LowerCenter);
         signWords.gameObject.layer = BodyLayer;
         signWords.text = "WARDEN YARD";
+
+        arenaOutpost = BuildArena(yard.transform, font, stone, light, xs, zs, reserve);
 
         manager.telegraphs = telegraphs;
         manager.views = views;

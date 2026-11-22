@@ -49,6 +49,8 @@ public class EwCombat : UdonSharpBehaviour
     public EwEnemies enemies;
     [Tooltip("The nearest outpost: where a downed player who was not revived is reprinted. Empty, and they stand up where they fell.")]
     public Transform reprintPoint;
+    [Tooltip("Every outpost. A downed player who was not revived returns at the nearest one. Empty, and Reprint Point is used.")]
+    public Transform[] reprintPoints;
     [HideInInspector] public bool allyShapes = true;      // the Settings page: other players' attacks are drawn as outlines
     [Tooltip("The display's root. It follows the view on desktop and sits in front of the chest in VR.")]
     public Transform hud;
@@ -1460,9 +1462,24 @@ public class EwCombat : UdonSharpBehaviour
         downed = false;
         health = maxHealth;
         me.Immobilize(false);
-        if (reprintPoint != null)
+        Transform outpost = reprintPoint;
+        if (reprintPoints != null)
         {
-            me.TeleportTo(reprintPoint.position, reprintPoint.rotation);
+            // the nearest outpost to where they fell
+            Vector3 fell = me.GetPosition();
+            float nearest = float.MaxValue;
+            for (int k = 0; k < reprintPoints.Length; k++)
+            {
+                if (reprintPoints[k] == null) continue;
+                float away = (reprintPoints[k].position - fell).sqrMagnitude;
+                if (away >= nearest) continue;
+                nearest = away;
+                outpost = reprintPoints[k];
+            }
+        }
+        if (outpost != null)
+        {
+            me.TeleportTo(outpost.position, outpost.rotation);
             Say("Reprinted at the outpost");
         }
         else
