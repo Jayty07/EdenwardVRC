@@ -82,6 +82,17 @@ public class EwHud : UdonSharpBehaviour
     [Header("A raid boss's bar, at the top of the screen")]
     [Tooltip("The raid bar's own group, shown while a raid boss is near, and in edit mode.")]
     public GameObject raidRoot;
+    [Header("Buffs and debuffs: six rows each, a part of the display that edit mode can move")]
+    public GameObject[] buffRows;
+    public Text[] buffNames;
+    public Text[] buffTimes;
+    public GameObject[] debuffRows;
+    public Text[] debuffNames;
+    public Text[] debuffTimes;
+    [Header("The experience bar")]
+    public Image xpFill;
+    public Text xpLevel;
+    public Text xpNext;
     [Header("A second raid bar, for the second of two bosses fought together. The two then sit side by side")]
     public GameObject raidRoot2;
     public Text raidName2;
@@ -257,6 +268,58 @@ public class EwHud : UdonSharpBehaviour
         ShowRaid();
     }
 
+    // ---- buffs, debuffs and experience ----
+
+    /// <summary>
+    /// A few times a second from the combat manager: what is on the player. Buffs fill the rows of
+    /// one part and debuffs the rows of the other, each with its name and the seconds it has left.
+    /// </summary>
+    public void _Effects(int count, string[] names, float[] left, bool[] harmful)
+    {
+        int buffs = 0;
+        int debuffs = 0;
+        for (int i = 0; i < count; i++)
+        {
+            string time = left[i] < 0f ? "" : (left[i] >= 60f ? Mathf.CeilToInt(left[i] / 60f).ToString() + " M" : Mathf.CeilToInt(left[i]).ToString() + " S");
+            if (harmful[i])
+            {
+                if (debuffRows == null || debuffs >= debuffRows.Length) continue;
+                EffectRow(debuffRows[debuffs], debuffNames[debuffs], debuffTimes[debuffs], names[i], time);
+                debuffs++;
+            }
+            else
+            {
+                if (buffRows == null || buffs >= buffRows.Length) continue;
+                EffectRow(buffRows[buffs], buffNames[buffs], buffTimes[buffs], names[i], time);
+                buffs++;
+            }
+        }
+        for (int i = buffs; buffRows != null && i < buffRows.Length; i++)
+        {
+            if (buffRows[i] != null && buffRows[i].activeSelf) buffRows[i].SetActive(false);
+        }
+        for (int i = debuffs; debuffRows != null && i < debuffRows.Length; i++)
+        {
+            if (debuffRows[i] != null && debuffRows[i].activeSelf) debuffRows[i].SetActive(false);
+        }
+    }
+
+    private void EffectRow(GameObject row, Text nameText, Text timeText, string words, string time)
+    {
+        if (row == null) return;
+        if (!row.activeSelf) row.SetActive(true);
+        if (nameText != null) nameText.text = words;
+        if (timeText != null) timeText.text = time;
+    }
+
+    /// <summary>The experience bar: how far through the level, and the level at each end.</summary>
+    public void _Experience(float share, int level)
+    {
+        if (xpFill != null) xpFill.fillAmount = Mathf.Clamp01(share);
+        if (xpLevel != null) xpLevel.text = level.ToString();
+        if (xpNext != null) xpNext.text = (level + 1).ToString();
+    }
+
     // ---- two bosses at once: each has a bar, and the two sit side by side ----
 
     /// <summary>A raid boss says whether it is near, for its own bar: 0 the first, 1 the second of two.</summary>
@@ -401,7 +464,7 @@ public class EwHud : UdonSharpBehaviour
                 if (partyHealth != null && partyHealth[i] != null)
                 {
                     partyHealth[i].fillAmount = share;
-                    partyHealth[i].color = share > 0f ? new Color(0.455f, 0.878f, 0.541f, 1f) : mute;
+                    partyHealth[i].color = share > 0f ? new Color(0.91f, 0.224f, 0.184f, 1f) : mute;          // red, as the player's own health
                 }
                 if (partyTicks != null && i < partyTicks.Length && partyTicks[i] != null) partyTicks[i]._Show(m.maxHealth);
                 // no shields in the game yet, so the shield bar stays empty

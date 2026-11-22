@@ -540,6 +540,19 @@ Beside the Granary gate stands a second, darker gate: **the Pattern Store**. Ins
 
 **In the game they are fought at the level cap.** Their level 8 here, like the Harvester's, is for the proving ground's level 6 test character.
 
+### The display, rebuilt after Borderlands 2 (code drop 35)
+
+The drawn display now follows the design canvas's "Combat display, desktop: projected".
+
+- **Bottom left:** the shield bar (blue, empty until shields exist) over the health bar (red, with the last hit draining behind it in cream), and the health number at the bar's inner end. Hits taken float over it.
+- **Bottom right:** Charge (gold) with its number, and over it the two dash charges and the sprint bar. These empty toward the middle of the screen.
+- **Bottom middle:** the action set, and under it the experience bar with the level at each end. Experience is not earned yet, so the bar is empty.
+- **Top left and top right:** debuffs and buffs, six rows each, a name and the seconds left. Shredded and Feedback from the raid bosses show here.
+- **A projection:** the parts at the sides lean 10 to 14 degrees away toward the middle of the view, as if the display were wrapped around the player.
+- **Party frames** show health in red, like your own.
+
+Edit mode has four new parts, RESOURCE, EXPERIENCE, BUFFS and DEBUFFS, so each can be moved, sized and hidden like the rest. The first eight parts kept their numbers, so a layout you saved before still loads; VITALS has a new home, so its saved offset now starts from the bottom left.
+
 ### How a raid boss moves
 
 A raid boss always follows the player with the most threat against it (a taunt aside, and it only changes target for a player with 110% of its current target's threat). It keeps following while it casts. Only two things stop it: being Exposed after a broken cast, and an attack marked `still` in `Data/enemy_attacks.csv`. Those are the attacks drawn from its own body, which it would otherwise walk away from: the Harvester's Reap, lanes, Flail and Chaff Burst, and the custodians' Write Fault. Every other enemy still stands still for every cast.

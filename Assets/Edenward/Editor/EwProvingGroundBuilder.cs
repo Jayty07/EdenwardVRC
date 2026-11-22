@@ -403,6 +403,15 @@ public static partial class EwProvingGroundBuilder
             // the drawn display: bars, the action bar and the floating numbers
             EwHud ui = hud.AddUdonSharpComponent<EwHud>();
             ui.healthFill = parts.healthFill;
+            ui.buffRows = parts.buffRows;
+            ui.buffNames = parts.buffNames;
+            ui.buffTimes = parts.buffTimes;
+            ui.debuffRows = parts.debuffRows;
+            ui.debuffNames = parts.debuffNames;
+            ui.debuffTimes = parts.debuffTimes;
+            ui.xpFill = parts.xpFill;
+            ui.xpLevel = parts.xpLevel;
+            ui.xpNext = parts.xpNext;
             ui.healthLag = parts.healthLag;
             ui.chargeFill = parts.chargeFill;
             ui.healthText = parts.healthText;
@@ -895,12 +904,16 @@ public static partial class EwProvingGroundBuilder
         public Image reticleDot, reticleRing;
         public Image[] reticleCross = new Image[2];
         // edit mode
-        public RectTransform[] editParts = new RectTransform[8];
-        public Vector2[] editHalf = new Vector2[8];
-        public string[] editNames = new string[8];
-        public GameObject[] editFrames = new GameObject[8];
-        public Image[] editEdges = new Image[32];
-        public Text[] editLabels = new Text[8];
+        public RectTransform[] editParts = new RectTransform[12];
+        public Vector2[] editHalf = new Vector2[12];
+        public string[] editNames = new string[12];
+        public GameObject[] editFrames = new GameObject[12];
+        public GameObject[] buffRows = new GameObject[6], debuffRows = new GameObject[6];
+        public Text[] buffNames = new Text[6], buffTimes = new Text[6], debuffNames = new Text[6], debuffTimes = new Text[6];
+        public Image xpFill;
+        public Text xpLevel, xpNext;
+        public Image[] editEdges = new Image[48];
+        public Text[] editLabels = new Text[12];
         // party and raid frames
         public GameObject partyRoot, raidGridRoot;
         public GameObject[] partyFrames = new GameObject[4];
@@ -953,6 +966,8 @@ public static partial class EwProvingGroundBuilder
     private static readonly Color Ink2 = new Color(0.173f, 0.153f, 0.192f, 1f);
     private static readonly Color Cream = new Color(0.957f, 0.925f, 0.863f, 1f);
     private static readonly Color HealthGreen = new Color(0.455f, 0.878f, 0.541f, 1f);
+    private static readonly Color HealthRed = new Color(0.91f, 0.224f, 0.184f, 1f);          // the player's and the party's health, as in Borderlands 2
+    private static readonly Color ShieldBlue = new Color(0.247f, 0.706f, 1f, 1f);            // shields
     private static readonly Color ChargeGold = new Color(1f, 0.769f, 0.18f, 1f);
     private static readonly Color HurtRed = new Color(0.941f, 0.376f, 0.302f, 1f);
 
@@ -1102,7 +1117,11 @@ public static partial class EwProvingGroundBuilder
         parts.canvasRect = rect;
         // Five parts that edit mode can move and size: each is a layer the size of the layout, held
         // to its edge, with its pivot moved to the part's middle so a change of size grows it in place.
-        RectTransform v = Group("Vitals", rect, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(1920f, 1080f));
+        RectTransform v = Group("Vitals", rect, new Vector2(0f, 0f), Vector2.zero, new Vector2(1920f, 1080f));
+        RectTransform res = Group("Resource", rect, new Vector2(1f, 0f), Vector2.zero, new Vector2(1920f, 1080f));
+        RectTransform xpLayer = Group("Experience", rect, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(1920f, 1080f));
+        RectTransform buffLayer = Group("Buffs", rect, new Vector2(1f, 1f), Vector2.zero, new Vector2(1920f, 1080f));
+        RectTransform debuffLayer = Group("Debuffs", rect, new Vector2(0f, 1f), Vector2.zero, new Vector2(1920f, 1080f));
         RectTransform actionRect = Group("ActionBar", rect, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(1920f, 1080f));
         RectTransform holdLayer = Group("HoldBar", rect, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1920f, 1080f));
         RectTransform messages = Group("Messages", rect, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1920f, 1080f));
@@ -1120,31 +1139,83 @@ public static partial class EwProvingGroundBuilder
         parts.twin.raidRoot.name = "RaidBarTwin";
         parts.twin.raidRoot.SetActive(false);
 
+        // ---- the vitals, bottom left: the shield over the health, as Borderlands 2 lays them out, with the numbers
+        // at the bars' inner ends. A coloured tab names each bar so it never rests on colour alone: its place does too
+        Box("ShieldTab", v, white, 44f, 944f, 30f, 30f, Ink);
+        Box("ShieldTabCore", v, white, 50f, 950f, 18f, 18f, ShieldBlue);
+        Box("ShieldFrame", v, lean, 82f, 945f, 242f, 28f, Ink);
+        Box("ShieldTrack", v, lean, 88f, 950f, 230f, 18f, new Color(0.082f, 0.071f, 0.09f, 0.7f));
+        // shields are not built yet: the bar is in its place and stays empty until they are
+        Image shieldFill = Fill(Box("ShieldFill", v, lean, 88f, 950f, 230f, 18f, ShieldBlue), Image.FillMethod.Horizontal, 0);
+        shieldFill.fillAmount = 0f;
+        Box("HealthTab", v, white, 40f, 980f, 38f, 38f, Ink);
+        Box("HealthTabCore", v, white, 48f, 988f, 22f, 22f, HealthRed);
         // health, with the last hit draining behind it
-        Box("HealthFrame", v, lean, 570f, 911f, 452f, 36f, Ink);
-        Box("HealthTrack", v, lean, 576f, 916f, 440f, 26f, InkDeep);
-        parts.healthLag = Fill(Box("HealthLag", v, lean, 576f, 916f, 440f, 26f, HurtRed), Image.FillMethod.Horizontal, 0);
-        parts.healthFill = Fill(Box("HealthFill", v, lean, 576f, 916f, 440f, 26f, HealthGreen), Image.FillMethod.Horizontal, 0);
-        parts.healthTicks = HealthTicks(v, 576f, 916f, 440f, 26f, 40, 4, 2f, 4f);
-        parts.healthText = Words("HealthText", v, font, 396f, 902f, 164f, 48f, 40, TextAnchor.MiddleRight, Cream);
+        Box("HealthFrame", v, lean, 82f, 979f, 292f, 40f, Ink);
+        Box("HealthTrack", v, lean, 88f, 984f, 280f, 30f, new Color(0.082f, 0.071f, 0.09f, 0.7f));
+        parts.healthLag = Fill(Box("HealthLag", v, lean, 88f, 984f, 280f, 30f, Cream), Image.FillMethod.Horizontal, 0);
+        parts.healthFill = Fill(Box("HealthFill", v, lean, 88f, 984f, 280f, 30f, HealthRed), Image.FillMethod.Horizontal, 0);
+        parts.healthTicks = HealthTicks(v, 88f, 984f, 280f, 30f, 40, 4, 2f, 4f);
+        parts.healthText = Words("HealthText", v, font, 382f, 972f, 130f, 54f, 44, TextAnchor.MiddleLeft, Cream);
 
-        // Charge and the dash charges
-        Box("ChargeFrame", v, lean, 1034f, 911f, 300f, 36f, Ink);
-        Box("ChargeTrack", v, lean, 1040f, 916f, 288f, 26f, InkDeep);
-        parts.chargeFill = Fill(Box("ChargeFill", v, lean, 1040f, 916f, 288f, 26f, ChargeGold), Image.FillMethod.Horizontal, 0);
-        parts.chargeText = Words("ChargeText", v, font, 1342f, 902f, 70f, 48f, 40, TextAnchor.MiddleLeft, ChargeGold);
-        parts.chargeLabel = Words("ChargeLabel", v, font, 1410f, 914f, 160f, 30f, 20, TextAnchor.MiddleLeft, Cream);
+        // ---- the resource, bottom right, where Borderlands 2 keeps ammunition: Charge, and over it the dashes and the
+        // sprint. These bars empty toward the middle of the screen, as the health does on its side
+        Box("ChargeTab", res, white, 1842f, 980f, 38f, 38f, Ink);
+        Box("ChargeTabCore", res, white, 1850f, 988f, 22f, 22f, ChargeGold);
+        Box("ChargeFrame", res, lean, 1546f, 979f, 292f, 40f, Ink);
+        Box("ChargeTrack", res, lean, 1552f, 984f, 280f, 30f, new Color(0.082f, 0.071f, 0.09f, 0.7f));
+        parts.chargeFill = Fill(Box("ChargeFill", res, lean, 1552f, 984f, 280f, 30f, ChargeGold), Image.FillMethod.Horizontal, 1);
+        parts.chargeText = Words("ChargeText", res, font, 1408f, 972f, 130f, 54f, 44, TextAnchor.MiddleRight, ChargeGold);
+        parts.chargeLabel = Words("ChargeLabel", res, font, 1552f, 1022f, 280f, 22f, 16, TextAnchor.MiddleRight, Cream);
         parts.chargeLabel.text = "CHARGE";
+        Box("MoveTab", res, white, 1846f, 944f, 30f, 30f, Ink);
+        Box("MoveTabCore", res, white, 1852f, 950f, 18f, 18f, Cream);
         for (int i = 0; i < 2; i++)
         {
-            Box("DashFrame" + i, v, lean, 1038f + i * 52f, 896f, 48f, 16f, Ink);
-            parts.dashPips[i] = Box("Dash" + i, v, lean, 1040f + i * 52f, 898f, 44f, 12f, Cream);
+            Box("DashFrame" + i, res, lean, 1584f + i * 46f, 946f, 44f, 26f, Ink);
+            parts.dashPips[i] = Box("Dash" + i, res, lean, 1588f + i * 46f, 950f, 36f, 18f, Cream);
         }
-        // the sprint bar beside the dash charges, so the two things that move the player sit together.
-        // The space over the health bar is kept for the shield bar.
-        Box("SprintFrame", v, lean, 1142f, 896f, 190f, 16f, Ink);
-        Box("SprintTrack", v, lean, 1144f, 898f, 186f, 12f, InkDeep);
-        parts.sprintFill = Fill(Box("SprintFill", v, lean, 1144f, 898f, 186f, 12f, Cream), Image.FillMethod.Horizontal, 0);
+        // the sprint bar beside the dash charges, so the two things that move the player sit together
+        Box("SprintFrame", res, lean, 1678f, 945f, 162f, 28f, Ink);
+        Box("SprintTrack", res, lean, 1684f, 950f, 150f, 18f, new Color(0.082f, 0.071f, 0.09f, 0.7f));
+        parts.sprintFill = Fill(Box("SprintFill", res, lean, 1684f, 950f, 150f, 18f, Cream), Image.FillMethod.Horizontal, 1);
+
+        // ---- the experience bar along the bottom, under the action set, with the level at its ends.
+        // Experience is not earned yet, so the bar is in its place and empty
+        Box("XpFrame", xpLayer, lean, 596f, 1056f, 728f, 16f, Ink);
+        Box("XpTrack", xpLayer, lean, 600f, 1059f, 720f, 10f, new Color(0.082f, 0.071f, 0.09f, 0.7f));
+        parts.xpFill = Fill(Box("XpFill", xpLayer, lean, 600f, 1059f, 720f, 10f, Cream), Image.FillMethod.Horizontal, 0);
+        parts.xpFill.fillAmount = 0f;
+        parts.xpLevel = Words("Level", xpLayer, font, 536f, 1050f, 52f, 28f, 22, TextAnchor.MiddleRight, Cream);
+        parts.xpNext = Words("Next", xpLayer, font, 1332f, 1050f, 52f, 28f, 22, TextAnchor.MiddleLeft, new Color(0.725f, 0.69f, 0.635f, 1f));
+
+        // ---- buffs at the top right and debuffs at the top left: six rows each, a name and the seconds left.
+        // A cream edge marks a buff and a red one a debuff, and so does the side of the screen
+        for (int side = 0; side < 2; side++)
+        {
+            RectTransform effects = side == 0 ? buffLayer : debuffLayer;
+            float x0 = side == 0 ? 1590f : 30f;
+            for (int i = 0; i < 6; i++)
+            {
+                Image back = Box("Row" + i, effects, white, x0, 40f + i * 33f, 300f, 30f, new Color(0.122f, 0.106f, 0.133f, 0.78f));
+                Box("Edge", back.transform, white, 0f, 0f, 5f, 30f, side == 0 ? Cream : HurtRed);
+                Text rowName = Words("Name", back.transform, font, 12f, 0f, 214f, 30f, 17, TextAnchor.MiddleLeft, Cream);
+                Text rowTime = Words("Time", back.transform, font, 230f, 0f, 62f, 30f, 17, TextAnchor.MiddleRight, side == 0 ? Cream : HurtRed);
+                if (side == 0)
+                {
+                    parts.buffRows[i] = back.gameObject;
+                    parts.buffNames[i] = rowName;
+                    parts.buffTimes[i] = rowTime;
+                }
+                else
+                {
+                    parts.debuffRows[i] = back.gameObject;
+                    parts.debuffNames[i] = rowName;
+                    parts.debuffTimes[i] = rowTime;
+                }
+                back.gameObject.SetActive(false);
+            }
+        }
 
         // the action bar: the high row is the main arm and the low row is the off arm
         // in VR EwHud hides the keyboard's slots one by one, so the action bar itself stays a part
@@ -1191,10 +1262,10 @@ public static partial class EwProvingGroundBuilder
         parts.reticleCross[0].gameObject.SetActive(false);
         parts.reticleCross[1].gameObject.SetActive(false);
 
-        // damage you take: four numbers by the health bar
+        // damage you take: four numbers over the health bar
         for (int i = 0; i < 4; i++)
         {
-            Text taken = Words("Taken" + i, v, strike, 620f + i * 96f, 826f, 140f, 60f, 50, TextAnchor.MiddleCenter, HurtRed);
+            Text taken = Words("Taken" + i, v, strike, 60f + i * 96f, 872f, 140f, 60f, 50, TextAnchor.MiddleCenter, HurtRed);
             Material onTop = OnTop();
             if (onTop != null) taken.material = onTop;
             parts.takenRoots[i] = taken.rectTransform;
@@ -1209,11 +1280,13 @@ public static partial class EwProvingGroundBuilder
         meter.horizontalOverflow = HorizontalWrapMode.Wrap;
 
         // the five parts, each with the box that edit mode outlines and the name on its chip
-        RectTransform[] layers = { v, actionRect, holdLayer, messages, right, raidLayer, partyLayer, gridLayer };
-        string[] names = { "VITALS", "ACTION BAR", "HOLD BAR", "MESSAGES", "COMBAT METER", "RAID BOSS", "PARTY FRAMES", "RAID FRAMES" };
-        float[,] boxes = { { 390f, 880f, 1150f, 66f }, { 396f, 948f, 1128f, 108f }, { 790f, 668f, 340f, 64f }, { 460f, 730f, 1000f, 90f }, { 0f, 0f, 300f, 320f },
-            { 470f, 90f, 980f, 266f }, { 20f, 292f, 308f, 296f }, { 20f, 596f, 308f, 186f } };
-        for (int i = 0; i < 8; i++)
+        // The first eight keep their numbers, so a layout saved before the rebuild still fits; the last four are new
+        RectTransform[] layers = { v, actionRect, holdLayer, messages, right, raidLayer, partyLayer, gridLayer, res, xpLayer, buffLayer, debuffLayer };
+        string[] names = { "VITALS", "ACTION BAR", "HOLD BAR", "MESSAGES", "COMBAT METER", "RAID BOSS", "PARTY FRAMES", "RAID FRAMES", "RESOURCE", "EXPERIENCE", "BUFFS", "DEBUFFS" };
+        float[,] boxes = { { 36f, 866f, 484f, 160f }, { 396f, 948f, 1128f, 108f }, { 790f, 668f, 340f, 64f }, { 460f, 730f, 1000f, 90f }, { 0f, 0f, 300f, 320f },
+            { 470f, 90f, 980f, 266f }, { 20f, 292f, 308f, 296f }, { 20f, 596f, 308f, 186f },
+            { 1400f, 936f, 484f, 110f }, { 530f, 1046f, 860f, 30f }, { 1584f, 34f, 312f, 208f }, { 24f, 34f, 312f, 208f } };
+        for (int i = 0; i < 12; i++)
         {
             RectTransform layer = layers[i];
             float bx = boxes[i, 0], by = boxes[i, 1], bw = boxes[i, 2], bh = boxes[i, 3];
@@ -1224,6 +1297,15 @@ public static partial class EwProvingGroundBuilder
             parts.editHalf[i] = new Vector2(bw * 0.5f, bh * 0.5f);
             parts.editNames[i] = names[i];
         }
+        // The display is a projection in front of the player: the parts at the sides lean away toward the middle of
+        // the view, as if it were wrapped around them. Each turns about its own middle, so edit mode moves it as before
+        v.localRotation = Quaternion.Euler(0f, -14f, 0f);
+        partyLayer.localRotation = Quaternion.Euler(0f, -10f, 0f);
+        gridLayer.localRotation = Quaternion.Euler(0f, -10f, 0f);
+        debuffLayer.localRotation = Quaternion.Euler(0f, -10f, 0f);
+        res.localRotation = Quaternion.Euler(0f, 14f, 0f);
+        right.localRotation = Quaternion.Euler(0f, 10f, 0f);
+        buffLayer.localRotation = Quaternion.Euler(0f, 10f, 0f);
         BuildEditUi(rect, font, white, parts);
         // the display draws over everything, so the sword, the revolvers or a wall never hide it
         Material hudOnTop = OnTop();

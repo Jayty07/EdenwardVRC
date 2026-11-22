@@ -303,7 +303,7 @@ public static partial class EwProvingGroundBuilder
             Box("ShieldTrack", frame, lean, 80f, y + 35f, 226f, 7f, InkDeep);
             parts.partyShield[i] = Fill(Box("Shield", frame, lean, 80f, y + 35f, 226f, 7f, shield), Image.FillMethod.Horizontal, 0);
             Box("HealthTrack", frame, lean, 80f, y + 45f, 226f, 12f, InkDeep);
-            parts.partyHealth[i] = Fill(Box("Health", frame, lean, 80f, y + 45f, 226f, 12f, HealthGreen), Image.FillMethod.Horizontal, 0);
+            parts.partyHealth[i] = Fill(Box("Health", frame, lean, 80f, y + 45f, 226f, 12f, HealthRed), Image.FillMethod.Horizontal, 0);
             parts.partyTicks[i] = HealthTicks(frame, 80f, y + 45f, 226f, 12f, 20, 2, 2f, 3f);
             parts.partyFrames[i] = frame.gameObject;
         }

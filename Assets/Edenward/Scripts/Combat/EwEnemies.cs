@@ -1682,6 +1682,23 @@ public class EwEnemies : UdonSharpBehaviour
         else SendCustomNetworkEvent(NetworkEventTarget.Owner, nameof(NetInterrupt), i);
     }
 
+    /// <summary>For the display and the Effects page: the stacks of Shredded on this client's player, and the seconds they last.</summary>
+    public int _Shredded()
+    {
+        return Time.time < shreddedUntil ? shredded : 0;
+    }
+
+    public float _ShreddedLeft()
+    {
+        return shreddedUntil - Time.time;
+    }
+
+    /// <summary>The stacks of Feedback on this client's player.</summary>
+    public int _Feedback()
+    {
+        return feedback;
+    }
+
     /// <summary>A copied mark has hit this client's player while it belonged to someone else: they are marked next.</summary>
     public void _SendCopied()
     {

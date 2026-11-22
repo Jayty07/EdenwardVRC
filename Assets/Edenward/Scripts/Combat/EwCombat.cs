@@ -332,6 +332,12 @@ public class EwCombat : UdonSharpBehaviour
     private bool echoHeals;                   // the next echo heals, and lands this many times
     private int echoPulses = 1;
     private int hasteAb;                      // the party haste last used, for the Effects page
+    private float hudEffectsAt;               // when the display's buffs and debuffs are next filled
+    private string[] hudFxNames;
+    private string[] hudFxWords;
+    private float[] hudFxLeft;
+    private bool[] hudFxBad;
+    private int[] hudFxSource;
     private int dodgeStreak;                  // the Shade: hits taken in its stance since it last dodged one
     private bool sureHit;                     // the hit being taken cannot be dodged or deflected
     private int comboStep;                    // desktop: the Shade's five-hit claw combo, and when its last hit landed
@@ -562,6 +568,22 @@ public class EwCombat : UdonSharpBehaviour
         TickWheels();
         telegraphs._Tick();
         if (ui != null) ui._Tick();
+        if (ui != null && Time.time >= hudEffectsAt)
+        {
+            // the display's buffs, debuffs and experience bar, four times a second
+            hudEffectsAt = Time.time + 0.25f;
+            if (hudFxNames == null)
+            {
+                hudFxNames = new string[12];
+                hudFxWords = new string[12];
+                hudFxLeft = new float[12];
+                hudFxBad = new bool[12];
+                hudFxSource = new int[12];
+            }
+            int shown = _Effects(hudFxNames, hudFxWords, hudFxLeft, hudFxBad, hudFxSource);
+            ui._Effects(shown, hudFxNames, hudFxLeft, hudFxBad);
+            ui._Experience(0f, level);
+        }
         TickMeter();
         if (now >= hudAt)
         {
@@ -2944,6 +2966,17 @@ public class EwCombat : UdonSharpBehaviour
             n = Effect(n, names, words, left, harmful, source, "OVERHEATED", "The rifle and everything that builds Heat are stopped. Heat drops to 60 when it ends.", overheatUntil - now, true, weaponAttack[0]);
         if (now < burnedOutUntil && now >= hasteUntil)
             n = Effect(n, names, words, left, harmful, source, "BURNED OUT", "No party haste can reach you until it wears off.", burnedOutUntil - now, true, hasteAb);
+
+        if (enemies != null)
+        {
+            // what the raid bosses leave on a player
+            int shredded = enemies._Shredded();
+            if (shredded > 0)
+                n = Effect(n, names, words, left, harmful, source, "SHREDDED X" + shredded.ToString(), "The next Reap hits you " + Mathf.RoundToInt(shredded * EwTuning.SUNDER_STEP * 100f).ToString() + "% harder. Let another tank take it.", enemies._ShreddedLeft(), true, 0);
+            int feedback = enemies._Feedback();
+            if (feedback > 0)
+                n = Effect(n, names, words, left, harmful, source, "FEEDBACK X" + feedback.ToString(), "You take " + Mathf.RoundToInt(feedback * EwTuning.FEEDBACK_STEP * 100f).ToString() + "% more damage. Fifteen seconds on the Print Floor clears it.", -1f, true, 0);
+        }
 
         if (now < guardUntil && guardAb > 0)
             n = Effect(n, names, words, left, harmful, source, abName[guardAb].ToUpper(), Mathf.RoundToInt((1f - GuardLets(guardAb, guardCut)) * 100f).ToString() + (playerClass == EwClassData.SHADE && guardAb == EwAbilityTable.EVASION ? "% chance to dodge every hit." : "% less damage from everything."), guardUntil - now, false, guardAb);
