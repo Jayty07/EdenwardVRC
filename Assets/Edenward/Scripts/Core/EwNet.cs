@@ -93,8 +93,8 @@ public static class EwNet
         if (k == 0 || shapes < 2) return aim;
         // the golden angle keeps the later shapes from lining up
         float turn = (yawDeg + k * 137.5f) * Mathf.Deg2Rad;
-        float out = spread * Mathf.Sqrt((float)k / (shapes - 1));
-        return aim + new Vector3(Mathf.Sin(turn) * out, 0f, Mathf.Cos(turn) * out);
+        float reach = spread * Mathf.Sqrt((float)k / (shapes - 1));
+        return aim + new Vector3(Mathf.Sin(turn) * reach, 0f, Mathf.Cos(turn) * reach);
     }
 
     // Seconds from the start of a cast until its last shape has landed and any charge is over.
