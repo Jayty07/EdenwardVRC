@@ -1,0 +1,5 @@
+id,key,name,family,rank,level,armor,speed,radius,notice,reach,pips,phases,attacks,note
+0,mower,Mower,warden,minion,6,0,5,0.9,25,8,0,1,mow,Charges along a line in groups of four to six. Teaches: step out of a line
+1,pruner,Pruner,warden,standard,6,12,3.5,0.8,25,3.5,0,1,prune backswing,A cone sweep then a second cone a moment later. Teaches: read a cone and its follow-up
+2,sprinkler,Sprinkler,warden,standard,6,0,0,0.9,25,0,0,1,sprinkle mist_ring,Stands still and drops slow-filling circles from range. Teaches: keep moving and close the distance
+3,groundskeeper,Groundskeeper,warden,boss,7,24,3,1.4,25,4,2,2,hedge_trim mow_the_lawn second_pass restore overgrowth,The proving ground's boss. Repairs nearby machines unless its cast is broken. Teaches: use an interrupt

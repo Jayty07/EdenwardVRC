@@ -42,7 +42,7 @@
 | `Scripts/Core/EwGeo.cs` | Hit tests for the four telegraph shapes from section 10 |
 | `Scripts/Save/EwSave.cs` | The save record layout from section 22, with its field accessors |
 | `Scripts/Save/EwSaveStore.cs` | Loads, checks and writes the local player's save |
-| `Scripts/Dev/EwSelfTest.cs` | Runs 73 checks inside Udon and times one seal |
+| `Scripts/Dev/EwSelfTest.cs` | Runs 88 checks inside Udon and times one seal |
 | `Scripts/Dev/EwSaveDevPoke.cs` | A throwaway object that adds experience, to test saving |
 | `Scripts/Cutscene/EwCutsceneStationTest.cs` | The milestone 1 test of the dance-world station method |
 | `Scripts/Cutscene/EwCinePlayer.cs` | Plays a blockout cinematic on the cutscene screen, with a live camera on a hidden set, the black room and the fades |
@@ -53,7 +53,13 @@
 | `Scripts/Core/EwCombatMath.cs` | The size of a hit: weapon damage, Power, Armor, Tempo and Flow, from sections 10 and 12 |
 | `Scripts/Combat/EwTelegraphs.cs` | The telegraph pool: 64 projectors that are handed out and taken back |
 | `Scripts/Combat/EwCombat.cs` | The combat manager: input, the action set, casting, hits, the player's bars and the combat meter |
-| `Scripts/Combat/EwDummy.cs` | A training dummy: counts damage, attacks with a telegraph, can be interrupted, or is an ally to heal |
+| `Scripts/Combat/EwDummy.cs` | A training dummy: counts damage, attacks with a telegraph, can be interrupted, or is an ally to heal. With `Net` set it is the view of one real enemy |
+| `Scripts/Combat/EwEnemies.cs` | The enemy manager of a zone: the one synced object that carries every enemy. The instance master runs them; everyone else draws them |
+| `Scripts/Combat/EwPlayerState.cs` | Each player's synced state, on a VRChat PlayerObject: health, downed, longer casts, and the heals and revives other players send |
+| `Scripts/Combat/EwYardReset.cs` | The Reset post at the gate of the Warden yard |
+| `Scripts/Core/EwNet.cs` | How enemy state is packed into six numbers an enemy, and the shapes of an enemy's cast |
+| `Scripts/Data/EwEnemyTable.cs` | The enemy table. Generated from `Data/enemies.csv` and `Data/enemy_attacks.csv`: do not edit by hand |
+| `Editor/EwEnemyBuilder.cs` | The part of the proving ground builder that makes the Warden yard and the PlayerObject template |
 | `Shaders/EwTelegraph.shader`, `Shaders/EwTelegraphCore.cginc` | The telegraph shader, as a projector, and the picture it draws |
 | `Art/Telegraphs/*.png` | Twelve tiles, 32 by 32: an edge, a ground and a fill tile for each of the four sources |
 | `Editor/EwProvingGroundBuilder.cs` | The menu item that builds the proving ground in the open scene |
@@ -195,10 +201,10 @@ Then build the prototype again from the menu. The tools need Python 3 with numpy
 
 ## Test 5: the proving ground, first slice
 
-The Gunslinger against training dummies, on a grey-box field, with abilities on both arms and telegraphs in the game's PlayStation-era style. Everything here is local to each player: nothing is synced yet, so a second player sees their own dummies and not your casts. Enemy sync is a later step of milestone 2.
+The Gunslinger against training dummies, on a grey-box field, with abilities on both arms and telegraphs in the game's PlayStation-era style. The dummies are local to each player: a second player sees dummies of their own. The enemies that everyone sees the same are in the Warden yard, in Test 6.
 
 1. Open a new test scene with the VRCWorld prefab at the origin, apart from the cinematic's scene, since both builders put their object at the origin.
-2. Choose **Edenward > Build proving ground**. It makes `EwProvingGround`: a low-poly field of 64 m by 64 m, 64 telegraph projectors, seven dummies, the drawn display, 32 floating numbers and the combat manager. The materials and the ground's mesh go to `Assets/Edenward/Generated/ProvingGround`. The menu item also sets how Unity imports the twelve tiles and the interface's pictures in `Assets/Edenward/Art/UI`.
+2. Choose **Edenward > Build proving ground**. It makes `EwProvingGround`: a low-poly field 64 m wide and 190 m long, 64 telegraph projectors, the dummies, the Warden yard, the drawn display, 32 floating numbers and the combat manager. The materials and the ground's mesh go to `Assets/Edenward/Generated/ProvingGround`. The menu item also sets how Unity imports the twelve tiles and the interface's pictures in `Assets/Edenward/Art/UI`.
 3. Press Play. You stand on the flat west side of the field. The east side rolls, and along the north runs a slope of exactly 45 degrees. A second and a half after the start, movement becomes 50% faster than VRChat's own: 3 m a second walking, 6 running and 3 sideways, and jumps go twice as high. `MOVE_SPEED` and `JUMP_HEIGHT` in `Data/tuning.csv` set the two factors.
 
 **Sprint.** Move forward, within 45 degrees of where you face, for 1 second and you sprint by yourself, 40% faster than running. Out of combat sprint is unlimited. In combat it drains the sprint bar, the thin cream bar beside the dash charges: a full bar holds 6 seconds of sprint and fills again in 3 when you stop. A bar that runs dry turns red and sprint waits until it is a quarter full. The first line of the meter panel reads your ground speed and says SPRINT while you sprint, and the Console logs each time sprint starts or stops. Holding a shot ends a sprint. The numbers are `SPRINT_SPEED`, `SPRINT_DELAY`, `SPRINT_ANGLE`, `SPRINT_SECONDS`, `SPRINT_REFILL` and `SPRINT_RESUME` in `Data/tuning.csv`. The owner set the 1 second on 18 November 2026; the Fleet origin will shorten it by 1, so a Fleet player sprints at once.
@@ -435,13 +441,56 @@ Please report from VR: whether two flicks of the stick dash the way you flicked 
 
 ### What this slice leaves out
 
-- **Sync.** Other players do not see your casts, and every player has dummies of their own.
+- **Party sync.** The party and raid frames still show stand-in dummies. Party haste and other group buffs reach only their user.
 - **Real weapons, sights and the landing marker.** The pistols are blocks, only you see them, and a shot's telegraph starts at your feet and not at the muzzle.
 - **Sound, and the interface for systems not built yet.** Inventory, quests, the map, the group page, the gate board, the run summary, the vendor, the trade window, the kiosks and the character board come with their systems; they are on the design canvas only.
 - **Shield numbers and words like MISS and DODGE.** Nothing in the proving ground has a shield or dodges yet.
-- **Parts of some abilities.** Slows, marks, damage over time, cleansing and reviving are not built. Perimeter is in the table but not on a wheel, and Deadeye, Adrenal Round and Second Wind do only their damage or healing.
-- **Deaths.** A downed player stands up after 3 seconds, and a defeated dummy resets.
+- **Parts of some abilities.** Slows, marks, damage over time and cleansing are not built. Perimeter is in the table but not on a wheel, and Deadeye, Adrenal Round and Second Wind do only their damage or healing.
 - **Shields and items.** The test character's stats are typed in; tiers and the grid add to them.
+
+## Test 6: the Warden yard (code drop 31)
+
+Real enemies, run by the instance master and seen the same by everyone, and the first things players do to each other: heal, and revive. The rules are in the design document's Network specification tab. Build the proving ground again first: the yard, the outpost and the PlayerObject template are new, and the tablet says so until you do.
+
+South of the dummies the field now runs on, flat, for 120 m. Walk south from the start, past the raid boss dummy, to the gate: a turquoise pad (the outpost), a Reset post with a red cap, and a sign of test words.
+
+| Pack | Where | What it teaches |
+| --- | --- | --- |
+| Four Mowers | 26 m past the gate, to the right as you walk in | Each draws a lane, then drives its length. Step out of a line |
+| A Pruner | 30 m past the gate, to the left | A wide cone, then a second cone toward wherever you went. Read the follow-up |
+| A Sprinkler and a Pruner | 60 m past the gate | The Sprinkler stands still and drops three slow circles on you from 30 m. Close the distance: its Mist Ring leaves the ground beside it safe |
+| The Groundskeeper and two Mowers | 96 m past the gate | The boss. See below |
+
+**The Groundskeeper.** Two armor pips, two phases, and health for the number of players within 40 m when the fight starts.
+- **Hedge Trim** is a heavy cone at whoever it is fighting.
+- **Mow the Lawn** is five lanes across the arena with safe ground between them, and **Second Pass** follows at once in the gaps, so the safe ground swaps.
+- **Restore** has no shape to dodge. It starts when one of its Mowers is down or it is below 70% health. If the cast ends, its Mowers stand up at half health and it repairs 15% of its own. Two interrupts remove its armor pips and a third breaks the cast, which leaves it Exposed for 4 seconds: it stands still and takes 50% more.
+- **Overgrowth**, below half health, is a wide ring: stand beside it or far away.
+- After 2 minutes 30 seconds its hits grow by 5% every 10 seconds.
+
+**Alone, in the editor or one client:**
+1. Walk toward the Mowers. At 25 m all four turn red on their plates and come for you. Their lanes fill for 1.6 s. Stand in one and you are hit; step out and the Mower drives past.
+2. Defeat one. It disappears, and returns after 60 to 120 seconds once nobody is within 20 m. The Reset post puts everything back at once.
+3. Run 45 m from where a pack stood guard and it gives up: the plates say Walking back, nothing can hit them, and they are whole again when they arrive.
+4. Let something down you. You cannot move, the display says DOWNED, and after 20 seconds you are reprinted on the outpost pad at full health. The pack resets, because nobody is left to fight.
+5. Fight the Groundskeeper with a class that has an interrupt (the Gunslinger's Jolt Round) and break Restore.
+6. Read the sign at the gate: it names who runs the enemies, how many are fighting, and, on the master, how many KB a second it sends. Please send me that number from a Groundskeeper fight. The budget is 1 KB a second.
+
+**With two clients (Build and Test with 2 clients, on the Index PC):**
+1. Both see the same enemies in the same places, the same casts filling on the same clock, and the same health.
+2. Each client's hits count: both players' damage brings the health down, and the enemy turns on whoever has hurt it most. With Hold the Line on, the Vanguard holds it against a Gunslinger who out-damages them.
+3. A lane hits only the player who stands in it.
+4. As the Mender, hold a healing cone on the other player while they take damage: their health goes up on both screens.
+5. Let one player go down. A red marker stands over them with a countdown. With enemies still fighting within 40 m, only a Mender can revive: any other class is told so. In VR hold a hand on the downed player for 3 seconds; on desktop point at the marker and use the interact key, then stay within 3 m. With no fight near, any class can do it. The revived player stands up at half health.
+6. **Late join:** start a fight on client 1, then start client 2. It should see the fight as it is: positions, health, and a cast in flight part-filled.
+7. **Master handoff:** in the middle of a fight, close the first client. The sign on the second names it as the one running the enemies, nothing starts a new attack for 3 seconds, and the fight carries on.
+8. Longer casts of the other player show on your ground as outlines, and their heals in green. The Settings page's Ally telegraphs switch hides the outlines.
+
+**What to send me:** any Console error, as text; the sign's KB a second in a boss fight; and whatever looks different on the two screens.
+
+### Changing the enemies
+
+`Data/enemies.csv` has a row for each kind of enemy and `Data/enemy_attacks.csv` a row for each attack; the top of `Tools/data/bake.py` describes every column. Change a number, run `python3 Tools/data/bake.py`, and Unity picks it up. Where each enemy stands, and which pack it belongs to, is in `Editor/EwEnemyBuilder.cs`.
 
 ## The save layout
 
@@ -464,7 +513,8 @@ That is 6,004 bytes in all, against VRChat's limit of 100 KB. The character reco
 
 ## What comes next
 
-1. Fixes from your first run of drop 6, the shader first.
-2. Sync for casts and enemies: the network and authority specification, then enemy state from the instance master, master handoff and late joiners.
-3. The first real enemies, with movement and threat, and the downed and revive rules.
-4. The balance table loader, with the baked copy as the fallback.
+1. Fixes from your first import of drop 31, and the numbers from the two-client test.
+2. The stress scene: 20 simulated casters, to measure Udon time, projector cost and the master's bandwidth.
+3. First-pass sounds, with the rising tick as an enemy telegraph fills.
+4. Party sync: real party frames, and group buffs that reach the group.
+5. The balance table loader, with the baked copy as the fallback.

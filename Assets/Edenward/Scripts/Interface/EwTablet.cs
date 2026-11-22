@@ -264,7 +264,7 @@ public class EwTablet : UdonSharpBehaviour
     public const int PageEffects = 8;
 
     /// <summary>Raised whenever the builder has to make the tablet differently.</summary>
-    public const int Version = 19;
+    public const int Version = 20;
 
     private const string KeyMainArm = "ew_main_arm_right";
     private const string KeyPhoto = "ew_photosensitive";
@@ -1832,6 +1832,10 @@ public class EwTablet : UdonSharpBehaviour
             if (ui != null) ui.showNumbers = c == 0;
         }
         else if (k == EwSettingsData.PHOTO) SetPhoto(c == 1);
+        else if (k == EwSettingsData.ALLY_TELEGRAPHS)
+        {
+            if (combat != null) combat.allyShapes = c == 0;
+        }
         else if (k == EwSettingsData.TELEGRAPH_SET)
         {
             if (telegraphs != null) telegraphs.palette = c;

@@ -1,0 +1,11 @@
+key,name,shape,a,b,place,range,cast,recover,cooldown,power,weight,phase,count,gap,spread,flags,then,note
+mow,Mow,rect,14,2.4,self,13,1.6,1.5,5,2,1,0,1,0,0,charge,,A lane along the way it faces. As the lane lands the Mower drives its whole length
+prune,Prune,cone,6.5,100,self,6,1.8,0,6,3,1,0,1,0,0,,backswing,A wide cone in front of it
+backswing,Backswing,cone,6.5,100,self,0,0.9,1.2,0,3,0,0,1,0,0,,,The second cone: it turns to its target as the first lands and sweeps again
+sprinkle,Sprinkle,circle,3,0,target,30,3,1,4,2.5,3,0,3,0.6,5,,,Three slow circles: one under its target and two beside it that land one after another
+mist_ring,Mist Ring,ring,3.5,9,self,9,2.2,1,8,2.5,2,0,1,0,0,,,A ring around itself that leaves the ground beside it safe: come close
+hedge_trim,Hedge Trim,cone,8,80,self,7,2,1,6,5,4,0,1,0,0,,,The tank hit: a heavy cone at its target
+mow_the_lawn,Mow the Lawn,rect,30,3,self,30,2.6,0,18,4,3,0,5,0,6,centred,second_pass,Five lanes across the arena with safe ground between them
+second_pass,Second Pass,rect,30,3,self,0,1.8,1.5,0,4,0,0,5,0,6,centred offset,,The lanes between the first five: the safe ground swaps
+restore,Restore,none,0,0,self,60,5,1,25,0,5,0,1,0,0,repair,,The interrupt check: if the cast ends its fallen machines stand up at half health and it repairs itself
+overgrowth,Overgrowth,ring,5,16,self,16,3,1,14,4,4,2,1,0,0,,,Phase 2: a wide ring. Stand beside it or far away

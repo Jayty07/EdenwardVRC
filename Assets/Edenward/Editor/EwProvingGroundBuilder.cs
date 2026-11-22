@@ -11,8 +11,10 @@ using UnityEngine.UI;
 /// the combat manager.
 ///
 ///   EwProvingGround
-///     Ground                 a low-poly field, 64 m by 64 m: flat on the west side, rolling on
-///                            the east side, and a slope of exactly 45 degrees along the north
+///     Ground                 a low-poly field, 64 m wide: flat on the west side, rolling on
+///                            the east side, and a slope of exactly 45 degrees along the north.
+///                            South of the dummies it runs on, flat, as the Warden yard: 190 m in all
+///     Yard, PlayerState      the enemies the master runs, and each player's synced state (EwEnemyBuilder)
 ///     Dummies/...            each with EwDummy and a plate of words on a small canvas
 ///     Telegraphs             EwTelegraphs, and under it one object for each Projector
 ///     Hud                    a world-space canvas that EwCombat keeps in front of the player
@@ -35,7 +37,7 @@ public static partial class EwProvingGroundBuilder
     private const float Grid = 2f;                 // metres between the ground's vertices
     private const int CellsX0 = -16;               // the field runs from x = -32 ...
     private const int CellsX1 = 16;                // ... to x = 32
-    private const int CellsZ0 = -12;               // and from z = -24 ...
+    private const int CellsZ0 = -75;               // and from z = -150, the far end of the Warden yard ...
     private const int CellsZ1 = 20;                // ... to z = 40
 
     private const float ProjectorHeight = 20f;     // how far above a telegraph its projector hangs
@@ -360,9 +362,22 @@ public static partial class EwProvingGroundBuilder
             for (int i = 0; i < dummies.Length; i++) BuildPlate(dummyObjects[i], dummies[i], font);
             for (int i = 0; i < dummies.Length; i++) EditorUtility.SetDirty(dummies[i]);
 
+            // the Warden yard: real enemies, run by the instance master. The combat manager sees each one as one more thing to hit
+            EwDummy[] wardenViews;
+            Transform outpost;
+            EwEnemies yard = BuildYard(root.transform, font, telegraphs, out wardenViews, out outpost);
+            EwDummy[] targets = new EwDummy[dummies.Length + wardenViews.Length];
+            for (int i = 0; i < dummies.Length; i++) targets[i] = dummies[i];
+            for (int i = 0; i < wardenViews.Length; i++) targets[dummies.Length + i] = wardenViews[i];
+
             EwCombat combat = combatObject.AddUdonSharpComponent<EwCombat>();
             combat.telegraphs = telegraphs;
-            combat.dummies = dummies;
+            combat.dummies = targets;
+            combat.enemies = yard;
+            combat.reprintPoint = outpost;
+            yard.combat = combat;
+            EditorUtility.SetDirty(yard);
+            BuildPlayerState(root.transform, font, combat, telegraphs);
             combat.hud = hud.transform;
             combat.barText = barText;
             combat.statusText = statusText;
@@ -486,15 +501,16 @@ public static partial class EwProvingGroundBuilder
 
         EditorSceneManager.MarkSceneDirty(root.scene);
         Selection.activeGameObject = root;
-        Debug.Log("[Edenward] Proving ground built: a 64 m field, " + count + " telegraph projectors (" + SmallCount + " small, " + LargeCount
-            + " large), 7 dummies, two placeholder revolvers, the main arm switch, the drawn display and 32 floating numbers. " + added + " Press Play: the left mouse button fires Quick Draw.");
+        Debug.Log("[Edenward] Proving ground built: a 64 m by 190 m field, " + count + " telegraph projectors (" + SmallCount + " small, " + LargeCount
+            + " large), the dummies, the Warden yard with ten enemies, two placeholder revolvers, the main arm switch, the drawn display and 32 floating numbers. " + added + " Press Play: the left mouse button fires Quick Draw.");
     }
 
     // ---- the ground ------------------------------------------------------------
     /// <summary>
     /// The height of the test ground before it is cut into flat triangles: flat for x below 0,
     /// rolling beyond x = 8, and a slope of exactly 45 degrees for z from 30 to 36.
-    /// Tools/telegraph/tele.py has the same formula as ground_smooth.
+    /// Tools/telegraph/tele.py has the same formula as ground_smooth, for z from -24 up.
+    /// South of that the hills die away over 6 m, and the Warden yard beyond z = -30 is flat.
     /// </summary>
     private static float Smooth(float x, float z)
     {
@@ -503,7 +519,8 @@ public static partial class EwProvingGroundBuilder
         float u = Mathf.Clamp01(x / 8f);
         float blend = u * u * (3f - 2f * u);
         float ramp = Mathf.Clamp(z - 30f, 0f, 6f);
-        return hills * blend + ramp;
+        float south = Mathf.Clamp01((z + 30f) / 6f);
+        return hills * blend * south + ramp;
     }
 
     /// <summary>The height of the ground's mesh at a point: the triangle under it.</summary>

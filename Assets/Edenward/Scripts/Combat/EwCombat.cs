@@ -26,9 +26,14 @@ using VRC.Udon.Common;
 ///   - tests the player's own position against the dummies' telegraphs as they land;
 ///   - counts damage, healing and damage taken for the current fight and the last one.
 ///
-/// What it leaves for later steps: nothing is synced, so other players do not see these
-/// casts and every player has dummies of their own. There are no weapons in the hands, no
-/// sounds, no damage numbers in the world and no enemies that move.
+/// What is synced, since code drop 31: the enemies of the Warden yard are run by the instance
+/// master through the enemy manager (EwEnemies), and this manager sends the local player's hits
+/// to it; each player's health, downed state and longer casts go to the others through their
+/// player object (EwPlayerState), which also carries heals and revives between players. The
+/// training dummies stay local: every player has dummies of their own.
+///
+/// What it leaves for later steps: there are no sounds, parties are not synced, and the
+/// weapons in a player's hands are seen only by that player.
 ///
 /// Every number comes from Data/abilities.csv and Data/tuning.csv through the baked tables,
 /// or from the test character's fields below.
@@ -38,7 +43,13 @@ public class EwCombat : UdonSharpBehaviour
 {
     [Header("Parts")]
     public EwTelegraphs telegraphs;
+    [Tooltip("Everything an ability can hit or heal: the training dummies, and the view of each enemy of the enemy manager.")]
     public EwDummy[] dummies;
+    [Tooltip("The enemy manager of this zone, which the instance master runs. Empty for a scene with dummies only.")]
+    public EwEnemies enemies;
+    [Tooltip("The nearest outpost: where a downed player who was not revived is reprinted. Empty, and they stand up where they fell.")]
+    public Transform reprintPoint;
+    [HideInInspector] public bool allyShapes = true;      // the Settings page: other players' attacks are drawn as outlines
     [Tooltip("The display's root. It follows the view on desktop and sits in front of the chest in VR.")]
     public Transform hud;
     public Text barText;
@@ -243,6 +254,10 @@ public class EwCombat : UdonSharpBehaviour
     private Vector2 flickWay;
     private bool downed;
     private float downedUntil;
+    // every player's synced state, the local player's among them
+    private EwPlayerState[] roster;
+    private int rosterCount;
+    private EwPlayerState myState;
     private float lastCombat = -100f;
     private float walkSpeed;
     private float runSpeed;
@@ -538,6 +553,8 @@ public class EwCombat : UdonSharpBehaviour
         TickChannel();
         TickCasts();
         TickDummies();
+        if (enemies != null) enemies._Tick(dt);
+        TickRoster();
         TickWheels();
         telegraphs._Tick();
         if (ui != null) ui._Tick();
@@ -739,7 +756,7 @@ public class EwCombat : UdonSharpBehaviour
             for (int i = 0; i < dummies.Length; i++)
             {
                 EwDummy d = dummies[i];
-                if (done[i] || d == null || d.disposition == EwDummy.Friendly) continue;
+                if (done[i] || d == null || d.away || d.disposition == EwDummy.Friendly) continue;
                 Vector3 p = d.transform.position;
                 if (!EwGeo.Contains(shape, p, at, yaw, a, b, d.radius)) continue;
                 float dx = p.x - at.x;
@@ -1392,12 +1409,7 @@ public class EwCombat : UdonSharpBehaviour
 
         if (downed)
         {
-            if (now >= downedUntil)
-            {
-                downed = false;
-                health = maxHealth;
-                Say("On your feet");
-            }
+            if (now >= downedUntil) Reprint();
         }
         else if (!inCombat && health < maxHealth)
         {
@@ -1437,6 +1449,143 @@ public class EwCombat : UdonSharpBehaviour
         {
             dashCharges += dt * gridDash / EwTuning.DASH_RECHARGE;
             if (dashCharges > EwTuning.DASH_CHARGES) dashCharges = EwTuning.DASH_CHARGES;
+        }
+    }
+
+    // ---- downed players, revival and the other players (section 10) ----
+
+    /// <summary>Nobody revived the player in time: they are reprinted at the nearest outpost, whole. The walk back is the only cost.</summary>
+    private void Reprint()
+    {
+        downed = false;
+        health = maxHealth;
+        me.Immobilize(false);
+        if (reprintPoint != null)
+        {
+            me.TeleportTo(reprintPoint.position, reprintPoint.rotation);
+            Say("Reprinted at the outpost");
+        }
+        else
+        {
+            Say("On your feet");
+        }
+    }
+
+    /// <summary>From the player's own state object: another player revived them where they fell.</summary>
+    public void _Revived(string by)
+    {
+        if (!ready || !downed) return;
+        downed = false;
+        health = maxHealth * EwTuning.REVIVE_HEALTH;
+        me.Immobilize(false);
+        InCombat();
+        Say("Revived by " + by);
+    }
+
+    /// <summary>From the player's own state object: another player's heal reached them.</summary>
+    public void _HealedBy(float amount, string by)
+    {
+        if (!ready || downed || amount <= 0f) return;
+        float room = maxHealth - health;
+        if (room <= 0f) return;
+        health += amount < room ? amount : room;
+        if (ui != null) ui._Healed(Feet(), amount < room ? amount : room, false);
+    }
+
+    /// <summary>From the enemy manager: an enemy's attack landed on the local player.</summary>
+    public void _EnemyHit(float raw, int attackerLevel, string attacker, Vector3 from)
+    {
+        if (!ready) return;
+        TakeHit(raw, attackerLevel, attacker, from);
+    }
+
+    public bool _Downed()
+    {
+        return downed;
+    }
+
+    /// <summary>How much threat each point of the local player's damage makes: triple in a tank stance.</summary>
+    public float _ThreatScale()
+    {
+        return stance ? EwTuning.THREAT_TANK : 1f;
+    }
+
+    /// <summary>A player's state object adds itself here as VRChat makes it.</summary>
+    public void _Join(EwPlayerState s)
+    {
+        if (s == null) return;
+        if (roster == null) roster = new EwPlayerState[100];
+        for (int k = 0; k < rosterCount; k++)
+        {
+            if (roster[k] == s) return;
+        }
+        if (rosterCount >= roster.Length) return;
+        roster[rosterCount] = s;
+        rosterCount++;
+        if (s._IsMine()) myState = s;
+    }
+
+    private EwPlayerState PlayerStateOf(int playerId)
+    {
+        for (int k = 0; k < rosterCount; k++)
+        {
+            EwPlayerState s = roster[k];
+            if (s != null && s._PlayerId() == playerId) return s;
+        }
+        return null;
+    }
+
+    /// <summary>Whether that player is downed. The enemy manager drops a downed player's threat.</summary>
+    public bool _PlayerDown(int playerId)
+    {
+        if (Utilities.IsValid(me) && playerId == me.playerId) return downed;
+        EwPlayerState s = PlayerStateOf(playerId);
+        return s != null && s._Downed();
+    }
+
+    /// <summary>Whether that player is out of an enemy's sight: downed, or a Shade in stealth.</summary>
+    public bool _PlayerOut(int playerId)
+    {
+        if (Utilities.IsValid(me) && playerId == me.playerId) return downed || stealthed;
+        EwPlayerState s = PlayerStateOf(playerId);
+        return s != null && (s._Downed() || s._Hidden());
+    }
+
+    /// <summary>That player's class, as EwClassData numbers them. -1 when it is not known.</summary>
+    public int _ClassOfPlayer(int playerId)
+    {
+        if (Utilities.IsValid(me) && playerId == me.playerId) return playerClass;
+        EwPlayerState s = PlayerStateOf(playerId);
+        return s != null ? s._Class() : -1;
+    }
+
+    /// <summary>Whether a revive at that point is a battle revive: an enemy is fighting near it.</summary>
+    public bool _BattleAt(Vector3 point)
+    {
+        return enemies != null && enemies._FightNear(point, EwTuning.BATTLE_REVIVE_RANGE);
+    }
+
+    /// <summary>Once a frame: the local player's state goes out, and every other player's copy does its work here.</summary>
+    private void TickRoster()
+    {
+        if (roster == null) return;
+        if (myState != null)
+        {
+            myState._Set(playerClass, level, maxHealth > 0f ? Mathf.Clamp01(health / maxHealth) : 0f, maxHealth, downed, stealthed, now - lastCombat < EwTuning.COMBAT_TIMEOUT);
+        }
+        for (int k = 0; k < rosterCount; k++)
+        {
+            EwPlayerState s = roster[k];
+            if (s == null || !s._Valid())
+            {
+                // that player has left: the last entry takes the place
+                rosterCount--;
+                roster[k] = roster[rosterCount];
+                roster[rosterCount] = null;
+                k--;
+                continue;
+            }
+            s._Tick(now);
         }
     }
 
@@ -1869,7 +2018,7 @@ public class EwCombat : UdonSharpBehaviour
 
     private bool MarkLive()
     {
-        return markTarget != null && now < markUntil && markTarget.disposition != EwDummy.Friendly;
+        return markTarget != null && !markTarget.away && now < markUntil && markTarget.disposition != EwDummy.Friendly;
     }
 
     private Vector3 MarkSpot()
@@ -2123,6 +2272,7 @@ public class EwCombat : UdonSharpBehaviour
             health = 0f;
             downed = true;
             downedUntil = now + EwTuning.DOWNED_SECONDS;
+            me.Immobilize(true);          // a downed player stays where they fell, so an ally can find them
             CancelHold();
             CloseWheel(0, false);
             CloseWheel(1, false);
@@ -2467,6 +2617,8 @@ public class EwCombat : UdonSharpBehaviour
         float castTime = abCast[ab] * (Has(EwGridData.QUICK_CAST) ? 0.85f : 1f);      // Quick Cast, on the grid
         if (now < hasteUntil) castTime /= 1.3f;                                          // party haste
         telegraphs._Timed(t, castTime, stay);
+        // a cast long enough to read is shown to the other players, as an ally's outline or a heal
+        if (myState != null && castTime >= EwTuning.ALLY_CAST_MIN) myState._Cast(abShape[ab], heals, at, yaw, abA[ab] * sizeA, abB[ab] * sizeB, castTime);
 
         // a finisher, Bury the Blade, spends all of it, not only what it costs
         bool finisher = (abFlags[ab] & EwAbilityTable.FLAG_FINISHER) != 0;
@@ -2621,7 +2773,7 @@ public class EwCombat : UdonSharpBehaviour
         for (int i = 0; i < dummies.Length; i++)
         {
             EwDummy d = dummies[i];
-            if (d == null || d.disposition == EwDummy.Friendly || !d.gameObject.activeInHierarchy) continue;
+            if (d == null || d.away || d.disposition == EwDummy.Friendly || !d.gameObject.activeInHierarchy) continue;
             Vector3 p = d.transform.position;
             float dx = p.x - at.x;
             float dz = p.z - at.z;
@@ -2863,10 +3015,26 @@ public class EwCombat : UdonSharpBehaviour
             for (int i = 0; i < dummies.Length; i++)
             {
                 EwDummy d = dummies[i];
-                if (d == null || d.disposition != EwDummy.Friendly) continue;
+                if (d == null || d.away || d.disposition != EwDummy.Friendly) continue;
                 if (!EwGeo.Contains(shape, d.transform.position, at, yaw, a, b, d.radius)) continue;
                 Mend(d, ab, size);
                 reached++;
+            }
+            // and every other player in the shape: the healer works it out and the healed player's own client applies it
+            for (int k = 0; k < rosterCount; k++)
+            {
+                EwPlayerState other = roster[k];
+                if (other == null || other == myState || !other._Valid() || other._Downed()) continue;
+                Vector3 spot = other._Position();
+                if (!EwGeo.Contains(shape, spot, at, yaw, a, b, EwTuning.BODY_RADIUS)) continue;
+                float given = other._HealFrom(size);
+                reached++;
+                if (given <= 0f) continue;
+                if (ui != null) ui._Healed(spot, given, false);
+                InCombat();
+                fightHealing += given;
+                healingBy[ab] += given;
+                if (enemies != null) enemies._ReportHealing(given);
             }
             // The caster is healed by a heal that is placed or that surrounds them, not by a
             // line or a cone that starts at their own feet.
@@ -2880,6 +3048,7 @@ public class EwCombat : UdonSharpBehaviour
                 InCombat();
                 fightHealing += restored;
                 healingBy[ab] += restored;
+                if (enemies != null) enemies._ReportHealing(restored);
                 reached++;
             }
         }
@@ -2890,7 +3059,7 @@ public class EwCombat : UdonSharpBehaviour
             for (int i = 0; i < dummies.Length; i++)
             {
                 EwDummy d = dummies[i];
-                if (d == null || d.disposition == EwDummy.Friendly) continue;
+                if (d == null || d.away || d.disposition == EwDummy.Friendly) continue;
                 Vector3 p = d.transform.position;
                 if (!EwGeo.Contains(shape, p, at, yaw, a, b, d.radius)) continue;
                 float dx = p.x - at.x;
@@ -2913,7 +3082,7 @@ public class EwCombat : UdonSharpBehaviour
             for (int i = 0; i < dummies.Length; i++)
             {
                 EwDummy d = dummies[i];
-                if (d == null || d.disposition == EwDummy.Friendly) continue;
+                if (d == null || d.away || d.disposition == EwDummy.Friendly) continue;
                 if (!EwGeo.Contains(shape, d.transform.position, at, yaw, a, b, d.radius)) continue;
                 Strike(d, ab, size, interrupts);
                 reached++;
@@ -3006,6 +3175,7 @@ public class EwCombat : UdonSharpBehaviour
         InCombat();
         fightHealing += restored;
         healingBy[ab] += restored;
+        if (enemies != null) enemies._ReportHealing(restored);
     }
 
     // =====================================================================================
@@ -3142,7 +3312,7 @@ public class EwCombat : UdonSharpBehaviour
     private void GridOnBreak(EwDummy d, int ab)
     {
         float extra = EwTuning.EXPOSED_SECONDS * gridExposure + (Has(EwGridData.EXPOSE_WEAKNESS) ? 2f : 0f);
-        if (extra > 0f) d.exposedUntil += extra;
+        if (extra > 0f) d._ExposedLonger(extra);
         if (Has(EwGridData.BREAKAWAY) && ab > 0 && ab < abilities && readyAt[ab] > now) readyAt[ab] = now + (readyAt[ab] - now) * 0.7f;
         if (Has(EwGridData.CLEAN_GETAWAY))
         {

@@ -109,7 +109,126 @@ def in_rect(px, pz, ox, oz, yaw_deg, length, width):
     return 0.0 <= along <= length and abs(side) <= width * 0.5
 
 
+# ---- EwNet: how enemy state is packed for the network, and the shapes of an enemy's cast ----
+
+STEP = 0.02
+
+
+def to_i32(x):
+    x &= 0xFFFFFFFF
+    return x - (1 << 32) if x & 0x80000000 else x
+
+
+def unity_round(x):
+    """Mathf.RoundToInt rounds a half to the even number, as Python's round does."""
+    return int(round(x))
+
+
+def pack_a(state, pips, cast, group, enrage, yaw_deg):
+    yaw = unity_round((yaw_deg % 360.0) / 360.0 * 4096.0) & 4095
+    return (state & 7) | ((pips & 3) << 3) | ((cast & 15) << 5) | ((group & 63) << 9) | ((enrage & 15) << 15) | (yaw << 19)
+
+
+def unpack_a(a):
+    return (a & 7, (a >> 3) & 3, (a >> 5) & 15, (a >> 9) & 63, (a >> 15) & 15, ((a >> 19) & 4095) * 360.0 / 4096.0)
+
+
+def pack_health(share, target_id):
+    h = unity_round(min(1.0, max(0.0, share)) * 65535.0)
+    t = 0 if target_id < 0 else min(target_id + 1, 32767)
+    return h | (t << 16)
+
+
+def unpack_health(v):
+    return ((v & 65535) / 65535.0, ((v >> 16) & 32767) - 1)
+
+
+def pack_point(x, z):
+    ix = min(32767, max(-32768, unity_round(x / STEP)))
+    iz = min(32767, max(-32768, unity_round(z / STEP)))
+    return to_i32((ix & 65535) + iz * 65536)
+
+
+def unpack_point(v):
+    low = v & 65535
+    x = low - 65536 if low >= 32768 else low
+    return (x * STEP, ((v - low) // 65536) * STEP)
+
+
+FLAG_CHARGE, FLAG_REPAIR, FLAG_CENTRED, FLAG_OFFSET = 1, 2, 4, 8
+SHAPE_RECT = 2
+
+
+def shape_origin(shape, shapes, spread, flags, a, k, aim, yaw_deg):
+    """Where shape k of a cast starts: (x, z)."""
+    ax, az = aim
+    fx, fz = forward(yaw_deg)
+    if shape == SHAPE_RECT:
+        rx, rz = fz, -fx
+        side = (k - (shapes - 1) * 0.5) * spread
+        if flags & FLAG_OFFSET:
+            side += spread * 0.5
+        x, z = ax + rx * side, az + rz * side
+        if flags & FLAG_CENTRED:
+            x, z = x - fx * a * 0.5, z - fz * a * 0.5
+        return (x, z)
+    if k == 0 or shapes < 2:
+        return (ax, az)
+    turn = math.radians(yaw_deg + k * 137.5)
+    out = spread * math.sqrt(k / (shapes - 1))
+    return (ax + math.sin(turn) * out, az + math.cos(turn) * out)
+
+
+def net_checks():
+    # every field survives packing, at its largest and smallest
+    for state, pips, cast, group, enrage, yaw in ((0, 0, 0, 1, 0, 0.0), (3, 3, 15, 63, 15, 359.9), (1, 2, 4, 5, 7, 123.4), (2, 0, 9, 40, 1, -90.0)):
+        a = pack_a(state, pips, cast, group, enrage, yaw)
+        assert 0 <= a < (1 << 31), a
+        got = unpack_a(a)
+        assert got[:5] == (state, pips, cast, group, enrage), (got, state, pips, cast, group, enrage)
+        want = yaw % 360.0
+        assert min(abs(got[5] - want), 360.0 - abs(got[5] - want)) <= 360.0 / 4096.0 / 2 + 1e-9, (got[5], want)
+    for share, target in ((1.0, -1), (0.0, 0), (0.5, 7), (0.123, 32000), (0.999, 99999)):
+        v = pack_health(share, target)
+        assert 0 <= v < (1 << 31)
+        s, t = unpack_health(v)
+        assert abs(s - share) <= 0.5 / 65535 + 1e-9
+        assert t == (target if target < 32767 else 32766) or (target < 0 and t == -1), (t, target)
+    for x, z in ((0.0, 0.0), (12.34, -56.78), (-0.02, 0.02), (-150.0, 31.99), (655.34, -655.36), (-655.36, 655.34)):
+        v = pack_point(x, z)
+        assert -(1 << 31) <= v < (1 << 31)
+        gx, gz = unpack_point(v)
+        assert abs(gx - x) <= STEP / 2 + 1e-9 and abs(gz - z) <= STEP / 2 + 1e-9, ((x, z), (gx, gz))
+    # the Groundskeeper's lanes: five lanes 6 m apart and 3 m wide leave 3 m of safe ground between them,
+    # and the second pass, shifted by half the spread, covers exactly that ground
+    first = [shape_origin(SHAPE_RECT, 5, 6.0, FLAG_CENTRED, 30.0, k, (0.0, 0.0), 0.0) for k in range(5)]
+    second = [shape_origin(SHAPE_RECT, 5, 6.0, FLAG_CENTRED | FLAG_OFFSET, 30.0, k, (0.0, 0.0), 0.0) for k in range(5)]
+    assert [round(p[0], 6) for p in first] == [-12.0, -6.0, 0.0, 6.0, 12.0] and all(abs(p[1] + 15.0) < 1e-9 for p in first)
+    assert [round(p[0], 6) for p in second] == [-9.0, -3.0, 3.0, 9.0, 15.0]
+    for x in (-9.0, -3.0, 3.0, 9.0):          # the middle of each safe strip of the first pass
+        assert not any(in_rect(x, 0.0, o[0], o[1], 0.0, 30.0, 3.0) for o in first)
+        assert any(in_rect(x, 0.0, o[0], o[1], 0.0, 30.0, 3.0) for o in second)
+    for x in (-12.0, -6.0, 0.0, 6.0, 12.0):   # and where the first pass landed is safe in the second
+        assert any(in_rect(x, 0.0, o[0], o[1], 0.0, 30.0, 3.0) for o in first)
+        assert not any(in_rect(x, 0.0, o[0], o[1], 0.0, 30.0, 3.0) for o in second)
+    # the Sprinkler's three circles: the first under the target, the others no farther than the spread
+    circles = [shape_origin(0, 3, 5.0, 0, 3.0, k, (10.0, -20.0), 45.0) for k in range(3)]
+    assert circles[0] == (10.0, -20.0)
+    assert abs(math.hypot(circles[1][0] - 10.0, circles[1][1] + 20.0) - 5.0 * math.sqrt(0.5)) < 1e-9
+    assert abs(math.hypot(circles[2][0] - 10.0, circles[2][1] + 20.0) - 5.0) < 1e-9
+    print('EwNet: packing survives a round trip, and the lane and circle patterns are as designed')
+    print('\n-- network packing, for EwSelfTest --')
+    print('PackA(1, 2, 4, 5, 7, 123.4)   =', pack_a(1, 2, 4, 5, 7, 123.4))
+    print('PackA(3, 3, 15, 63, 15, 359.9)=', pack_a(3, 3, 15, 63, 15, 359.9))
+    print('PackHealth(0.5, 7)            =', pack_health(0.5, 7))
+    print('PackHealth(1, -1)             =', pack_health(1.0, -1))
+    print('PackPoint(12.34, -56.78)      =', pack_point(12.34, -56.78))
+    print('PackPoint(-150, 31.98)        =', pack_point(-150.0, 31.98))
+    print('lane 3 of 5, second pass      =', shape_origin(SHAPE_RECT, 5, 6.0, FLAG_CENTRED | FLAG_OFFSET, 30.0, 3, (0.0, 0.0), 90.0))
+
+
 if __name__ == '__main__':
+    net_checks()
     k0 = int.from_bytes(bytes(range(0, 8)), 'little')
     k1 = int.from_bytes(bytes(range(8, 16)), 'little')
 

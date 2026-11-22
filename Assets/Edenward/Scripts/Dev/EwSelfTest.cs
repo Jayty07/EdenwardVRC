@@ -44,6 +44,7 @@ public class EwSelfTest : UdonSharpBehaviour
         _TestXp();
         _TestGeometry();
         _TestSave();
+        _TestNet();
 
         string summary = "[Edenward self-test] " + passed + " passed, " + failed + " failed";
         string timing = _TimeSeal();
@@ -291,6 +292,36 @@ public class EwSelfTest : UdonSharpBehaviour
         EwSave.SetTutorialPlayed(a, true);
         EwSave.SealNow(a);
         _Check("account record", a.Length == 1024 && EwSave.TutorialPlayed(a) && EwSave.SealMatchesNow(a));
+    }
+
+    // ---------------------------------------------------------------------
+
+    /// <summary>How enemy state is packed for the network, and the shapes of an enemy's cast (EwNet).</summary>
+    private void _TestNet()
+    {
+        int a = EwNet.PackA(1, 2, 4, 5, 7, 123.4f);
+        _Check("net A packs", a == 736332433);
+        _Check("net A unpacks", EwNet.State(a) == 1 && EwNet.Pips(a) == 2 && EwNet.Cast(a) == 4 && EwNet.Group(a) == 5 && EwNet.Enrage(a) == 7);
+        _Check("net A yaw", Mathf.Abs(EwNet.Yaw(a) - 123.4f) < 0.05f);
+        _Check("net A largest", EwNet.PackA(3, 3, 15, 63, 15, 359.9f) == 2147483643);
+        int h = EwNet.PackHealth(0.5f, 7);
+        _Check("net health packs", h == 557056);
+        _Check("net health unpacks", Mathf.Abs(EwNet.Health(h) - 0.5f) < 0.0001f && EwNet.Target(h) == 7);
+        _Check("net health, no target", EwNet.PackHealth(1f, -1) == 65535 && EwNet.Target(65535) == -1);
+        int p = EwNet.PackPoint(12.34f, -56.78f);
+        _Check("net point packs", p == -186056087);
+        _Check("net point unpacks", Mathf.Abs(EwNet.PointX(p) - 12.34f) < 0.011f && Mathf.Abs(EwNet.PointZ(p) + 56.78f) < 0.011f);
+        int q = EwNet.PackPoint(-150f, 31.98f);
+        _Check("net point, negative x", q == 104850100 && Mathf.Abs(EwNet.PointX(q) + 150f) < 0.011f && Mathf.Abs(EwNet.PointZ(q) - 31.98f) < 0.011f);
+        Vector3 lane = EwNet.ShapeOrigin(EwGeo.SHAPE_RECT, 5, 6f, EwEnemyTable.FLAG_CENTRED | EwEnemyTable.FLAG_OFFSET, 30f, 3, Vector3.zero, 90f);
+        _Check("net lane of the second pass", Mathf.Abs(lane.x + 15f) < 0.001f && Mathf.Abs(lane.z + 9f) < 0.001f);
+        Vector3 first = EwNet.ShapeOrigin(EwGeo.SHAPE_CIRCLE, 3, 5f, 0, 3f, 0, new Vector3(10f, 0f, -20f), 45f);
+        Vector3 third = EwNet.ShapeOrigin(EwGeo.SHAPE_CIRCLE, 3, 5f, 0, 3f, 2, new Vector3(10f, 0f, -20f), 45f);
+        _Check("net circles", first.x == 10f && first.z == -20f && Mathf.Abs((third - first).magnitude - 5f) < 0.001f);
+        _Check("net cast length", Mathf.Abs(EwNet.CastLength(3f, 3, 0.6f, 0) - 4.2f) < 0.0001f
+            && Mathf.Abs(EwNet.CastLength(1.6f, 1, 0f, EwEnemyTable.FLAG_CHARGE) - 1.6f - EwTuning.ENEMY_CHARGE_SECONDS) < 0.0001f);
+        _Check("net group health", Mathf.Abs(EwNet.GroupHealth(1000f, 3) - 1000f * (1f + 2f * EwTuning.BOSS_HEALTH_PER_PLAYER)) < 0.01f);
+        _Check("net phase", EwNet.Phase(1f, 2) == 1 && EwNet.Phase(0.51f, 2) == 1 && EwNet.Phase(0.49f, 2) == 2 && EwNet.Phase(0f, 2) == 2 && EwNet.Phase(0.2f, 1) == 1);
     }
 
     // ---------------------------------------------------------------------

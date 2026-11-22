@@ -62,8 +62,8 @@ public static class EwTuning
     public const float COMBAT_TIMEOUT = 5f;
     // Share of full health regained each second out of combat. A starting value
     public const float HEALTH_REGEN = 0.1f;
-    // Proving ground only: seconds before a downed player stands up again
-    public const float DOWNED_SECONDS = 3f;
+    // Seconds a player stays downed before they are reprinted at the nearest outpost
+    public const float DOWNED_SECONDS = 20f;
     // Metres added around a player or a target in hit tests
     public const float BODY_RADIUS = 0.3f;
     // Seconds a telegraph's flash lasts when it lands
@@ -166,4 +166,62 @@ public static class EwTuning
     public const float DRONE_WARD = 0.05f;
     // Movement abilities: metres a second a smooth move carries the player (a blink is instant)
     public const float LEAP_SPEED = 30f;
+    // Seconds an ally holds a hand on a downed player to revive them
+    public const float REVIVE_SECONDS = 3f;
+    // VR: metres from a downed player's marker within which a hand counts as held on them
+    public const float REVIVE_REACH = 0.6f;
+    // Desktop: metres within which the interact key revives; walking further away stops it
+    public const float REVIVE_RANGE = 3f;
+    // Share of full health a revived player stands up with. A starting value
+    public const float REVIVE_HEALTH = 0.5f;
+    // An enemy fighting within this many metres of a downed player makes it a battle revive: only a Mender can do it
+    public const float BATTLE_REVIVE_RANGE = 40f;
+    // Health of a standard enemy for each of its levels. The ranks multiply it: minion 0.3 standard 1 elite 4 champion 12 boss 12
+    public const float ENEMY_HEALTH_PER_LEVEL = 250f;
+    // Share of a boss's health added for each player in the fight beyond the first. A starting value
+    public const float BOSS_HEALTH_PER_PLAYER = 0.8f;
+    // Players within this many metres when a boss is first attacked count toward its health
+    public const float BOSS_SCALE_RANGE = 40f;
+    // Seconds between one enemy's thoughts: four times a second
+    public const float ENEMY_THINK = 0.25f;
+    // Metres from where it stands guard at which an enemy gives up and walks back
+    public const float ENEMY_LEASH = 45f;
+    // Shortest seconds before a defeated enemy returns
+    public const float ENEMY_RESPAWN_MIN = 60f;
+    // Longest seconds before a defeated enemy returns
+    public const float ENEMY_RESPAWN_MAX = 120f;
+    // An enemy never returns while a player is within this many metres
+    public const float ENEMY_RESPAWN_CLEAR = 20f;
+    // Seconds a charging enemy takes to drive the length of its lane
+    public const float ENEMY_CHARGE_SECONDS = 0.35f;
+    // Restore: share of its health the Groundskeeper repairs if the cast ends
+    public const float ENEMY_REPAIR_SHARE = 0.15f;
+    // Restore: share of full health its fallen machines stand up with
+    public const float ENEMY_REVIVE_SHARE = 0.5f;
+    // Seconds into a boss fight before its soft enrage starts
+    public const float ENRAGE_AFTER = 150f;
+    // Seconds between steps of a boss's soft enrage
+    public const float ENRAGE_EVERY = 10f;
+    // Share more damage a boss deals for each step of its soft enrage. Up to 15 steps
+    public const float ENRAGE_STEP = 0.05f;
+    // Threat for each point of damage dealt in a tank stance: triple
+    public const float THREAT_TANK = 3f;
+    // Threat for each point of healing done and split between the enemies in the fight
+    public const float THREAT_HEAL = 0.5f;
+    // An enemy changes target when another player has this many times its target's threat
+    public const float THREAT_PULL = 1.1f;
+    // Seconds between the master's corrections of where the enemies stand
+    public const float SYNC_POSITION = 2.5f;
+    // Seconds between batches of enemy health and threat changes: four times a second
+    public const float SYNC_BATCH = 0.25f;
+    // Seconds between a client's reports of its hits to the master
+    public const float HIT_FLUSH = 0.2f;
+    // The master ignores a hit report from a player further than this from the enemy
+    public const float HIT_RANGE = 70f;
+    // The master ignores the part of one player's report above this much damage to one enemy
+    public const float HIT_CAP = 8000f;
+    // Seconds enemies wait before starting a new attack after the master changes
+    public const float HANDOFF_PAUSE = 3f;
+    // A player's cast is shown to other players when it takes at least this many seconds
+    public const float ALLY_CAST_MIN = 0.4f;
 }

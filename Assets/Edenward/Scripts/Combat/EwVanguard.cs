@@ -496,7 +496,7 @@ public class EwVanguard : UdonSharpBehaviour
         for (int i = 0; i < dummies.Length; i++)
         {
             EwDummy d = dummies[i];
-            if (d == null || d.disposition == EwDummy.Friendly) continue;
+            if (d == null || d.away || d.disposition == EwDummy.Friendly) continue;
             Vector3 p = d.transform.position;
             float top = p.y + d._TextHeight() + 0.2f;
             float reach = d.radius + 0.08f;

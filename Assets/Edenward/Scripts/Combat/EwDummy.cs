@@ -7,8 +7,12 @@ using VRC.SDKBase;
 /// A training dummy for the proving ground (design document, sections 10, 15 and 19).
 ///
 /// It stands in for an enemy or an ally until real ones exist. It is local to each player:
-/// nothing about it is synced yet, so every player hits a dummy of their own. Enemy sync is a
-/// later step of milestone 2.
+/// nothing about it is synced, so every player hits a dummy of their own.
+///
+/// It is also what the combat manager sees of a real enemy. A dummy with Net set is the view of
+/// one enemy of the enemy manager (EwEnemies): the manager moves it and gives it its health, its
+/// cast and its armor pips, and the dummy passes hits, interrupts and taunts on to the manager,
+/// which sends them to the master. Such a view never attacks on its own.
 ///
 /// Three kinds are built by Edenward > Build proving ground:
 ///   - a training dummy that never dies and only counts what hits it;
@@ -107,6 +111,16 @@ public class EwDummy : UdonSharpBehaviour
     public const int Neutral = 1;
     public const int Friendly = 2;
 
+    // ---- a view of a networked enemy ----
+    [Tooltip("Set on the view of a real enemy: the enemy manager that runs it. Empty for a dummy.")]
+    public EwEnemies net;
+    [Tooltip("Which of the manager's enemies this is.")]
+    public int netIndex = -1;
+    [HideInInspector] public bool away;       // defeated, or walking back to its post: nothing can hit it
+    private bool hidden;                      // defeated: not shown at all
+    private bool netFighting;
+    private float ownHitAt = -100f;           // when the local player last hit it: until the master catches up, the bar shows their own count
+
     private float provokedUntil = -100f;   // a neutral one fights back until this time
     private float tauntedUntil = -100f;    // taunted by the Vanguard until this time
     private float markedUntil = -100f;     // marked by a Tinkerer for their bots until this time
@@ -165,6 +179,13 @@ public class EwDummy : UdonSharpBehaviour
     public void _Taunt(float seconds)
     {
         float until = Time.time + seconds;
+        if (net != null)
+        {
+            net._SendTaunt(netIndex, seconds);
+            tauntedUntil = until;
+            plateAt = 0f;
+            return;
+        }
         if (disposition == Neutral && until > provokedUntil)
         {
             if (Time.time >= provokedUntil && nextAttack < Time.time + 1f) nextAttack = Time.time + 1f;
@@ -188,6 +209,25 @@ public class EwDummy : UdonSharpBehaviour
     /// <summary>Damage lands. Returns what it took after its Armor and the Exposed bonus. pierce is the share of its Armor the attacker ignores.</summary>
     public float _Hit(float amount, int attackerLevel, bool crit, float pierce)
     {
+        if (away) return 0f;
+        if (net != null)
+        {
+            // a real enemy: this client works out its own hit and shows it at once, and the master keeps the health
+            float took = EwCombatMath.AfterArmor(amount, armor * (1f - Mathf.Clamp01(pierce)), attackerLevel);
+            if (Time.time < exposedUntil) took *= 1f + EwTuning.EXPOSED_BONUS;
+            taken += took;
+            float heavy = Mathf.Clamp(took / 400f, 0.12f, 1f);
+            if (heavy > jolt) jolt = heavy;
+            lastHit = took;
+            lastCrit = crit;
+            lastHitAt = Time.time;
+            ownHitAt = Time.time;
+            health -= took;
+            if (health < 1f) health = 1f;          // only the master says it is defeated
+            net._Report(netIndex, took);
+            plateAt = 0f;
+            return took;
+        }
         if (disposition == Neutral)
         {
             // a neutral one that is hit fights back, after a moment to turn on its attacker
@@ -236,7 +276,22 @@ public class EwDummy : UdonSharpBehaviour
     /// </summary>
     public int _Interrupt()
     {
-        if (!casting) return 0;
+        if (!casting || away) return 0;
+        if (net != null)
+        {
+            // the master decides; this client shows what it expects, and the master's numbers follow
+            net._SendInterrupt(netIndex);
+            if (pipsLeft > 0)
+            {
+                pipsLeft--;
+                Say("Armor pip removed");
+                return 1;
+            }
+            casting = false;
+            exposedUntil = Time.time + EwTuning.EXPOSED_SECONDS;
+            Say("Cast broken. Exposed");
+            return 2;
+        }
         if (pipsLeft > 0)
         {
             pipsLeft--;
@@ -263,6 +318,72 @@ public class EwDummy : UdonSharpBehaviour
         Say(words);
     }
 
+    /// <summary>A grid node keeps a broken enemy Exposed for longer.</summary>
+    public void _ExposedLonger(float seconds)
+    {
+        exposedUntil += seconds;
+        if (net != null) net._SendExpose(netIndex, seconds);
+    }
+
+    // ---- a view of a networked enemy: what the enemy manager tells it ----
+
+    /// <summary>Whether it can be hit, and whether it is shown. A word for the plate, such as "Walking back".</summary>
+    public void _NetAway(bool cannotBeHit, bool gone, string words)
+    {
+        away = cannotBeHit;
+        hidden = gone;
+        if (body != null && body.gameObject.activeSelf == gone) body.gameObject.SetActive(!gone);
+        if (gone && plateRoot != null && plateRoot != transform && plateRoot.gameObject.activeSelf) plateRoot.gameObject.SetActive(false);
+        if (gone)
+        {
+            casting = false;
+            exposedUntil = -100f;
+            taken = 0f;
+        }
+        if (words.Length > 0) Say(words);
+        plateAt = 0f;
+    }
+
+    /// <summary>Its health, taken as the master has it: when it returns, or stands whole at its post again.</summary>
+    public void _NetSnap(float healthNow, float fullHealth)
+    {
+        maxHealth = fullHealth;
+        health = healthNow;
+        lagShown = fullHealth > 0f ? Mathf.Clamp01(healthNow / fullHealth) : 1f;
+        ownHitAt = -100f;
+        taken = 0f;
+        plateAt = 0f;
+    }
+
+    /// <summary>The name of the attack it is casting, for the cast bar.</summary>
+    public void _NetCastName(string words)
+    {
+        attackName = words.ToUpper();
+        if (castName != null) castName.text = attackName;
+    }
+
+    /// <summary>
+    /// Once a frame, from the enemy manager. The master's health is slower to arrive than this
+    /// client's own hits, so for a second after one of those the bar only follows the master
+    /// downward; after that it takes the master's number, up or down.
+    /// </summary>
+    public void _NetState(float healthNow, float fullHealth, bool castingNow, float castEndsAt, float castTakes, int pipsNow, float exposedEndsAt, bool fighting)
+    {
+        if (fullHealth != maxHealth)
+        {
+            maxHealth = fullHealth;
+            plateAt = 0f;
+        }
+        if (healthNow < health || Time.time - ownHitAt > 1f) health = healthNow;
+        if (castingNow != casting || pipsNow != pipsLeft || fighting != netFighting) plateAt = 0f;
+        casting = castingNow;
+        castEnd = castEndsAt;
+        castSeconds = castTakes;
+        pipsLeft = pipsNow;
+        if (exposedEndsAt > exposedUntil || exposedEndsAt < Time.time) exposedUntil = exposedEndsAt;
+        netFighting = fighting;
+    }
+
     private void Say(string words)
     {
         note = words;
@@ -273,6 +394,7 @@ public class EwDummy : UdonSharpBehaviour
     /// <summary>Once a frame, from the combat manager.</summary>
     public void _Tick()
     {
+        if (hidden) return;
         float now = Time.time;
         if (bleed > 0f && maxHealth > 0f && health > maxHealth * 0.4f)
         {
@@ -333,14 +455,14 @@ public class EwDummy : UdonSharpBehaviour
         if (plateRoot == null) return;
         VRCPlayerApi player = Networking.LocalPlayer;
         if (!Utilities.IsValid(player)) return;
-        Vector3 away = plateRoot.position - player.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position;
-        away.y = 0f;
-        // past the nameplate distance the plate is put away
-        bool near = away.sqrMagnitude <= plateRange * plateRange;
+        Vector3 toPlate = plateRoot.position - player.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position;
+        toPlate.y = 0f;
+        // past the nameplate distance the plate is put aside
+        bool near = toPlate.sqrMagnitude <= plateRange * plateRange;
         if (plateRoot != transform && plateRoot.gameObject.activeSelf != near) plateRoot.gameObject.SetActive(near);
         if (!near) return;
         // a canvas reads correctly when its forward axis points away from the viewer
-        if (away.sqrMagnitude > 0.01f) plateRoot.rotation = Quaternion.LookRotation(away, Vector3.up);
+        if (toPlate.sqrMagnitude > 0.01f) plateRoot.rotation = Quaternion.LookRotation(toPlate, Vector3.up);
     }
 
     /// <summary>Green friendly, yellow neutral, red hostile or provoked.</summary>

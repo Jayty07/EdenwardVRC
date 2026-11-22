@@ -1,0 +1,1285 @@
+using UdonSharp;
+using UnityEngine;
+using UnityEngine.UI;
+using VRC.SDKBase;
+using VRC.SDK3.UdonNetworkCalling;
+using VRC.Udon.Common;
+using VRC.Udon.Common.Interfaces;
+
+/// <summary>
+/// The enemy manager of one zone (design document, sections 10, 15 and 21, and the Network
+/// specification tab). It is the one synced behaviour that carries every enemy of the zone.
+///
+/// Who decides what:
+///   - The instance master owns this object and runs every enemy: who it fights, where it walks,
+///     what it casts, how much health it has left, when it returns. Nobody else changes those.
+///   - Each client decides its own hits. An ability that lands on an enemy is worked out by the
+///     player who used it, and the damage goes to the master as a report a few times a second.
+///   - Each client decides whether an enemy's attack hit its own player: when a cast lands, it
+///     tests its own player's feet against the shape.
+///
+/// What crosses the network:
+///   - master to everyone: six whole numbers for each enemy (EwNet), sent when a cast starts or
+///     ends at once, and otherwise at most four times a second while anything changes;
+///   - client to master: NetHits (damage and threat, batched), NetInterrupt, NetTaunt, NetExpose.
+///
+/// Every client moves the enemies itself, toward whoever the master says they fight, and the
+/// master's own positions correct them with each send. A cast is drawn from its attack, its start
+/// time on the server's clock, its aim point and its yaw, so a player who joins in the middle of
+/// one sees it part-filled. When the master leaves, VRChat gives this object to the new master,
+/// who carries on from the synced numbers after a short pause.
+///
+/// It has no Update of its own. The combat manager calls _Tick once a frame.
+/// </summary>
+[UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
+public class EwEnemies : UdonSharpBehaviour
+{
+    [Header("Parts, set by Edenward > Build proving ground")]
+    public EwCombat combat;
+    public EwTelegraphs telegraphs;
+    [Tooltip("One for each enemy: its body, its plate, and what the combat manager's hit tests see.")]
+    public EwDummy[] views;
+    [Tooltip("Each enemy's kind: a row of the enemy table.")]
+    public int[] kinds;
+    [Tooltip("Each enemy's pack. The enemies of one pack join a fight together and give it up together.")]
+    public int[] packs;
+    [Tooltip("A line of test words: who the master is, how much is sent, and how many enemies are awake.")]
+    public Text debugText;
+    [Tooltip("The layers that count as ground. 2049 is Default and Environment.")]
+    public int groundLayers = 2049;
+
+    private const int Slots = 40;             // players an enemy can hold a grudge against at once
+    private const int MaxAttacks = 15;        // attacks one kind can have
+    private const int MaxShapes = EwEnemyTable.MAX_SHAPES;
+
+    // ---- what the master sends: six numbers for each enemy, packed by EwNet ----
+    [UdonSynced] private int[] sA = new int[0];
+    [UdonSynced] private int[] sHealth = new int[0];
+    [UdonSynced] private int[] sPos = new int[0];
+    [UdonSynced] private int[] sAim = new int[0];
+    [UdonSynced] private int[] sStart = new int[0];
+    [UdonSynced] private int[] sExposed = new int[0];
+
+    // ---- the enemy table ----
+    private string[] tName;
+    private int[] tRank;
+    private int[] tLevel;
+    private float[] tHealth;
+    private float[] tSpeed;
+    private float[] tNotice;
+    private float[] tReach;
+    private int[] tPips;
+    private int[] tPhases;
+    private int[] tAttackStart;
+    private int[] tAttackCount;
+    private string[] aName;
+    private int[] aShape;
+    private float[] aA;
+    private float[] aB;
+    private int[] aPlace;
+    private float[] aRange;
+    private float[] aCast;
+    private float[] aRecover;
+    private float[] aCooldown;
+    private float[] aPower;
+    private int[] aWeight;
+    private int[] aPhase;
+    private int[] aShapes;
+    private float[] aGap;
+    private float[] aSpread;
+    private int[] aFlags;
+    private int[] aThen;
+
+    // ---- every client: each enemy as it stands now ----
+    private int n;
+    private bool ready;
+    private Vector3 origin;           // this object's own position: packed positions are measured from it
+    private Vector3[] home;
+    private float[] homeYaw;
+    private int[] state;
+    private float[] health;
+    private float[] full;             // full health, which a boss's group size raises
+    private int[] pips;
+    private int[] cast;               // 0 for none; otherwise the attack's place among its kind's, plus 1
+    private int[] castStart;          // server time, in milliseconds
+    private Vector3[] aim;
+    private float[] castYaw;
+    private int[] target;             // a player id, or -1
+    private int[] group;
+    private int[] enrage;
+    private int[] exposed;            // server time it ends, in milliseconds; 0 when it is not Exposed
+    private Vector3[] pos;
+    private float[] facing;
+    private float[] shownYaw;
+    private Vector3[] drift;          // what is left of the master's last correction
+    private Vector3[] grounded;       // where the ground was last measured, and its height
+    // the shapes on the ground
+    private int[] drawn;              // the cast the shapes belong to, by its start time; 0 for none
+    private int[] drawnRow;           // that cast's attack, its yaw and its enrage, kept so that it can still land once the cast is over
+    private float[] drawnYaw;
+    private int[] drawnEnrage;
+    private int[] tele;               // n x MaxShapes telegraph numbers, -1 for none
+    private bool[] landed;            // n x MaxShapes
+    private Vector3[] shapeAt;        // n x MaxShapes
+    private int[] shownCast;          // the cast whose name is on the plate
+    private int[] shownState;
+
+    // ---- the master only ----
+    private float[] threat;           // n x Slots
+    private int[] slotPlayer;         // the player id of each slot, -1 when free
+    private float[] nextThink;
+    private float[] nextAttack;
+    private float[] attackReady;      // n x MaxAttacks: when each attack's cooldown ends
+    private float[] respawnAt;
+    private float[] fightStart;
+    private float[] tauntUntil;
+    private int[] tauntBy;
+    private bool dirty;               // something changed: send with the next batch
+    private bool urgent;              // a cast started or ended: send at once
+    private float lastSend = -10f;
+    private bool wasMine;
+    private float pauseUntil;
+    private VRCPlayerApi[] everyone;
+    private int everyoneCount;
+    private float everyoneAt = -10f;
+
+    // ---- every client: its own hits, waiting to go to the master ----
+    private float[] outDamage;
+    private float[] outThreat;
+    private float outHealing;
+    private float nextReport;
+
+    // ---- the test line ----
+    private int bytesSent;
+    private float bytesSince;
+    private float kbPerSecond;
+    private float debugAt;
+    private int sends;
+
+    private void Start()
+    {
+        if (views == null || kinds == null || packs == null || views.Length == 0 || kinds.Length != views.Length || packs.Length != views.Length)
+        {
+            Debug.LogError("[EwEnemies] Views, Kinds and Packs must be lists of the same length. Build the proving ground again from the Edenward menu.");
+            return;
+        }
+        if (combat == null || telegraphs == null)
+        {
+            Debug.LogError("[EwEnemies] Combat or Telegraphs is not set. Build the proving ground again from the Edenward menu.");
+            return;
+        }
+        tName = EwEnemyTable.Name();
+        tRank = EwEnemyTable.Rank();
+        tLevel = EwEnemyTable.Level();
+        tHealth = EwEnemyTable.Health();
+        tSpeed = EwEnemyTable.Speed();
+        tNotice = EwEnemyTable.Notice();
+        tReach = EwEnemyTable.Reach();
+        tPips = EwEnemyTable.Pips();
+        tPhases = EwEnemyTable.Phases();
+        tAttackStart = EwEnemyTable.AttackStart();
+        tAttackCount = EwEnemyTable.AttackCount();
+        aName = EwEnemyTable.AttackName();
+        aShape = EwEnemyTable.AttackShape();
+        aA = EwEnemyTable.AttackA();
+        aB = EwEnemyTable.AttackB();
+        aPlace = EwEnemyTable.AttackPlace();
+        aRange = EwEnemyTable.AttackRange();
+        aCast = EwEnemyTable.AttackCast();
+        aRecover = EwEnemyTable.AttackRecover();
+        aCooldown = EwEnemyTable.AttackCooldown();
+        aPower = EwEnemyTable.AttackPower();
+        aWeight = EwEnemyTable.AttackWeight();
+        aPhase = EwEnemyTable.AttackPhase();
+        aShapes = EwEnemyTable.AttackShapes();
+        aGap = EwEnemyTable.AttackGap();
+        aSpread = EwEnemyTable.AttackSpread();
+        aFlags = EwEnemyTable.AttackFlags();
+        aThen = EwEnemyTable.AttackThen();
+
+        n = views.Length;
+        origin = transform.position;
+        home = new Vector3[n];
+        homeYaw = new float[n];
+        state = new int[n];
+        health = new float[n];
+        full = new float[n];
+        pips = new int[n];
+        cast = new int[n];
+        castStart = new int[n];
+        aim = new Vector3[n];
+        castYaw = new float[n];
+        target = new int[n];
+        group = new int[n];
+        enrage = new int[n];
+        exposed = new int[n];
+        pos = new Vector3[n];
+        facing = new float[n];
+        shownYaw = new float[n];
+        drift = new Vector3[n];
+        grounded = new Vector3[n];
+        drawn = new int[n];
+        drawnRow = new int[n];
+        drawnYaw = new float[n];
+        drawnEnrage = new int[n];
+        tele = new int[n * MaxShapes];
+        landed = new bool[n * MaxShapes];
+        shapeAt = new Vector3[n * MaxShapes];
+        shownCast = new int[n];
+        shownState = new int[n];
+        threat = new float[n * Slots];
+        slotPlayer = new int[Slots];
+        nextThink = new float[n];
+        nextAttack = new float[n];
+        attackReady = new float[n * MaxAttacks];
+        respawnAt = new float[n];
+        fightStart = new float[n];
+        tauntUntil = new float[n];
+        tauntBy = new int[n];
+        outDamage = new float[n];
+        outThreat = new float[n];
+        everyone = new VRCPlayerApi[100];
+        for (int s = 0; s < Slots; s++) slotPlayer[s] = -1;
+        for (int i = 0; i < n * MaxShapes; i++) tele[i] = -1;
+        for (int i = 0; i < n; i++)
+        {
+            if (views[i] == null || kinds[i] < 0 || kinds[i] >= EwEnemyTable.KINDS)
+            {
+                Debug.LogError("[EwEnemies] Enemy " + i.ToString() + " has no view or an unknown kind.");
+                return;
+            }
+            Transform t = views[i].transform;
+            home[i] = t.position;
+            homeYaw[i] = t.eulerAngles.y;
+            pos[i] = home[i];
+            grounded[i] = home[i];
+            facing[i] = homeYaw[i];
+            shownYaw[i] = homeYaw[i];
+            state[i] = EwNet.IDLE;
+            group[i] = 1;
+            full[i] = tHealth[kinds[i]];
+            health[i] = full[i];
+            pips[i] = tPips[kinds[i]];
+            target[i] = -1;
+            tauntBy[i] = -1;
+            shownCast[i] = -1;
+            shownState[i] = -1;
+            nextThink[i] = EwTuning.ENEMY_THINK * i / n;        // staggered, so no one frame carries every enemy's thinking
+        }
+        ready = true;
+        if (Networking.IsOwner(gameObject))
+        {
+            PackAll();
+            RequestSerialization();
+        }
+        else
+        {
+            OnDeserialization();          // the master's numbers may have arrived before this ran
+        }
+        Debug.Log("[EwEnemies] Ready: " + n.ToString() + " enemies.");
+    }
+
+    // =====================================================================================
+    // the frame
+    // =====================================================================================
+
+    /// <summary>Once a frame, from the combat manager.</summary>
+    public void _Tick(float dt)
+    {
+        if (!ready) return;
+        float now = Time.time;
+        int ms = ServerNow();
+        bool mine = Networking.IsOwner(gameObject);
+        if (mine && !wasMine) TakeOver(now);
+        wasMine = mine;
+        if (mine && now >= everyoneAt)
+        {
+            everyoneAt = now + 1f;
+            everyoneCount = VRCPlayerApi.GetPlayerCount();
+            if (everyoneCount > everyone.Length) everyoneCount = everyone.Length;
+            VRCPlayerApi.GetPlayers(everyone);
+        }
+        Vector3 feet = combat._Feet();
+        bool down = combat._Downed();
+        for (int i = 0; i < n; i++)
+        {
+            if (mine && now >= nextThink[i])
+            {
+                nextThink[i] = now + EwTuning.ENEMY_THINK;
+                Think(i, now, ms);
+            }
+            Simulate(i, dt, ms);
+            Draw(i, ms, feet, down);
+            Show(i, dt, now, ms);
+        }
+        if (mine) Flush(now);
+        Report(now);
+        if (debugText != null && now >= debugAt) DebugLine(now, mine);
+    }
+
+    private int ServerNow()
+    {
+        int ms = Networking.GetServerTimeInMilliseconds();
+        return ms == 0 ? 1 : ms;          // 0 means "no time" in the synced numbers
+    }
+
+    private float SecondsSince(int ms, int startMs)
+    {
+        return (ms - startMs) * 0.001f;
+    }
+
+    private float Flat(Vector3 a, Vector3 b)
+    {
+        float dx = a.x - b.x;
+        float dz = a.z - b.z;
+        return Mathf.Sqrt(dx * dx + dz * dz);
+    }
+
+    private float GroundAt(Vector3 p)
+    {
+        RaycastHit hit;
+        if (Physics.Raycast(new Vector3(p.x, p.y + 30f, p.z), Vector3.down, out hit, 80f, groundLayers, QueryTriggerInteraction.Ignore))
+        {
+            return hit.point.y;
+        }
+        return p.y;
+    }
+
+    private int RowOf(int i)
+    {
+        return tAttackStart[kinds[i]] + cast[i] - 1;
+    }
+
+    private bool IsExposed(int i, int ms)
+    {
+        return exposed[i] != 0 && exposed[i] - ms > 0;
+    }
+
+    // =====================================================================================
+    // the master: thinking
+    // =====================================================================================
+
+    private void Think(int i, float now, int ms)
+    {
+        int st = state[i];
+        if (st == EwNet.DEAD)
+        {
+            if (now >= respawnAt[i] && !PlayerWithin(home[i], EwTuning.ENEMY_RESPAWN_CLEAR)) Respawn(i);
+            return;
+        }
+        if (st == EwNet.RESET)
+        {
+            if (Flat(pos[i], home[i]) < 0.5f)
+            {
+                state[i] = EwNet.IDLE;
+                pos[i] = home[i];
+                health[i] = full[i];
+                urgent = true;
+            }
+            return;
+        }
+        if (st == EwNet.IDLE)
+        {
+            int seen = Noticed(i);
+            if (seen >= 0) Engage(i, seen, now);
+            return;
+        }
+
+        // in a fight
+        if (cast[i] != 0)
+        {
+            int row = RowOf(i);
+            // a moment past its end, so that every client's own frame lands the last shape first
+            if (SecondsSince(ms, castStart[i]) >= EwNet.CastLength(aCast[row], aShapes[row], aGap[row], aFlags[row]) + 0.05f) FinishCast(i, row, now, ms);
+            return;
+        }
+        if (Flat(pos[i], home[i]) > EwTuning.ENEMY_LEASH)
+        {
+            ResetPack(i, now);
+            return;
+        }
+        int t = PickTarget(i, now);
+        if (t < 0)
+        {
+            ResetPack(i, now);
+            return;
+        }
+        if (t != target[i])
+        {
+            target[i] = t;
+            dirty = true;
+        }
+        if (tRank[kinds[i]] == EwEnemyTable.RANK_BOSS)
+        {
+            // the soft enrage: after ENRAGE_AFTER seconds its hits grow step by step
+            int steps = 0;
+            float over = now - fightStart[i] - EwTuning.ENRAGE_AFTER;
+            if (over >= 0f) steps = Mathf.Clamp(Mathf.FloorToInt(over / EwTuning.ENRAGE_EVERY) + 1, 0, 15);
+            if (steps != enrage[i])
+            {
+                enrage[i] = steps;
+                dirty = true;
+            }
+        }
+        if (now < pauseUntil || now < nextAttack[i] || IsExposed(i, ms)) return;
+        int pick = PickAttack(i, t, now);
+        if (pick >= 0) StartCast(i, pick, t, now, ms);
+    }
+
+    /// <summary>The nearest player this enemy notices: standing, not hidden, within its notice range. -1 for none.</summary>
+    private int Noticed(int i)
+    {
+        float reach = tNotice[kinds[i]];
+        int best = -1;
+        float bestAt = reach;
+        for (int p = 0; p < everyoneCount; p++)
+        {
+            VRCPlayerApi player = everyone[p];
+            if (!Utilities.IsValid(player)) continue;
+            float d = Flat(player.GetPosition(), pos[i]);
+            if (d > bestAt) continue;
+            if (combat._PlayerOut(player.playerId)) continue;
+            best = player.playerId;
+            bestAt = d;
+        }
+        return best;
+    }
+
+    private bool PlayerWithin(Vector3 point, float metres)
+    {
+        for (int p = 0; p < everyoneCount; p++)
+        {
+            VRCPlayerApi player = everyone[p];
+            if (!Utilities.IsValid(player)) continue;
+            if (Flat(player.GetPosition(), point) <= metres) return true;
+        }
+        return false;
+    }
+
+    private int PlayersWithin(Vector3 point, float metres)
+    {
+        int count = 0;
+        for (int p = 0; p < everyoneCount; p++)
+        {
+            VRCPlayerApi player = everyone[p];
+            if (!Utilities.IsValid(player)) continue;
+            if (Flat(player.GetPosition(), point) <= metres) count++;
+        }
+        return count;
+    }
+
+    /// <summary>The whole pack joins the fight against this player.</summary>
+    private void Engage(int i, int playerId, float now)
+    {
+        int pack = packs[i];
+        for (int j = 0; j < n; j++)
+        {
+            if (packs[j] != pack || state[j] != EwNet.IDLE) continue;
+            state[j] = EwNet.COMBAT;
+            fightStart[j] = now;
+            nextAttack[j] = now + 0.8f + Random.value * 0.8f;        // they do not all start on the same beat
+            enrage[j] = 0;
+            exposed[j] = 0;
+            group[j] = 1;
+            if (tRank[kinds[j]] == EwEnemyTable.RANK_BOSS)
+            {
+                // a boss's health is set for the players who are there when the fight starts
+                group[j] = Mathf.Clamp(PlayersWithin(pos[j], EwTuning.BOSS_SCALE_RANGE), 1, 63);
+            }
+            full[j] = EwNet.GroupHealth(tHealth[kinds[j]], group[j]);
+            health[j] = full[j];
+            target[j] = playerId;
+            AddThreat(j, playerId, 1f);
+        }
+        urgent = true;
+    }
+
+    /// <summary>The whole pack gives up: it walks back, cannot be hurt on the way, and is whole again when it arrives.</summary>
+    private void ResetPack(int i, float now)
+    {
+        int pack = packs[i];
+        bool boss = false;
+        for (int j = 0; j < n; j++)
+        {
+            if (packs[j] == pack && tRank[kinds[j]] == EwEnemyTable.RANK_BOSS) boss = true;
+        }
+        for (int j = 0; j < n; j++)
+        {
+            if (packs[j] != pack) continue;
+            ClearThreat(j);
+            if (state[j] == EwNet.DEAD)
+            {
+                if (boss) respawnAt[j] = now + 3f;       // a boss's fallen machines are back when the fight is tried again
+                continue;
+            }
+            if (state[j] != EwNet.COMBAT) continue;
+            state[j] = EwNet.RESET;
+            cast[j] = 0;
+            target[j] = -1;
+            exposed[j] = 0;
+            enrage[j] = 0;
+            pips[j] = tPips[kinds[j]];
+            tauntUntil[j] = 0f;
+        }
+        urgent = true;
+    }
+
+    private void Kill(int i, float now)
+    {
+        state[i] = EwNet.DEAD;
+        health[i] = 0f;
+        cast[i] = 0;
+        target[i] = -1;
+        exposed[i] = 0;
+        ClearThreat(i);
+        respawnAt[i] = now + Random.Range(EwTuning.ENEMY_RESPAWN_MIN, EwTuning.ENEMY_RESPAWN_MAX);
+        urgent = true;
+    }
+
+    private void Respawn(int i)
+    {
+        state[i] = EwNet.IDLE;
+        pos[i] = home[i];
+        group[i] = 1;
+        full[i] = tHealth[kinds[i]];
+        health[i] = full[i];
+        cast[i] = 0;
+        target[i] = -1;
+        exposed[i] = 0;
+        enrage[i] = 0;
+        pips[i] = tPips[kinds[i]];
+        urgent = true;
+    }
+
+    // ---- threat (section 10, Roles and threat) ----
+
+    private int SlotOf(int playerId, bool make)
+    {
+        int free = -1;
+        for (int s = 0; s < Slots; s++)
+        {
+            if (slotPlayer[s] == playerId) return s;
+            if (free < 0 && slotPlayer[s] < 0) free = s;
+        }
+        if (!make) return -1;
+        if (free < 0)
+        {
+            // every slot is taken: reuse one whose player has left
+            for (int s = 0; s < Slots; s++)
+            {
+                if (Utilities.IsValid(VRCPlayerApi.GetPlayerById(slotPlayer[s]))) continue;
+                free = s;
+                break;
+            }
+            if (free < 0) return -1;
+            for (int i = 0; i < n; i++) threat[i * Slots + free] = 0f;
+        }
+        slotPlayer[free] = playerId;
+        return free;
+    }
+
+    private void AddThreat(int i, int playerId, float amount)
+    {
+        int s = SlotOf(playerId, true);
+        if (s >= 0) threat[i * Slots + s] += amount;
+    }
+
+    private void ClearThreat(int i)
+    {
+        for (int s = 0; s < Slots; s++) threat[i * Slots + s] = 0f;
+    }
+
+    /// <summary>
+    /// Who the enemy fights: a taunter while the taunt lasts, otherwise the player with the most
+    /// threat. It only leaves its target for a player with THREAT_PULL times as much, so two
+    /// players close in threat do not pass it back and forth. A downed player loses their threat.
+    /// </summary>
+    private int PickTarget(int i, float now)
+    {
+        int best = -1;
+        float bestThreat = 0f;
+        float currentThreat = -1f;
+        for (int s = 0; s < Slots; s++)
+        {
+            int id = slotPlayer[s];
+            if (id < 0) continue;
+            float t = threat[i * Slots + s];
+            if (t <= 0f) continue;
+            VRCPlayerApi player = VRCPlayerApi.GetPlayerById(id);
+            if (!Utilities.IsValid(player) || combat._PlayerDown(id))
+            {
+                threat[i * Slots + s] = 0f;
+                continue;
+            }
+            if (combat._PlayerOut(id)) continue;                                                  // hidden: a Shade in stealth
+            if (Flat(player.GetPosition(), home[i]) > EwTuning.ENEMY_LEASH + 15f) continue;      // too far away to chase
+            if (id == tauntBy[i] && now < tauntUntil[i]) return id;
+            if (id == target[i]) currentThreat = t;
+            if (t > bestThreat)
+            {
+                best = id;
+                bestThreat = t;
+            }
+        }
+        if (currentThreat > 0f && best != target[i] && bestThreat < currentThreat * EwTuning.THREAT_PULL) return target[i];
+        return best;
+    }
+
+    // ---- attacks ----
+
+    /// <summary>One of the enemy's attacks that is ready, in range and right for its phase, by weight. -1 for none.</summary>
+    private int PickAttack(int i, int targetId, float now)
+    {
+        VRCPlayerApi player = VRCPlayerApi.GetPlayerById(targetId);
+        if (!Utilities.IsValid(player)) return -1;
+        float distance = Flat(player.GetPosition(), pos[i]);
+        int kind = kinds[i];
+        int start = tAttackStart[kind];
+        int count = tAttackCount[kind];
+        int phase = EwNet.Phase(full[i] > 0f ? health[i] / full[i] : 1f, tPhases[kind]);
+        int total = 0;
+        for (int k = 0; k < count; k++)
+        {
+            if (Usable(i, start + k, k, distance, phase, now)) total += aWeight[start + k];
+        }
+        if (total <= 0) return -1;
+        int roll = Random.Range(0, total);
+        for (int k = 0; k < count; k++)
+        {
+            if (!Usable(i, start + k, k, distance, phase, now)) continue;
+            roll -= aWeight[start + k];
+            if (roll < 0) return k;
+        }
+        return -1;
+    }
+
+    private bool Usable(int i, int row, int k, float distance, int phase, float now)
+    {
+        if (aWeight[row] <= 0 || now < attackReady[i * MaxAttacks + k] || distance > aRange[row]) return false;
+        if (aPhase[row] != 0 && aPhase[row] != phase) return false;
+        if ((aFlags[row] & EwEnemyTable.FLAG_REPAIR) != 0)
+        {
+            // it repairs when a machine of its pack has fallen, or when it is itself well below full
+            bool fallen = false;
+            for (int j = 0; j < n; j++)
+            {
+                if (j != i && packs[j] == packs[i] && state[j] == EwNet.DEAD) fallen = true;
+            }
+            if (!fallen && health[i] > full[i] * 0.7f) return false;
+        }
+        return true;
+    }
+
+    private void StartCast(int i, int k, int targetId, float now, int ms)
+    {
+        VRCPlayerApi player = VRCPlayerApi.GetPlayerById(targetId);
+        if (!Utilities.IsValid(player)) return;
+        int row = tAttackStart[kinds[i]] + k;
+        Vector3 at = player.GetPosition();
+        Vector3 way = at - pos[i];
+        float yaw = way.x * way.x + way.z * way.z > 0.0001f ? EwGeo.YawOf(way) : facing[i];
+        Vector3 point = aPlace[row] == 1 ? at : pos[i];
+        // the aim and the yaw are rounded as the network will round them, so the master draws what everyone else draws
+        int packed = EwNet.PackPoint(point.x - origin.x, point.z - origin.z);
+        aim[i] = new Vector3(origin.x + EwNet.PointX(packed), point.y, origin.z + EwNet.PointZ(packed));
+        castYaw[i] = EwNet.Yaw(EwNet.PackA(0, 0, 0, 0, 0, yaw));
+        cast[i] = k + 1;
+        castStart[i] = ms;
+        pips[i] = tPips[kinds[i]];
+        attackReady[i * MaxAttacks + k] = now + aCooldown[row];
+        urgent = true;
+    }
+
+    private void FinishCast(int i, int row, float now, int ms)
+    {
+        int flags = aFlags[row];
+        if ((flags & EwEnemyTable.FLAG_CHARGE) != 0)
+        {
+            Vector3 end = aim[i] + EwGeo.Forward(castYaw[i]) * aA[row];
+            pos[i] = new Vector3(end.x, pos[i].y, end.z);
+        }
+        if ((flags & EwEnemyTable.FLAG_REPAIR) != 0)
+        {
+            for (int j = 0; j < n; j++)
+            {
+                if (j == i || packs[j] != packs[i] || state[j] != EwNet.DEAD) continue;
+                // a fallen machine stands up where it fell
+                state[j] = EwNet.COMBAT;
+                group[j] = 1;
+                full[j] = tHealth[kinds[j]];
+                health[j] = full[j] * EwTuning.ENEMY_REVIVE_SHARE;
+                target[j] = target[i];
+                fightStart[j] = now;
+                nextAttack[j] = now + 1.5f;
+                if (target[i] >= 0) AddThreat(j, target[i], 1f);
+            }
+            health[i] += full[i] * EwTuning.ENEMY_REPAIR_SHARE;
+            if (health[i] > full[i]) health[i] = full[i];
+        }
+        cast[i] = 0;
+        pips[i] = tPips[kinds[i]];
+        nextAttack[i] = now + aRecover[row] + Random.value * 0.4f;
+        urgent = true;
+        int then = aThen[row];
+        if (then >= 0)
+        {
+            // the follow-up goes wherever its target stands now
+            int t = PickTarget(i, now);
+            if (t >= 0) StartCast(i, then, t, now, ms);
+        }
+    }
+
+    // ---- what the clients tell the master ----
+
+    /// <summary>A player's hits on the enemies since their last report, and the healing they did.</summary>
+    [NetworkCallable(maxEventsPerSecond: 10)]
+    public void NetHits(int[] ids, float[] damage, float[] threatAdd, float healing)
+    {
+        if (!ready || !Networking.IsOwner(gameObject)) return;
+        VRCPlayerApi from = NetworkCalling.CallingPlayer;
+        if (!Utilities.IsValid(from)) return;
+        ApplyHits(from, ids, damage, threatAdd, healing);
+    }
+
+    private void ApplyHits(VRCPlayerApi from, int[] ids, float[] damage, float[] threatAdd, float healing)
+    {
+        if (ids == null || damage == null || threatAdd == null || damage.Length != ids.Length || threatAdd.Length != ids.Length) return;
+        float now = Time.time;
+        int playerId = from.playerId;
+        Vector3 at = from.GetPosition();
+        for (int k = 0; k < ids.Length; k++)
+        {
+            int i = ids[k];
+            if (i < 0 || i >= n) continue;
+            if (state[i] == EwNet.DEAD || state[i] == EwNet.RESET) continue;
+            // the trust model of section 21: a hit from too far away, or one too large, is not believed
+            if (Flat(at, pos[i]) > EwTuning.HIT_RANGE) continue;
+            float dealt = Mathf.Clamp(damage[k], 0f, EwTuning.HIT_CAP);
+            float grudge = Mathf.Clamp(threatAdd[k], 0f, EwTuning.HIT_CAP * EwTuning.THREAT_TANK);
+            if (state[i] == EwNet.IDLE) Engage(i, playerId, now);
+            AddThreat(i, playerId, grudge);
+            health[i] -= dealt;
+            dirty = true;
+            if (health[i] <= 0f) Kill(i, now);
+        }
+        if (healing > 0f)
+        {
+            // healing makes threat too, split between the enemies that are fighting near the healer
+            int fighting = 0;
+            for (int i = 0; i < n; i++)
+            {
+                if (state[i] == EwNet.COMBAT && Flat(at, pos[i]) <= EwTuning.HIT_RANGE) fighting++;
+            }
+            if (fighting > 0)
+            {
+                float each = Mathf.Min(healing, EwTuning.HIT_CAP) * EwTuning.THREAT_HEAL / fighting;
+                for (int i = 0; i < n; i++)
+                {
+                    if (state[i] == EwNet.COMBAT && Flat(at, pos[i]) <= EwTuning.HIT_RANGE) AddThreat(i, playerId, each);
+                }
+            }
+        }
+    }
+
+    /// <summary>An interrupt landed: it removes an armor pip, or with none left it breaks the cast and leaves the enemy Exposed.</summary>
+    [NetworkCallable(maxEventsPerSecond: 10)]
+    public void NetInterrupt(int i)
+    {
+        if (!ready || !Networking.IsOwner(gameObject)) return;
+        if (!Utilities.IsValid(NetworkCalling.CallingPlayer)) return;
+        ApplyInterrupt(i);
+    }
+
+    private void ApplyInterrupt(int i)
+    {
+        if (i < 0 || i >= n || state[i] != EwNet.COMBAT || cast[i] == 0) return;
+        if (pips[i] > 0)
+        {
+            pips[i] -= 1;
+            urgent = true;
+            return;
+        }
+        int row = RowOf(i);
+        int ms = ServerNow();
+        cast[i] = 0;
+        pips[i] = tPips[kinds[i]];
+        exposed[i] = ms + Mathf.RoundToInt(EwTuning.EXPOSED_SECONDS * 1000f);
+        if (exposed[i] == 0) exposed[i] = 1;
+        nextAttack[i] = Time.time + EwTuning.EXPOSED_SECONDS + aRecover[row] * 0.5f;
+        urgent = true;
+    }
+
+    /// <summary>A taunt landed: the enemy attacks the taunter for that long, and the taunter leaves with the most threat.</summary>
+    [NetworkCallable(maxEventsPerSecond: 5)]
+    public void NetTaunt(int i, float seconds)
+    {
+        if (!ready || !Networking.IsOwner(gameObject)) return;
+        VRCPlayerApi from = NetworkCalling.CallingPlayer;
+        if (!Utilities.IsValid(from)) return;
+        ApplyTaunt(from.playerId, i, seconds);
+    }
+
+    private void ApplyTaunt(int playerId, int i, float seconds)
+    {
+        if (i < 0 || i >= n) return;
+        float now = Time.time;
+        if (state[i] == EwNet.IDLE) Engage(i, playerId, now);
+        if (state[i] != EwNet.COMBAT) return;
+        float top = 0f;
+        for (int s = 0; s < Slots; s++)
+        {
+            if (threat[i * Slots + s] > top) top = threat[i * Slots + s];
+        }
+        int mine = SlotOf(playerId, true);
+        if (mine >= 0 && threat[i * Slots + mine] < top * EwTuning.THREAT_PULL) threat[i * Slots + mine] = top * EwTuning.THREAT_PULL;
+        tauntBy[i] = playerId;
+        tauntUntil[i] = now + Mathf.Clamp(seconds, 0f, 10f);
+        dirty = true;
+    }
+
+    /// <summary>A grid node keeps a broken enemy Exposed for longer.</summary>
+    [NetworkCallable(maxEventsPerSecond: 5)]
+    public void NetExpose(int i, float extra)
+    {
+        if (!ready || !Networking.IsOwner(gameObject)) return;
+        if (!Utilities.IsValid(NetworkCalling.CallingPlayer)) return;
+        ApplyExpose(i, extra);
+    }
+
+    private void ApplyExpose(int i, float extra)
+    {
+        if (i < 0 || i >= n || exposed[i] == 0) return;
+        exposed[i] += Mathf.RoundToInt(Mathf.Clamp(extra, 0f, 4f) * 1000f);
+        if (exposed[i] == 0) exposed[i] = 1;
+        nextAttack[i] += Mathf.Clamp(extra, 0f, 4f);
+        urgent = true;
+    }
+
+    /// <summary>The Reset post: every enemy goes back to where it stands guard, whole.</summary>
+    [NetworkCallable(maxEventsPerSecond: 1)]
+    public void NetResetAll()
+    {
+        if (!ready || !Networking.IsOwner(gameObject)) return;
+        for (int i = 0; i < n; i++)
+        {
+            ClearThreat(i);
+            Respawn(i);
+        }
+        urgent = true;
+    }
+
+    // =====================================================================================
+    // the master: sending, and taking over
+    // =====================================================================================
+
+    private void Flush(float now)
+    {
+        bool send = false;
+        if (urgent && now >= lastSend + 0.1f) send = true;
+        else if (dirty && now >= lastSend + EwTuning.SYNC_BATCH) send = true;
+        else if (now >= lastSend + EwTuning.SYNC_POSITION && _Fighting() > 0) send = true;       // the position correction
+        if (!send) return;
+        PackAll();
+        RequestSerialization();
+        lastSend = now;
+        dirty = false;
+        urgent = false;
+    }
+
+    private void PackAll()
+    {
+        if (sA.Length != n)
+        {
+            sA = new int[n];
+            sHealth = new int[n];
+            sPos = new int[n];
+            sAim = new int[n];
+            sStart = new int[n];
+            sExposed = new int[n];
+        }
+        for (int i = 0; i < n; i++)
+        {
+            sA[i] = EwNet.PackA(state[i], pips[i], cast[i], group[i], enrage[i], castYaw[i]);
+            sHealth[i] = EwNet.PackHealth(full[i] > 0f ? health[i] / full[i] : 0f, target[i]);
+            sPos[i] = EwNet.PackPoint(pos[i].x - origin.x, pos[i].z - origin.z);
+            sAim[i] = EwNet.PackPoint(aim[i].x - origin.x, aim[i].z - origin.z);
+            sStart[i] = castStart[i];
+            sExposed[i] = exposed[i];
+        }
+    }
+
+    public override void OnPostSerialization(SerializationResult result)
+    {
+        if (result.success)
+        {
+            bytesSent += result.byteCount;
+            sends += 1;
+        }
+    }
+
+    /// <summary>Everyone but the master: the master's numbers have arrived.</summary>
+    public override void OnDeserialization()
+    {
+        if (!ready || sA == null || sA.Length != n || sHealth.Length != n || sPos.Length != n || sAim.Length != n || sStart.Length != n || sExposed.Length != n) return;
+        for (int i = 0; i < n; i++)
+        {
+            int a = sA[i];
+            int was = state[i];
+            state[i] = EwNet.State(a);
+            pips[i] = EwNet.Pips(a);
+            cast[i] = EwNet.Cast(a);
+            group[i] = EwNet.Group(a);
+            if (group[i] < 1) group[i] = 1;
+            enrage[i] = EwNet.Enrage(a);
+            castYaw[i] = EwNet.Yaw(a);
+            full[i] = EwNet.GroupHealth(tHealth[kinds[i]], group[i]);
+            health[i] = EwNet.Health(sHealth[i]) * full[i];
+            target[i] = EwNet.Target(sHealth[i]);
+            castStart[i] = sStart[i];
+            exposed[i] = sExposed[i];
+            aim[i] = new Vector3(origin.x + EwNet.PointX(sAim[i]), pos[i].y, origin.z + EwNet.PointZ(sAim[i]));
+            // where the master has it: a small difference is walked off, a large one is taken at once
+            Vector3 there = new Vector3(origin.x + EwNet.PointX(sPos[i]), pos[i].y, origin.z + EwNet.PointZ(sPos[i]));
+            Vector3 off = there - pos[i];
+            off.y = 0f;
+            if (state[i] != EwNet.COMBAT || was != EwNet.COMBAT || off.sqrMagnitude > 16f)
+            {
+                pos[i] = there;
+                drift[i] = Vector3.zero;
+            }
+            else
+            {
+                drift[i] = off;
+            }
+        }
+    }
+
+    /// <summary>
+    /// This client has just become the master. Everything the old master kept to itself is built
+    /// again from what was synced: each enemy keeps its target, with a grudge to match; a boss's
+    /// enrage carries on from its step; and nothing starts a new attack for HANDOFF_PAUSE seconds.
+    /// Casts in flight finish on their own clock.
+    /// </summary>
+    private void TakeOver(float now)
+    {
+        pauseUntil = now + EwTuning.HANDOFF_PAUSE;
+        for (int s = 0; s < Slots; s++) slotPlayer[s] = -1;
+        for (int i = 0; i < n * Slots; i++) threat[i] = 0f;
+        for (int i = 0; i < n * MaxAttacks; i++) attackReady[i] = 0f;
+        for (int i = 0; i < n; i++)
+        {
+            nextThink[i] = now + EwTuning.ENEMY_THINK * i / n;
+            nextAttack[i] = pauseUntil + Random.value;
+            tauntUntil[i] = 0f;
+            tauntBy[i] = -1;
+            drift[i] = Vector3.zero;
+            fightStart[i] = now;
+            if (enrage[i] > 0) fightStart[i] = now - EwTuning.ENRAGE_AFTER - (enrage[i] - 1) * EwTuning.ENRAGE_EVERY;
+            if (state[i] == EwNet.DEAD) respawnAt[i] = now + EwTuning.ENEMY_RESPAWN_MIN;
+            if (state[i] == EwNet.COMBAT && target[i] >= 0) AddThreat(i, target[i], 100f);
+        }
+        everyoneAt = -10f;
+        urgent = true;
+        Debug.Log("[EwEnemies] This client now runs the enemies.");
+    }
+
+    // =====================================================================================
+    // every client: moving, drawing and showing
+    // =====================================================================================
+
+    private void Simulate(int i, float dt, int ms)
+    {
+        int st = state[i];
+        if (st == EwNet.DEAD) return;
+        if (drift[i].sqrMagnitude > 0.000001f)
+        {
+            Vector3 step = drift[i] * Mathf.Min(1f, dt * 4f);
+            pos[i] += step;
+            drift[i] -= step;
+        }
+        float speed = tSpeed[kinds[i]];
+        if (st == EwNet.RESET)
+        {
+            Walk(i, home[i], speed * 2f, 0f, dt);
+            return;
+        }
+        if (st != EwNet.COMBAT)
+        {
+            facing[i] = homeYaw[i];
+            return;
+        }
+        if (cast[i] != 0)
+        {
+            int row = RowOf(i);
+            facing[i] = castYaw[i];
+            if ((aFlags[row] & EwEnemyTable.FLAG_CHARGE) != 0)
+            {
+                // as its lane lands it drives the lane's length
+                float into = SecondsSince(ms, castStart[i]) - aCast[row];
+                if (into > 0f)
+                {
+                    float u = Mathf.Clamp01(into / EwTuning.ENEMY_CHARGE_SECONDS);
+                    Vector3 along = aim[i] + EwGeo.Forward(castYaw[i]) * (aA[row] * u);
+                    pos[i] = new Vector3(along.x, pos[i].y, along.z);
+                    drift[i] = Vector3.zero;
+                }
+            }
+            return;
+        }
+        if (IsExposed(i, ms)) return;                 // a broken enemy stands where it is
+        VRCPlayerApi player = target[i] >= 0 ? VRCPlayerApi.GetPlayerById(target[i]) : null;
+        if (!Utilities.IsValid(player)) return;
+        Walk(i, player.GetPosition(), speed, tReach[kinds[i]], dt);
+    }
+
+    /// <summary>Turns toward a point and, if it can move, walks until it is within `stop` metres of it.</summary>
+    private void Walk(int i, Vector3 to, float speed, float stop, float dt)
+    {
+        Vector3 way = to - pos[i];
+        way.y = 0f;
+        float distance = way.magnitude;
+        if (distance > 0.05f) facing[i] = EwGeo.YawOf(way);
+        if (speed <= 0f || distance <= stop + 0.01f) return;
+        float step = Mathf.Min(speed * dt, distance - stop);
+        pos[i] += way * (step / distance);
+    }
+
+    private void Draw(int i, int ms, Vector3 feet, bool down)
+    {
+        int c = cast[i];
+        int at = i * MaxShapes;
+        if (drawn[i] != 0 && (c == 0 || castStart[i] != drawn[i] || state[i] != EwNet.COMBAT))
+        {
+            // The cast is over. A shape whose time had come lands all the same, in case the news
+            // of the end arrived in the very frame it was due; one that was cut short is cleared.
+            float ran = SecondsSince(ms, drawn[i]);
+            int was = drawnRow[i];
+            for (int k = 0; k < MaxShapes; k++)
+            {
+                if (!landed[at + k] && k < aShapes[was] && ran >= aCast[was] + k * aGap[was]) Land(i, was, k, feet, down);
+                if (tele[at + k] >= 0) telegraphs._Clear(tele[at + k]);
+                tele[at + k] = -1;
+                landed[at + k] = true;
+            }
+            drawn[i] = 0;
+        }
+        if (c == 0 || state[i] != EwNet.COMBAT) return;
+        int row = RowOf(i);
+        int shape = aShape[row];
+        float elapsed = SecondsSince(ms, castStart[i]);
+        if (drawn[i] == 0)
+        {
+            drawn[i] = castStart[i];
+            drawnRow[i] = row;
+            drawnYaw[i] = castYaw[i];
+            for (int k = 0; k < MaxShapes; k++)
+            {
+                tele[at + k] = -1;
+                // a shape that landed before this client saw the cast is left out: nobody is hit by what they could not see
+                landed[at + k] = k >= aShapes[row] || shape < 0 || elapsed >= aCast[row] + k * aGap[row];
+            }
+        }
+        drawnEnrage[i] = enrage[i];
+        if (shape < 0) return;
+        for (int k = 0; k < aShapes[row]; k++)
+        {
+            if (landed[at + k]) continue;
+            float landAt = aCast[row] + k * aGap[row];
+            if (tele[at + k] < 0)
+            {
+                Vector3 o = EwNet.ShapeOrigin(shape, aShapes[row], aSpread[row], aFlags[row], aA[row], k, aim[i], castYaw[i]);
+                o.y = GroundAt(new Vector3(o.x, pos[i].y, o.z));
+                shapeAt[at + k] = o;
+                tele[at + k] = telegraphs._Show(EwTelegraphs.SOURCE_ENEMY, shape, o, castYaw[i], aA[row], aB[row]);
+            }
+            if (tele[at + k] >= 0) telegraphs._SetFill(tele[at + k], landAt > 0f ? elapsed / landAt : 1f);
+            if (elapsed >= landAt) Land(i, row, k, feet, down);
+        }
+    }
+
+    /// <summary>One shape of a cast lands: it flashes, and this client tests its own player against it.</summary>
+    private void Land(int i, int row, int k, Vector3 feet, bool down)
+    {
+        int slot = i * MaxShapes + k;
+        landed[slot] = true;
+        if (tele[slot] >= 0) telegraphs._Land(tele[slot]);
+        tele[slot] = -1;
+        int kind = kinds[i];
+        if (down || aPower[row] <= 0f || aShape[row] < 0) return;
+        if (!EwGeo.Contains(aShape[row], feet, shapeAt[slot], drawnYaw[i], aA[row], aB[row], EwTuning.BODY_RADIUS)) return;
+        float raw = EwCombatMath.HitSize(EwCombatMath.FixedValue(tLevel[kind], 2), 0f, aPower[row]) * (1f + drawnEnrage[i] * EwTuning.ENRAGE_STEP);
+        combat._EnemyHit(raw, tLevel[kind], tName[kind], pos[i]);
+    }
+
+    private void Show(int i, float dt, float now, int ms)
+    {
+        EwDummy v = views[i];
+        int st = state[i];
+        if (st != shownState[i])
+        {
+            // a defeated enemy is put away; one walking back is there to see but cannot be hit
+            v._NetAway(st == EwNet.DEAD || st == EwNet.RESET, st == EwNet.DEAD, st == EwNet.RESET ? "Walking back" : "");
+            if (st == EwNet.IDLE || shownState[i] == EwNet.DEAD || shownState[i] < 0) v._NetSnap(health[i], full[i]);
+            shownState[i] = st;
+        }
+        if (st == EwNet.DEAD) return;
+        // it stands on the ground under it, measured again once it has moved
+        Vector3 p = pos[i];
+        Vector3 g = grounded[i];
+        if (Mathf.Abs(p.x - g.x) + Mathf.Abs(p.z - g.z) > 0.1f)
+        {
+            g = new Vector3(p.x, GroundAt(p), p.z);
+            grounded[i] = g;
+        }
+        p.y = g.y;
+        pos[i] = p;
+        shownYaw[i] = Mathf.MoveTowardsAngle(shownYaw[i], facing[i], 540f * dt);
+        v.transform.SetPositionAndRotation(p, Quaternion.Euler(0f, shownYaw[i], 0f));
+
+        bool casting = cast[i] != 0 && st == EwNet.COMBAT;
+        float castSeconds = 0f;
+        float castEnd = 0f;
+        if (casting)
+        {
+            int row = RowOf(i);
+            castSeconds = aCast[row] + (aShapes[row] - 1) * aGap[row];
+            castEnd = now + castSeconds - SecondsSince(ms, castStart[i]);
+            if (shownCast[i] != row)
+            {
+                shownCast[i] = row;
+                v._NetCastName(aName[row]);
+            }
+        }
+        float exposedUntil = IsExposed(i, ms) ? now + (exposed[i] - ms) * 0.001f : -100f;
+        v._NetState(health[i], full[i], casting, castEnd, castSeconds, pips[i], exposedUntil, st == EwNet.COMBAT);
+    }
+
+    // =====================================================================================
+    // every client: its own hits
+    // =====================================================================================
+
+    /// <summary>From a view: the local player's hit took this much from the enemy.</summary>
+    public void _Report(int i, float dealt)
+    {
+        if (!ready || i < 0 || i >= n || dealt <= 0f) return;
+        outDamage[i] += dealt;
+        outThreat[i] += dealt * combat._ThreatScale();
+    }
+
+    /// <summary>From the combat manager: the local player healed this much.</summary>
+    public void _ReportHealing(float amount)
+    {
+        if (ready && amount > 0f) outHealing += amount;
+    }
+
+    private void Report(float now)
+    {
+        if (now < nextReport) return;
+        nextReport = now + EwTuning.HIT_FLUSH;
+        int count = 0;
+        for (int i = 0; i < n; i++)
+        {
+            if (outDamage[i] > 0f || outThreat[i] > 0f) count++;
+        }
+        if (count == 0 && outHealing <= 0f) return;
+        // a report of healing alone still carries one entry, for no enemy, so no list is ever sent empty
+        int size = count > 0 ? count : 1;
+        int[] ids = new int[size];
+        float[] damage = new float[size];
+        float[] grudge = new float[size];
+        ids[0] = -1;
+        int k = 0;
+        for (int i = 0; i < n; i++)
+        {
+            if (outDamage[i] <= 0f && outThreat[i] <= 0f) continue;
+            ids[k] = i;
+            damage[k] = outDamage[i];
+            grudge[k] = outThreat[i];
+            outDamage[i] = 0f;
+            outThreat[i] = 0f;
+            k++;
+        }
+        float healing = outHealing;
+        outHealing = 0f;
+        if (Networking.IsOwner(gameObject)) ApplyHits(Networking.LocalPlayer, ids, damage, grudge, healing);
+        else SendCustomNetworkEvent(NetworkEventTarget.Owner, nameof(NetHits), ids, damage, grudge, healing);
+    }
+
+    public void _SendInterrupt(int i)
+    {
+        if (!ready) return;
+        if (Networking.IsOwner(gameObject)) ApplyInterrupt(i);
+        else SendCustomNetworkEvent(NetworkEventTarget.Owner, nameof(NetInterrupt), i);
+    }
+
+    public void _SendTaunt(int i, float seconds)
+    {
+        if (!ready) return;
+        if (Networking.IsOwner(gameObject)) ApplyTaunt(Networking.LocalPlayer.playerId, i, seconds);
+        else SendCustomNetworkEvent(NetworkEventTarget.Owner, nameof(NetTaunt), i, seconds);
+    }
+
+    public void _SendExpose(int i, float extra)
+    {
+        if (!ready) return;
+        if (Networking.IsOwner(gameObject)) ApplyExpose(i, extra);
+        else SendCustomNetworkEvent(NetworkEventTarget.Owner, nameof(NetExpose), i, extra);
+    }
+
+    public void _SendResetAll()
+    {
+        if (!ready) return;
+        if (Networking.IsOwner(gameObject)) NetResetAll();
+        else SendCustomNetworkEvent(NetworkEventTarget.Owner, nameof(NetResetAll));
+    }
+
+    // =====================================================================================
+    // questions other scripts ask
+    // =====================================================================================
+
+    /// <summary>How many enemies are in a fight.</summary>
+    public int _Fighting()
+    {
+        if (!ready) return 0;
+        int count = 0;
+        for (int i = 0; i < n; i++)
+        {
+            if (state[i] == EwNet.COMBAT) count++;
+        }
+        return count;
+    }
+
+    /// <summary>Whether an enemy is fighting within that many metres of a point. A revive there is a battle revive.</summary>
+    public bool _FightNear(Vector3 point, float metres)
+    {
+        if (!ready) return false;
+        for (int i = 0; i < n; i++)
+        {
+            if (state[i] == EwNet.COMBAT && Flat(point, pos[i]) <= metres) return true;
+        }
+        return false;
+    }
+
+    private void DebugLine(float now, bool mine)
+    {
+        debugAt = now + 1f;
+        if (now - bytesSince >= 4f)
+        {
+            kbPerSecond = bytesSent / (now - bytesSince) / 1024f;
+            bytesSent = 0;
+            bytesSince = now;
+        }
+        VRCPlayerApi owner = Networking.GetOwner(gameObject);
+        string who = Utilities.IsValid(owner) ? owner.displayName : "nobody";
+        int awake = 0;
+        int alive = 0;
+        for (int i = 0; i < n; i++)
+        {
+            if (state[i] == EwNet.COMBAT) awake++;
+            if (state[i] != EwNet.DEAD) alive++;
+        }
+        string words = "WARDEN YARD\nRun by " + who + (mine ? " (you)" : "") + "\n" + awake.ToString() + " fighting, " + alive.ToString() + " of " + n.ToString() + " standing";
+        if (mine) words += "\nSending " + kbPerSecond.ToString("0.00") + " KB a second, " + sends.ToString() + " sends";
+        debugText.text = words;
+    }
+}

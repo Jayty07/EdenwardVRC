@@ -28,7 +28,7 @@ EXPOSED_BONUS,0.5,Extra damage an Exposed enemy takes: 0.5 is 50% more
 CRIT_BONUS,0.5,Extra damage of a critical hit: 0.5 is 50% more. A starting value
 COMBAT_TIMEOUT,5,Seconds without dealing or taking damage before combat ends. A starting value
 HEALTH_REGEN,0.1,Share of full health regained each second out of combat. A starting value
-DOWNED_SECONDS,3,Proving ground only: seconds before a downed player stands up again
+DOWNED_SECONDS,20,Seconds a player stays downed before they are reprinted at the nearest outpost
 BODY_RADIUS,0.3,Metres added around a player or a target in hit tests
 TELEGRAPH_FLASH,0.22,Seconds a telegraph's flash lasts when it lands
 IMPACT_BURST,1.15,When an ability lands a second flash bursts out around it. This is its size as a multiple of the ability's own shape: 0 switches it off
@@ -80,3 +80,32 @@ SHADE_COMBO_STEP,0.1,Desktop: each claw hit of the combo after the first deals t
 DRONE_DAMAGE,0.05,The Tinkerer's Spark Drone: the share more that every Tinkerer hit deals
 DRONE_WARD,0.05,The Tinkerer's Ward Drone: the share less damage the Tinkerer takes
 LEAP_SPEED,30,Movement abilities: metres a second a smooth move carries the player (a blink is instant)
+REVIVE_SECONDS,3,Seconds an ally holds a hand on a downed player to revive them
+REVIVE_REACH,0.6,VR: metres from a downed player's marker within which a hand counts as held on them
+REVIVE_RANGE,3,Desktop: metres within which the interact key revives; walking further away stops it
+REVIVE_HEALTH,0.5,Share of full health a revived player stands up with. A starting value
+BATTLE_REVIVE_RANGE,40,An enemy fighting within this many metres of a downed player makes it a battle revive: only a Mender can do it
+ENEMY_HEALTH_PER_LEVEL,250,Health of a standard enemy for each of its levels. The ranks multiply it: minion 0.3 standard 1 elite 4 champion 12 boss 12
+BOSS_HEALTH_PER_PLAYER,0.8,Share of a boss's health added for each player in the fight beyond the first. A starting value
+BOSS_SCALE_RANGE,40,Players within this many metres when a boss is first attacked count toward its health
+ENEMY_THINK,0.25,Seconds between one enemy's thoughts: four times a second
+ENEMY_LEASH,45,Metres from where it stands guard at which an enemy gives up and walks back
+ENEMY_RESPAWN_MIN,60,Shortest seconds before a defeated enemy returns
+ENEMY_RESPAWN_MAX,120,Longest seconds before a defeated enemy returns
+ENEMY_RESPAWN_CLEAR,20,An enemy never returns while a player is within this many metres
+ENEMY_CHARGE_SECONDS,0.35,Seconds a charging enemy takes to drive the length of its lane
+ENEMY_REPAIR_SHARE,0.15,Restore: share of its health the Groundskeeper repairs if the cast ends
+ENEMY_REVIVE_SHARE,0.5,Restore: share of full health its fallen machines stand up with
+ENRAGE_AFTER,150,Seconds into a boss fight before its soft enrage starts
+ENRAGE_EVERY,10,Seconds between steps of a boss's soft enrage
+ENRAGE_STEP,0.05,Share more damage a boss deals for each step of its soft enrage. Up to 15 steps
+THREAT_TANK,3,Threat for each point of damage dealt in a tank stance: triple
+THREAT_HEAL,0.5,Threat for each point of healing done and split between the enemies in the fight
+THREAT_PULL,1.1,An enemy changes target when another player has this many times its target's threat
+SYNC_POSITION,2.5,Seconds between the master's corrections of where the enemies stand
+SYNC_BATCH,0.25,Seconds between batches of enemy health and threat changes: four times a second
+HIT_FLUSH,0.2,Seconds between a client's reports of its hits to the master
+HIT_RANGE,70,The master ignores a hit report from a player further than this from the enemy
+HIT_CAP,8000,The master ignores the part of one player's report above this much damage to one enemy
+HANDOFF_PAUSE,3,Seconds enemies wait before starting a new attack after the master changes
+ALLY_CAST_MIN,0.4,A player's cast is shown to other players when it takes at least this many seconds

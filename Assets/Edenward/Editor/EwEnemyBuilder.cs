@@ -1,0 +1,264 @@
+using UdonSharpEditor;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// The part of Edenward > Build proving ground that makes the Warden yard, south of the dummies:
+/// ten enemies in four packs, run by the instance master through one EwEnemies manager; the
+/// outpost where a downed player is reprinted; a Reset post; a sign of test words; and the
+/// PlayerObject template that VRChat copies for each player.
+///
+///   Yard
+///     Enemies                EwEnemies, the one synced object for every enemy of the yard
+///     Wardens/...            a view for each enemy: EwDummy with Net set, a body of blocks and a plate
+///     Outpost                where a downed player returns
+///     ResetPost              EwYardReset
+///     Sign                   the manager's line of test words
+///   PlayerState              a VRChat PlayerObject template with EwPlayerState
+///
+/// The Wardens are grey-box stand-ins in the art style guide's colours: limestone, oxidised
+/// bronze, moss and Lattice turquoise. Each is built facing +Z, and the manager turns and moves it.
+/// </summary>
+public static partial class EwProvingGroundBuilder
+{
+    private const float YardGateZ = -34f;
+
+    private static Transform WardenRoot(Transform under, string name, float x, float z)
+    {
+        GameObject go = new GameObject(name);
+        go.transform.SetParent(under, false);
+        go.transform.localPosition = new Vector3(x, Height(x, z), z);
+        GameObject body = new GameObject("Body");
+        body.transform.SetParent(go.transform, false);
+        body.layer = BodyLayer;
+        return body.transform;
+    }
+
+    /// <summary>A Mower: a low sled with a cutting drum across its front and one strip of light for an eye.</summary>
+    private static GameObject MowerBody(Transform under, string name, float x, float z, Material stone, Material bronze, Material steel, Material light)
+    {
+        Transform b = WardenRoot(under, name, x, z);
+        GearPart(PrimitiveType.Cube, "Chassis", b, stone, new Vector3(0f, 0.6f, -0.1f), new Vector3(1.3f, 0.6f, 1.6f), Vector3.zero);
+        GearPart(PrimitiveType.Cube, "Skirt", b, bronze, new Vector3(0f, 0.3f, -0.1f), new Vector3(1.5f, 0.2f, 1.8f), Vector3.zero);
+        GearPart(PrimitiveType.Cylinder, "Drum", b, steel, new Vector3(0f, 0.35f, 0.95f), new Vector3(0.6f, 0.75f, 0.6f), new Vector3(0f, 0f, 90f));
+        GearPart(PrimitiveType.Cube, "Eye", b, light, new Vector3(0f, 0.78f, 0.71f), new Vector3(0.7f, 0.1f, 0.04f), Vector3.zero);
+        return b.parent.gameObject;
+    }
+
+    /// <summary>A Pruner: a walking frame with one long blade arm.</summary>
+    private static GameObject PrunerBody(Transform under, string name, float x, float z, float scale, bool repairArm, Material stone, Material bronze, Material steel, Material light, Material moss)
+    {
+        Transform b = WardenRoot(under, name, x, z);
+        b.localScale = new Vector3(scale, scale, scale);
+        GearPart(PrimitiveType.Cube, "Legs", b, bronze, new Vector3(0f, 0.4f, 0f), new Vector3(0.6f, 0.8f, 0.45f), Vector3.zero);
+        GearPart(PrimitiveType.Cube, "Torso", b, stone, new Vector3(0f, 1.2f, 0f), new Vector3(0.95f, 0.85f, 0.6f), Vector3.zero);
+        GearPart(PrimitiveType.Cube, "Moss", b, moss, new Vector3(-0.2f, 1.64f, -0.05f), new Vector3(0.5f, 0.06f, 0.5f), Vector3.zero);
+        GearPart(PrimitiveType.Cube, "Head", b, stone, new Vector3(0f, 1.82f, 0.04f), new Vector3(0.5f, 0.34f, 0.5f), Vector3.zero);
+        GearPart(PrimitiveType.Cube, "Eye", b, light, new Vector3(0f, 1.83f, 0.3f), new Vector3(0.32f, 0.08f, 0.03f), Vector3.zero);
+        GearPart(PrimitiveType.Cube, "ArmLeft", b, bronze, new Vector3(-0.6f, 1.05f, 0f), new Vector3(0.16f, 0.9f, 0.16f), Vector3.zero);
+        GearPart(PrimitiveType.Cube, "ArmRight", b, bronze, new Vector3(0.6f, 1.2f, 0.25f), new Vector3(0.16f, 0.16f, 0.7f), Vector3.zero);
+        GearPart(PrimitiveType.Cube, "Blade", b, steel, new Vector3(0.6f, 1.2f, 1.2f), new Vector3(0.05f, 0.4f, 1.3f), Vector3.zero);
+        if (repairArm)
+        {
+            GearPart(PrimitiveType.Cube, "RepairBoom", b, bronze, new Vector3(-0.3f, 1.75f, 0.35f), new Vector3(0.1f, 0.1f, 0.6f), new Vector3(-30f, 0f, 0f));
+            GearPart(PrimitiveType.Cube, "RepairNozzle", b, light, new Vector3(-0.3f, 1.93f, 0.66f), new Vector3(0.16f, 0.16f, 0.16f), Vector3.zero);
+        }
+        return b.parent.gameObject;
+    }
+
+    /// <summary>A Sprinkler: a dome on three legs with a nozzle on top. It never moves.</summary>
+    private static GameObject SprinklerBody(Transform under, string name, float x, float z, Material stone, Material bronze, Material steel, Material light)
+    {
+        Transform b = WardenRoot(under, name, x, z);
+        for (int k = 0; k < 3; k++)
+        {
+            float a = k * 120f * Mathf.Deg2Rad;
+            GearPart(PrimitiveType.Cube, "Leg" + k, b, bronze, new Vector3(Mathf.Sin(a) * 0.55f, 0.4f, Mathf.Cos(a) * 0.55f), new Vector3(0.12f, 0.85f, 0.12f), new Vector3(Mathf.Cos(a) * 18f, 0f, -Mathf.Sin(a) * 18f));
+        }
+        GearPart(PrimitiveType.Sphere, "Dome", b, stone, new Vector3(0f, 1.05f, 0f), new Vector3(1.3f, 0.8f, 1.3f), Vector3.zero);
+        GearPart(PrimitiveType.Cylinder, "Nozzle", b, steel, new Vector3(0f, 1.6f, 0f), new Vector3(0.24f, 0.2f, 0.24f), Vector3.zero);
+        GearPart(PrimitiveType.Cube, "Eye", b, light, new Vector3(0f, 1.1f, 0.64f), new Vector3(0.4f, 0.08f, 0.03f), Vector3.zero);
+        return b.parent.gameObject;
+    }
+
+    /// <summary>Makes the yard and wires its scripts. Returns the manager, a view for each enemy, and the outpost.</summary>
+    private static EwEnemies BuildYard(Transform root, Font font, EwTelegraphs telegraphs, out EwDummy[] views, out Transform outpost)
+    {
+        EwProgramAssets.Ensure(typeof(EwEnemies));
+        EwProgramAssets.Ensure(typeof(EwYardReset));
+
+        GameObject yard = new GameObject("Yard");
+        yard.transform.SetParent(root, false);
+        Material stone = Flat("Warden_Stone", new Color(0.78f, 0.75f, 0.66f));
+        Material bronze = Flat("Warden_Bronze", new Color(0.33f, 0.5f, 0.46f));
+        Material moss = Flat("Warden_Moss", new Color(0.36f, 0.48f, 0.28f));
+        Material steel = Flat("Warden_Steel", new Color(0.5f, 0.52f, 0.55f));
+        Material light = Unlit("Warden_Lattice", new Color(0.35f, 0.95f, 0.85f));
+
+        // ---- the ten enemies, in four packs. Packs stand more than a notice range apart, so one can be fought at a time ----
+        GameObject wardens = new GameObject("Wardens");
+        wardens.transform.SetParent(yard.transform, false);
+        int[] kinds =
+        {
+            EwEnemyTable.MOWER, EwEnemyTable.MOWER, EwEnemyTable.MOWER, EwEnemyTable.MOWER,
+            EwEnemyTable.PRUNER,
+            EwEnemyTable.SPRINKLER, EwEnemyTable.PRUNER,
+            EwEnemyTable.GROUNDSKEEPER, EwEnemyTable.MOWER, EwEnemyTable.MOWER
+        };
+        int[] packs = { 0, 0, 0, 0, 1, 2, 2, 3, 3, 3 };
+        float[] xs = { -18f, -15f, -12f, -9f, 16f, 2f, 2f, 0f, -6f, 6f };
+        float[] zs = { -60f, -62f, -60f, -62f, -64f, -96f, -90f, -130f, -127f, -127f };
+        string[] names = EwEnemyTable.Name();
+        int[] ranks = EwEnemyTable.Rank();
+        int[] levels = EwEnemyTable.Level();
+        float[] healths = EwEnemyTable.Health();
+        float[] armors = EwEnemyTable.Armor();
+        float[] radii = EwEnemyTable.Radius();
+        float[] notices = EwEnemyTable.Notice();
+        int[] pips = EwEnemyTable.Pips();
+        int[] phases = EwEnemyTable.Phases();
+
+        GameObject managerObject = new GameObject("Enemies");
+        managerObject.transform.SetParent(yard.transform, false);
+        EwEnemies manager = managerObject.AddUdonSharpComponent<EwEnemies>();
+
+        views = new EwDummy[kinds.Length];
+        for (int i = 0; i < kinds.Length; i++)
+        {
+            int kind = kinds[i];
+            string name = names[kind] + " " + (i + 1);
+            GameObject go;
+            if (kind == EwEnemyTable.MOWER) go = MowerBody(wardens.transform, name, xs[i], zs[i], stone, bronze, steel, light);
+            else if (kind == EwEnemyTable.SPRINKLER) go = SprinklerBody(wardens.transform, name, xs[i], zs[i], stone, bronze, steel, light);
+            else go = PrunerBody(wardens.transform, name, xs[i], zs[i], kind == EwEnemyTable.GROUNDSKEEPER ? 1.65f : 1f, kind == EwEnemyTable.GROUNDSKEEPER, stone, bronze, steel, light, moss);
+            EwDummy d = go.AddUdonSharpComponent<EwDummy>();
+            d.title = names[kind];
+            d.body = go.transform.Find("Body");
+            d.disposition = EwDummy.Hostile;
+            d.rank = ranks[kind];
+            d.level = levels[kind];
+            d.maxHealth = healths[kind];
+            d.armor = armors[kind];
+            d.radius = radii[kind];
+            d.noticeRange = notices[kind];
+            d.armorPips = pips[kind];
+            d.phases = phases[kind];
+            d.attack = 0;                       // a view never attacks on its own: the manager runs it
+            d.net = manager;
+            d.netIndex = i;
+            BuildPlate(go, d, font);
+            EditorUtility.SetDirty(d);
+            views[i] = d;
+        }
+
+        // ---- the outpost: where a downed player who was not revived returns ----
+        GameObject post = new GameObject("Outpost");
+        post.transform.SetParent(yard.transform, false);
+        post.transform.localPosition = new Vector3(0f, Height(0f, YardGateZ) + 0.05f, YardGateZ);
+        post.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);            // facing into the yard
+        GameObject pad = Body(PrimitiveType.Cylinder, "Pad", post.transform, Unlit("Outpost_Pad", new Color(0.35f, 0.95f, 0.85f)));
+        pad.transform.localPosition = new Vector3(0f, 0f, 0f);
+        pad.transform.localScale = new Vector3(1.6f, 0.02f, 1.6f);
+        outpost = post.transform;
+
+        // ---- the Reset post ----
+        GameObject reset = new GameObject("ResetPost");
+        reset.transform.SetParent(yard.transform, false);
+        reset.transform.localPosition = new Vector3(-4f, Height(-4f, YardGateZ), YardGateZ);
+        BoxCollider box = reset.AddComponent<BoxCollider>();
+        box.center = new Vector3(0f, 0.55f, 0f);
+        box.size = new Vector3(0.36f, 1.1f, 0.36f);
+        GameObject resetPost = Body(PrimitiveType.Cube, "Post", reset.transform, Flat("Switch_Post", new Color(0.2f, 0.2f, 0.24f)));
+        resetPost.transform.localPosition = new Vector3(0f, 0.5f, 0f);
+        resetPost.transform.localScale = new Vector3(0.3f, 1.0f, 0.3f);
+        GameObject resetCap = Body(PrimitiveType.Cylinder, "Cap", reset.transform, Unlit("Reset_Cap", new Color(0.94f, 0.38f, 0.3f)));
+        resetCap.transform.localPosition = new Vector3(0f, 1.03f, 0f);
+        resetCap.transform.localScale = new Vector3(0.22f, 0.03f, 0.22f);
+        EwYardReset resetScript = reset.AddUdonSharpComponent<EwYardReset>();
+        resetScript.enemies = manager;
+        EditorUtility.SetDirty(resetScript);
+
+        // ---- the sign: a line of test words that faces players coming from the dummies ----
+        GameObject sign = new GameObject("Sign", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+        sign.transform.SetParent(yard.transform, false);
+        sign.layer = BodyLayer;
+        sign.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+        sign.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 3f;
+        RectTransform signRect = sign.GetComponent<RectTransform>();
+        signRect.sizeDelta = new Vector2(900f, 300f);
+        signRect.pivot = new Vector2(0.5f, 0f);
+        signRect.localScale = new Vector3(0.004f, 0.004f, 0.004f);
+        signRect.localPosition = new Vector3(5f, Height(5f, YardGateZ) + 1.4f, YardGateZ);
+        signRect.localRotation = Quaternion.Euler(0f, 180f, 0f);                   // a canvas reads from the side its forward points away from
+        Vector2 bottom = new Vector2(0.5f, 0f);
+        Text signWords = Label("Words", signRect, font, bottom, bottom, Vector2.zero, new Vector2(900f, 300f), 40, TextAnchor.LowerCenter);
+        signWords.gameObject.layer = BodyLayer;
+        signWords.text = "WARDEN YARD";
+
+        manager.telegraphs = telegraphs;
+        manager.views = views;
+        manager.kinds = kinds;
+        manager.packs = packs;
+        manager.debugText = signWords;
+        manager.groundLayers = ReceivingLayers;
+        EditorUtility.SetDirty(manager);
+        return manager;
+    }
+
+    /// <summary>
+    /// The PlayerObject template: VRChat makes a copy of it for every player who joins, owned by
+    /// that player. It carries EwPlayerState, the marker shown over a downed player, and the box
+    /// another player points at to revive them. Nothing in the scene may hold a reference to the
+    /// template itself; each copy finds the combat manager through its own field.
+    /// </summary>
+    private static void BuildPlayerState(Transform root, Font font, EwCombat combat, EwTelegraphs telegraphs)
+    {
+        EwProgramAssets.Ensure(typeof(EwPlayerState));
+        GameObject go = new GameObject("PlayerState");
+        go.transform.SetParent(root, false);
+        go.transform.localPosition = new Vector3(0f, -50f, 0f);          // out of sight until its player is downed
+        BoxCollider box = go.AddComponent<BoxCollider>();
+        box.isTrigger = true;
+        box.center = new Vector3(0f, 1f, 0f);
+        box.size = new Vector3(0.9f, 2f, 0.9f);
+        box.enabled = false;
+
+        GameObject marker = new GameObject("Marker");
+        marker.transform.SetParent(go.transform, false);
+        marker.layer = BodyLayer;
+        GameObject gem = Body(PrimitiveType.Cube, "Gem", marker.transform, Unlit("Downed_Gem", new Color(0.94f, 0.38f, 0.3f)));
+        gem.transform.localPosition = new Vector3(0f, 2.35f, 0f);
+        gem.transform.localRotation = Quaternion.Euler(45f, 0f, 45f);
+        gem.transform.localScale = new Vector3(0.22f, 0.22f, 0.22f);
+        GameObject plate = new GameObject("Plate", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+        plate.transform.SetParent(marker.transform, false);
+        plate.layer = BodyLayer;
+        plate.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+        plate.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 3f;
+        RectTransform plateRect = plate.GetComponent<RectTransform>();
+        plateRect.sizeDelta = new Vector2(600f, 120f);
+        plateRect.pivot = new Vector2(0.5f, 0f);
+        plateRect.localScale = new Vector3(0.0035f, 0.0035f, 0.0035f);
+        plateRect.localPosition = new Vector3(0f, 2.6f, 0f);
+        Vector2 bottom = new Vector2(0.5f, 0f);
+        Text words = Label("Words", plateRect, font, bottom, bottom, Vector2.zero, new Vector2(600f, 120f), 44, TextAnchor.LowerCenter);
+        words.gameObject.layer = BodyLayer;
+        words.color = new Color(0.957f, 0.925f, 0.863f, 1f);
+        words.text = "DOWNED";
+        marker.SetActive(false);
+
+        System.Type playerObject = FindType("VRC.SDK3.Components.VRCPlayerObject");
+        if (playerObject != null) go.AddComponent(playerObject);
+        else Debug.LogWarning("[Edenward] VRCPlayerObject was not found, so players will not see each other's state. It needs Worlds SDK 3.7.4 or newer.");
+
+        EwPlayerState state = go.AddUdonSharpComponent<EwPlayerState>();
+        state.combat = combat;
+        state.telegraphs = telegraphs;
+        state.marker = marker;
+        state.markerPlate = plateRect;
+        state.markerText = words;
+        state.reviveBox = box;
+        EditorUtility.SetDirty(state);
+    }
+}

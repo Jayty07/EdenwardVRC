@@ -4,6 +4,7 @@
 
 Data/abilities.csv  ->  Assets/Edenward/Scripts/Data/EwAbilityTable.cs
 Data/tuning.csv     ->  Assets/Edenward/Scripts/Data/EwTuning.cs
+Data/enemies.csv and Data/enemy_attacks.csv  ->  Assets/Edenward/Scripts/Data/EwEnemyTable.cs
 
 Edit the CSV files in a spreadsheet, run this, and Unity picks up the new numbers. The script stops
 with a message when a row breaks a rule, so a typing mistake never reaches the game.
@@ -44,6 +45,41 @@ Columns of abilities.csv:
                of a shield), guard (the share of damage a guard or stance cuts), duration (how long its effect lasts)
                or cooldown (10% shorter). An attack raises damage, a heal healing, a utility ability its cooldown.
                none for everything that is not on a wheel
+
+Columns of enemies.csv (design document, section 15):
+  id           the row's number, counting from 0 with no gaps
+  key, name    as for abilities
+  family       warden, bloom, spark or echo
+  rank         minion, standard, elite, champion or boss. The rank sets its health: 0.3, 1, 4, 12 and 12 times
+               ENEMY_HEALTH_PER_LEVEL x its level. A boss's health also grows with the group
+  level        its level, which sets how hard its attacks hit
+  armor        its Armor
+  speed        metres a second. 0 for one that stands still
+  radius       metres from its centre that count as its body in a hit test
+  notice       metres within which it attacks a player
+  reach        how close it comes to its target before it stops, in metres
+  pips         interrupt armor: 0 below elite, 1 for an elite, 2 for a champion, 2 or 3 for a boss
+  phases       parts its health bar is marked in
+  attacks      keys of enemy_attacks.csv, separated by spaces, in the order its casts are numbered. At most 15
+
+Columns of enemy_attacks.csv:
+  key, name    as for abilities
+  shape, a, b  the telegraph, as for abilities. none for a cast with nothing to dodge
+  place        self (the shape starts at the enemy and points at its target) or target (it is placed under its target)
+  range        its target must be within this many metres for it to start. 0 for an attack that only follows another
+  cast         seconds the telegraph fills before it lands
+  recover      seconds it waits after the cast before it does anything else
+  cooldown     seconds before it can use this attack again
+  power        the size of the hit in shots at the enemy's own level
+  weight       how often it picks this attack against its others. 0 for an attack that only follows another
+  phase        0 for any phase; otherwise the one phase of its health bar in which it uses this attack
+  count        how many shapes the cast draws
+  gap          seconds between one shape landing and the next
+  spread       for lanes (rect): metres between the middles of two lanes. For circles: metres the others lie from the first
+  flags        any of: charge (as the shape lands the enemy drives its length), repair (as the cast ends its fallen
+               pack-mates stand up at half health and it heals itself), centred (the shapes are centred on the enemy
+               instead of starting at it), offset (lanes are shifted by half the spread)
+  then         the key of an attack it casts straight after this one, toward wherever its target then stands
 """
 import csv
 import os
@@ -264,7 +300,201 @@ def tuning():
     return len(rows)
 
 
+RANKS = ['minion', 'standard', 'elite', 'champion', 'boss']          # EwDummy's rank numbers, 0 to 4
+RANK_HEALTH = [0.3, 1.0, 4.0, 12.0, 12.0]                            # times one standard enemy, from the rank table in section 15
+RANK_TELEGRAPHS = [1, 2, 3, 4, 0]                                    # how many telegraphs a rank has; a boss has patterns
+FAMILIES = ['warden', 'bloom', 'spark', 'echo']
+ENEMY_FLAGS = ['charge', 'repair', 'centred', 'offset']
+ATTACK_NUMBERS = ['a', 'b', 'range', 'cast', 'recover', 'cooldown', 'power', 'gap', 'spread']
+MAX_ATTACKS = 15                                                     # a cast is synced as a number from 1 to 15
+MAX_SHAPES = 6                                                       # shapes one cast may draw
+
+
+def enemies():
+    tuning_rows = {r['key']: float(r['value']) for r in csv.DictReader(open(os.path.join(DATA, 'tuning.csv'), newline='', encoding='utf-8'))}
+    per_level = tuning_rows['ENEMY_HEALTH_PER_LEVEL']
+    attacks = list(csv.DictReader(open(os.path.join(DATA, 'enemy_attacks.csv'), newline='', encoding='utf-8')))
+    rows = list(csv.DictReader(open(os.path.join(DATA, 'enemies.csv'), newline='', encoding='utf-8')))
+    by_key = {}
+    for n, r in enumerate(attacks):
+        where = 'enemy_attacks.csv row %d (%s)' % (n + 2, r.get('key', '?'))
+        key = r['key'].strip()
+        if not key or key != key.lower() or not key.replace('_', '').isalnum() or key in by_key:
+            fail('%s: key must be unique, lower case, letters, digits and underscores.' % where)
+        by_key[key] = r
+        if r['shape'] not in SHAPES + ['none']:
+            fail('%s: unknown shape %s.' % (where, r['shape']))
+        if r['place'] not in ('self', 'target'):
+            fail('%s: place must be self or target.' % where)
+        for flag in r['flags'].split():
+            if flag not in ENEMY_FLAGS:
+                fail('%s: unknown flag %s.' % (where, flag))
+        for col in ATTACK_NUMBERS:
+            try:
+                v = float(r[col])
+            except ValueError:
+                fail('%s: %s is not a number.' % (where, col))
+            if v < 0:
+                fail('%s: %s is below zero.' % (where, col))
+        for col in ('weight', 'phase', 'count'):
+            if not r[col].strip().isdigit():
+                fail('%s: %s must be a whole number.' % (where, col))
+        a, b, count = float(r['a']), float(r['b']), int(r['count'])
+        if not 1 <= count <= MAX_SHAPES:
+            fail('%s: count must be from 1 to %d.' % (where, MAX_SHAPES))
+        if float(r['cast']) <= 0:
+            fail('%s: every attack needs a cast time, so that it can be seen coming.' % where)
+        if r['shape'] != 'none' and a <= 0:
+            fail('%s: a shape needs a size in column a.' % where)
+        if r['shape'] == 'cone' and not 0 < b <= 360:
+            fail('%s: a cone needs an angle from 1 to 360 in column b.' % where)
+        if r['shape'] == 'rect' and b <= 0:
+            fail('%s: a rectangle needs a width in column b.' % where)
+        if r['shape'] == 'ring' and b <= a:
+            fail('%s: a ring needs an outer radius in column b larger than its inner radius in column a.' % where)
+        if r['shape'] == 'none' and float(r['power']) > 0:
+            fail('%s: an attack that hits needs a shape.' % where)
+        if 'charge' in r['flags'].split() and (r['shape'] != 'rect' or r['place'] != 'self' or count != 1):
+            fail('%s: a charge is one rectangle that starts at the enemy.' % where)
+        if count > 1 and r['shape'] == 'rect' and float(r['spread']) <= b:
+            fail('%s: lanes need a spread wider than one lane, or there is no safe ground between them.' % where)
+        if int(r['weight']) > 0 and float(r['range']) <= 0:
+            fail('%s: an attack it can pick needs a range.' % where)
+    for n, r in enumerate(attacks):
+        then = r['then'].strip()
+        if then and then not in by_key:
+            fail('enemy_attacks.csv row %d (%s): then names %s, which is not an attack.' % (n + 2, r['key'], then))
+        if then and by_key[then]['then'].strip():
+            fail('enemy_attacks.csv row %d (%s): an attack that follows another cannot be followed in turn.' % (n + 2, r['key']))
+
+    # every enemy's attacks become one stretch of the attack lists, in the order the enemy names them
+    order = []            # (enemy row, attack row)
+    starts, counts = [], []
+    keys = set()
+    for n, r in enumerate(rows):
+        where = 'enemies.csv row %d (%s)' % (n + 2, r.get('key', '?'))
+        if r['id'].strip() != str(n):
+            fail('%s: id is %s but the row is number %d. Ids count from 0 with no gaps.' % (where, r['id'], n))
+        key = r['key'].strip()
+        if not key or key != key.lower() or not key.replace('_', '').isalnum() or key in keys:
+            fail('%s: key must be unique, lower case, letters, digits and underscores.' % where)
+        keys.add(key)
+        if r['family'] not in FAMILIES:
+            fail('%s: unknown family %s.' % (where, r['family']))
+        if r['rank'] not in RANKS:
+            fail('%s: unknown rank %s.' % (where, r['rank']))
+        for col in ('armor', 'speed', 'radius', 'notice', 'reach'):
+            try:
+                if float(r[col]) < 0:
+                    fail('%s: %s is below zero.' % (where, col))
+            except ValueError:
+                fail('%s: %s is not a number.' % (where, col))
+        for col in ('level', 'pips', 'phases'):
+            if not r[col].strip().isdigit():
+                fail('%s: %s must be a whole number.' % (where, col))
+        rank = RANKS.index(r['rank'])
+        pips = int(r['pips'])
+        allowed = {0: (0,), 1: (0,), 2: (1,), 3: (2,), 4: (2, 3)}[rank]
+        if pips not in allowed:
+            fail('%s: a %s carries %s armor pips, as the rank table says.' % (where, r['rank'], ' or '.join(str(x) for x in allowed)))
+        if int(r['phases']) < 1 or (rank < 4 and int(r['phases']) != 1):
+            fail('%s: only a boss fights in phases.' % where)
+        mine = r['attacks'].split()
+        if not mine or len(mine) > MAX_ATTACKS:
+            fail('%s: an enemy needs from 1 to %d attacks.' % (where, MAX_ATTACKS))
+        for a in mine:
+            if a not in by_key:
+                fail('%s: attack %s is not in enemy_attacks.csv.' % (where, a))
+            then = by_key[a]['then'].strip()
+            if then and then not in mine:
+                fail('%s: %s is followed by %s, so the enemy needs that attack too.' % (where, a, then))
+            if int(by_key[a]['phase']) > int(r['phases']):
+                fail('%s: %s is for phase %s but the enemy has %s.' % (where, a, by_key[a]['phase'], r['phases']))
+        if not any(int(by_key[a]['weight']) > 0 for a in mine):
+            fail('%s: it has no attack it can pick.' % where)
+        shapes = sum(1 for a in mine if by_key[a]['shape'] != 'none')
+        if rank < 4 and shapes != RANK_TELEGRAPHS[rank]:
+            print('  note: %s is a %s with %d telegraphs; the rank table gives a %s %d.' % (r['name'], r['rank'], shapes, r['rank'], RANK_TELEGRAPHS[rank]))
+        starts.append(len(order))
+        counts.append(len(mine))
+        for a in mine:
+            order.append((n, by_key[a], mine))
+
+    def then_of(entry):
+        n, a, mine = entry
+        return str(mine.index(a['then'].strip())) if a['then'].strip() else '-1'
+
+    def eflags(a):
+        return str(sum(1 << ENEMY_FLAGS.index(x) for x in a['flags'].split()))
+
+    L = ['// Edenward - the enemy table (design document, section 15).',
+         '//',
+         '// GENERATED by Tools/data/bake.py from Data/enemies.csv and Data/enemy_attacks.csv. Do not edit by hand:',
+         '// change the CSV files and bake again.',
+         '//',
+         '// The first lists have one entry for each kind of enemy. The Attack lists have one entry for each attack of',
+         "// each kind, kind after kind: a kind's attacks start at AttackStart() and there are AttackCount() of them.",
+         "// A cast is synced as an attack's place among its own kind's attacks, so the order in enemies.csv matters.",
+         '',
+         'public static class EwEnemyTable',
+         '{',
+         '    public const int KINDS = %d;' % len(rows),
+         '    public const int ATTACKS = %d;' % len(order),
+         '    public const int MAX_SHAPES = %d;      // shapes one cast may draw' % MAX_SHAPES,
+         '']
+    for n, r in enumerate(rows):
+        L.append('    public const int %s = %d;' % (r['key'].upper(), n))
+    L += ['', '    // Ranks, as EwDummy numbers them.']
+    for n, x in enumerate(RANKS):
+        L.append('    public const int RANK_%s = %d;' % (x.upper(), n))
+    L += ['', '    // Attack flags, added together in AttackFlags().']
+    notes = {'charge': 'as the shape lands the enemy drives its length', 'repair': 'as the cast ends its fallen pack-mates stand up and it heals itself',
+             'centred': 'the shapes are centred on the enemy instead of starting at it', 'offset': 'lanes are shifted by half the spread'}
+    for n, fl in enumerate(ENEMY_FLAGS):
+        L.append('    public const int FLAG_%s = %d;     // %s' % (fl.upper(), 1 << n, notes[fl]))
+    L.append('')
+    L += array('string', 'Name', [q(r['name']) for r in rows], 'What players see.', 6)
+    L += array('int', 'Rank', [str(RANKS.index(r['rank'])) for r in rows], 'One of the RANK_ constants.')
+    L += array('int', 'Level', [r['level'].strip() for r in rows], 'Its level, which sets how hard its attacks hit.')
+    L += array('float', 'Health', [f(RANK_HEALTH[RANKS.index(r['rank'])] * per_level * int(r['level'])) for r in rows],
+               "Full health against one player: the rank's multiple of ENEMY_HEALTH_PER_LEVEL times its level.")
+    L += array('float', 'Armor', [f(r['armor']) for r in rows], 'Its Armor.')
+    L += array('float', 'Speed', [f(r['speed']) for r in rows], 'Metres a second. 0 for one that stands still.')
+    L += array('float', 'Radius', [f(r['radius']) for r in rows], 'Metres from its centre that count as its body in a hit test.')
+    L += array('float', 'Notice', [f(r['notice']) for r in rows], 'Metres within which it attacks a player.')
+    L += array('float', 'Reach', [f(r['reach']) for r in rows], 'How close it comes to its target before it stops, in metres.')
+    L += array('int', 'Pips', [r['pips'].strip() for r in rows], 'Interrupt armor pips.')
+    L += array('int', 'Phases', [r['phases'].strip() for r in rows], 'Parts its health bar is marked in.')
+    L += array('int', 'AttackStart', [str(x) for x in starts], "Where the kind's attacks start in the Attack lists.")
+    L += array('int', 'AttackCount', [str(x) for x in counts], 'How many attacks the kind has.')
+    A = [e[1] for e in order]
+    L += array('string', 'AttackName', [q(a['name']) for a in A], 'What players see on the cast bar.', 6)
+    L += array('int', 'AttackShape', [str(SHAPES.index(a['shape'])) if a['shape'] in SHAPES else '-1' for a in A],
+               "The telegraph's shape, as EwGeo numbers them. -1 for a cast with nothing to dodge.")
+    L += array('float', 'AttackA', [f(a['a']) for a in A], "The shape's first size in metres.")
+    L += array('float', 'AttackB', [f(a['b']) for a in A], "The shape's second size.")
+    L += array('int', 'AttackPlace', ['1' if a['place'] == 'target' else '0' for a in A], '0: the shape starts at the enemy and points at its target. 1: it is placed under its target.')
+    L += array('float', 'AttackRange', [f(a['range']) for a in A], 'Its target must be within this many metres for it to start.')
+    L += array('float', 'AttackCast', [f(a['cast']) for a in A], 'Seconds the telegraph fills before it lands.')
+    L += array('float', 'AttackRecover', [f(a['recover']) for a in A], 'Seconds it waits after the cast.')
+    L += array('float', 'AttackCooldown', [f(a['cooldown']) for a in A], 'Seconds before it can use the attack again.')
+    L += array('float', 'AttackPower', [f(a['power']) for a in A], "The size of the hit in shots at the enemy's own level.")
+    L += array('int', 'AttackWeight', [a['weight'].strip() for a in A], 'How often it picks the attack against its others. 0: it only follows another.')
+    L += array('int', 'AttackPhase', [a['phase'].strip() for a in A], '0 for any phase; otherwise the one phase in which it is used.')
+    L += array('int', 'AttackShapes', [a['count'].strip() for a in A], 'How many shapes the cast draws.')
+    L += array('float', 'AttackGap', [f(a['gap']) for a in A], 'Seconds between one shape landing and the next.')
+    L += array('float', 'AttackSpread', [f(a['spread']) for a in A], 'Metres between lanes, or metres the other circles lie from the first.')
+    L += array('int', 'AttackFlags', [eflags(a) for a in A], 'The FLAG_ constants that apply, added together.')
+    L += array('int', 'AttackThen', [then_of(e) for e in order], "The attack it casts straight after this one, as its place among the kind's attacks. -1 for none.")
+    while L[-1] == '':
+        L.pop()
+    L.append('}')
+    open(os.path.join(OUT, 'EwEnemyTable.cs'), 'w', encoding='utf-8').write('\n'.join(L) + '\n')
+    return len(rows), len(order)
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     print('abilities: %d rows -> EwAbilityTable.cs' % abilities())
     print('tuning: %d numbers -> EwTuning.cs' % tuning())
+    print('enemies: %d kinds with %d attacks -> EwEnemyTable.cs' % enemies())

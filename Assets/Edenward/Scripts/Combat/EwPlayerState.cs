@@ -1,0 +1,341 @@
+using UdonSharp;
+using UnityEngine;
+using UnityEngine.UI;
+using VRC.SDKBase;
+using VRC.SDK3.UdonNetworkCalling;
+using VRC.Udon.Common.Interfaces;
+
+/// <summary>
+/// What every player shows the others of their own state (design document, sections 10 and 21,
+/// and the Network specification tab): the "player object" of the network objects table.
+///
+/// This sits on a VRChat PlayerObject template. VRChat makes one copy for each player who joins,
+/// and that player owns their copy and nobody can take it from them. The owner's client writes
+/// the synced numbers below; every other client only reads them.
+///
+/// Who decides what:
+///   - The owner decides their own health and whether they are downed, because each client tests
+///     its own player against enemy attacks.
+///   - Another player's heal is worked out by the healer and sent to the owner as NetHeal.
+///   - A revive is asked for by the reviver with NetRevive, and the owner checks it again:
+///     in a fight only a Mender can revive (the owner's rule of 22 November 2026).
+///
+/// What a copy does on the other clients: it stands a marker over its player while they are
+/// downed, lets the local player revive them, takes the local player's heals for them, and draws
+/// their casts as ally telegraphs.
+///
+/// It has no Update of its own. The local combat manager calls _Tick once a frame.
+/// </summary>
+[UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
+public class EwPlayerState : UdonSharpBehaviour
+{
+    [Header("Parts, set by Edenward > Build proving ground")]
+    [Tooltip("The scene's combat manager. Every player's copy keeps this.")]
+    public EwCombat combat;
+    public EwTelegraphs telegraphs;
+    [Tooltip("The downed marker: shown over the player while they are downed.")]
+    public GameObject marker;
+    [Tooltip("The marker's canvas, which turns to face the local player.")]
+    public Transform markerPlate;
+    public Text markerText;
+    [Tooltip("The box the local player points at to revive. On this object, so Interact reaches this script.")]
+    public Collider reviveBox;
+
+    private const int FlagDowned = 1;
+    private const int FlagHidden = 2;
+    private const int FlagFighting = 4;
+
+    // ---- what the owner sends ----
+    [UdonSynced] private int sInfo;           // class (3 bits) | level (7) | flags (3)
+    [UdonSynced] private float sHealth;       // a share of full, 0 to 1
+    [UdonSynced] private float sFull;         // full health
+    [UdonSynced] private int sDownedAt;       // server time, in milliseconds
+    [UdonSynced] private int sCastSeq;        // one more for each cast shown to the others
+    [UdonSynced] private int sCastShape;      // EwGeo's shape, plus 16 for a heal
+    [UdonSynced] private Vector3 sCastAt;
+    [UdonSynced] private float sCastYaw;
+    [UdonSynced] private float sCastA;
+    [UdonSynced] private float sCastB;
+    [UdonSynced] private float sCastSeconds;
+    [UdonSynced] private int sCastStart;      // server time, in milliseconds
+
+    private VRCPlayerApi owner;
+    private bool mine;
+    private bool ready;
+    // the owner: what was last sent
+    private float sentAt = -10f;
+    private bool changed;
+    private bool changedNow;
+    // the others: the cast on the ground
+    private int seenSeq;
+    private int castTelegraph = -1;
+    // the others: the local player's heals for this player, waiting to be sent
+    private float healOut;
+    private float healAt;
+    // the others: the local player reviving this player
+    private bool reviving;
+    private float reviveStart;
+    private float refusedAt = -10f;
+
+    private void Start()
+    {
+        owner = Networking.GetOwner(gameObject);
+        mine = Utilities.IsValid(owner) && owner.isLocal;
+        seenSeq = sCastSeq;
+        if (marker != null) marker.SetActive(false);
+        if (reviveBox != null) reviveBox.enabled = false;
+        DisableInteractive = true;
+        InteractionText = "Revive";
+        ready = true;
+        if (combat != null) combat._Join(this);
+    }
+
+    // =====================================================================================
+    // questions the combat manager and the enemy manager ask
+    // =====================================================================================
+
+    public bool _IsMine() { return mine; }
+    public bool _Valid() { return ready && Utilities.IsValid(owner); }
+    public int _PlayerId() { return Utilities.IsValid(owner) ? owner.playerId : -1; }
+    public int _Class() { return sInfo & 7; }
+    public int _Level() { return (sInfo >> 3) & 127; }
+    public bool _Downed() { return ((sInfo >> 10) & FlagDowned) != 0; }
+    public bool _Hidden() { return ((sInfo >> 10) & FlagHidden) != 0; }
+    public bool _Fighting() { return ((sInfo >> 10) & FlagFighting) != 0; }
+    public float _HealthShare() { return sHealth; }
+    public float _FullHealth() { return sFull; }
+    public string _Name() { return Utilities.IsValid(owner) ? owner.displayName : ""; }
+    public Vector3 _Position() { return Utilities.IsValid(owner) ? owner.GetPosition() : transform.position; }
+
+    // =====================================================================================
+    // the owner: writing their own state
+    // =====================================================================================
+
+    /// <summary>From the owner's combat manager, a few times a second. A change is sent at most four times a second; going down or getting up is sent at once.</summary>
+    public void _Set(int cls, int level, float healthShare, float fullHealth, bool downed, bool hidden, bool fighting)
+    {
+        if (!mine) return;
+        int flags = (downed ? FlagDowned : 0) | (hidden ? FlagHidden : 0) | (fighting ? FlagFighting : 0);
+        int info = (cls & 7) | ((level & 127) << 3) | (flags << 10);
+        if (info != sInfo)
+        {
+            bool wasDowned = _Downed();
+            sInfo = info;
+            if (downed && !wasDowned) sDownedAt = Networking.GetServerTimeInMilliseconds();
+            changed = true;
+            if (downed != wasDowned) changedNow = true;
+        }
+        if (Mathf.Abs(healthShare - sHealth) > 0.004f || fullHealth != sFull)
+        {
+            sHealth = healthShare;
+            sFull = fullHealth;
+            changed = true;
+        }
+        float now = Time.time;
+        if (changedNow || (changed && now >= sentAt + 0.25f))
+        {
+            changed = false;
+            changedNow = false;
+            sentAt = now;
+            RequestSerialization();
+        }
+    }
+
+    /// <summary>From the owner's combat manager: a cast long enough for the others to see.</summary>
+    public void _Cast(int shape, bool heals, Vector3 at, float yaw, float a, float b, float seconds)
+    {
+        if (!mine || shape < 0) return;
+        sCastSeq += 1;
+        sCastShape = shape + (heals ? 16 : 0);
+        sCastAt = at;
+        sCastYaw = yaw;
+        sCastA = a;
+        sCastB = b;
+        sCastSeconds = seconds;
+        sCastStart = Networking.GetServerTimeInMilliseconds();
+        changed = false;
+        changedNow = false;
+        sentAt = Time.time;
+        RequestSerialization();
+    }
+
+    // =====================================================================================
+    // the others: reading it
+    // =====================================================================================
+
+    public override void OnDeserialization()
+    {
+        if (!ready || mine) return;
+        if (sCastSeq != seenSeq)
+        {
+            seenSeq = sCastSeq;
+            ShowCast();
+        }
+    }
+
+    private void ShowCast()
+    {
+        if (telegraphs == null || combat == null) return;
+        if (castTelegraph >= 0) telegraphs._LandQuiet(castTelegraph);
+        castTelegraph = -1;
+        bool heals = sCastShape >= 16;
+        // an ally's attack is an outline the player may switch off; a heal is always shown (section 10)
+        if (!heals && !combat.allyShapes) return;
+        float elapsed = (Networking.GetServerTimeInMilliseconds() - sCastStart) * 0.001f;
+        if (elapsed < 0f || elapsed >= sCastSeconds) return;
+        castTelegraph = telegraphs._Show(heals ? EwTelegraphs.SOURCE_HEAL : EwTelegraphs.SOURCE_ALLY, sCastShape & 15, sCastAt, sCastYaw, sCastA, sCastB);
+    }
+
+    /// <summary>Once a frame, from the local combat manager, for every player's copy.</summary>
+    public void _Tick(float now)
+    {
+        if (!ready || !Utilities.IsValid(owner)) return;
+        if (mine) return;
+
+        if (castTelegraph >= 0)
+        {
+            float elapsed = (Networking.GetServerTimeInMilliseconds() - sCastStart) * 0.001f;
+            if (elapsed >= sCastSeconds || sCastSeconds <= 0f)
+            {
+                telegraphs._LandQuiet(castTelegraph);
+                castTelegraph = -1;
+            }
+            else
+            {
+                telegraphs._SetFill(castTelegraph, elapsed / sCastSeconds);
+            }
+        }
+
+        if (healOut > 0f && now >= healAt)
+        {
+            SendCustomNetworkEvent(NetworkEventTarget.Owner, nameof(NetHeal), healOut);
+            healOut = 0f;
+        }
+
+        bool downed = _Downed();
+        if (marker != null && marker.activeSelf != downed) marker.SetActive(downed);
+        if (reviveBox != null && reviveBox.enabled != downed) reviveBox.enabled = downed;
+        if (DisableInteractive == downed) DisableInteractive = !downed;
+        if (!downed)
+        {
+            reviving = false;
+            return;
+        }
+        // the marker and the box follow the downed player
+        Vector3 at = owner.GetPosition();
+        transform.position = at;
+        VRCPlayerApi me = Networking.LocalPlayer;
+        if (!Utilities.IsValid(me)) return;
+        Vector3 chest = at + Vector3.up * 0.9f;
+        if (markerPlate != null)
+        {
+            Vector3 toPlate = markerPlate.position - me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position;
+            toPlate.y = 0f;
+            if (toPlate.sqrMagnitude > 0.01f) markerPlate.rotation = Quaternion.LookRotation(toPlate, Vector3.up);
+        }
+
+        // in VR a hand held on the downed player revives them; on desktop the interact key starts it
+        bool handOn = false;
+        if (me.IsUserInVR())
+        {
+            float reach = EwTuning.REVIVE_REACH;
+            Vector3 left = me.GetTrackingData(VRCPlayerApi.TrackingDataType.LeftHand).position;
+            Vector3 right = me.GetTrackingData(VRCPlayerApi.TrackingDataType.RightHand).position;
+            handOn = NearBody(left, at, reach) || NearBody(right, at, reach);
+            if (handOn && !reviving) Begin(now);
+            if (!handOn && reviving) reviving = false;
+        }
+        else if (reviving)
+        {
+            Vector3 gap = me.GetPosition() - at;
+            gap.y = 0f;
+            if (gap.sqrMagnitude > EwTuning.REVIVE_RANGE * EwTuning.REVIVE_RANGE) reviving = false;
+        }
+        if (reviving && combat._Downed()) reviving = false;
+
+        float remaining = EwTuning.DOWNED_SECONDS - (Networking.GetServerTimeInMilliseconds() - sDownedAt) * 0.001f;
+        if (remaining < 0f) remaining = 0f;
+        string words = "DOWNED  " + Mathf.CeilToInt(remaining).ToString();
+        if (reviving)
+        {
+            float held = now - reviveStart;
+            words = "REVIVING  " + Mathf.CeilToInt(Mathf.Max(0f, EwTuning.REVIVE_SECONDS - held)).ToString();
+            if (held >= EwTuning.REVIVE_SECONDS)
+            {
+                reviving = false;
+                SendCustomNetworkEvent(NetworkEventTarget.Owner, nameof(NetRevive));
+                combat._Say("Revived " + owner.displayName);
+            }
+        }
+        if (markerText != null) markerText.text = words;
+    }
+
+    /// <summary>Whether a hand is on the downed player: within reach of the line from their feet to their head.</summary>
+    private bool NearBody(Vector3 hand, Vector3 feet, float reach)
+    {
+        float dx = hand.x - feet.x;
+        float dz = hand.z - feet.z;
+        if (dx * dx + dz * dz > reach * reach) return false;
+        return hand.y > feet.y - 0.2f && hand.y < feet.y + 2.2f;
+    }
+
+    /// <summary>Desktop, and a pointed trigger in VR: the interact key on the downed player's marker.</summary>
+    public override void Interact()
+    {
+        if (!ready || mine || !_Downed()) return;
+        Begin(Time.time);
+    }
+
+    private void Begin(float now)
+    {
+        if (reviving || combat == null || combat._Downed()) return;
+        // a battle revive: in a fight only a Mender can do it
+        if (combat._BattleAt(_Position()) && combat._Class() != EwClassData.MENDER)
+        {
+            if (now >= refusedAt + 2f)
+            {
+                refusedAt = now;
+                combat._Say("Only a Mender can revive in a fight");
+            }
+            return;
+        }
+        reviving = true;
+        reviveStart = now;
+    }
+
+    // =====================================================================================
+    // what the others send the owner
+    // =====================================================================================
+
+    /// <summary>From the combat manager of a healer: their heal reached this player. Returns what it should restore.</summary>
+    public float _HealFrom(float amount)
+    {
+        if (mine || !ready || _Downed() || amount <= 0f) return 0f;
+        float room = (1f - sHealth) * sFull - healOut;
+        if (room <= 0f) return 0f;
+        float got = amount < room ? amount : room;
+        if (healOut <= 0f) healAt = Time.time + 0.25f;       // heals are batched: four sends a second at most
+        healOut += got;
+        return got;
+    }
+
+    [NetworkCallable(maxEventsPerSecond: 10)]
+    public void NetHeal(float amount)
+    {
+        if (!mine || combat == null) return;
+        VRCPlayerApi from = NetworkCalling.CallingPlayer;
+        if (!Utilities.IsValid(from)) return;
+        combat._HealedBy(Mathf.Clamp(amount, 0f, EwTuning.HIT_CAP), from.displayName);
+    }
+
+    [NetworkCallable(maxEventsPerSecond: 2)]
+    public void NetRevive()
+    {
+        if (!mine || combat == null) return;
+        VRCPlayerApi from = NetworkCalling.CallingPlayer;
+        if (!Utilities.IsValid(from)) return;
+        // the owner checks the rule again: a fight nearby means the reviver must be a Mender
+        if (combat._BattleAt(_Position()) && combat._ClassOfPlayer(from.playerId) != EwClassData.MENDER) return;
+        combat._Revived(from.displayName);
+    }
+}
