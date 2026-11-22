@@ -163,7 +163,7 @@ public class EwWrist : UdonSharpBehaviour
                 if (frameHealth != null && i < frameHealth.Length && frameHealth[i] != null)
                 {
                     frameHealth[i].fillAmount = share;
-                    frameHealth[i].color = share > 0f ? green : mute;
+                    frameHealth[i].color = share > 0f ? new Color(0.91f, 0.224f, 0.184f, 1f) : mute;          // red, as on the display
                 }
                 if (frameShield != null && i < frameShield.Length && frameShield[i] != null) frameShield[i].fillAmount = 0f;
                 if (frameTicks != null && i < frameTicks.Length && frameTicks[i] != null) frameTicks[i]._Show(m.maxHealth);

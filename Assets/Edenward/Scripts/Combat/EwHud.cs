@@ -82,6 +82,11 @@ public class EwHud : UdonSharpBehaviour
     [Header("A raid boss's bar, at the top of the screen")]
     [Tooltip("The raid bar's own group, shown while a raid boss is near, and in edit mode.")]
     public GameObject raidRoot;
+    [Header("The projection: the parts at each side, which lean toward the middle of the view")]
+    public RectTransform[] leanLeft;
+    public RectTransform[] leanRight;
+    [Tooltip("VR: degrees the side parts turn in toward the player, so the display in front of the chest curves round them.")]
+    public float vrLean = 26f;
     [Header("Buffs and debuffs: six rows each, a part of the display that edit mode can move")]
     public GameObject[] buffRows;
     public Text[] buffNames;
@@ -633,6 +638,16 @@ public class EwHud : UdonSharpBehaviour
         // in VR each hand aims, so there is no reticle in the middle of the view
         if (vr && reticleRoot != null) reticleRoot.SetActive(false);
         if (!vr) return;
+        // In VR the display hangs in front of the chest within arm's reach, so its sides turn in further:
+        // the vitals, the resource, the meter, the buffs and the debuffs curve round the player like one projection
+        for (int i = 0; leanLeft != null && i < leanLeft.Length; i++)
+        {
+            if (leanLeft[i] != null) leanLeft[i].localRotation = Quaternion.Euler(0f, -vrLean, 0f);
+        }
+        for (int i = 0; leanRight != null && i < leanRight.Length; i++)
+        {
+            if (leanRight[i] != null) leanRight[i].localRotation = Quaternion.Euler(0f, vrLean, 0f);
+        }
         if (slotFrame != null)
         {
             for (int i = 0; i < 12 && i < slotFrame.Length; i++)

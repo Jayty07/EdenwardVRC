@@ -41,7 +41,7 @@ public static partial class EwProvingGroundBuilder
         Sprite lean = UiSprite("EwUi_bar");
         Sprite disc = UiSprite("EwUi_disc");
         Color panel = new Color(0.153f, 0.133f, 0.173f, 0.94f);
-        Color shield = new Color(0.749f, 0.902f, 1f, 1f);
+        Color shield = ShieldBlue;          // the display's own blue and red, so the wrist reads as the same projection
         Material onTop = OnTop();
 
         GameObject holder = new GameObject("Wrist");
@@ -67,7 +67,7 @@ public static partial class EwProvingGroundBuilder
             Box("ShieldTrack", frame, lean, 50f, y + 28f, 186f, 6f, InkDeep);
             shields[i] = Fill(Box("Shield", frame, lean, 50f, y + 28f, 186f, 6f, shield), Image.FillMethod.Horizontal, 0);
             Box("HealthTrack", frame, lean, 50f, y + 37f, 186f, 12f, InkDeep);
-            health[i] = Fill(Box("Health", frame, lean, 50f, y + 37f, 186f, 12f, HealthGreen), Image.FillMethod.Horizontal, 0);
+            health[i] = Fill(Box("Health", frame, lean, 50f, y + 37f, 186f, 12f, HealthRed), Image.FillMethod.Horizontal, 0);
             ticks[i] = HealthTicks(frame, 50f, y + 37f, 186f, 12f, 12, 2, 2f, 3f);
             frames[i] = frame.gameObject;
         }

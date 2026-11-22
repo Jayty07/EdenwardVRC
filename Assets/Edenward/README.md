@@ -551,6 +551,8 @@ The drawn display now follows the design canvas's "Combat display, desktop: proj
 - **A projection:** the parts at the sides lean 10 to 14 degrees away toward the middle of the view, as if the display were wrapped around the player.
 - **Party frames** show health in red, like your own.
 
+**In VR** this is the same display, hanging in front of the chest (or in front of the eyes in the head-display layout). So the shield and health, the boss bars, both of them when there are two, the combat meter with your damage a second, and the buffs and debuffs are all there. Its side parts turn in 26 degrees (`vrLean` on the display) so it curves round you, and the wrist's party frames use the same red and blue.
+
 Edit mode has four new parts, RESOURCE, EXPERIENCE, BUFFS and DEBUFFS, so each can be moved, sized and hidden like the rest. The first eight parts kept their numbers, so a layout you saved before still loads; VITALS has a new home, so its saved offset now starts from the bottom left.
 
 ### How a raid boss moves

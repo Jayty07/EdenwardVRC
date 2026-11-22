@@ -289,7 +289,7 @@ public static partial class EwProvingGroundBuilder
         RectTransform party = Group("Frames", partyLayer, new Vector2(0f, 1f), Vector2.zero, partyLayer.sizeDelta);
         parts.partyRoot = party.gameObject;
         Color panel = new Color(0.122f, 0.106f, 0.133f, 0.88f);
-        Color shield = new Color(0.749f, 0.902f, 1f, 1f);
+        Color shield = ShieldBlue;
         for (int i = 0; i < 4; i++)
         {
             float y = 300f + i * 72f;

@@ -412,6 +412,8 @@ public static partial class EwProvingGroundBuilder
             ui.xpFill = parts.xpFill;
             ui.xpLevel = parts.xpLevel;
             ui.xpNext = parts.xpNext;
+            ui.leanLeft = parts.leanLeft;
+            ui.leanRight = parts.leanRight;
             ui.healthLag = parts.healthLag;
             ui.chargeFill = parts.chargeFill;
             ui.healthText = parts.healthText;
@@ -912,6 +914,7 @@ public static partial class EwProvingGroundBuilder
         public Text[] buffNames = new Text[6], buffTimes = new Text[6], debuffNames = new Text[6], debuffTimes = new Text[6];
         public Image xpFill;
         public Text xpLevel, xpNext;
+        public RectTransform[] leanLeft, leanRight;
         public Image[] editEdges = new Image[48];
         public Text[] editLabels = new Text[12];
         // party and raid frames
@@ -1306,6 +1309,8 @@ public static partial class EwProvingGroundBuilder
         res.localRotation = Quaternion.Euler(0f, 14f, 0f);
         right.localRotation = Quaternion.Euler(0f, 10f, 0f);
         buffLayer.localRotation = Quaternion.Euler(0f, 10f, 0f);
+        parts.leanLeft = new RectTransform[] { v, partyLayer, gridLayer, debuffLayer };
+        parts.leanRight = new RectTransform[] { res, right, buffLayer };
         BuildEditUi(rect, font, white, parts);
         // the display draws over everything, so the sword, the revolvers or a wall never hide it
         Material hudOnTop = OnTop();
