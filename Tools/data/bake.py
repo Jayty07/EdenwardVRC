@@ -94,7 +94,12 @@ Columns of enemy_attacks.csv:
                instead of starting at it), offset (lanes are shifted by half the spread), reverse (the shapes land
                in the opposite order across the ground), everyone (no shape: everyone within range is hit, so it
                is healed through), sunder (whoever it hits takes SUNDER_STEP more from the next for
-               SUNDER_SECONDS: the tank swap), summon (as the cast ends the pack's reserves join the fight)
+               SUNDER_SECONDS: the tank swap), summon (as the cast ends the pack's reserves join the fight),
+               erase (if the cast ends the fight's meter rises by ERASURE_STEP, and a player who breaks it gains
+               Feedback), banish (as the cast ends its target is sent to the banish point), forget (as the cast
+               ends it forgets its grudges), uneven (only while it has more of its health left than its twin by
+               RECONCILE_GAP), near (only while its twin is within COLLISION_RANGE), copy (a mark that is not
+               shared: whoever it hits besides the marked player is marked next)
   then         the key of an attack it casts straight after this one, toward wherever its target then stands
 """
 import csv
@@ -321,7 +326,7 @@ RANK_HEALTH = [0.3, 1.0, 4.0, 12.0, 8.0]                             # times one
                                                                      # a boss's is BOSS_HEALTH_RANK in tuning.csv when that is there
 RANK_TELEGRAPHS = [1, 2, 3, 4, 0]                                    # how many telegraphs a rank has; a boss has patterns
 FAMILIES = ['warden', 'bloom', 'spark', 'echo']
-ENEMY_FLAGS = ['charge', 'repair', 'centred', 'offset', 'reverse', 'everyone', 'sunder', 'summon']
+ENEMY_FLAGS = ['charge', 'repair', 'centred', 'offset', 'reverse', 'everyone', 'sunder', 'summon', 'erase', 'banish', 'forget', 'uneven', 'near', 'copy']
 PLACES = ['self', 'target', 'players', 'mark']
 ATTACK_NUMBERS = ['a', 'b', 'range', 'cast', 'recover', 'cooldown', 'power', 'gap', 'spread']
 MAX_ATTACKS = 15                                                     # a cast is synced as a number from 1 to 15
@@ -378,6 +383,8 @@ def enemies():
             fail('%s: a ring needs an outer radius in column b larger than its inner radius in column a.' % where)
         if r['shape'] == 'none' and float(r['power']) > 0 and 'everyone' not in r['flags'].split():
             fail('%s: an attack that hits needs a shape, unless it hits everyone.' % where)
+        if 'copy' in r['flags'].split() and r['place'] != 'mark':
+            fail('%s: copy belongs to a mark.' % where)
         if 'everyone' in r['flags'].split() and r['shape'] != 'none':
             fail('%s: an attack that hits everyone has no shape: there is nowhere to stand.' % where)
         if 'charge' in r['flags'].split() and (r['shape'] != 'rect' or r['place'] != 'self' or count != 1):
@@ -432,7 +439,7 @@ def enemies():
                 except ValueError:
                     fail('%s: %s is not a number.' % (where, col))
         # Interrupt armor is a check on a group. An enemy built for one player has none, whatever its rank
-        allowed = (0,) if int(r['party']) == 1 else {0: (0,), 1: (0,), 2: (1,), 3: (2,), 4: (2, 3)}[rank]
+        allowed = (0,) if int(r['party']) == 1 else {0: (0,), 1: (0,), 2: (1,), 3: (2,), 4: (0, 2, 3)}[rank]       # a boss whose casts one player must break has none
         if pips not in allowed:
             fail('%s: a %s built for %s carries %s armor pips.' % (where, r['rank'], r['party'], ' or '.join(str(x) for x in allowed)))
         if int(r['phases']) < 1 or (rank < 4 and int(r['phases']) != 1):
@@ -497,7 +504,10 @@ def enemies():
     notes = {'charge': 'as the shape lands the enemy drives its length', 'repair': 'as the cast ends its fallen pack-mates stand up and it heals itself',
              'centred': 'the shapes are centred on the enemy instead of starting at it', 'offset': 'lanes are shifted by half the spread',
              'reverse': 'the shapes land in the opposite order across the ground', 'everyone': 'it has no shape: everyone within its range is hit',
-             'sunder': 'whoever it hits takes more from the next one: the tank swap', 'summon': "as the cast ends the pack's reserves join the fight"}
+             'sunder': 'whoever it hits takes more from the next one: the tank swap', 'summon': "as the cast ends the pack's reserves join the fight",
+             'erase': "if the cast ends the fight's meter rises, and whoever breaks it gains Feedback", 'banish': 'as the cast ends its target is sent to the banish point',
+             'forget': 'as the cast ends it forgets who it was angry with', 'uneven': 'only while it has a larger share of its health left than its twin',
+             'near': 'only while its twin is within COLLISION_RANGE', 'copy': 'a mark that is not shared: whoever it hits besides the marked player is marked next'}
     for n, fl in enumerate(ENEMY_FLAGS):
         L.append('    public const int FLAG_%s = %d;     // %s' % (fl.upper(), 1 << n, notes[fl]))
     L += ['', '    // Where an attack is placed, in AttackPlace().',

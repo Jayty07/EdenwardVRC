@@ -26,7 +26,7 @@ public static partial class EwProvingGroundBuilder
     private const float YardGateZ = -34f;
     private const float GateZ = -172f;               // the gate at the end of the yard, which leads to the Granary
     private const float HarvesterZ = -420f;          // the middle of the Granary, the Harvester's arena, far beyond the field
-    private const float ArenaRadius = 32f;           // to the inside of its wall
+    private const float ArenaRadius = 64f;           // to the inside of its wall: 128 m across, twice the first build, by the owner's rule for raid arenas
     private static readonly float[] ReserveAngles = { 67.5f, 112.5f, 157.5f, 202.5f, 247.5f, 292.5f };     // the machine bays, as angles from the north: each sits between two of the wall's ribs
 
     private static Transform WardenRoot(Transform under, string name, float x, float z)
@@ -120,13 +120,14 @@ public static partial class EwProvingGroundBuilder
         return mesh;
     }
 
+    private static string ShellAsset = Folder + "/Granary.asset";       // the mesh asset of the arena being built
+
     /// <summary>Puts a Shell in the arena. Its mesh is kept in the arena's one mesh asset.</summary>
     private static GameObject ShellPart(Transform arena, string name, Material material, float r0, float y0, float r1, float y1, int panels)
     {
         Mesh mesh = Shell(name, r0, y0, r1, y1, panels);
-        string path = Folder + "/Granary.asset";
-        if (AssetDatabase.LoadMainAssetAtPath(path) == null) AssetDatabase.CreateAsset(mesh, path);
-        else AssetDatabase.AddObjectToAsset(mesh, path);
+        if (AssetDatabase.LoadMainAssetAtPath(ShellAsset) == null) AssetDatabase.CreateAsset(mesh, ShellAsset);
+        else AssetDatabase.AddObjectToAsset(mesh, ShellAsset);
         GameObject go = new GameObject(name);
         go.transform.SetParent(arena, false);
         go.layer = BodyLayer;
@@ -147,6 +148,12 @@ public static partial class EwProvingGroundBuilder
         go.transform.localRotation = Quaternion.Euler(0f, angle, 0f);          // its x lies along the wall and its z points outward
         go.transform.localScale = size;
         return go;
+    }
+
+    /// <summary>The angle, in degrees, that a length along a wall takes up at that radius: props beside one another keep their spacing whatever the arena's size.</summary>
+    private static float Deg(float metres, float radius)
+    {
+        return metres / radius * Mathf.Rad2Deg;
     }
 
     /// <summary>A doorway: a lit panel that carries a player who walks into it, or uses it, to the destination.</summary>
@@ -189,6 +196,7 @@ public static partial class EwProvingGroundBuilder
     {
         EwProgramAssets.Ensure(typeof(EwTeleporter));
         string meshes = Folder + "/Granary.asset";
+        ShellAsset = meshes;
         if (AssetDatabase.LoadMainAssetAtPath(meshes) != null) AssetDatabase.DeleteAsset(meshes);
 
         GameObject arena = new GameObject("Granary");
@@ -213,15 +221,16 @@ public static partial class EwProvingGroundBuilder
         slabBox.size = new Vector3(wall * 2f + 24f, 2f, wall * 2f + 24f);
         GameObject floor = new GameObject("Floor");
         floor.transform.SetParent(a, false);
-        for (int iz = -4; iz <= 4; iz++)
+        int reach = Mathf.CeilToInt(wall / 8f);
+        for (int iz = -reach; iz <= reach; iz++)
         {
-            for (int ix = -4; ix <= 4; ix++)
+            for (int ix = -reach; ix <= reach; ix++)
             {
                 // a tile is laid if any of it is inside the wall
                 float nearX = Mathf.Max(Mathf.Abs(ix * 8f) - 4f, 0f);
                 float nearZ = Mathf.Max(Mathf.Abs(iz * 8f) - 4f, 0f);
                 if (nearX * nearX + nearZ * nearZ >= (wall + 0.6f) * (wall + 0.6f)) continue;
-                GameObject tile = Body(PrimitiveType.Quad, "Tile_" + (ix + 4).ToString() + "_" + (iz + 4).ToString(), floor.transform, (ix & 1) == 0 ? earth : furrow);
+                GameObject tile = Body(PrimitiveType.Quad, "Tile_" + (ix + reach).ToString("00") + "_" + (iz + reach).ToString("00"), floor.transform, (ix & 1) == 0 ? earth : furrow);
                 tile.layer = 0;                                                    // the Default layer: telegraphs are drawn on it
                 tile.transform.localPosition = new Vector3(ix * 8f, 0f, iz * 8f);
                 tile.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);      // a quad faces sideways until it is laid down
@@ -242,9 +251,11 @@ public static partial class EwProvingGroundBuilder
         ShellPart(a, "WallDrum", bronze, wall, 4f, wall, 22f, 32);
         ShellPart(a, "WallBand", rust, wall - 0.15f, 12.4f, wall - 0.15f, 13.6f, 32);
         ShellPart(a, "WallCrown", stone, wall, 22f, wall, 25f, 32);
-        ShellPart(a, "Roof", rust, wall, 25f, 9f, 37f, 32);
-        ShellPart(a, "EyeRim", steel, 9f, 37f, 9f, 39f, 16);
-        ShellPart(a, "EyeLight", sky, 9.4f, 36.9f, 8.2f, 36.9f, 16);
+        float eye = wall * 0.28f;                    // the open eye of the roof, and how high it is
+        float eyeY = 25f + wall * 0.375f;
+        ShellPart(a, "Roof", rust, wall, 25f, eye, eyeY, 32);
+        ShellPart(a, "EyeRim", steel, eye, eyeY, eye, eyeY + 2f, 16);
+        ShellPart(a, "EyeLight", sky, eye + 0.4f, eyeY - 0.1f, eye - 0.8f, eyeY - 0.1f, 16);
         // the collider that keeps players in: the wall's shape again, unseen, on the Default layer
         GameObject keep = new GameObject("WallCollider");
         keep.transform.SetParent(a, false);
@@ -254,8 +265,8 @@ public static partial class EwProvingGroundBuilder
         keep.AddComponent<MeshCollider>().sharedMesh = keepMesh;
         // the outside, for anyone who sees it from the field: a plain drum with a flat top
         GameObject outside = Body(PrimitiveType.Cylinder, "Outside", a, bronze);
-        outside.transform.localPosition = new Vector3(0f, 20f, 0f);
-        outside.transform.localScale = new Vector3(wall * 2f + 3f, 20f, wall * 2f + 3f);
+        outside.transform.localPosition = new Vector3(0f, (eyeY + 3f) * 0.5f, 0f);
+        outside.transform.localScale = new Vector3(wall * 2f + 3f, (eyeY + 3f) * 0.5f, wall * 2f + 3f);
 
         // sixteen steel ribs up the drum, and a bolt-plate where each meets the crown
         for (int k = 0; k < 16; k++)
@@ -270,8 +281,8 @@ public static partial class EwProvingGroundBuilder
         {
             float angle = ReserveAngles[k];
             Prop(a, "Bay_" + k + "_Dark", dark, angle, wall - 0.8f, 2.4f, new Vector3(5.2f, 4.8f, 0.5f));
-            Prop(a, "Bay_" + k + "_PostL", stone, angle - 5.6f, wall - 0.6f, 2.7f, new Vector3(0.9f, 5.4f, 1.3f));
-            Prop(a, "Bay_" + k + "_PostR", stone, angle + 5.6f, wall - 0.6f, 2.7f, new Vector3(0.9f, 5.4f, 1.3f));
+            Prop(a, "Bay_" + k + "_PostL", stone, angle - Deg(3.07f, wall - 0.6f), wall - 0.6f, 2.7f, new Vector3(0.9f, 5.4f, 1.3f));
+            Prop(a, "Bay_" + k + "_PostR", stone, angle + Deg(3.07f, wall - 0.6f), wall - 0.6f, 2.7f, new Vector3(0.9f, 5.4f, 1.3f));
             Prop(a, "Bay_" + k + "_Lintel", stone, angle, wall - 0.6f, 5.6f, new Vector3(7.2f, 0.9f, 1.4f));
             Prop(a, "Bay_" + k + "_Lamp", light, angle, wall - 1.25f, 5.6f, new Vector3(2.4f, 0.3f, 0.2f));
             Prop(a, "Bay_" + k + "_Ramp", steel, angle, wall - 2.6f, 0.06f, new Vector3(4.6f, 0.1f, 4.2f)).layer = 0;
@@ -326,8 +337,8 @@ public static partial class EwProvingGroundBuilder
         }
 
         // ---- Rebuild: the repair gantry on the south wall, with its lit arm reaching over the floor ----
-        Prop(a, "Gantry_PostL", steel, 172f, wall - 1.2f, 7f, new Vector3(0.8f, 14f, 0.8f));
-        Prop(a, "Gantry_PostR", steel, 188f, wall - 1.2f, 7f, new Vector3(0.8f, 14f, 0.8f));
+        Prop(a, "Gantry_PostL", steel, 180f - Deg(4.3f, wall - 1.2f), wall - 1.2f, 7f, new Vector3(0.8f, 14f, 0.8f));
+        Prop(a, "Gantry_PostR", steel, 180f + Deg(4.3f, wall - 1.2f), wall - 1.2f, 7f, new Vector3(0.8f, 14f, 0.8f));
         Prop(a, "Gantry_Beam", steel, 180f, wall - 1.2f, 14.2f, new Vector3(10f, 0.9f, 1.2f));
         Prop(a, "Gantry_Arm", rust, 180f, wall - 6.5f, 14.2f, new Vector3(0.9f, 0.7f, 11f));
         Prop(a, "Gantry_Claw", light, 180f, wall - 11.6f, 13.2f, new Vector3(1.6f, 1.6f, 1.6f));
@@ -335,8 +346,9 @@ public static partial class EwProvingGroundBuilder
         // ---- the lanes: the great reel under the roof, twelve blades on a ring, turned a little so it never lines up with the walls ----
         GameObject reel = new GameObject("Reel");
         reel.transform.SetParent(a, false);
-        reel.transform.localPosition = new Vector3(0f, 27f, 0f);
+        reel.transform.localPosition = new Vector3(0f, 25f + (eyeY - 25f) * 0.25f, 0f);
         reel.transform.localRotation = Quaternion.Euler(0f, 7f, 0f);
+        reel.transform.localScale = new Vector3(wall / 32f, wall / 32f, wall / 32f);          // it grows with the arena
         ShellPart(reel.transform, "ReelRing", steel, 13f, -0.6f, 13f, 0.6f, 24);
         ShellPart(reel.transform, "ReelRingOut", steel, 13.4f, 0.6f, 13.4f, -0.6f, 24);        // top to bottom, so this one faces outward
         for (int k = 0; k < 12; k++)
@@ -352,14 +364,14 @@ public static partial class EwProvingGroundBuilder
         axle.transform.localScale = new Vector3(1.6f, 5.6f, 1.6f);
 
         // ---- wheat along the foot of the wall, in sheaves between everything else ----
-        for (int k = 0; k < 48; k++)
+        for (int k = 0; k < 96; k++)
         {
-            float angle = k * 7.5f + 3.75f;
+            float angle = k * 3.75f + 1.875f;
             // none across the way in, the gantry or a bay
-            bool clear = angle > 10f && angle < 350f && Mathf.Abs(angle - 180f) > 10f;
+            bool clear = angle > 6f && angle < 354f && Mathf.Abs(angle - 180f) > 6f;
             for (int b = 0; b < ReserveAngles.Length; b++)
             {
-                if (Mathf.Abs(angle - ReserveAngles[b]) < 8.5f) clear = false;
+                if (Mathf.Abs(angle - ReserveAngles[b]) < 5f) clear = false;
             }
             if (!clear) continue;
             float tall = 1.6f + 0.5f * Mathf.Abs(Mathf.Sin(k * 1.7f));
@@ -368,8 +380,8 @@ public static partial class EwProvingGroundBuilder
 
         // ---- the way in, on the north side: a stone landing, the doorway back to the yard, the name, and an outpost ----
         Prop(a, "Landing", stone, 0f, wall - 3f, 0.05f, new Vector3(12f, 0.1f, 6f)).layer = 0;
-        Prop(a, "Arch_PostL", stone, -7f, wall - 0.7f, 3.5f, new Vector3(1.4f, 7f, 1.6f));
-        Prop(a, "Arch_PostR", stone, 7f, wall - 0.7f, 3.5f, new Vector3(1.4f, 7f, 1.6f));
+        Prop(a, "Arch_PostL", stone, -Deg(3.8f, wall - 0.7f), wall - 0.7f, 3.5f, new Vector3(1.4f, 7f, 1.6f));
+        Prop(a, "Arch_PostR", stone, Deg(3.8f, wall - 0.7f), wall - 0.7f, 3.5f, new Vector3(1.4f, 7f, 1.6f));
         Prop(a, "Arch_Beam", stone, 0f, wall - 0.7f, 7.4f, new Vector3(9.4f, 1.2f, 1.8f));
         GameObject arrive = new GameObject("Arrive");
         arrive.transform.SetParent(a, false);
@@ -459,12 +471,13 @@ public static partial class EwProvingGroundBuilder
             EwEnemyTable.SPRINKLER, EwEnemyTable.PRUNER,
             EwEnemyTable.GROUNDSKEEPER, EwEnemyTable.MOWER, EwEnemyTable.MOWER,
             EwEnemyTable.HARVESTER, EwEnemyTable.MOWER, EwEnemyTable.MOWER, EwEnemyTable.MOWER, EwEnemyTable.MOWER,
-            EwEnemyTable.PRUNER, EwEnemyTable.PRUNER
+            EwEnemyTable.PRUNER, EwEnemyTable.PRUNER,
+            EwEnemyTable.LEDGER, EwEnemyTable.LAPSE
         };
-        int[] packs = { 0, 0, 0, 0, 1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4 };
-        bool[] reserve = { false, false, false, false, false, false, false, false, false, false, false, true, true, true, true, true, true };
-        float[] xs = { -18f, -15f, -12f, -9f, 16f, 2f, 2f, 0f, -6f, 6f, 0f, 0f, 0f, 0f, 0f, 0f, 0f };
-        float[] zs = { -60f, -62f, -60f, -62f, -64f, -96f, -90f, -130f, -127f, -127f, HarvesterZ, 0f, 0f, 0f, 0f, 0f, 0f };
+        int[] packs = { 0, 0, 0, 0, 1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 5, 5 };
+        bool[] reserve = { false, false, false, false, false, false, false, false, false, false, false, true, true, true, true, true, true, false, false };
+        float[] xs = { -18f, -15f, -12f, -9f, 16f, 2f, 2f, 0f, -6f, 6f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, StoreX, StoreX };
+        float[] zs = { -60f, -62f, -60f, -62f, -64f, -96f, -90f, -130f, -127f, -127f, HarvesterZ, 0f, 0f, 0f, 0f, 0f, 0f, StoreZ + StoreDais, StoreZ - StoreDais };
         // the Harvester's reserves wait at the mouths of their bays: Mowers in the four side bays, Pruners in the two at the back
         int bayOf = 0;
         int[] bayOrder = { 0, 1, 4, 5, 2, 3 };
@@ -499,6 +512,8 @@ public static partial class EwProvingGroundBuilder
             GameObject go;
             if (kind == EwEnemyTable.MOWER) go = MowerBody(wardens.transform, name, xs[i], zs[i], stone, bronze, steel, light);
             else if (kind == EwEnemyTable.SPRINKLER) go = SprinklerBody(wardens.transform, name, xs[i], zs[i], stone, bronze, steel, light);
+            else if (kind == EwEnemyTable.LEDGER) go = CustodianBody(wardens.transform, name, xs[i], zs[i], Flat("Store_Dark", new Color(0.05f, 0.06f, 0.09f)), steel, Unlit("Store_Amber", new Color(1f, 0.77f, 0.18f)));
+            else if (kind == EwEnemyTable.LAPSE) go = CustodianBody(wardens.transform, name, xs[i], zs[i], Flat("Store_Dark", new Color(0.05f, 0.06f, 0.09f)), steel, Unlit("Store_Red", new Color(0.94f, 0.38f, 0.3f)));
             else
             {
                 // the Groundskeeper and the Harvester are the Pruner's frame, larger, with a repair arm
@@ -510,7 +525,8 @@ public static partial class EwProvingGroundBuilder
             d.title = names[kind];
             d.body = go.transform.Find("Body");
             d.disposition = EwDummy.Hostile;
-            d.rank = parties[kind] >= 10 ? 5 : ranks[kind];        // built for a raid: the big bar at the top of the screen
+            // built for a raid: the big bar at the top of the screen. Of the two custodians only Ledger has it; Lapse wears a boss's plate
+            d.rank = parties[kind] >= 10 && kind != EwEnemyTable.LAPSE ? 5 : ranks[kind];
             d.level = levels[kind];
             d.maxHealth = healths[kind];
             d.armor = armors[kind];
@@ -571,6 +587,7 @@ public static partial class EwProvingGroundBuilder
         signWords.text = "WARDEN YARD";
 
         arenaOutpost = BuildArena(yard.transform, font, stone, bronze, steel, light);
+        BuildPatternStore(yard.transform, font, manager, stone, steel, light);
 
         manager.telegraphs = telegraphs;
         manager.views = views;

@@ -9,8 +9,8 @@
 
 public static class EwEnemyTable
 {
-    public const int KINDS = 5;
-    public const int ATTACKS = 22;
+    public const int KINDS = 7;
+    public const int ATTACKS = 38;
     public const int MAX_SHAPES = 6;      // shapes one cast may draw
 
     public const int MOWER = 0;
@@ -18,6 +18,8 @@ public static class EwEnemyTable
     public const int SPRINKLER = 2;
     public const int GROUNDSKEEPER = 3;
     public const int HARVESTER = 4;
+    public const int LEDGER = 5;
+    public const int LAPSE = 6;
 
     // Ranks, as EwDummy numbers them.
     public const int RANK_MINION = 0;
@@ -35,6 +37,12 @@ public static class EwEnemyTable
     public const int FLAG_EVERYONE = 32;     // it has no shape: everyone within its range is hit
     public const int FLAG_SUNDER = 64;     // whoever it hits takes more from the next one: the tank swap
     public const int FLAG_SUMMON = 128;     // as the cast ends the pack's reserves join the fight
+    public const int FLAG_ERASE = 256;     // if the cast ends the fight's meter rises, and whoever breaks it gains Feedback
+    public const int FLAG_BANISH = 512;     // as the cast ends its target is sent to the banish point
+    public const int FLAG_FORGET = 1024;     // as the cast ends it forgets who it was angry with
+    public const int FLAG_UNEVEN = 2048;     // only while it has a larger share of its health left than its twin
+    public const int FLAG_NEAR = 4096;     // only while its twin is within COLLISION_RANGE
+    public const int FLAG_COPY = 8192;     // a mark that is not shared: whoever it hits besides the marked player is marked next
 
     // Where an attack is placed, in AttackPlace().
     public const int PLACE_SELF = 0;       // it starts at the enemy and points at its target
@@ -47,7 +55,8 @@ public static class EwEnemyTable
     {
         return new string[]
         {
-            "Mower", "Pruner", "Sprinkler", "Groundskeeper", "The Harvester"
+            "Mower", "Pruner", "Sprinkler", "Groundskeeper", "The Harvester", "Ledger",
+            "Lapse"
         };
     }
 
@@ -56,7 +65,7 @@ public static class EwEnemyTable
     {
         return new int[]
         {
-            0, 1, 1, 4, 4
+            0, 1, 1, 4, 4, 4, 4
         };
     }
 
@@ -65,7 +74,7 @@ public static class EwEnemyTable
     {
         return new int[]
         {
-            6, 6, 6, 7, 8
+            6, 6, 6, 7, 8, 8, 8
         };
     }
 
@@ -74,7 +83,7 @@ public static class EwEnemyTable
     {
         return new float[]
         {
-            450f, 1500f, 1500f, 14000f, 50000f
+            450f, 1500f, 1500f, 14000f, 50000f, 28000f, 28000f
         };
     }
 
@@ -83,7 +92,7 @@ public static class EwEnemyTable
     {
         return new int[]
         {
-            1, 1, 1, 1, 20
+            1, 1, 1, 1, 20, 20, 20
         };
     }
 
@@ -92,7 +101,7 @@ public static class EwEnemyTable
     {
         return new int[]
         {
-            1, 1, 1, 1, 12
+            1, 1, 1, 1, 12, 12, 12
         };
     }
 
@@ -101,7 +110,7 @@ public static class EwEnemyTable
     {
         return new float[]
         {
-            0f, 0f, 0f, 0f, 480f
+            0f, 0f, 0f, 0f, 480f, 600f, 600f
         };
     }
 
@@ -110,7 +119,7 @@ public static class EwEnemyTable
     {
         return new float[]
         {
-            0f, 12f, 0f, 24f, 30f
+            0f, 12f, 0f, 24f, 30f, 30f, 30f
         };
     }
 
@@ -119,7 +128,7 @@ public static class EwEnemyTable
     {
         return new float[]
         {
-            5f, 3.5f, 0f, 3f, 2.5f
+            5f, 3.5f, 0f, 3f, 2.5f, 2.5f, 2.5f
         };
     }
 
@@ -128,7 +137,7 @@ public static class EwEnemyTable
     {
         return new float[]
         {
-            0.9f, 0.8f, 0.9f, 1.4f, 2.2f
+            0.9f, 0.8f, 0.9f, 1.4f, 2.2f, 1.8f, 1.8f
         };
     }
 
@@ -137,7 +146,7 @@ public static class EwEnemyTable
     {
         return new float[]
         {
-            25f, 25f, 25f, 25f, 20f
+            25f, 25f, 25f, 25f, 20f, 18f, 18f
         };
     }
 
@@ -146,7 +155,7 @@ public static class EwEnemyTable
     {
         return new float[]
         {
-            8f, 3.5f, 0f, 4f, 6f
+            8f, 3.5f, 0f, 4f, 6f, 5f, 5f
         };
     }
 
@@ -155,7 +164,7 @@ public static class EwEnemyTable
     {
         return new int[]
         {
-            0, 0, 0, 0, 3
+            0, 0, 0, 0, 3, 0, 0
         };
     }
 
@@ -164,7 +173,7 @@ public static class EwEnemyTable
     {
         return new int[]
         {
-            1, 1, 1, 2, 3
+            1, 1, 1, 2, 3, 1, 1
         };
     }
 
@@ -173,7 +182,7 @@ public static class EwEnemyTable
     {
         return new int[]
         {
-            0, 1, 3, 5, 10
+            0, 1, 3, 5, 10, 22, 30
         };
     }
 
@@ -182,7 +191,7 @@ public static class EwEnemyTable
     {
         return new int[]
         {
-            1, 2, 2, 5, 12
+            1, 2, 2, 5, 12, 8, 8
         };
     }
 
@@ -194,7 +203,10 @@ public static class EwEnemyTable
             "Mow", "Prune", "Backswing", "Sprinkle", "Mist Ring", "Hedge Trim",
             "Mow the Lawn", "Second Pass", "Restore", "Overgrowth", "Reap", "Threshing Lanes",
             "Back Pass", "Scatter Seed", "Exhaust Vent", "Deploy", "Rebuild", "Bale",
-            "Flail", "Chaff Burst", "Combine", "Second Combine"
+            "Flail", "Chaff Burst", "Combine", "Second Combine", "Write Fault", "Discharge",
+            "Corrupt", "Bad Sectors", "Unlink", "Forget", "Reconcile", "Collision",
+            "Write Fault", "Discharge", "Corrupt", "Bad Sectors", "Unlink", "Forget",
+            "Reconcile", "Collision"
         };
     }
 
@@ -204,7 +216,9 @@ public static class EwEnemyTable
         return new int[]
         {
             2, 1, 1, 0, 3, 1, 2, 2, -1, 3, 1, 2,
-            2, 0, -1, -1, -1, 0, 3, 0, 2, 2
+            2, 0, -1, -1, -1, 0, 3, 0, 2, 2, 1, -1,
+            0, 2, -1, -1, -1, -1, 1, -1, 0, 2, -1, -1,
+            -1, -1
         };
     }
 
@@ -214,7 +228,9 @@ public static class EwEnemyTable
         return new float[]
         {
             14f, 6.5f, 6.5f, 3f, 3.5f, 8f, 30f, 30f, 0f, 5f, 9f, 40f,
-            40f, 4f, 0f, 0f, 0f, 6f, 6f, 10f, 40f, 40f
+            40f, 4f, 0f, 0f, 0f, 6f, 6f, 10f, 40f, 40f, 8f, 0f,
+            6f, 8f, 0f, 0f, 0f, 0f, 8f, 0f, 6f, 8f, 0f, 0f,
+            0f, 0f
         };
     }
 
@@ -224,7 +240,9 @@ public static class EwEnemyTable
         return new float[]
         {
             2.4f, 100f, 100f, 0f, 9f, 80f, 3f, 3f, 0f, 16f, 70f, 5f,
-            5f, 0f, 0f, 0f, 0f, 0f, 18f, 0f, 3f, 3f
+            5f, 0f, 0f, 0f, 0f, 0f, 18f, 0f, 3f, 3f, 70f, 0f,
+            0f, 8f, 0f, 0f, 0f, 0f, 70f, 0f, 0f, 8f, 0f, 0f,
+            0f, 0f
         };
     }
 
@@ -234,7 +252,9 @@ public static class EwEnemyTable
         return new int[]
         {
             0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 2, 0, 0, 0, 3, 0, 0, 0, 0
+            0, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0,
+            3, 1, 0, 0, 0, 0, 0, 0, 3, 1, 0, 0,
+            0, 0
         };
     }
 
@@ -244,7 +264,9 @@ public static class EwEnemyTable
         return new float[]
         {
             13f, 6f, 0f, 30f, 9f, 7f, 30f, 0f, 60f, 16f, 9f, 40f,
-            0f, 45f, 60f, 60f, 60f, 45f, 18f, 0f, 40f, 0f
+            0f, 130f, 130f, 130f, 130f, 130f, 18f, 0f, 40f, 0f, 8f, 110f,
+            110f, 110f, 110f, 0f, 110f, 110f, 8f, 110f, 110f, 110f, 110f, 0f,
+            110f, 110f
         };
     }
 
@@ -254,7 +276,9 @@ public static class EwEnemyTable
         return new float[]
         {
             1.6f, 1.8f, 0.9f, 3f, 2.2f, 2f, 2.6f, 1.8f, 5f, 3f, 2.2f, 2.4f,
-            1.8f, 4f, 3f, 3f, 6f, 5f, 2.8f, 2f, 2.6f, 1.8f
+            1.8f, 4f, 3f, 3f, 6f, 5f, 2.8f, 2f, 2.6f, 1.8f, 1.8f, 3f,
+            5f, 2.5f, 5f, 2.5f, 2f, 1.5f, 1.8f, 3f, 5f, 2.5f, 5f, 2.5f,
+            2f, 1.5f
         };
     }
 
@@ -264,7 +288,9 @@ public static class EwEnemyTable
         return new float[]
         {
             1.5f, 0f, 1.2f, 1f, 1f, 1f, 0f, 1.5f, 1f, 1f, 1f, 0f,
-            1.5f, 0.5f, 1f, 1f, 1f, 0.5f, 0f, 1.2f, 0f, 1.2f
+            1.5f, 0.5f, 1f, 1f, 1f, 0.5f, 0f, 1.2f, 0f, 1.2f, 0.8f, 0.5f,
+            0.5f, 0.5f, 0f, 1f, 0.5f, 0f, 0.8f, 0.5f, 0.5f, 0.5f, 0f, 1f,
+            0.5f, 0f
         };
     }
 
@@ -274,7 +300,9 @@ public static class EwEnemyTable
         return new float[]
         {
             5f, 6f, 0f, 4f, 8f, 6f, 18f, 0f, 25f, 14f, 9f, 24f,
-            0f, 20f, 26f, 60f, 30f, 24f, 18f, 0f, 20f, 0f
+            0f, 20f, 26f, 60f, 30f, 24f, 18f, 0f, 20f, 0f, 5f, 14f,
+            30f, 12f, 60f, 0f, 5f, 2f, 5f, 14f, 30f, 12f, 60f, 0f,
+            5f, 2f
         };
     }
 
@@ -284,7 +312,9 @@ public static class EwEnemyTable
         return new float[]
         {
             2f, 3f, 3f, 2.5f, 2.5f, 5f, 4f, 4f, 0f, 4f, 6f, 4f,
-            4f, 2.5f, 2f, 0f, 0f, 3f, 4f, 4f, 4f, 4f
+            4f, 2.5f, 2f, 0f, 0f, 3f, 4f, 4f, 4f, 4f, 4f, 2.5f,
+            5f, 4f, 0f, 0f, 1.5f, 15f, 4f, 2.5f, 5f, 4f, 0f, 0f,
+            1.5f, 15f
         };
     }
 
@@ -294,7 +324,9 @@ public static class EwEnemyTable
         return new int[]
         {
             1, 1, 0, 3, 2, 4, 3, 0, 5, 4, 5, 4,
-            0, 4, 3, 8, 6, 4, 4, 0, 5, 0
+            0, 4, 3, 8, 6, 4, 4, 0, 5, 0, 5, 60,
+            40, 6, 500, 0, 30, 2000, 5, 60, 40, 6, 500, 0,
+            30, 2000
         };
     }
 
@@ -304,7 +336,9 @@ public static class EwEnemyTable
         return new int[]
         {
             0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0,
-            0, 0, 0, -2, -2, -2, -2, 0, 3, 0
+            0, 0, 0, -2, -2, -2, -2, 0, 3, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0
         };
     }
 
@@ -314,7 +348,9 @@ public static class EwEnemyTable
         return new int[]
         {
             1, 1, 1, 3, 1, 1, 5, 5, 1, 1, 1, 6,
-            6, 1, 1, 1, 1, 1, 1, 1, 6, 6
+            6, 1, 1, 1, 1, 1, 1, 1, 6, 6, 1, 1,
+            1, 3, 1, 1, 1, 1, 1, 1, 1, 3, 1, 1,
+            1, 1
         };
     }
 
@@ -324,7 +360,9 @@ public static class EwEnemyTable
         return new float[]
         {
             0f, 0f, 0f, 0.6f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.5f,
-            0.5f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f
+            0.5f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
+            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
+            0f, 0f
         };
     }
 
@@ -334,7 +372,9 @@ public static class EwEnemyTable
         return new float[]
         {
             0f, 0f, 0f, 5f, 0f, 0f, 6f, 6f, 0f, 0f, 0f, 6f,
-            6f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 6f, 6f
+            6f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 6f, 6f, 0f, 0f,
+            0f, 12f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 12f, 0f, 0f,
+            0f, 0f
         };
     }
 
@@ -344,7 +384,9 @@ public static class EwEnemyTable
         return new int[]
         {
             1, 0, 0, 0, 0, 0, 4, 12, 2, 0, 64, 4,
-            20, 0, 32, 128, 2, 0, 0, 0, 4, 12
+            20, 0, 32, 128, 2, 0, 0, 0, 4, 12, 0, 288,
+            8192, 4, 512, 1024, 2080, 4128, 0, 288, 8192, 4, 512, 1024,
+            2080, 4128
         };
     }
 
@@ -354,7 +396,9 @@ public static class EwEnemyTable
         return new int[]
         {
             -1, 1, -1, -1, -1, -1, 2, -1, -1, -1, -1, 2,
-            -1, -1, -1, -1, -1, -1, 9, -1, 11, -1
+            -1, -1, -1, -1, -1, -1, 9, -1, 11, -1, -1, -1,
+            -1, -1, 5, -1, -1, -1, -1, -1, -1, -1, 5, -1,
+            -1, -1
         };
     }
 }

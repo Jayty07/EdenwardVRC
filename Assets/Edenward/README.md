@@ -51,6 +51,7 @@
 | `Scripts/Data/EwAbilityTable.cs` | The ability table. Generated from `Data/abilities.csv`: do not edit by hand |
 | `Scripts/Data/EwTuning.cs` | Tuning numbers that belong to no single ability. Generated from `Data/tuning.csv` |
 | `Scripts/Core/EwCombatMath.cs` | The size of a hit: weapon damage, Power, Armor, Tempo and Flow, from sections 10 and 12 |
+| `Editor/EwPatternStoreBuilder.cs` | Builds the Pattern Store, the Print Floor and their gate |
 | `Scripts/Combat/EwTeleporter.cs` | A doorway that carries a player to another place: the Granary gate and the way back |
 | `Scripts/Combat/EwTelegraphs.cs` | The telegraph pool: 80 projectors that are handed out and taken back |
 | `Scripts/Combat/EwCombat.cs` | The combat manager: input, the action set, casting, hits, the player's bars and the combat meter |
@@ -495,7 +496,7 @@ South of the dummies the field now runs on, flat, for 120 m. Walk south from the
 
 Past the Groundskeeper, at the far end of the yard, stands the **Granary gate**. Walk into its lit doorway, or use it, and you arrive in the **Granary**, the arena of **The Harvester**: Longacre's world boss from the bestiary, built for a raid of 12 to 20. A doorway behind you leads back, and an outpost beside it is where the fallen return. The Harvester waits in the middle and does nothing until someone comes within 20 m, so a raid can gather at the way in.
 
-**The Granary.** A raid boss's arena is built around its boss. The Harvester is a harvesting machine, so its arena is the inside of a colossal grain silo: a round threshing floor 64 m across, striped like a furrowed field, inside a stone foot and a ribbed drum that narrow to a roof with an open eye. Every piece answers one of its attacks: six machine bays in the wall for Deploy, with a reserve machine waiting in each; eight vent stacks for Exhaust Vent; stacked bales for Bale; four seed hoppers with chutes and heaps of grain for Scatter Seed; a repair gantry on the south wall for Rebuild; and the great reel under the roof for the lanes. It stands 250 m beyond the field and is reached only through the gate.
+**The Granary.** A raid boss's arena is built around its boss. The Harvester is a harvesting machine, so its arena is the inside of a colossal grain silo: a round threshing floor 128 m across, striped like a furrowed field, inside a stone foot and a ribbed drum that narrow to a roof with an open eye. Every piece answers one of its attacks: six machine bays in the wall for Deploy, with a reserve machine waiting in each; eight vent stacks for Exhaust Vent; stacked bales for Bale; four seed hoppers with chutes and heaps of grain for Scatter Seed; a repair gantry on the south wall for Rebuild; and the great reel under the roof for the lanes. It stands 180 m beyond the field and is reached only through the gate. Raid arenas are 128 m across, so a raid boss fights anywhere within 100 m of its post (`RAID_LEASH`) where other enemies give up at 45 m.
 
 How it is built matters for speed. Telegraphs are drawn only on the floor, which is laid in 8 m tiles, and on the few flat pieces that lie on it. The wall you see takes no telegraphs; an unseen copy of it keeps players in. No prop has a collider, so players can walk through the bales and vents, and enemies stand on the floor alone. It is here to push everything at once: the most telegraphs, the most enemies and the most network traffic the proving ground can ask for. The Harvester's big bar shows at the top of the screen.
 
@@ -516,6 +517,26 @@ How it is built matters for speed. Telegraphs are drawn only on the floor, which
 6. The Granary itself: whether the wall holds you in, whether the doorways carry you both ways, and how the silo reads from the floor.
 
 Nothing here is balanced: the numbers are first guesses, and the fight has never been run.
+
+## Test 8: the Pattern Store, drop 1 of the custodians (code drop 34)
+
+Beside the Granary gate stands a second, darker gate: **the Pattern Store**. Inside is a round hall of pattern racks 128 m across, a light on the wall for every stored Arrival, a core of light hanging over a well in the middle, and two custodians: **Ledger** on the north dais and **Lapse** on the south. Two lifts on the west wall go down to **the Print Floor**, and the **Erasure** gauge stands between them. The fight is the design document's remake of WildStar's System Daemons, and this drop is its first quarter.
+
+| What they do | What to do about it |
+|---|---|
+| **Discharge**, every 14 s each: 3 s, then everyone in the hall is hit and Erasure rises 10% | Break every one with an interrupt. Each break gives you **Feedback**: 10% more damage taken a stack, up to 5. Fifteen seconds on the Print Floor clears it |
+| **Erasure** reaches 100% | Everyone in the Vault is unprinted and the fight starts again |
+| **Corrupt**, every 30 s each: a circle follows one marked player for 5 s | The marked player stands still and the rest step out. Anyone else it hits is marked next, at once |
+| **Bad Sectors**: three squares on the floor | Step off them |
+| **Unlink**, 40 s in and then every minute, then **Forget** | Its target is sent to the Print Floor and it forgets its grudges. Another tank takes it; the first rides the lift back |
+| **Reconcile**: only while one has 5% more health left than the other | Keep the two even |
+| **Collision**: only while they are within 15 m of each other | Keep them apart. It is meant to end the fight |
+
+**Not in this drop:** the Print Floor's waves and Pattern Carriers, the relay phases at 70% and 30%, Fetch and Dispatch, and an Erasure bar on the display. Erasure shows on the wall gauge and in the messages.
+
+**Alone** you can read every mechanic but cannot win: two Discharges come every 14 seconds and you have one interrupt every 16, so Erasure climbs to 100% in about two minutes. Things worth checking alone: both doorways and both lifts carry you; the wall gauge fills; `Feedback x1` shows when you break a Discharge and clears on the Print Floor; Corrupt follows you; Unlink sends you down at 40 seconds; and pulling one custodian to the other starts Collision.
+
+**In the game they are fought at the level cap.** Their level 8 here, like the Harvester's, is for the proving ground's level 6 test character.
 
 ### Changing the enemies
 

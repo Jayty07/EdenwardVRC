@@ -91,12 +91,20 @@ BOSS_HEALTH_PER_PLAYER,0.8,Share of a boss's health added for each player in the
 BOSS_SCALE_RANGE,40,Players within this many metres when a boss is first attacked count toward its health
 ENEMY_THINK,0.25,Seconds between one enemy's thoughts: four times a second
 ENEMY_LEASH,45,Metres from where it stands guard at which an enemy gives up and walks back
+RAID_LEASH,100,Metres from its post within which a raid boss (built for 10 or more) fights, and within which players count toward its size. Its arena is 128 m across. A player further than this and 15 m more is too far to chase
 ENEMY_RESPAWN_MIN,60,Shortest seconds before a defeated enemy returns
 ENEMY_RESPAWN_MAX,120,Longest seconds before a defeated enemy returns
 ENEMY_RESPAWN_CLEAR,20,An enemy never returns while a player is within this many metres
 ENEMY_CHARGE_SECONDS,0.35,Seconds a charging enemy takes to drive the length of its lane
 ENEMY_REPAIR_SHARE,0.15,Restore: share of its health the Groundskeeper repairs if the cast ends
 ENEMY_REVIVE_SHARE,0.5,Restore: share of full health its fallen machines stand up with
+ERASURE_STEP,10,The Pattern Store: points of Erasure added when a Discharge is not broken. At 100 everyone in the Vault is unprinted
+FEEDBACK_STEP,0.1,Feedback: share more damage a player takes from enemies for each stack. Breaking a Discharge gives one
+FEEDBACK_MAX,5,Feedback: the most stacks a player carries
+FEEDBACK_CLEAR,15,Feedback: seconds on the Print Floor that clear every stack
+RECONCILE_GAP,0.05,The custodians: how much more of its health one may have left than its twin before it starts to Reconcile
+COLLISION_RANGE,15,The custodians: metres between them within which they collide
+BANISH_FIRST,40,Seconds into a fight before the first Unlink. After that the attack's own cooldown sets the pace
 SUNDER_STEP,0.5,Shredded: share more that the next sunder attack deals to a player for each stack they carry
 SUNDER_MAX,3,Shredded: the most stacks a player carries
 SUNDER_SECONDS,20,Shredded: seconds the stacks last after the latest hit. A tank who has passed the boss on loses them before taking it back

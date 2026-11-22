@@ -387,7 +387,7 @@ public static partial class EwProvingGroundBuilder
             combat.dummies = targets;
             combat.enemies = yard;
             combat.reprintPoint = outpost;
-            combat.reprintPoints = new Transform[] { outpost, arenaOutpost };
+            combat.reprintPoints = new Transform[] { outpost, arenaOutpost, StoreOutpost };
             yard.combat = combat;
             EditorUtility.SetDirty(yard);
             BuildPlayerState(root.transform, font, combat, telegraphs);

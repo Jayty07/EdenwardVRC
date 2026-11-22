@@ -45,6 +45,15 @@ public class EwEnemies : UdonSharpBehaviour
     public int[] packs;
     [Tooltip("True for an enemy held in reserve: it is put away until a summon of its pack calls it, and again when the fight is given up.")]
     public bool[] reserve;
+    [Header("A fight with a meter: the Pattern Store")]
+    [Tooltip("Where a banish sends its target, and the way they face: the Print Floor.")]
+    public Transform banishPoint;
+    [Tooltip("The middle of the Print Floor. A player who stays within Print Floor Radius of it loses their Feedback.")]
+    public Transform printFloor;
+    public float printFloorRadius = 40f;
+    [Tooltip("The gauge on the arena's wall: its words, and the bar that grows upward with the meter.")]
+    public Text meterText;
+    public Transform meterFill;
     [Tooltip("A line of test words: who the master is, how much is sent, and how many enemies are awake.")]
     public Text debugText;
     [Tooltip("The layers that count as ground. 2049 is Default and Environment.")]
@@ -62,6 +71,7 @@ public class EwEnemies : UdonSharpBehaviour
     [UdonSynced] private int[] sAim = new int[0];
     [UdonSynced] private int[] sStart = new int[0];
     [UdonSynced] private int[] sExposed = new int[0];
+    [UdonSynced] private int sMeter;          // the meter of a fight that has one: Erasure, 0 to 100
 
     // ---- the enemy table ----
     private string[] tName;
@@ -139,6 +149,17 @@ public class EwEnemies : UdonSharpBehaviour
     private int[] markId;             // the player each circle follows
     private Vector3[] markAt;         // where each circle is
     private int markHigh;             // entries in use
+    // the meter of a fight that has one, and what goes with it
+    private int meter;                // 0 to 100
+    private int meterBoss = -1;       // the first enemy with an attack that raises it, -1 when no fight has a meter
+    private int shownMeter = -1;
+    private bool erased;              // this client's player has taken the end of a full meter
+    private float wipeAt;             // the master: when a full meter ends the fight
+    private int[] copyQueue;          // the master: players a copied mark has passed to, waiting for theirs
+    private int copyCount;
+    private int forcedMark = -1;
+    private int feedback;             // stacks on this client's own player
+    private float feedbackClear;      // seconds they have spent on the Print Floor
     // Shredded: what a sunder attack leaves on this client's own player
     private int shredded;
     private float shreddedUntil;
@@ -267,6 +288,7 @@ public class EwEnemies : UdonSharpBehaviour
         markAt = new Vector3[everyone.Length];
         for (int i = 0; i < markTele.Length; i++) markTele[i] = -1;
         if (reserve == null || reserve.Length != n) reserve = new bool[n];
+        copyQueue = new int[16];
         for (int s = 0; s < Slots; s++) slotPlayer[s] = -1;
         for (int i = 0; i < n * MaxShapes; i++) tele[i] = -1;
         for (int i = 0; i < n; i++)
@@ -300,6 +322,14 @@ public class EwEnemies : UdonSharpBehaviour
             shownCast[i] = -1;
             shownState[i] = -1;
             nextThink[i] = EwTuning.ENEMY_THINK * i / n;        // staggered, so no one frame carries every enemy's thinking
+        }
+        for (int i = 0; i < n && meterBoss < 0; i++)
+        {
+            int first = tAttackStart[kinds[i]];
+            for (int k = 0; k < tAttackCount[kinds[i]]; k++)
+            {
+                if ((aFlags[first + k] & EwEnemyTable.FLAG_ERASE) != 0) meterBoss = i;
+            }
         }
         ready = true;
         if (Networking.IsOwner(gameObject))
@@ -348,6 +378,7 @@ public class EwEnemies : UdonSharpBehaviour
             Draw(i, ms, feet, down);
             Show(i, dt, now, ms);
         }
+        if (meterBoss >= 0) TickMeter(dt, now, mine, feet, down);
         if (mine) Flush(now);
         Report(now);
         if (debugText != null && now >= debugAt) DebugLine(now, mine);
@@ -429,7 +460,7 @@ public class EwEnemies : UdonSharpBehaviour
             if (SecondsSince(ms, castStart[i]) >= EwNet.CastLength(aCast[row], aShapes[row], aGap[row], aFlags[row]) + 0.05f) FinishCast(i, row, now, ms);
             return;
         }
-        if (Flat(pos[i], home[i]) > EwTuning.ENEMY_LEASH)
+        if (Flat(pos[i], home[i]) > LeashOf(i))
         {
             ResetPack(i, now);
             return;
@@ -458,6 +489,27 @@ public class EwEnemies : UdonSharpBehaviour
             }
         }
         if (now < pauseUntil || now < nextAttack[i] || IsExposed(i, ms)) return;
+        if (copyCount > 0)
+        {
+            // a mark that was copied: whoever it passed to is marked at once, whatever the attack's cooldown
+            int copy = -1;
+            int first = tAttackStart[kinds[i]];
+            for (int k = 0; k < tAttackCount[kinds[i]]; k++)
+            {
+                if ((aFlags[first + k] & EwEnemyTable.FLAG_COPY) != 0) copy = k;
+            }
+            if (copy >= 0)
+            {
+                copyCount--;
+                if (Utilities.IsValid(VRCPlayerApi.GetPlayerById(copyQueue[copyCount])) && !combat._PlayerDown(copyQueue[copyCount]))
+                {
+                    forcedMark = copyQueue[copyCount];
+                    StartCast(i, copy, t, now, ms);
+                    forcedMark = -1;
+                    return;
+                }
+            }
+        }
         int pick = PickAttack(i, t, now);
         if (pick >= 0) StartCast(i, pick, t, now, ms);
     }
@@ -521,11 +573,22 @@ public class EwEnemies : UdonSharpBehaviour
             {
                 // an enemy built for a group: its health is set for the players who are there when the fight starts,
                 // and never for fewer than the least it is built for
-                group[j] = Mathf.Clamp(PlayersWithin(pos[j], EwTuning.BOSS_SCALE_RANGE), group[j], 63);
+                group[j] = Mathf.Clamp(PlayersWithin(home[j], tParty[kinds[j]] >= 10 ? EwTuning.RAID_LEASH : EwTuning.BOSS_SCALE_RANGE), group[j], 63);
             }
             full[j] = EwNet.GroupHealth(tHealth[kinds[j]], group[j]);
             health[j] = full[j];
             pips[j] = PipsOf(j);
+            // the first banish waits BANISH_FIRST seconds
+            int firstAttack = tAttackStart[kinds[j]];
+            for (int k = 0; k < tAttackCount[kinds[j]]; k++)
+            {
+                if ((aFlags[firstAttack + k] & EwEnemyTable.FLAG_BANISH) != 0) attackReady[j * MaxAttacks + k] = now + EwTuning.BANISH_FIRST;
+            }
+            if (meterBoss >= 0 && packs[meterBoss] == pack)
+            {
+                meter = 0;
+                copyCount = 0;
+            }
             target[j] = playerId;
             AddThreat(j, playerId, 1f);
         }
@@ -545,6 +608,12 @@ public class EwEnemies : UdonSharpBehaviour
         {
             if (packs[j] != pack) continue;
             ClearThreat(j);
+            if (j == meterBoss)
+            {
+                meter = 0;
+                copyCount = 0;
+                wipeAt = 0f;
+            }
             if (state[j] == EwNet.DEAD)
             {
                 if (reserve[j]) respawnAt[j] = Never;
@@ -656,7 +725,7 @@ public class EwEnemies : UdonSharpBehaviour
                 continue;
             }
             if (combat._PlayerOut(id)) continue;                                                  // hidden: a Shade in stealth
-            if (Flat(player.GetPosition(), home[i]) > EwTuning.ENEMY_LEASH + 15f) continue;      // too far away to chase
+            if (Flat(player.GetPosition(), home[i]) > LeashOf(i) + 15f) continue;      // too far away to chase
             if (id == tauntBy[i] && now < tauntUntil[i]) return id;
             if (id == target[i]) currentThreat = t;
             if (t > bestThreat)
@@ -702,6 +771,21 @@ public class EwEnemies : UdonSharpBehaviour
         if (aWeight[row] <= 0 || now < attackReady[i * MaxAttacks + k] || distance > aRange[row]) return false;
         if (aPhase[row] > 0 && aPhase[row] != phase) return false;
         if (aPhase[row] < 0 && phase < -aPhase[row]) return false;         // below zero: from that phase on
+        if ((aFlags[row] & (EwEnemyTable.FLAG_UNEVEN | EwEnemyTable.FLAG_NEAR)) != 0)
+        {
+            // what one twin does about the other: only while it is the fuller of the two, or only while they stand together
+            bool uneven = false;
+            bool near = false;
+            float share = full[i] > 0f ? health[i] / full[i] : 0f;
+            for (int j = 0; j < n; j++)
+            {
+                if (j == i || packs[j] != packs[i] || state[j] != EwNet.COMBAT || tRank[kinds[j]] != EwEnemyTable.RANK_BOSS) continue;
+                if (share - (full[j] > 0f ? health[j] / full[j] : 0f) > EwTuning.RECONCILE_GAP) uneven = true;
+                if (Flat(pos[i], pos[j]) <= EwTuning.COLLISION_RANGE) near = true;
+            }
+            if ((aFlags[row] & EwEnemyTable.FLAG_UNEVEN) != 0 && !uneven) return false;
+            if ((aFlags[row] & EwEnemyTable.FLAG_NEAR) != 0 && !near) return false;
+        }
         if ((aFlags[row] & EwEnemyTable.FLAG_SUMMON) != 0)
         {
             // it calls its reserves only while one of them is put away
@@ -723,6 +807,12 @@ public class EwEnemies : UdonSharpBehaviour
             if (!fallen && health[i] > full[i] * 0.7f) return false;
         }
         return true;
+    }
+
+    /// <summary>How far from its post an enemy fights before it gives up. A raid boss has the run of its arena.</summary>
+    private float LeashOf(int i)
+    {
+        return tParty[kinds[i]] >= 10 ? EwTuning.RAID_LEASH : EwTuning.ENEMY_LEASH;
     }
 
     /// <summary>The fewest players an enemy is ever sized for: 1 for nearly all, 12 for a raid boss built for twelve or more.</summary>
@@ -766,7 +856,7 @@ public class EwEnemies : UdonSharpBehaviour
         float yaw = way.x * way.x + way.z * way.z > 0.0001f ? EwGeo.YawOf(way) : facing[i];
         Vector3 point = aPlace[row] == EwEnemyTable.PLACE_TARGET ? at : pos[i];
         // a stack: the marked player's id travels in place of the aim
-        if (aPlace[row] == EwEnemyTable.PLACE_MARK) point = new Vector3(origin.x + EwNet.MarkX(PickMark(i, row, targetId)), pos[i].y, origin.z);
+        if (aPlace[row] == EwEnemyTable.PLACE_MARK) point = new Vector3(origin.x + EwNet.MarkX(forcedMark >= 0 ? forcedMark : PickMark(i, row, targetId)), pos[i].y, origin.z);
         // the aim and the yaw are rounded as the network will round them, so the master draws what everyone else draws
         int packed = EwNet.PackPoint(point.x - origin.x, point.z - origin.z);
         aim[i] = new Vector3(origin.x + EwNet.PointX(packed), point.y, origin.z + EwNet.PointZ(packed));
@@ -803,6 +893,19 @@ public class EwEnemies : UdonSharpBehaviour
             }
             health[i] += full[i] * EwTuning.ENEMY_REPAIR_SHARE;
             if (health[i] > full[i]) health[i] = full[i];
+        }
+        if ((flags & EwEnemyTable.FLAG_ERASE) != 0)
+        {
+            // the cast was not broken: the fight's meter rises
+            meter = Mathf.Min(meter + Mathf.RoundToInt(EwTuning.ERASURE_STEP), 100);
+        }
+        if ((flags & EwEnemyTable.FLAG_FORGET) != 0)
+        {
+            // every grudge it holds becomes the same small one, so the next player to hit it holds it
+            for (int slot = 0; slot < Slots; slot++)
+            {
+                if (threat[i * Slots + slot] > 0f) threat[i * Slots + slot] = 1f;
+            }
         }
         if ((flags & EwEnemyTable.FLAG_SUMMON) != 0)
         {
@@ -1015,6 +1118,7 @@ public class EwEnemies : UdonSharpBehaviour
         }
         for (int i = 0; i < n; i++)
         {
+            sMeter = meter;
             sA[i] = EwNet.PackA(state[i], pips[i], cast[i], group[i], enrage[i], castYaw[i]);
             sHealth[i] = EwNet.PackHealth(full[i] > 0f ? health[i] / full[i] : 0f, target[i]);
             sPos[i] = EwNet.PackPoint(pos[i].x - origin.x, pos[i].z - origin.z);
@@ -1037,6 +1141,7 @@ public class EwEnemies : UdonSharpBehaviour
     public override void OnDeserialization()
     {
         if (!ready || sA == null || sA.Length != n || sHealth.Length != n || sPos.Length != n || sAim.Length != n || sStart.Length != n || sExposed.Length != n) return;
+        meter = sMeter;
         for (int i = 0; i < n; i++)
         {
             int a = sA[i];
@@ -1184,7 +1289,7 @@ public class EwEnemies : UdonSharpBehaviour
         int row = RowOf(i);
         int shape = aShape[row];
         float elapsed = SecondsSince(ms, castStart[i]);
-        if (aPlace[row] >= EwEnemyTable.PLACE_PLAYERS || (aFlags[row] & EwEnemyTable.FLAG_EVERYONE) != 0)
+        if (aPlace[row] >= EwEnemyTable.PLACE_PLAYERS || (aFlags[row] & (EwEnemyTable.FLAG_EVERYONE | EwEnemyTable.FLAG_BANISH)) != 0)
         {
             DrawMarks(i, row, elapsed, feet, down);
             return;
@@ -1234,11 +1339,13 @@ public class EwEnemies : UdonSharpBehaviour
     }
 
     /// <summary>
-    /// A sunder attack has hit this client's player: it deals SUNDER_STEP more for each stack of
-    /// Shredded they carry, and leaves one more. This is what makes two tanks trade a boss.
+    /// An attack has hit this client's player. Feedback makes every hit larger. A sunder attack
+    /// also deals SUNDER_STEP more for each stack of Shredded they carry, and leaves one more,
+    /// which is what makes two tanks trade a boss.
     /// </summary>
     private float Sundered(int row, float raw)
     {
+        if (feedback > 0) raw *= 1f + feedback * EwTuning.FEEDBACK_STEP;
         if ((aFlags[row] & EwEnemyTable.FLAG_SUNDER) == 0) return raw;
         float now = Time.time;
         if (now >= shreddedUntil) shredded = 0;
@@ -1336,7 +1443,17 @@ public class EwEnemies : UdonSharpBehaviour
         bool mine = !down && aPower[row] > 0f;
         float reach = aA[row] + EwTuning.BODY_RADIUS;
         float taken = 0f;
-        if ((aFlags[row] & EwEnemyTable.FLAG_EVERYONE) != 0)
+        if ((aFlags[row] & EwEnemyTable.FLAG_BANISH) != 0)
+        {
+            // its target is sent away: each client moves its own player
+            VRCPlayerApi me = Networking.LocalPlayer;
+            if (banishPoint != null && !down && Utilities.IsValid(me) && me.playerId == target[i])
+            {
+                me.TeleportTo(banishPoint.position, banishPoint.rotation);
+                combat._Say(aName[row] + ": you are on the Print Floor. Take the lift back");
+            }
+        }
+        else if ((aFlags[row] & EwEnemyTable.FLAG_EVERYONE) != 0)
         {
             if (Flat(feet, pos[i]) <= aRange[row]) taken = raw;
         }
@@ -1353,6 +1470,13 @@ public class EwEnemies : UdonSharpBehaviour
                     if (Flat(player.isLocal ? feet : player.GetPosition(), markAt[0]) <= reach) inside++;
                 }
                 taken = raw * group[i] / Mathf.Max(inside, 1);
+                if ((aFlags[row] & EwEnemyTable.FLAG_COPY) != 0)
+                {
+                    // a copied mark is not shared: everyone in it is hit in full, and all but the marked player are marked next
+                    taken = raw;
+                    VRCPlayerApi self = Networking.LocalPlayer;
+                    if (mine && Utilities.IsValid(self) && self.playerId != markId[0]) _SendCopied();
+                }
             }
         }
         else
@@ -1480,8 +1604,100 @@ public class EwEnemies : UdonSharpBehaviour
     public void _SendInterrupt(int i)
     {
         if (!ready) return;
+        if (i >= 0 && i < n && cast[i] != 0 && state[i] == EwNet.COMBAT && pips[i] == 0 && (aFlags[RowOf(i)] & EwEnemyTable.FLAG_ERASE) != 0)
+        {
+            // breaking this cast costs the one who breaks it: more damage taken, so the breakers take turns
+            if (feedback < EwTuning.FEEDBACK_MAX) feedback += 1;
+            feedbackClear = 0f;
+            combat._Say("Feedback x" + feedback.ToString() + ": you take " + (feedback * EwTuning.FEEDBACK_STEP * 100f).ToString("0") + "% more. The Print Floor clears it");
+        }
         if (Networking.IsOwner(gameObject)) ApplyInterrupt(i);
         else SendCustomNetworkEvent(NetworkEventTarget.Owner, nameof(NetInterrupt), i);
+    }
+
+    /// <summary>A copied mark has hit this client's player while it belonged to someone else: they are marked next.</summary>
+    public void _SendCopied()
+    {
+        if (!ready) return;
+        if (Networking.IsOwner(gameObject)) ApplyCopied(Networking.LocalPlayer);
+        else SendCustomNetworkEvent(NetworkEventTarget.Owner, nameof(NetCopied));
+    }
+
+    [NetworkCallable(maxEventsPerSecond: 2)]
+    public void NetCopied()
+    {
+        if (!ready || !Networking.IsOwner(gameObject)) return;
+        ApplyCopied(NetworkCalling.CallingPlayer);
+    }
+
+    private void ApplyCopied(VRCPlayerApi player)
+    {
+        if (!Utilities.IsValid(player) || copyCount >= copyQueue.Length) return;
+        for (int k = 0; k < copyCount; k++)
+        {
+            if (copyQueue[k] == player.playerId) return;
+        }
+        copyQueue[copyCount] = player.playerId;
+        copyCount++;
+    }
+
+    /// <summary>
+    /// The meter of a fight that has one. Every client shows it on the arena's gauge and tells its
+    /// player when it moves; at 100 each client's own player, if they are in the fight, is
+    /// unprinted. The master then gives the fight up. A player's Feedback is cleared here too.
+    /// </summary>
+    private void TickMeter(float dt, float now, bool mine, Vector3 feet, bool down)
+    {
+        if (meter != shownMeter)
+        {
+            if (shownMeter >= 0 && meter > shownMeter) combat._Say("Erasure " + meter.ToString() + "%");
+            shownMeter = meter;
+            if (meterText != null) meterText.text = "ERASURE\n" + meter.ToString() + "%";
+            if (meterFill != null) meterFill.localScale = new Vector3(1f, Mathf.Max(meter * 0.01f, 0.001f), 1f);
+        }
+        if (meter >= 100)
+        {
+            if (!erased)
+            {
+                erased = true;
+                bool below = printFloor != null && Flat(feet, printFloor.position) <= printFloorRadius;
+                if (!down && (below || Flat(feet, home[meterBoss]) <= EwTuning.RAID_LEASH + 15f))
+                {
+                    combat._Say("Erasure complete: your pattern is gone");
+                    combat._EnemyHit(10000000f, tLevel[kinds[meterBoss]], "Erasure", home[meterBoss]);
+                }
+            }
+            if (mine)
+            {
+                if (wipeAt <= 0f) wipeAt = now + 3f;
+                else if (now >= wipeAt)
+                {
+                    wipeAt = 0f;
+                    meter = 0;
+                    ResetPack(meterBoss, now);
+                }
+            }
+        }
+        else
+        {
+            erased = false;
+        }
+        if (feedback > 0 && printFloor != null)
+        {
+            if (Flat(feet, printFloor.position) <= printFloorRadius)
+            {
+                feedbackClear += dt;
+                if (feedbackClear >= EwTuning.FEEDBACK_CLEAR)
+                {
+                    feedback = 0;
+                    combat._Say("Feedback cleared");
+                }
+            }
+            else
+            {
+                feedbackClear = 0f;
+            }
+        }
     }
 
     public void _SendTaunt(int i, float seconds)

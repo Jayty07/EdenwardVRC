@@ -188,6 +188,8 @@ public static class EwTuning
     public const float ENEMY_THINK = 0.25f;
     // Metres from where it stands guard at which an enemy gives up and walks back
     public const float ENEMY_LEASH = 45f;
+    // Metres from its post within which a raid boss (built for 10 or more) fights
+    public const float RAID_LEASH = 100f;
     // Shortest seconds before a defeated enemy returns
     public const float ENEMY_RESPAWN_MIN = 60f;
     // Longest seconds before a defeated enemy returns
@@ -200,6 +202,20 @@ public static class EwTuning
     public const float ENEMY_REPAIR_SHARE = 0.15f;
     // Restore: share of full health its fallen machines stand up with
     public const float ENEMY_REVIVE_SHARE = 0.5f;
+    // The Pattern Store: points of Erasure added when a Discharge is not broken. At 100 everyone in the Vault is unprinted
+    public const float ERASURE_STEP = 10f;
+    // Feedback: share more damage a player takes from enemies for each stack. Breaking a Discharge gives one
+    public const float FEEDBACK_STEP = 0.1f;
+    // Feedback: the most stacks a player carries
+    public const float FEEDBACK_MAX = 5f;
+    // Feedback: seconds on the Print Floor that clear every stack
+    public const float FEEDBACK_CLEAR = 15f;
+    // The custodians: how much more of its health one may have left than its twin before it starts to Reconcile
+    public const float RECONCILE_GAP = 0.05f;
+    // The custodians: metres between them within which they collide
+    public const float COLLISION_RANGE = 15f;
+    // Seconds into a fight before the first Unlink. After that the attack's own cooldown sets the pace
+    public const float BANISH_FIRST = 40f;
     // Shredded: share more that the next sunder attack deals to a player for each stack they carry
     public const float SUNDER_STEP = 0.5f;
     // Shredded: the most stacks a player carries
