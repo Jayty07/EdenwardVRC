@@ -1294,7 +1294,9 @@ public class EwEnemies : UdonSharpBehaviour
             facing[i] = homeYaw[i];
             return;
         }
-        if (cast[i] != 0)
+        // A raid boss keeps after the player with the most threat even while it casts. Only the attacks
+        // marked still hold it where it is: the ones drawn from its own body, which would otherwise leave it behind
+        if (cast[i] != 0 && (tParty[kinds[i]] < 10 || (aFlags[RowOf(i)] & EwEnemyTable.FLAG_STILL) != 0))
         {
             int row = RowOf(i);
             facing[i] = castYaw[i];
@@ -1315,22 +1317,7 @@ public class EwEnemies : UdonSharpBehaviour
         if (IsExposed(i, ms)) return;                 // a broken enemy stands where it is
         VRCPlayerApi player = target[i] >= 0 ? VRCPlayerApi.GetPlayerById(target[i]) : null;
         if (!Utilities.IsValid(player)) return;
-        Vector3 to = player.GetPosition();
-        float stop = tReach[kinds[i]];
-        if (twin[i] >= 0)
-        {
-            // a twin keeps to its own side: it follows its target no further than TWIN_TETHER from its dais.
-            // The two can then only meet in the middle of the hall
-            Vector3 off = to - home[i];
-            off.y = 0f;
-            float far = off.magnitude;
-            if (far > EwTuning.TWIN_TETHER)
-            {
-                to = home[i] + off * (EwTuning.TWIN_TETHER / far);
-                stop = 0f;
-            }
-        }
-        Walk(i, to, speed, stop, dt);
+        Walk(i, player.GetPosition(), speed, tReach[kinds[i]], dt);
     }
 
     /// <summary>Turns toward a point and, if it can move, walks until it is within `stop` metres of it.</summary>

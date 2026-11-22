@@ -9,19 +9,19 @@ mow_the_lawn,Mow the Lawn,rect,30,3,self,30,2.6,0,18,4,3,0,5,0,6,centred,second_
 second_pass,Second Pass,rect,30,3,self,0,1.8,1.5,0,4,0,0,5,0,6,centred offset,,The lanes between the first five: the safe ground swaps
 restore,Restore,none,0,0,self,60,5,1,25,0,5,0,1,0,0,repair,,The interrupt check: if the cast ends its fallen machines stand up at half health and it repairs itself
 overgrowth,Overgrowth,ring,5,16,self,16,3,1,14,4,4,2,1,0,0,,,Phase 2: a wide ring. Stand beside it or far away
-reap,Reap,cone,9,70,self,9,2.2,1,9,6,5,0,1,0,0,sunder,,The tank hit: a heavy cone that leaves Shredded on whoever it hits so the next Reap hits them harder. Two tanks trade it
-threshing_lanes,Threshing Lanes,rect,40,5,self,40,2.4,0,24,4,4,0,6,0.5,6,centred,back_pass,Six lanes across the arena that land one after another from one side to the other. Step into a lane once it has landed
-back_pass,Back Pass,rect,40,5,self,0,1.8,1.5,0,4,0,0,6,0.5,6,centred reverse,,The same six lanes land again from the other side
+reap,Reap,cone,9,70,self,9,2.2,1,9,6,5,0,1,0,0,sunder still,,The tank hit: a heavy cone that leaves Shredded on whoever it hits so the next Reap hits them harder. Two tanks trade it
+threshing_lanes,Threshing Lanes,rect,40,5,self,40,2.4,0,24,4,4,0,6,0.5,6,centred still,back_pass,Six lanes across the arena that land one after another from one side to the other. Step into a lane once it has landed
+back_pass,Back Pass,rect,40,5,self,0,1.8,1.5,0,4,0,0,6,0.5,6,centred reverse still,,The same six lanes land again from the other side
 scatter_seed,Scatter Seed,circle,4,0,players,130,4,0.5,20,2.5,4,0,1,0,0,,,Spread: a circle follows every player and each is hit once for every circle they stand in. Stand apart
 exhaust_vent,Exhaust Vent,none,0,0,self,130,3,1,26,2,3,0,1,0,0,everyone,,"Everyone within 130 m is hit, which is the whole arena. There is nowhere to stand: the healers answer it"
 deploy,Deploy,none,0,0,self,130,3,1,60,0,8,2+,1,0,0,summon,,From phase 2: its reserve machines join the fight. It calls them again a minute later if any have fallen
 rebuild,Rebuild,none,0,0,self,130,6,1,30,0,6,2+,1,0,0,repair,,The interrupt check: three armor pips for a full raid. If the cast ends it repairs 15% of its health
 bale,Bale,circle,6,0,mark,130,5,0.5,24,3,4,2+,1,0,0,,,Stack: a circle follows one marked player. Its hit is 3 for each player of the raid and those inside share it
-flail,Flail,ring,6,18,self,18,2.8,0,18,4,4,2+,1,0,0,,chaff_burst,In: a wide ring that leaves the ground beside it safe
-chaff_burst,Chaff Burst,circle,10,0,self,0,2,1.2,0,4,0,0,1,0,0,,,Then out: a circle around it. The safe ground swaps
-combine,Combine,rect,40,3,self,40,2.6,0,20,4,5,3,6,0,6,centred,second_combine,Phase 3: six lanes at once with safe ground between them
-second_combine,Second Combine,rect,40,3,self,0,1.8,1.2,0,4,0,0,6,0,6,centred offset,,The lanes between the first six: the safe ground swaps
-write_fault,Write Fault,cone,8,70,self,8,1.8,0.8,5,4,5,0,1,0,0,,,The custodians' plain hit: a cone at the tank
+flail,Flail,ring,6,18,self,18,2.8,0,18,4,4,2+,1,0,0,still,chaff_burst,In: a wide ring that leaves the ground beside it safe
+chaff_burst,Chaff Burst,circle,10,0,self,0,2,1.2,0,4,0,0,1,0,0,still,,Then out: a circle around it. The safe ground swaps
+combine,Combine,rect,40,3,self,40,2.6,0,20,4,5,3,6,0,6,centred still,second_combine,Phase 3: six lanes at once with safe ground between them
+second_combine,Second Combine,rect,40,3,self,0,1.8,1.2,0,4,0,0,6,0,6,centred offset still,,The lanes between the first six: the safe ground swaps
+write_fault,Write Fault,cone,8,70,self,8,1.8,0.8,5,4,5,0,1,0,0,still,,The custodians' plain hit: a cone at the tank
 discharge,Discharge,none,0,0,self,110,3,0.5,14,2.5,60,0,1,0,0,everyone erase,,"A grid discharge that hits everyone within 110 m, which is the hall and not the Print Floor. Break it: if the cast ends Erasure rises. Whoever breaks it gains Feedback"
 corrupt,Corrupt,circle,6,0,mark,110,5,0.5,30,5,40,0,1,0,0,copy,,A circle follows one marked player. Everyone in it is hit in full and each of them is marked next. The marked player stands still and the rest step out
 bad_sectors,Bad Sectors,rect,8,8,target,110,2.5,0.5,12,4,6,0,3,0,12,centred,,Three squares on the floor at its target. Step off them

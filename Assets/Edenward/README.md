@@ -532,13 +532,17 @@ Beside the Granary gate stands a second, darker gate: **the Pattern Store**. Ins
 | **Reconcile**: only while one has 5% more health left than the other | Keep the two even |
 | **Collision**: only while they are within 15 m of each other | Keep them apart. It is meant to end the fight |
 
-**The two fight as one.** Start the fight with either custodian and both join it. From then on they keep one clock: whatever the first starts, the second starts in the same moment at its own target, so both Discharges, both Corrupts and both Unlinks always come together. Reconcile alone goes to whichever of the two has more health left. Each follows its target no further than 30 m from its own dais (`TWIN_TETHER`), so the two can meet, and collide, only in the middle of the hall. On the display their two bars sit side by side at the top, Ledger on the left and Lapse on the right; a boss on its own keeps the one bar in the middle.
+**The two fight as one.** Start the fight with either custodian and both join it. From then on they keep one clock: whatever the first starts, the second starts in the same moment at its own target, so both Discharges, both Corrupts and both Unlinks always come together. Reconcile alone goes to whichever of the two has more health left. Each follows whoever has the most threat against it, wherever they go, so two tanks have to hold the two apart: if both chase one player they collide. On the display their two bars sit side by side at the top, Ledger on the left and Lapse on the right; a boss on its own keeps the one bar in the middle.
 
 **Not in this drop:** the Print Floor's waves and Pattern Carriers, the relay phases at 70% and 30%, Fetch and Dispatch, and an Erasure bar on the display. Erasure shows on the wall gauge and in the messages.
 
 **Alone** you can read every mechanic but cannot win: two Discharges come every 14 seconds and you have one interrupt every 16, so Erasure climbs to 100% in about two minutes. Things worth checking alone: both doorways and both lifts carry you; the wall gauge fills; `Feedback x1` shows when you break a Discharge and clears on the Print Floor; Corrupt follows you; Unlink sends you down at 40 seconds; and pulling one custodian to the other starts Collision.
 
 **In the game they are fought at the level cap.** Their level 8 here, like the Harvester's, is for the proving ground's level 6 test character.
+
+### How a raid boss moves
+
+A raid boss always follows the player with the most threat against it (a taunt aside, and it only changes target for a player with 110% of its current target's threat). It keeps following while it casts. Only two things stop it: being Exposed after a broken cast, and an attack marked `still` in `Data/enemy_attacks.csv`. Those are the attacks drawn from its own body, which it would otherwise walk away from: the Harvester's Reap, lanes, Flail and Chaff Burst, and the custodians' Write Fault. Every other enemy still stands still for every cast.
 
 ### Changing the enemies
 

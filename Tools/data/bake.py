@@ -99,7 +99,9 @@ Columns of enemy_attacks.csv:
                Feedback), banish (as the cast ends its target is sent to the banish point), forget (as the cast
                ends it forgets its grudges), uneven (only while it has more of its health left than its twin by
                RECONCILE_GAP), near (only while its twin is within COLLISION_RANGE), copy (a mark that is not
-               shared: whoever it hits besides the marked player is marked next)
+               shared: whoever it hits besides the marked player is marked next), still (a raid boss stands
+               still for this cast. A raid boss otherwise keeps following the player with the most threat
+               while it casts; every other enemy stands still for every cast)
   then         the key of an attack it casts straight after this one, toward wherever its target then stands
 """
 import csv
@@ -326,7 +328,7 @@ RANK_HEALTH = [0.3, 1.0, 4.0, 12.0, 8.0]                             # times one
                                                                      # a boss's is BOSS_HEALTH_RANK in tuning.csv when that is there
 RANK_TELEGRAPHS = [1, 2, 3, 4, 0]                                    # how many telegraphs a rank has; a boss has patterns
 FAMILIES = ['warden', 'bloom', 'spark', 'echo']
-ENEMY_FLAGS = ['charge', 'repair', 'centred', 'offset', 'reverse', 'everyone', 'sunder', 'summon', 'erase', 'banish', 'forget', 'uneven', 'near', 'copy']
+ENEMY_FLAGS = ['charge', 'repair', 'centred', 'offset', 'reverse', 'everyone', 'sunder', 'summon', 'erase', 'banish', 'forget', 'uneven', 'near', 'copy', 'still']
 PLACES = ['self', 'target', 'players', 'mark']
 ATTACK_NUMBERS = ['a', 'b', 'range', 'cast', 'recover', 'cooldown', 'power', 'gap', 'spread']
 MAX_ATTACKS = 15                                                     # a cast is synced as a number from 1 to 15
@@ -507,7 +509,8 @@ def enemies():
              'sunder': 'whoever it hits takes more from the next one: the tank swap', 'summon': "as the cast ends the pack's reserves join the fight",
              'erase': "if the cast ends the fight's meter rises, and whoever breaks it gains Feedback", 'banish': 'as the cast ends its target is sent to the banish point',
              'forget': 'as the cast ends it forgets who it was angry with', 'uneven': 'only while it has a larger share of its health left than its twin',
-             'near': 'only while its twin is within COLLISION_RANGE', 'copy': 'a mark that is not shared: whoever it hits besides the marked player is marked next'}
+             'near': 'only while its twin is within COLLISION_RANGE', 'copy': 'a mark that is not shared: whoever it hits besides the marked player is marked next',
+             'still': 'a raid boss stands still for this cast. Without it a raid boss keeps after its target while it casts'}
     for n, fl in enumerate(ENEMY_FLAGS):
         L.append('    public const int FLAG_%s = %d;     // %s' % (fl.upper(), 1 << n, notes[fl]))
     L += ['', '    // Where an attack is placed, in AttackPlace().',

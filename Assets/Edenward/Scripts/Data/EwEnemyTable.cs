@@ -43,6 +43,7 @@ public static class EwEnemyTable
     public const int FLAG_UNEVEN = 2048;     // only while it has a larger share of its health left than its twin
     public const int FLAG_NEAR = 4096;     // only while its twin is within COLLISION_RANGE
     public const int FLAG_COPY = 8192;     // a mark that is not shared: whoever it hits besides the marked player is marked next
+    public const int FLAG_STILL = 16384;     // a raid boss stands still for this cast. Without it a raid boss keeps after its target while it casts
 
     // Where an attack is placed, in AttackPlace().
     public const int PLACE_SELF = 0;       // it starts at the enemy and points at its target
@@ -383,9 +384,9 @@ public static class EwEnemyTable
     {
         return new int[]
         {
-            1, 0, 0, 0, 0, 0, 4, 12, 2, 0, 64, 4,
-            20, 0, 32, 128, 2, 0, 0, 0, 4, 12, 0, 288,
-            8192, 4, 512, 1024, 2080, 4128, 0, 288, 8192, 4, 512, 1024,
+            1, 0, 0, 0, 0, 0, 4, 12, 2, 0, 16448, 16388,
+            16404, 0, 32, 128, 2, 0, 16384, 16384, 16388, 16396, 16384, 288,
+            8192, 4, 512, 1024, 2080, 4128, 16384, 288, 8192, 4, 512, 1024,
             2080, 4128
         };
     }

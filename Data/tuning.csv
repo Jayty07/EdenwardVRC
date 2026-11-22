@@ -104,7 +104,6 @@ FEEDBACK_MAX,5,Feedback: the most stacks a player carries
 FEEDBACK_CLEAR,15,Feedback: seconds on the Print Floor that clear every stack
 RECONCILE_GAP,0.05,The custodians: how much more of its health one may have left than its twin before it starts to Reconcile
 COLLISION_RANGE,15,The custodians: metres between them within which they collide
-TWIN_TETHER,30,Two bosses fought together: metres from its own dais that each follows its target. The Pattern Store's daises are 64 m apart so the two can meet only in the middle
 BANISH_FIRST,40,Seconds into a fight before the first Unlink. After that the attack's own cooldown sets the pace
 SUNDER_STEP,0.5,Shredded: share more that the next sunder attack deals to a player for each stack they carry
 SUNDER_MAX,3,Shredded: the most stacks a player carries
