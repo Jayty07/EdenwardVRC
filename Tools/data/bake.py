@@ -56,6 +56,8 @@ Columns of enemies.csv (design document, section 15):
                for a group: it never changes with the players who are there. More than 1 (a rare creature, a
                world boss, a raid boss): each player beyond the first adds BOSS_HEALTH_PER_PLAYER of its
                health and one armor pip, up to its own pips
+  least        empty for 1, or the fewest players it is ever sized for: a raid boss with 12 here has, against
+               fewer than twelve, the health and armor pips it has against twelve
   health       empty for the rank's health, or the row's own multiple of a standard enemy's
   enrage       empty for ENRAGE_AFTER, or the seconds into a boss's fight before its soft enrage starts
   level        its level, which sets how hard its attacks hit
@@ -420,6 +422,8 @@ def enemies():
         pips = int(r['pips'])
         if not r['party'].strip().isdigit() or not 1 <= int(r['party']) <= 40:
             fail('%s: party is the number of players it is built for, from 1 to 40.' % where)
+        if r['least'].strip() and (not r['least'].strip().isdigit() or not 1 <= int(r['least']) <= int(r['party'])):
+            fail('%s: least is the fewest players it is ever sized for, from 1 to its party, or empty for 1.' % where)
         for col in ('health', 'enrage'):
             if r[col].strip():
                 try:
@@ -509,6 +513,8 @@ def enemies():
                "Full health against one player: the rank's multiple of ENEMY_HEALTH_PER_LEVEL times its level, or the row's own multiple.")
     L += array('int', 'Party', [r['party'].strip() for r in rows],
                'The players it is built for. 1: it never changes with the group. More: its health and armor pips follow the players who are there.')
+    L += array('int', 'Least', [r['least'].strip() or '1' for r in rows],
+               'The fewest players it is ever sized for. A raid boss with 12 here meets one player with the health and armor pips it has for twelve.')
     L += array('float', 'Enrage', [f(r['enrage']) if r['enrage'].strip() else '0f' for r in rows],
                "Seconds into a boss's fight before its soft enrage starts. 0 for ENRAGE_AFTER.")
     L += array('float', 'Armor', [f(r['armor']) for r in rows], 'Its Armor.')

@@ -74,6 +74,7 @@ public class EwEnemies : UdonSharpBehaviour
     private int[] tPips;
     private int[] tPhases;
     private int[] tParty;
+    private int[] tLeast;
     private float[] tEnrage;
     private int[] tAttackStart;
     private int[] tAttackCount;
@@ -197,6 +198,7 @@ public class EwEnemies : UdonSharpBehaviour
         tPips = EwEnemyTable.Pips();
         tPhases = EwEnemyTable.Phases();
         tParty = EwEnemyTable.Party();
+        tLeast = EwEnemyTable.Least();
         tEnrage = EwEnemyTable.Enrage();
         tAttackStart = EwEnemyTable.AttackStart();
         tAttackCount = EwEnemyTable.AttackCount();
@@ -282,8 +284,8 @@ public class EwEnemies : UdonSharpBehaviour
             facing[i] = homeYaw[i];
             shownYaw[i] = homeYaw[i];
             state[i] = EwNet.IDLE;
-            group[i] = 1;
-            full[i] = tHealth[kinds[i]];
+            group[i] = LeastOf(i);
+            full[i] = EwNet.GroupHealth(tHealth[kinds[i]], group[i]);
             health[i] = full[i];
             pips[i] = PipsOf(i);
             if (reserve[i])
@@ -514,11 +516,12 @@ public class EwEnemies : UdonSharpBehaviour
             nextAttack[j] = now + 0.8f + Random.value * 0.8f;        // they do not all start on the same beat
             enrage[j] = 0;
             exposed[j] = 0;
-            group[j] = 1;
+            group[j] = LeastOf(j);
             if (tParty[kinds[j]] > 1)
             {
-                // an enemy built for a group: its health is set for the players who are there when the fight starts
-                group[j] = Mathf.Clamp(PlayersWithin(pos[j], EwTuning.BOSS_SCALE_RANGE), 1, 63);
+                // an enemy built for a group: its health is set for the players who are there when the fight starts,
+                // and never for fewer than the least it is built for
+                group[j] = Mathf.Clamp(PlayersWithin(pos[j], EwTuning.BOSS_SCALE_RANGE), group[j], 63);
             }
             full[j] = EwNet.GroupHealth(tHealth[kinds[j]], group[j]);
             health[j] = full[j];
@@ -581,8 +584,8 @@ public class EwEnemies : UdonSharpBehaviour
     {
         state[i] = EwNet.IDLE;
         pos[i] = home[i];
-        group[i] = 1;
-        full[i] = tHealth[kinds[i]];
+        group[i] = LeastOf(i);
+        full[i] = EwNet.GroupHealth(tHealth[kinds[i]], group[i]);
         health[i] = full[i];
         cast[i] = 0;
         target[i] = -1;
@@ -720,6 +723,12 @@ public class EwEnemies : UdonSharpBehaviour
             if (!fallen && health[i] > full[i] * 0.7f) return false;
         }
         return true;
+    }
+
+    /// <summary>The fewest players an enemy is ever sized for: 1 for nearly all, 12 for a raid boss built for twelve or more.</summary>
+    private int LeastOf(int i)
+    {
+        return Mathf.Clamp(tLeast[kinds[i]], 1, 63);
     }
 
     /// <summary>Seconds into a boss's fight before its soft enrage starts: its own number, or ENRAGE_AFTER.</summary>

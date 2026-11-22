@@ -87,6 +87,15 @@ public static class EwEnemyTable
         };
     }
 
+    // The fewest players it is ever sized for. A raid boss with 12 here meets one player with the health and armor pips it has for twelve.
+    public static int[] Least()
+    {
+        return new int[]
+        {
+            1, 1, 1, 1, 12
+        };
+    }
+
     // Seconds into a boss's fight before its soft enrage starts. 0 for ENRAGE_AFTER.
     public static float[] Enrage()
     {

@@ -492,9 +492,9 @@ South of the dummies the field now runs on, flat, for 120 m. Walk south from the
 
 ## Test 7: the Harvester, a raid boss (code drop 33)
 
-Past the Groundskeeper, at the far end of the field (205 m south of the dummies), stands **The Harvester**: Longacre's world boss from the bestiary, built for a raid of 20. It is here to push everything at once: the most telegraphs, the most enemies and the most network traffic the proving ground can ask for. Its big bar shows at the top of the screen.
+Past the Groundskeeper, at the far end of the field (205 m south of the dummies), stands **The Harvester**: Longacre's world boss from the bestiary, built for a raid of 12 to 20. It is here to push everything at once: the most telegraphs, the most enemies and the most network traffic the proving ground can ask for. Its big bar shows at the top of the screen.
 
-**How it scales.** It has 50,000 health against one player and 80% more for each further player within 40 m when the fight starts, so 810,000 for 20. Its three armor pips are one for each player beyond the first, so alone it has none. Its soft enrage starts 8 minutes in.
+**How it scales.** It is built for 12 to 20 players, and is never sized for fewer than 12: 490,000 health and three armor pips against anything up to twelve players, then 80% of 50,000 more for each further player within 40 m when the fight starts, so 810,000 for 20. The `least` column of `Data/enemies.csv` sets the 12. Its soft enrage starts 8 minutes in.
 
 | Phase | Health | What it does |
 |---|---|---|
@@ -505,7 +505,7 @@ Past the Groundskeeper, at the far end of the field (205 m south of the dummies)
 **What to watch for, alone**
 1. The frame rate during Threshing Lanes (12 lane telegraphs within 5 seconds) and with the six adds up.
 2. The sign at the gate: with 17 enemies the master now sends more than before. Please send me its KB a second during phase 2.
-3. Scatter Seed and Bale both follow you, so alone they cannot be avoided: Bale is 3 shots and Scatter Seed 2.5. With a second client, check that each circle follows its player on both screens and that standing together doubles Scatter Seed and halves Bale.
+3. Alone you cannot win, and are not meant to: Rebuild needs four interrupts, and Bale's hit is 3 shots for each of twelve players with nobody to share it, so it downs you. To watch every mechanic alone, set `least` to 1 for a test and bake. Scatter Seed follows you and is 2.5 shots. With a second client, check that each circle follows its player on both screens and that standing together doubles Scatter Seed and halves Bale.
 4. `Shredded x1`, `x2`, `x3` in the messages as Reap hits you.
 5. A downed player returns at the outpost by the gate, which is a long run. An outpost by the arena is not built.
 
