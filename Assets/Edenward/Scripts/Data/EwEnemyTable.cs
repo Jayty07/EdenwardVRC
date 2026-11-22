@@ -9,14 +9,15 @@
 
 public static class EwEnemyTable
 {
-    public const int KINDS = 4;
-    public const int ATTACKS = 10;
+    public const int KINDS = 5;
+    public const int ATTACKS = 22;
     public const int MAX_SHAPES = 6;      // shapes one cast may draw
 
     public const int MOWER = 0;
     public const int PRUNER = 1;
     public const int SPRINKLER = 2;
     public const int GROUNDSKEEPER = 3;
+    public const int HARVESTER = 4;
 
     // Ranks, as EwDummy numbers them.
     public const int RANK_MINION = 0;
@@ -30,13 +31,23 @@ public static class EwEnemyTable
     public const int FLAG_REPAIR = 2;     // as the cast ends its fallen pack-mates stand up and it heals itself
     public const int FLAG_CENTRED = 4;     // the shapes are centred on the enemy instead of starting at it
     public const int FLAG_OFFSET = 8;     // lanes are shifted by half the spread
+    public const int FLAG_REVERSE = 16;     // the shapes land in the opposite order across the ground
+    public const int FLAG_EVERYONE = 32;     // it has no shape: everyone within its range is hit
+    public const int FLAG_SUNDER = 64;     // whoever it hits takes more from the next one: the tank swap
+    public const int FLAG_SUMMON = 128;     // as the cast ends the pack's reserves join the fight
+
+    // Where an attack is placed, in AttackPlace().
+    public const int PLACE_SELF = 0;       // it starts at the enemy and points at its target
+    public const int PLACE_TARGET = 1;     // it is placed under its target as the cast starts
+    public const int PLACE_PLAYERS = 2;    // spread: a circle follows every player in range until it lands
+    public const int PLACE_MARK = 3;       // stack: a circle follows one marked player, and those inside share the hit
 
     // What players see.
     public static string[] Name()
     {
         return new string[]
         {
-            "Mower", "Pruner", "Sprinkler", "Groundskeeper"
+            "Mower", "Pruner", "Sprinkler", "Groundskeeper", "The Harvester"
         };
     }
 
@@ -45,7 +56,7 @@ public static class EwEnemyTable
     {
         return new int[]
         {
-            0, 1, 1, 4
+            0, 1, 1, 4, 4
         };
     }
 
@@ -54,16 +65,34 @@ public static class EwEnemyTable
     {
         return new int[]
         {
-            6, 6, 6, 7
+            6, 6, 6, 7, 8
         };
     }
 
-    // Full health against one player: the rank's multiple of ENEMY_HEALTH_PER_LEVEL times its level.
+    // Full health against one player: the rank's multiple of ENEMY_HEALTH_PER_LEVEL times its level, or the row's own multiple.
     public static float[] Health()
     {
         return new float[]
         {
-            450f, 1500f, 1500f, 14000f
+            450f, 1500f, 1500f, 14000f, 50000f
+        };
+    }
+
+    // The players it is built for. 1: it never changes with the group. More: its health and armor pips follow the players who are there.
+    public static int[] Party()
+    {
+        return new int[]
+        {
+            1, 1, 1, 1, 20
+        };
+    }
+
+    // Seconds into a boss's fight before its soft enrage starts. 0 for ENRAGE_AFTER.
+    public static float[] Enrage()
+    {
+        return new float[]
+        {
+            0f, 0f, 0f, 0f, 480f
         };
     }
 
@@ -72,7 +101,7 @@ public static class EwEnemyTable
     {
         return new float[]
         {
-            0f, 12f, 0f, 24f
+            0f, 12f, 0f, 24f, 30f
         };
     }
 
@@ -81,7 +110,7 @@ public static class EwEnemyTable
     {
         return new float[]
         {
-            5f, 3.5f, 0f, 3f
+            5f, 3.5f, 0f, 3f, 2.5f
         };
     }
 
@@ -90,7 +119,7 @@ public static class EwEnemyTable
     {
         return new float[]
         {
-            0.9f, 0.8f, 0.9f, 1.4f
+            0.9f, 0.8f, 0.9f, 1.4f, 2.2f
         };
     }
 
@@ -99,7 +128,7 @@ public static class EwEnemyTable
     {
         return new float[]
         {
-            25f, 25f, 25f, 25f
+            25f, 25f, 25f, 25f, 30f
         };
     }
 
@@ -108,7 +137,7 @@ public static class EwEnemyTable
     {
         return new float[]
         {
-            8f, 3.5f, 0f, 4f
+            8f, 3.5f, 0f, 4f, 6f
         };
     }
 
@@ -117,7 +146,7 @@ public static class EwEnemyTable
     {
         return new int[]
         {
-            0, 0, 0, 2
+            0, 0, 0, 0, 3
         };
     }
 
@@ -126,7 +155,7 @@ public static class EwEnemyTable
     {
         return new int[]
         {
-            1, 1, 1, 2
+            1, 1, 1, 2, 3
         };
     }
 
@@ -135,7 +164,7 @@ public static class EwEnemyTable
     {
         return new int[]
         {
-            0, 1, 3, 5
+            0, 1, 3, 5, 10
         };
     }
 
@@ -144,7 +173,7 @@ public static class EwEnemyTable
     {
         return new int[]
         {
-            1, 2, 2, 5
+            1, 2, 2, 5, 12
         };
     }
 
@@ -154,7 +183,9 @@ public static class EwEnemyTable
         return new string[]
         {
             "Mow", "Prune", "Backswing", "Sprinkle", "Mist Ring", "Hedge Trim",
-            "Mow the Lawn", "Second Pass", "Restore", "Overgrowth"
+            "Mow the Lawn", "Second Pass", "Restore", "Overgrowth", "Reap", "Threshing Lanes",
+            "Back Pass", "Scatter Seed", "Exhaust Vent", "Deploy", "Rebuild", "Bale",
+            "Flail", "Chaff Burst", "Combine", "Second Combine"
         };
     }
 
@@ -163,7 +194,8 @@ public static class EwEnemyTable
     {
         return new int[]
         {
-            2, 1, 1, 0, 3, 1, 2, 2, -1, 3
+            2, 1, 1, 0, 3, 1, 2, 2, -1, 3, 1, 2,
+            2, 0, -1, -1, -1, 0, 3, 0, 2, 2
         };
     }
 
@@ -172,7 +204,8 @@ public static class EwEnemyTable
     {
         return new float[]
         {
-            14f, 6.5f, 6.5f, 3f, 3.5f, 8f, 30f, 30f, 0f, 5f
+            14f, 6.5f, 6.5f, 3f, 3.5f, 8f, 30f, 30f, 0f, 5f, 9f, 40f,
+            40f, 4f, 0f, 0f, 0f, 6f, 6f, 10f, 40f, 40f
         };
     }
 
@@ -181,16 +214,18 @@ public static class EwEnemyTable
     {
         return new float[]
         {
-            2.4f, 100f, 100f, 0f, 9f, 80f, 3f, 3f, 0f, 16f
+            2.4f, 100f, 100f, 0f, 9f, 80f, 3f, 3f, 0f, 16f, 70f, 5f,
+            5f, 0f, 0f, 0f, 0f, 0f, 18f, 0f, 3f, 3f
         };
     }
 
-    // 0: the shape starts at the enemy and points at its target. 1: it is placed under its target.
+    // One of the PLACE_ constants.
     public static int[] AttackPlace()
     {
         return new int[]
         {
-            0, 0, 0, 1, 0, 0, 0, 0, 0, 0
+            0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 2, 0, 0, 0, 3, 0, 0, 0, 0
         };
     }
 
@@ -199,7 +234,8 @@ public static class EwEnemyTable
     {
         return new float[]
         {
-            13f, 6f, 0f, 30f, 9f, 7f, 30f, 0f, 60f, 16f
+            13f, 6f, 0f, 30f, 9f, 7f, 30f, 0f, 60f, 16f, 9f, 40f,
+            0f, 45f, 60f, 60f, 60f, 45f, 18f, 0f, 40f, 0f
         };
     }
 
@@ -208,7 +244,8 @@ public static class EwEnemyTable
     {
         return new float[]
         {
-            1.6f, 1.8f, 0.9f, 3f, 2.2f, 2f, 2.6f, 1.8f, 5f, 3f
+            1.6f, 1.8f, 0.9f, 3f, 2.2f, 2f, 2.6f, 1.8f, 5f, 3f, 2.2f, 2.4f,
+            1.8f, 4f, 3f, 3f, 6f, 5f, 2.8f, 2f, 2.6f, 1.8f
         };
     }
 
@@ -217,7 +254,8 @@ public static class EwEnemyTable
     {
         return new float[]
         {
-            1.5f, 0f, 1.2f, 1f, 1f, 1f, 0f, 1.5f, 1f, 1f
+            1.5f, 0f, 1.2f, 1f, 1f, 1f, 0f, 1.5f, 1f, 1f, 1f, 0f,
+            1.5f, 0.5f, 1f, 1f, 1f, 0.5f, 0f, 1.2f, 0f, 1.2f
         };
     }
 
@@ -226,7 +264,8 @@ public static class EwEnemyTable
     {
         return new float[]
         {
-            5f, 6f, 0f, 4f, 8f, 6f, 18f, 0f, 25f, 14f
+            5f, 6f, 0f, 4f, 8f, 6f, 18f, 0f, 25f, 14f, 9f, 24f,
+            0f, 20f, 26f, 60f, 30f, 24f, 18f, 0f, 20f, 0f
         };
     }
 
@@ -235,7 +274,8 @@ public static class EwEnemyTable
     {
         return new float[]
         {
-            2f, 3f, 3f, 2.5f, 2.5f, 5f, 4f, 4f, 0f, 4f
+            2f, 3f, 3f, 2.5f, 2.5f, 5f, 4f, 4f, 0f, 4f, 6f, 4f,
+            4f, 2.5f, 2f, 0f, 0f, 3f, 4f, 4f, 4f, 4f
         };
     }
 
@@ -244,16 +284,18 @@ public static class EwEnemyTable
     {
         return new int[]
         {
-            1, 1, 0, 3, 2, 4, 3, 0, 5, 4
+            1, 1, 0, 3, 2, 4, 3, 0, 5, 4, 5, 4,
+            0, 4, 3, 8, 6, 4, 4, 0, 5, 0
         };
     }
 
-    // 0 for any phase; otherwise the one phase in which it is used.
+    // 0 for any phase. Above zero: that phase only. Below zero: from that phase on, so -2 is phase 2 and every later one.
     public static int[] AttackPhase()
     {
         return new int[]
         {
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 2
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0,
+            0, 0, 0, -2, -2, -2, -2, 0, 3, 0
         };
     }
 
@@ -262,7 +304,8 @@ public static class EwEnemyTable
     {
         return new int[]
         {
-            1, 1, 1, 3, 1, 1, 5, 5, 1, 1
+            1, 1, 1, 3, 1, 1, 5, 5, 1, 1, 1, 6,
+            6, 1, 1, 1, 1, 1, 1, 1, 6, 6
         };
     }
 
@@ -271,7 +314,8 @@ public static class EwEnemyTable
     {
         return new float[]
         {
-            0f, 0f, 0f, 0.6f, 0f, 0f, 0f, 0f, 0f, 0f
+            0f, 0f, 0f, 0.6f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.5f,
+            0.5f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f
         };
     }
 
@@ -280,7 +324,8 @@ public static class EwEnemyTable
     {
         return new float[]
         {
-            0f, 0f, 0f, 5f, 0f, 0f, 6f, 6f, 0f, 0f
+            0f, 0f, 0f, 5f, 0f, 0f, 6f, 6f, 0f, 0f, 0f, 6f,
+            6f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 6f, 6f
         };
     }
 
@@ -289,7 +334,8 @@ public static class EwEnemyTable
     {
         return new int[]
         {
-            1, 0, 0, 0, 0, 0, 4, 12, 2, 0
+            1, 0, 0, 0, 0, 0, 4, 12, 2, 0, 64, 4,
+            20, 0, 32, 128, 2, 0, 0, 0, 4, 12
         };
     }
 
@@ -298,7 +344,8 @@ public static class EwEnemyTable
     {
         return new int[]
         {
-            -1, 1, -1, -1, -1, -1, 2, -1, -1, -1
+            -1, 1, -1, -1, -1, -1, 2, -1, -1, -1, -1, 2,
+            -1, -1, -1, -1, -1, -1, 9, -1, 11, -1
         };
     }
 }

@@ -321,6 +321,10 @@ public class EwSelfTest : UdonSharpBehaviour
         _Check("net cast length", Mathf.Abs(EwNet.CastLength(3f, 3, 0.6f, 0) - 4.2f) < 0.0001f
             && Mathf.Abs(EwNet.CastLength(1.6f, 1, 0f, EwEnemyTable.FLAG_CHARGE) - 1.6f - EwTuning.ENEMY_CHARGE_SECONDS) < 0.0001f);
         _Check("net group health", Mathf.Abs(EwNet.GroupHealth(1000f, 3) - 1000f * (1f + 2f * EwTuning.BOSS_HEALTH_PER_PLAYER)) < 0.01f);
+        Vector3 swept = EwNet.ShapeOrigin(EwGeo.SHAPE_RECT, 6, 6f, EwEnemyTable.FLAG_CENTRED, 40f, 0, Vector3.zero, 0f);
+        Vector3 back = EwNet.ShapeOrigin(EwGeo.SHAPE_RECT, 6, 6f, EwEnemyTable.FLAG_CENTRED | EwEnemyTable.FLAG_REVERSE, 40f, 5, Vector3.zero, 0f);
+        _Check("net lanes reversed", Mathf.Abs(swept.x + 15f) < 0.001f && Mathf.Abs(back.x + 15f) < 0.001f && Mathf.Abs(swept.z + 20f) < 0.001f);
+        _Check("net mark", EwNet.Mark(EwNet.PointX(EwNet.PackPoint(EwNet.MarkX(1), 0f))) == 1 && EwNet.Mark(EwNet.PointX(EwNet.PackPoint(EwNet.MarkX(31999), 0f))) == 31999 && EwNet.Mark(EwNet.MarkX(40000)) == 32000);
         _Check("net group pips", EwNet.GroupPips(2, 1) == 0 && EwNet.GroupPips(2, 2) == 1 && EwNet.GroupPips(2, 3) == 2 && EwNet.GroupPips(2, 5) == 2 && EwNet.GroupPips(3, 0) == 0 && EwNet.GroupPips(0, 4) == 0);
         _Check("geo lane box", EwGeo.BoxSide(EwGeo.SHAPE_RECT, 30f, 3f) == 1.5f && EwGeo.BoxLength(EwGeo.SHAPE_RECT, 30f, 3f) == 15f && EwGeo.BoxSide(EwGeo.SHAPE_CIRCLE, 3f, 0f) == 3f && EwGeo.BoxLength(EwGeo.SHAPE_RING, 5f, 16f) == 16f);
         _Check("net phase", EwNet.Phase(1f, 2) == 1 && EwNet.Phase(0.51f, 2) == 1 && EwNet.Phase(0.49f, 2) == 2 && EwNet.Phase(0f, 2) == 2 && EwNet.Phase(0.2f, 1) == 1);

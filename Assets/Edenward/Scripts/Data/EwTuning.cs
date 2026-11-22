@@ -200,6 +200,12 @@ public static class EwTuning
     public const float ENEMY_REPAIR_SHARE = 0.15f;
     // Restore: share of full health its fallen machines stand up with
     public const float ENEMY_REVIVE_SHARE = 0.5f;
+    // Shredded: share more that the next sunder attack deals to a player for each stack they carry
+    public const float SUNDER_STEP = 0.5f;
+    // Shredded: the most stacks a player carries
+    public const float SUNDER_MAX = 3f;
+    // Shredded: seconds the stacks last after the latest hit. A tank who has passed the boss on loses them before taking it back
+    public const float SUNDER_SECONDS = 20f;
     // Seconds into a boss fight before its soft enrage starts
     public const float ENRAGE_AFTER = 150f;
     // Seconds between steps of a boss's soft enrage

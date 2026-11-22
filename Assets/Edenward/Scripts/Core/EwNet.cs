@@ -80,6 +80,8 @@ public static class EwNet
     // Where shape k of a cast starts.
     public static Vector3 ShapeOrigin(int shape, int shapes, float spread, int flags, float a, int k, Vector3 aim, float yawDeg)
     {
+        // reversed: the shapes keep their places and land in the opposite order across the ground
+        if ((flags & EwEnemyTable.FLAG_REVERSE) != 0) k = shapes - 1 - k;
         if (shape == EwGeo.SHAPE_RECT)
         {
             Vector3 forward = EwGeo.Forward(yawDeg);
@@ -110,6 +112,18 @@ public static class EwNet
     {
         if (players < 1) players = 1;
         return health * (1f + EwTuning.BOSS_HEALTH_PER_PLAYER * (players - 1));
+    }
+
+    // A cast that marks one player sends that player's id in place of its aim: as the aim's x, in
+    // steps, so the id comes back whole from the same packing. Ids above 32,000 do not fit.
+    public static float MarkX(int playerId)
+    {
+        return Mathf.Clamp(playerId, 0, 32000) * STEP;
+    }
+
+    public static int Mark(float x)
+    {
+        return Mathf.RoundToInt(x / STEP);
     }
 
     // A boss's interrupt armor for a group: one pip for each player beyond the first, up to its

@@ -155,7 +155,7 @@ def unpack_point(v):
     return (x * STEP, ((v - low) // 65536) * STEP)
 
 
-FLAG_CHARGE, FLAG_REPAIR, FLAG_CENTRED, FLAG_OFFSET = 1, 2, 4, 8
+FLAG_CHARGE, FLAG_REPAIR, FLAG_CENTRED, FLAG_OFFSET, FLAG_REVERSE = 1, 2, 4, 8, 16
 SHAPE_RECT = 2
 
 
@@ -163,6 +163,8 @@ def shape_origin(shape, shapes, spread, flags, a, k, aim, yaw_deg):
     """Where shape k of a cast starts: (x, z)."""
     ax, az = aim
     fx, fz = forward(yaw_deg)
+    if flags & FLAG_REVERSE:
+        k = shapes - 1 - k
     if shape == SHAPE_RECT:
         rx, rz = fz, -fx
         side = (k - (shapes - 1) * 0.5) * spread
@@ -179,11 +181,27 @@ def shape_origin(shape, shapes, spread, flags, a, k, aim, yaw_deg):
     return (ax + math.sin(turn) * out, az + math.cos(turn) * out)
 
 
+def mark_x(player_id):
+    return max(0, min(player_id, 32000)) * STEP
+
+
+def mark(x):
+    return unity_round(x / STEP)
+
+
 def group_pips(pips, players):
     return min(pips, max(players, 1) - 1)
 
 
 def net_checks():
+    # a marked player's id survives the trip in place of an aim
+    for pid in (0, 1, 7, 255, 31999):
+        assert mark(unpack_point(pack_point(mark_x(pid), 0.0))[0]) == pid, pid
+    assert mark(mark_x(40000)) == 32000
+    # reversed lanes keep their places and land in the opposite order
+    fwd = [shape_origin(SHAPE_RECT, 6, 6.0, FLAG_CENTRED, 40.0, k, (0.0, 0.0), 0.0) for k in range(6)]
+    rev = [shape_origin(SHAPE_RECT, 6, 6.0, FLAG_CENTRED | FLAG_REVERSE, 40.0, k, (0.0, 0.0), 0.0) for k in range(6)]
+    assert rev == fwd[::-1] and [round(p[0], 6) for p in fwd] == [-15.0, -9.0, -3.0, 3.0, 9.0, 15.0]
     # a boss's interrupt armor: none alone, then one pip for each player beyond the first
     assert [group_pips(2, p) for p in (0, 1, 2, 3, 5)] == [0, 0, 1, 2, 2] and group_pips(0, 4) == 0
     # every field survives packing, at its largest and smallest

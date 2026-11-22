@@ -43,6 +43,8 @@ public class EwEnemies : UdonSharpBehaviour
     public int[] kinds;
     [Tooltip("Each enemy's pack. The enemies of one pack join a fight together and give it up together.")]
     public int[] packs;
+    [Tooltip("True for an enemy held in reserve: it is put away until a summon of its pack calls it, and again when the fight is given up.")]
+    public bool[] reserve;
     [Tooltip("A line of test words: who the master is, how much is sent, and how many enemies are awake.")]
     public Text debugText;
     [Tooltip("The layers that count as ground. 2049 is Default and Environment.")]
@@ -51,6 +53,7 @@ public class EwEnemies : UdonSharpBehaviour
     private const int Slots = 40;             // players an enemy can hold a grudge against at once
     private const int MaxAttacks = 15;        // attacks one kind can have
     private const int MaxShapes = EwEnemyTable.MAX_SHAPES;
+    private const float Never = 1e30f;        // when a reserve returns by itself
 
     // ---- what the master sends: six numbers for each enemy, packed by EwNet ----
     [UdonSynced] private int[] sA = new int[0];
@@ -70,6 +73,8 @@ public class EwEnemies : UdonSharpBehaviour
     private float[] tReach;
     private int[] tPips;
     private int[] tPhases;
+    private int[] tParty;
+    private float[] tEnrage;
     private int[] tAttackStart;
     private int[] tAttackCount;
     private string[] aName;
@@ -122,6 +127,20 @@ public class EwEnemies : UdonSharpBehaviour
     private bool[] landed;            // n x MaxShapes
     private Vector3[] shapeAt;        // n x MaxShapes
     private int[] shownCast;          // the cast whose name is on the plate
+    // the marks: the circles of a cast that follow players (spread and stack), and the cast that hits everyone.
+    // One such cast is drawn at a time
+    private int markOf = -1;          // the enemy whose cast it is, -1 for none
+    private int markCast;             // that cast's start time
+    private int markRow;
+    private int markEnrage;
+    private bool markLanded;
+    private int[] markTele;           // one for each entry of `everyone`; a stack uses the first
+    private int[] markId;             // the player each circle follows
+    private Vector3[] markAt;         // where each circle is
+    private int markHigh;             // entries in use
+    // Shredded: what a sunder attack leaves on this client's own player
+    private int shredded;
+    private float shreddedUntil;
     private int[] shownState;
 
     // ---- the master only ----
@@ -177,6 +196,8 @@ public class EwEnemies : UdonSharpBehaviour
         tReach = EwEnemyTable.Reach();
         tPips = EwEnemyTable.Pips();
         tPhases = EwEnemyTable.Phases();
+        tParty = EwEnemyTable.Party();
+        tEnrage = EwEnemyTable.Enrage();
         tAttackStart = EwEnemyTable.AttackStart();
         tAttackCount = EwEnemyTable.AttackCount();
         aName = EwEnemyTable.AttackName();
@@ -239,6 +260,11 @@ public class EwEnemies : UdonSharpBehaviour
         outDamage = new float[n];
         outThreat = new float[n];
         everyone = new VRCPlayerApi[100];
+        markTele = new int[everyone.Length];
+        markId = new int[everyone.Length];
+        markAt = new Vector3[everyone.Length];
+        for (int i = 0; i < markTele.Length; i++) markTele[i] = -1;
+        if (reserve == null || reserve.Length != n) reserve = new bool[n];
         for (int s = 0; s < Slots; s++) slotPlayer[s] = -1;
         for (int i = 0; i < n * MaxShapes; i++) tele[i] = -1;
         for (int i = 0; i < n; i++)
@@ -260,6 +286,13 @@ public class EwEnemies : UdonSharpBehaviour
             full[i] = tHealth[kinds[i]];
             health[i] = full[i];
             pips[i] = PipsOf(i);
+            if (reserve[i])
+            {
+                // held back until its pack's summon
+                state[i] = EwNet.DEAD;
+                health[i] = 0f;
+                respawnAt[i] = Never;
+            }
             target[i] = -1;
             tauntBy[i] = -1;
             shownCast[i] = -1;
@@ -292,8 +325,9 @@ public class EwEnemies : UdonSharpBehaviour
         bool mine = Networking.IsOwner(gameObject);
         if (mine && !wasMine) TakeOver(now);
         wasMine = mine;
-        if (mine && now >= everyoneAt)
+        if (now >= everyoneAt)
         {
+            // every client keeps the list: the master to think, the others to draw the marks on players
             everyoneAt = now + 1f;
             everyoneCount = VRCPlayerApi.GetPlayerCount();
             if (everyoneCount > everyone.Length) everyoneCount = everyone.Length;
@@ -413,7 +447,7 @@ public class EwEnemies : UdonSharpBehaviour
         {
             // the soft enrage: after ENRAGE_AFTER seconds its hits grow step by step
             int steps = 0;
-            float over = now - fightStart[i] - EwTuning.ENRAGE_AFTER;
+            float over = now - fightStart[i] - EnrageAfter(i);
             if (over >= 0f) steps = Mathf.Clamp(Mathf.FloorToInt(over / EwTuning.ENRAGE_EVERY) + 1, 0, 15);
             if (steps != enrage[i])
             {
@@ -481,9 +515,9 @@ public class EwEnemies : UdonSharpBehaviour
             enrage[j] = 0;
             exposed[j] = 0;
             group[j] = 1;
-            if (tRank[kinds[j]] == EwEnemyTable.RANK_BOSS)
+            if (tParty[kinds[j]] > 1)
             {
-                // a boss's health is set for the players who are there when the fight starts
+                // an enemy built for a group: its health is set for the players who are there when the fight starts
                 group[j] = Mathf.Clamp(PlayersWithin(pos[j], EwTuning.BOSS_SCALE_RANGE), 1, 63);
             }
             full[j] = EwNet.GroupHealth(tHealth[kinds[j]], group[j]);
@@ -502,7 +536,7 @@ public class EwEnemies : UdonSharpBehaviour
         bool boss = false;
         for (int j = 0; j < n; j++)
         {
-            if (packs[j] == pack && tRank[kinds[j]] == EwEnemyTable.RANK_BOSS) boss = true;
+            if (packs[j] == pack && tRank[kinds[j]] == EwEnemyTable.RANK_BOSS && state[j] != EwNet.DEAD) boss = true;      // a boss that still stands
         }
         for (int j = 0; j < n; j++)
         {
@@ -510,10 +544,16 @@ public class EwEnemies : UdonSharpBehaviour
             ClearThreat(j);
             if (state[j] == EwNet.DEAD)
             {
-                if (boss) respawnAt[j] = now + 3f;       // a boss's fallen machines are back when the fight is tried again
+                if (reserve[j]) respawnAt[j] = Never;
+                else if (boss) respawnAt[j] = now + 3f;       // a boss's fallen machines are back when the fight is tried again
                 continue;
             }
             if (state[j] != EwNet.COMBAT) continue;
+            if (reserve[j])
+            {
+                Kill(j, now);          // a reserve is put away again
+                continue;
+            }
             state[j] = EwNet.RESET;
             cast[j] = 0;
             target[j] = -1;
@@ -533,7 +573,7 @@ public class EwEnemies : UdonSharpBehaviour
         target[i] = -1;
         exposed[i] = 0;
         ClearThreat(i);
-        respawnAt[i] = now + Random.Range(EwTuning.ENEMY_RESPAWN_MIN, EwTuning.ENEMY_RESPAWN_MAX);
+        respawnAt[i] = reserve[i] ? Never : now + Random.Range(EwTuning.ENEMY_RESPAWN_MIN, EwTuning.ENEMY_RESPAWN_MAX);
         urgent = true;
     }
 
@@ -657,18 +697,54 @@ public class EwEnemies : UdonSharpBehaviour
     private bool Usable(int i, int row, int k, float distance, int phase, float now)
     {
         if (aWeight[row] <= 0 || now < attackReady[i * MaxAttacks + k] || distance > aRange[row]) return false;
-        if (aPhase[row] != 0 && aPhase[row] != phase) return false;
+        if (aPhase[row] > 0 && aPhase[row] != phase) return false;
+        if (aPhase[row] < 0 && phase < -aPhase[row]) return false;         // below zero: from that phase on
+        if ((aFlags[row] & EwEnemyTable.FLAG_SUMMON) != 0)
+        {
+            // it calls its reserves only while one of them is put away
+            bool waiting = false;
+            for (int j = 0; j < n; j++)
+            {
+                if (j != i && packs[j] == packs[i] && reserve[j] && state[j] == EwNet.DEAD) waiting = true;
+            }
+            if (!waiting) return false;
+        }
         if ((aFlags[row] & EwEnemyTable.FLAG_REPAIR) != 0)
         {
             // it repairs when a machine of its pack has fallen, or when it is itself well below full
             bool fallen = false;
             for (int j = 0; j < n; j++)
             {
-                if (j != i && packs[j] == packs[i] && state[j] == EwNet.DEAD) fallen = true;
+                if (j != i && packs[j] == packs[i] && !reserve[j] && state[j] == EwNet.DEAD) fallen = true;
             }
             if (!fallen && health[i] > full[i] * 0.7f) return false;
         }
         return true;
+    }
+
+    /// <summary>Seconds into a boss's fight before its soft enrage starts: its own number, or ENRAGE_AFTER.</summary>
+    private float EnrageAfter(int i)
+    {
+        float own = tEnrage[kinds[i]];
+        return own > 0f ? own : EwTuning.ENRAGE_AFTER;
+    }
+
+    /// <summary>The player a stack marks: anyone standing within range but its target, or its target when there is nobody else.</summary>
+    private int PickMark(int i, int row, int targetId)
+    {
+        int pick = targetId;
+        int seen = 0;
+        for (int p = 0; p < everyoneCount; p++)
+        {
+            VRCPlayerApi player = everyone[p];
+            if (!Utilities.IsValid(player)) continue;
+            int id = player.playerId;
+            if (id == targetId || Flat(player.GetPosition(), pos[i]) > aRange[row]) continue;
+            if (combat._PlayerDown(id) || combat._PlayerOut(id)) continue;
+            seen++;
+            if (Random.Range(0, seen) == 0) pick = id;          // each of them is as likely as the others
+        }
+        return pick;
     }
 
     private void StartCast(int i, int k, int targetId, float now, int ms)
@@ -679,7 +755,9 @@ public class EwEnemies : UdonSharpBehaviour
         Vector3 at = player.GetPosition();
         Vector3 way = at - pos[i];
         float yaw = way.x * way.x + way.z * way.z > 0.0001f ? EwGeo.YawOf(way) : facing[i];
-        Vector3 point = aPlace[row] == 1 ? at : pos[i];
+        Vector3 point = aPlace[row] == EwEnemyTable.PLACE_TARGET ? at : pos[i];
+        // a stack: the marked player's id travels in place of the aim
+        if (aPlace[row] == EwEnemyTable.PLACE_MARK) point = new Vector3(origin.x + EwNet.MarkX(PickMark(i, row, targetId)), pos[i].y, origin.z);
         // the aim and the yaw are rounded as the network will round them, so the master draws what everyone else draws
         int packed = EwNet.PackPoint(point.x - origin.x, point.z - origin.z);
         aim[i] = new Vector3(origin.x + EwNet.PointX(packed), point.y, origin.z + EwNet.PointZ(packed));
@@ -703,7 +781,7 @@ public class EwEnemies : UdonSharpBehaviour
         {
             for (int j = 0; j < n; j++)
             {
-                if (j == i || packs[j] != packs[i] || state[j] != EwNet.DEAD) continue;
+                if (j == i || packs[j] != packs[i] || reserve[j] || state[j] != EwNet.DEAD) continue;
                 // a fallen machine stands up where it fell
                 state[j] = EwNet.COMBAT;
                 group[j] = 1;
@@ -716,6 +794,27 @@ public class EwEnemies : UdonSharpBehaviour
             }
             health[i] += full[i] * EwTuning.ENEMY_REPAIR_SHARE;
             if (health[i] > full[i]) health[i] = full[i];
+        }
+        if ((flags & EwEnemyTable.FLAG_SUMMON) != 0)
+        {
+            for (int j = 0; j < n; j++)
+            {
+                if (j == i || packs[j] != packs[i] || !reserve[j] || state[j] != EwNet.DEAD) continue;
+                // a reserve joins the fight where it was put away, whole
+                state[j] = EwNet.COMBAT;
+                pos[j] = home[j];
+                group[j] = 1;
+                full[j] = tHealth[kinds[j]];
+                health[j] = full[j];
+                cast[j] = 0;
+                exposed[j] = 0;
+                enrage[j] = 0;
+                pips[j] = PipsOf(j);
+                target[j] = target[i];
+                fightStart[j] = now;
+                nextAttack[j] = now + 1.5f + Random.value;
+                if (target[i] >= 0) AddThreat(j, target[i], 1f);
+            }
         }
         cast[i] = 0;
         pips[i] = PipsOf(i);
@@ -791,10 +890,10 @@ public class EwEnemies : UdonSharpBehaviour
         ApplyInterrupt(i);
     }
 
-    /// <summary>The interrupt armor an enemy starts each cast with. A boss's follows the size of its group.</summary>
+    /// <summary>The interrupt armor an enemy starts each cast with. For one built for a group it follows the players who are there.</summary>
     private int PipsOf(int i)
     {
-        if (tRank[kinds[i]] == EwEnemyTable.RANK_BOSS) return EwNet.GroupPips(tPips[kinds[i]], group[i]);
+        if (tParty[kinds[i]] > 1) return EwNet.GroupPips(tPips[kinds[i]], group[i]);
         return tPips[kinds[i]];
     }
 
@@ -982,8 +1081,8 @@ public class EwEnemies : UdonSharpBehaviour
             tauntBy[i] = -1;
             drift[i] = Vector3.zero;
             fightStart[i] = now;
-            if (enrage[i] > 0) fightStart[i] = now - EwTuning.ENRAGE_AFTER - (enrage[i] - 1) * EwTuning.ENRAGE_EVERY;
-            if (state[i] == EwNet.DEAD) respawnAt[i] = now + EwTuning.ENEMY_RESPAWN_MIN;
+            if (enrage[i] > 0) fightStart[i] = now - EnrageAfter(i) - (enrage[i] - 1) * EwTuning.ENRAGE_EVERY;
+            if (state[i] == EwNet.DEAD) respawnAt[i] = reserve[i] ? Never : now + EwTuning.ENEMY_RESPAWN_MIN;
             if (state[i] == EwNet.COMBAT && target[i] >= 0) AddThreat(i, target[i], 100f);
         }
         everyoneAt = -10f;
@@ -1056,6 +1155,7 @@ public class EwEnemies : UdonSharpBehaviour
     {
         int c = cast[i];
         int at = i * MaxShapes;
+        if (markOf == i && (c == 0 || castStart[i] != markCast || state[i] != EwNet.COMBAT)) EndMarks(i, ms, feet, down);
         if (drawn[i] != 0 && (c == 0 || castStart[i] != drawn[i] || state[i] != EwNet.COMBAT))
         {
             // The cast is over. A shape whose time had come lands all the same, in case the news
@@ -1075,6 +1175,11 @@ public class EwEnemies : UdonSharpBehaviour
         int row = RowOf(i);
         int shape = aShape[row];
         float elapsed = SecondsSince(ms, castStart[i]);
+        if (aPlace[row] >= EwEnemyTable.PLACE_PLAYERS || (aFlags[row] & EwEnemyTable.FLAG_EVERYONE) != 0)
+        {
+            DrawMarks(i, row, elapsed, feet, down);
+            return;
+        }
         if (drawn[i] == 0)
         {
             drawn[i] = castStart[i];
@@ -1116,7 +1221,157 @@ public class EwEnemies : UdonSharpBehaviour
         if (down || aPower[row] <= 0f || aShape[row] < 0) return;
         if (!EwGeo.Contains(aShape[row], feet, shapeAt[slot], drawnYaw[i], aA[row], aB[row], EwTuning.BODY_RADIUS)) return;
         float raw = EwCombatMath.HitSize(EwCombatMath.FixedValue(tLevel[kind], 2), 0f, aPower[row]) * (1f + drawnEnrage[i] * EwTuning.ENRAGE_STEP);
-        combat._EnemyHit(raw, tLevel[kind], tName[kind], pos[i]);
+        combat._EnemyHit(Sundered(row, raw), tLevel[kind], tName[kind], pos[i]);
+    }
+
+    /// <summary>
+    /// A sunder attack has hit this client's player: it deals SUNDER_STEP more for each stack of
+    /// Shredded they carry, and leaves one more. This is what makes two tanks trade a boss.
+    /// </summary>
+    private float Sundered(int row, float raw)
+    {
+        if ((aFlags[row] & EwEnemyTable.FLAG_SUNDER) == 0) return raw;
+        float now = Time.time;
+        if (now >= shreddedUntil) shredded = 0;
+        raw *= 1f + shredded * EwTuning.SUNDER_STEP;
+        if (shredded < EwTuning.SUNDER_MAX) shredded += 1;
+        shreddedUntil = now + EwTuning.SUNDER_SECONDS;
+        combat._Say("Shredded x" + shredded.ToString() + ": " + aName[row] + " hits you harder for " + EwTuning.SUNDER_SECONDS.ToString("0") + " s");
+        return raw;
+    }
+
+    // ---- the marks: spread, stack, and the hit on everyone ----
+
+    /// <summary>
+    /// A cast with no fixed shape. Spread: a circle follows every player within range, and at the
+    /// end each player is hit once for every circle they stand in, their own included. Stack: one
+    /// circle follows the marked player, and its hit, the power for each player of the group, is
+    /// shared by those inside. Everyone: no shape at all. Each client decides its own hit from
+    /// where it sees the others, as with every enemy attack.
+    /// </summary>
+    private void DrawMarks(int i, int row, float elapsed, Vector3 feet, bool down)
+    {
+        if (markOf != i || markCast != castStart[i])
+        {
+            if (markOf >= 0) return;                       // another enemy's marks are up
+            markOf = i;
+            markCast = castStart[i];
+            markRow = row;
+            markHigh = 0;
+            markLanded = elapsed >= aCast[row];            // seen too late: nobody is hit by what they could not see
+        }
+        markEnrage = enrage[i];
+        if (markLanded) return;
+        float filled = aCast[row] > 0f ? elapsed / aCast[row] : 1f;
+        if (aShape[row] >= 0)
+        {
+            if (aPlace[row] == EwEnemyTable.PLACE_MARK)
+            {
+                VRCPlayerApi marked = VRCPlayerApi.GetPlayerById(EwNet.Mark(aim[i].x - origin.x));
+                if (Utilities.IsValid(marked)) Follow(0, marked, marked.isLocal ? feet : marked.GetPosition(), row, filled);
+            }
+            else
+            {
+                for (int p = 0; p < everyoneCount; p++)
+                {
+                    VRCPlayerApi player = everyone[p];
+                    bool there = Utilities.IsValid(player);
+                    Vector3 spot = Vector3.zero;
+                    if (there)
+                    {
+                        spot = player.isLocal ? feet : player.GetPosition();
+                        there = Flat(spot, pos[i]) <= aRange[row];
+                    }
+                    if (there)
+                    {
+                        Follow(p, player, spot, row, filled);
+                    }
+                    else if (p < markHigh && markTele[p] >= 0)
+                    {
+                        telegraphs._Clear(markTele[p]);
+                        markTele[p] = -1;
+                    }
+                }
+            }
+        }
+        if (elapsed >= aCast[row]) LandMarks(i, row, feet, down);
+    }
+
+    /// <summary>Keeps one circle on one player.</summary>
+    private void Follow(int slot, VRCPlayerApi player, Vector3 spot, int row, float filled)
+    {
+        while (markHigh <= slot)
+        {
+            markTele[markHigh] = -1;
+            markHigh++;
+        }
+        int id = player.playerId;
+        if (markTele[slot] >= 0 && markId[slot] != id)
+        {
+            telegraphs._Clear(markTele[slot]);
+            markTele[slot] = -1;
+        }
+        markId[slot] = id;
+        markAt[slot] = spot;
+        if (markTele[slot] < 0) markTele[slot] = telegraphs._Show(EwTelegraphs.SOURCE_ENEMY, aShape[row], spot, 0f, aA[row], aB[row]);
+        if (markTele[slot] < 0) return;
+        telegraphs._Place(markTele[slot], spot, 0f);
+        telegraphs._SetFill(markTele[slot], filled);
+    }
+
+    private void LandMarks(int i, int row, Vector3 feet, bool down)
+    {
+        markLanded = true;
+        int kind = kinds[i];
+        float raw = EwCombatMath.HitSize(EwCombatMath.FixedValue(tLevel[kind], 2), 0f, aPower[row]) * (1f + markEnrage * EwTuning.ENRAGE_STEP);
+        bool mine = !down && aPower[row] > 0f;
+        float reach = aA[row] + EwTuning.BODY_RADIUS;
+        float taken = 0f;
+        if ((aFlags[row] & EwEnemyTable.FLAG_EVERYONE) != 0)
+        {
+            if (Flat(feet, pos[i]) <= aRange[row]) taken = raw;
+        }
+        else if (aPlace[row] == EwEnemyTable.PLACE_MARK)
+        {
+            if (markHigh > 0 && markTele[0] >= 0 && Flat(feet, markAt[0]) <= reach)
+            {
+                // the hit is the power for each player of the group, shared by everyone inside
+                int inside = 0;
+                for (int p = 0; p < everyoneCount; p++)
+                {
+                    VRCPlayerApi player = everyone[p];
+                    if (!Utilities.IsValid(player)) continue;
+                    if (Flat(player.isLocal ? feet : player.GetPosition(), markAt[0]) <= reach) inside++;
+                }
+                taken = raw * group[i] / Mathf.Max(inside, 1);
+            }
+        }
+        else
+        {
+            for (int p = 0; p < markHigh; p++)
+            {
+                if (markTele[p] >= 0 && Flat(feet, markAt[p]) <= reach) taken += raw;
+            }
+        }
+        for (int p = 0; p < markHigh; p++)
+        {
+            if (markTele[p] >= 0) telegraphs._Land(markTele[p]);
+            markTele[p] = -1;
+        }
+        if (mine && taken > 0f) combat._EnemyHit(Sundered(row, taken), tLevel[kind], tName[kind], pos[i]);
+    }
+
+    /// <summary>The cast is over. Marks whose time had come land all the same; marks that were cut short are cleared.</summary>
+    private void EndMarks(int i, int ms, Vector3 feet, bool down)
+    {
+        if (!markLanded && SecondsSince(ms, markCast) >= aCast[markRow]) LandMarks(i, markRow, feet, down);
+        for (int p = 0; p < markHigh; p++)
+        {
+            if (markTele[p] >= 0) telegraphs._Clear(markTele[p]);
+            markTele[p] = -1;
+        }
+        markHigh = 0;
+        markOf = -1;
     }
 
     private void Show(int i, float dt, float now, int ms)

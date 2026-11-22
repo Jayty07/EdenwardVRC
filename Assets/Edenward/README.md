@@ -42,7 +42,7 @@
 | `Scripts/Core/EwGeo.cs` | Hit tests for the four telegraph shapes from section 10 |
 | `Scripts/Save/EwSave.cs` | The save record layout from section 22, with its field accessors |
 | `Scripts/Save/EwSaveStore.cs` | Loads, checks and writes the local player's save |
-| `Scripts/Dev/EwSelfTest.cs` | Runs 90 checks inside Udon and times one seal |
+| `Scripts/Dev/EwSelfTest.cs` | Runs 92 checks inside Udon and times one seal |
 | `Scripts/Dev/EwSaveDevPoke.cs` | A throwaway object that adds experience, to test saving |
 | `Scripts/Cutscene/EwCutsceneStationTest.cs` | The milestone 1 test of the dance-world station method |
 | `Scripts/Cutscene/EwCinePlayer.cs` | Plays a blockout cinematic on the cutscene screen, with a live camera on a hidden set, the black room and the fades |
@@ -204,7 +204,7 @@ Then build the prototype again from the menu. The tools need Python 3 with numpy
 The Gunslinger against training dummies, on a grey-box field, with abilities on both arms and telegraphs in the game's PlayStation-era style. The dummies are local to each player: a second player sees dummies of their own. The enemies that everyone sees the same are in the Warden yard, in Test 6.
 
 1. Open a new test scene with the VRCWorld prefab at the origin, apart from the cinematic's scene, since both builders put their object at the origin.
-2. Choose **Edenward > Build proving ground**. It makes `EwProvingGround`: a low-poly field 64 m wide and 190 m long, drawn in 8 m tiles, 80 telegraph projectors, the dummies, the Warden yard, the drawn display, 32 floating numbers and the combat manager. The materials and the ground's mesh go to `Assets/Edenward/Generated/ProvingGround`. The menu item also sets how Unity imports the twelve tiles and the interface's pictures in `Assets/Edenward/Art/UI`.
+2. Choose **Edenward > Build proving ground**. It makes `EwProvingGround`: a low-poly field 64 m wide and 290 m long, drawn in 8 m tiles, 80 telegraph projectors, the dummies, the Warden yard, the drawn display, 32 floating numbers and the combat manager. The materials and the ground's mesh go to `Assets/Edenward/Generated/ProvingGround`. The menu item also sets how Unity imports the twelve tiles and the interface's pictures in `Assets/Edenward/Art/UI`.
 3. Press Play. You stand on the flat west side of the field. The east side rolls, and along the north runs a slope of exactly 45 degrees. A second and a half after the start, movement becomes 50% faster than VRChat's own: 3 m a second walking, 6 running and 3 sideways, and jumps go twice as high. `MOVE_SPEED` and `JUMP_HEIGHT` in `Data/tuning.csv` set the two factors.
 
 **Sprint.** Move forward, within 45 degrees of where you face, for 1 second and you sprint by yourself, 40% faster than running. Out of combat sprint is unlimited. In combat it drains the sprint bar, the thin cream bar beside the dash charges: a full bar holds 6 seconds of sprint and fills again in 3 when you stop. A bar that runs dry turns red and sprint waits until it is a quarter full. The first line of the meter panel reads your ground speed and says SPRINT while you sprint, and the Console logs each time sprint starts or stops. Holding a shot ends a sprint. The numbers are `SPRINT_SPEED`, `SPRINT_DELAY`, `SPRINT_ANGLE`, `SPRINT_SECONDS`, `SPRINT_REFILL` and `SPRINT_RESUME` in `Data/tuning.csv`. The owner set the 1 second on 18 November 2026; the Fleet origin will shorten it by 1, so a Fleet player sprints at once.
@@ -489,6 +489,27 @@ South of the dummies the field now runs on, flat, for 120 m. Walk south from the
 8. Longer casts of the other player show on your ground as outlines, and their heals in green. The Settings page's Ally telegraphs switch hides the outlines.
 
 **What to send me:** any Console error, as text; the sign's KB a second in a boss fight; and whatever looks different on the two screens.
+
+## Test 7: the Harvester, a raid boss (code drop 33)
+
+Past the Groundskeeper, at the far end of the field (205 m south of the dummies), stands **The Harvester**: Longacre's world boss from the bestiary, built for a raid of 20. It is here to push everything at once: the most telegraphs, the most enemies and the most network traffic the proving ground can ask for. Its big bar shows at the top of the screen.
+
+**How it scales.** It has 50,000 health against one player and 80% more for each further player within 40 m when the fight starts, so 810,000 for 20. Its three armor pips are one for each player beyond the first, so alone it has none. Its soft enrage starts 8 minutes in.
+
+| Phase | Health | What it does |
+|---|---|---|
+| 1 | 100% to 67% | **Reap**: a heavy cone at its target that leaves Shredded, so each Reap hits that player 50% harder than the last, up to three stacks, for 20 s. Two tanks trade it with a taunt. **Threshing Lanes** and **Back Pass**: six lanes land one after another across the arena, then back again; step into a lane once it has landed. **Scatter Seed**: a circle follows every player, and each is hit once for every circle they stand in. **Exhaust Vent**: everyone within 60 m is hit |
+| 2 | 67% to 33% | All of phase 1, and: **Deploy**: four Mowers and two Pruners join the fight, and again a minute later if any have fallen. **Rebuild**: break the cast or it repairs 15%. **Bale**: a circle follows one marked player; its hit is 3 shots for each player of the raid, shared by those inside, so everyone stands in it. **Flail** then **Chaff Burst**: stand beside it, then get away |
+| 3 | 33% to 0 | All of phase 2, and **Combine** with **Second Combine**: six lanes at once, then the gaps between them |
+
+**What to watch for, alone**
+1. The frame rate during Threshing Lanes (12 lane telegraphs within 5 seconds) and with the six adds up.
+2. The sign at the gate: with 17 enemies the master now sends more than before. Please send me its KB a second during phase 2.
+3. Scatter Seed and Bale both follow you, so alone they cannot be avoided: Bale is 3 shots and Scatter Seed 2.5. With a second client, check that each circle follows its player on both screens and that standing together doubles Scatter Seed and halves Bale.
+4. `Shredded x1`, `x2`, `x3` in the messages as Reap hits you.
+5. A downed player returns at the outpost by the gate, which is a long run. An outpost by the arena is not built.
+
+Nothing here is balanced: the numbers are first guesses, and the fight has never been run.
 
 ### Changing the enemies
 

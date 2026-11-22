@@ -51,35 +51,48 @@ Columns of enemies.csv (design document, section 15):
   key, name    as for abilities
   family       warden, bloom, spark or echo
   rank         minion, standard, elite, champion or boss. The rank sets its health: 0.3, 1, 4, 12 and
-               BOSS_HEALTH_RANK times ENEMY_HEALTH_PER_LEVEL x its level. A boss's health also grows with
-               the group, and so does its interrupt armor: one pip for each player beyond the first
+               BOSS_HEALTH_RANK times ENEMY_HEALTH_PER_LEVEL x its level
+  party        the number of players it is built for. 1 for everything in the open world that is not made
+               for a group: it never changes with the players who are there. More than 1 (a rare creature, a
+               world boss, a raid boss): each player beyond the first adds BOSS_HEALTH_PER_PLAYER of its
+               health and one armor pip, up to its own pips
+  health       empty for the rank's health, or the row's own multiple of a standard enemy's
+  enrage       empty for ENRAGE_AFTER, or the seconds into a boss's fight before its soft enrage starts
   level        its level, which sets how hard its attacks hit
   armor        its Armor
   speed        metres a second. 0 for one that stands still
   radius       metres from its centre that count as its body in a hit test
   notice       metres within which it attacks a player
   reach        how close it comes to its target before it stops, in metres
-  pips         interrupt armor: 0 below elite, 1 for an elite, 2 for a champion, 2 or 3 for a boss
+  pips         interrupt armor. 0 for anything built for one player. For a group: 1 for an elite, 2 for a
+               champion, 2 or 3 for a boss
   phases       parts its health bar is marked in
   attacks      keys of enemy_attacks.csv, separated by spaces, in the order its casts are numbered. At most 15
 
 Columns of enemy_attacks.csv:
   key, name    as for abilities
   shape, a, b  the telegraph, as for abilities. none for a cast with nothing to dodge
-  place        self (the shape starts at the enemy and points at its target) or target (it is placed under its target)
+  place        self (the shape starts at the enemy and points at its target), target (it is placed under its
+               target), players (spread: a circle follows every player in range, and each is hit once for every
+               circle they stand in) or mark (stack: a circle follows one marked player, and the hit, which is
+               power for each player of the group, is shared by those inside)
   range        its target must be within this many metres for it to start. 0 for an attack that only follows another
   cast         seconds the telegraph fills before it lands
   recover      seconds it waits after the cast before it does anything else
   cooldown     seconds before it can use this attack again
   power        the size of the hit in shots at the enemy's own level
   weight       how often it picks this attack against its others. 0 for an attack that only follows another
-  phase        0 for any phase; otherwise the one phase of its health bar in which it uses this attack
+  phase        0 for any phase; a number for that one phase of its health bar; a number and + (2+) for that
+               phase and every later one
   count        how many shapes the cast draws
   gap          seconds between one shape landing and the next
   spread       for lanes (rect): metres between the middles of two lanes. For circles: metres the others lie from the first
   flags        any of: charge (as the shape lands the enemy drives its length), repair (as the cast ends its fallen
                pack-mates stand up at half health and it heals itself), centred (the shapes are centred on the enemy
-               instead of starting at it), offset (lanes are shifted by half the spread)
+               instead of starting at it), offset (lanes are shifted by half the spread), reverse (the shapes land
+               in the opposite order across the ground), everyone (no shape: everyone within range is hit, so it
+               is healed through), sunder (whoever it hits takes SUNDER_STEP more from the next for
+               SUNDER_SECONDS: the tank swap), summon (as the cast ends the pack's reserves join the fight)
   then         the key of an attack it casts straight after this one, toward wherever its target then stands
 """
 import csv
@@ -306,7 +319,8 @@ RANK_HEALTH = [0.3, 1.0, 4.0, 12.0, 8.0]                             # times one
                                                                      # a boss's is BOSS_HEALTH_RANK in tuning.csv when that is there
 RANK_TELEGRAPHS = [1, 2, 3, 4, 0]                                    # how many telegraphs a rank has; a boss has patterns
 FAMILIES = ['warden', 'bloom', 'spark', 'echo']
-ENEMY_FLAGS = ['charge', 'repair', 'centred', 'offset']
+ENEMY_FLAGS = ['charge', 'repair', 'centred', 'offset', 'reverse', 'everyone', 'sunder', 'summon']
+PLACES = ['self', 'target', 'players', 'mark']
 ATTACK_NUMBERS = ['a', 'b', 'range', 'cast', 'recover', 'cooldown', 'power', 'gap', 'spread']
 MAX_ATTACKS = 15                                                     # a cast is synced as a number from 1 to 15
 MAX_SHAPES = 6                                                       # shapes one cast may draw
@@ -328,8 +342,10 @@ def enemies():
         by_key[key] = r
         if r['shape'] not in SHAPES + ['none']:
             fail('%s: unknown shape %s.' % (where, r['shape']))
-        if r['place'] not in ('self', 'target'):
-            fail('%s: place must be self or target.' % where)
+        if r['place'] not in PLACES:
+            fail('%s: place must be one of %s.' % (where, ', '.join(PLACES)))
+        if r['place'] in ('players', 'mark') and (r['shape'] != 'circle' or r['count'].strip() != '1'):
+            fail('%s: a mark on players is one circle.' % where)
         for flag in r['flags'].split():
             if flag not in ENEMY_FLAGS:
                 fail('%s: unknown flag %s.' % (where, flag))
@@ -340,9 +356,11 @@ def enemies():
                 fail('%s: %s is not a number.' % (where, col))
             if v < 0:
                 fail('%s: %s is below zero.' % (where, col))
-        for col in ('weight', 'phase', 'count'):
+        for col in ('weight', 'count'):
             if not r[col].strip().isdigit():
                 fail('%s: %s must be a whole number.' % (where, col))
+        if not r['phase'].strip().rstrip('+').isdigit() or r['phase'].strip() == '0+':
+            fail('%s: phase is 0 for any, a number for that phase only, or a number and + for that phase and every later one.' % where)
         a, b, count = float(r['a']), float(r['b']), int(r['count'])
         if not 1 <= count <= MAX_SHAPES:
             fail('%s: count must be from 1 to %d.' % (where, MAX_SHAPES))
@@ -356,8 +374,10 @@ def enemies():
             fail('%s: a rectangle needs a width in column b.' % where)
         if r['shape'] == 'ring' and b <= a:
             fail('%s: a ring needs an outer radius in column b larger than its inner radius in column a.' % where)
-        if r['shape'] == 'none' and float(r['power']) > 0:
-            fail('%s: an attack that hits needs a shape.' % where)
+        if r['shape'] == 'none' and float(r['power']) > 0 and 'everyone' not in r['flags'].split():
+            fail('%s: an attack that hits needs a shape, unless it hits everyone.' % where)
+        if 'everyone' in r['flags'].split() and r['shape'] != 'none':
+            fail('%s: an attack that hits everyone has no shape: there is nowhere to stand.' % where)
         if 'charge' in r['flags'].split() and (r['shape'] != 'rect' or r['place'] != 'self' or count != 1):
             fail('%s: a charge is one rectangle that starts at the enemy.' % where)
         if count > 1 and r['shape'] == 'rect' and float(r['spread']) <= b:
@@ -398,9 +418,19 @@ def enemies():
                 fail('%s: %s must be a whole number.' % (where, col))
         rank = RANKS.index(r['rank'])
         pips = int(r['pips'])
-        allowed = {0: (0,), 1: (0,), 2: (1,), 3: (2,), 4: (2, 3)}[rank]
+        if not r['party'].strip().isdigit() or not 1 <= int(r['party']) <= 40:
+            fail('%s: party is the number of players it is built for, from 1 to 40.' % where)
+        for col in ('health', 'enrage'):
+            if r[col].strip():
+                try:
+                    if float(r[col]) <= 0:
+                        fail('%s: %s must be above zero, or empty.' % (where, col))
+                except ValueError:
+                    fail('%s: %s is not a number.' % (where, col))
+        # Interrupt armor is a check on a group. An enemy built for one player has none, whatever its rank
+        allowed = (0,) if int(r['party']) == 1 else {0: (0,), 1: (0,), 2: (1,), 3: (2,), 4: (2, 3)}[rank]
         if pips not in allowed:
-            fail('%s: a %s carries %s armor pips, as the rank table says.' % (where, r['rank'], ' or '.join(str(x) for x in allowed)))
+            fail('%s: a %s built for %s carries %s armor pips.' % (where, r['rank'], r['party'], ' or '.join(str(x) for x in allowed)))
         if int(r['phases']) < 1 or (rank < 4 and int(r['phases']) != 1):
             fail('%s: only a boss fights in phases.' % where)
         mine = r['attacks'].split()
@@ -412,7 +442,7 @@ def enemies():
             then = by_key[a]['then'].strip()
             if then and then not in mine:
                 fail('%s: %s is followed by %s, so the enemy needs that attack too.' % (where, a, then))
-            if int(by_key[a]['phase']) > int(r['phases']):
+            if int(by_key[a]['phase'].strip().rstrip('+')) > int(r['phases']):
                 fail('%s: %s is for phase %s but the enemy has %s.' % (where, a, by_key[a]['phase'], r['phases']))
         if not any(int(by_key[a]['weight']) > 0 for a in mine):
             fail('%s: it has no attack it can pick.' % where)
@@ -427,6 +457,14 @@ def enemies():
     def then_of(entry):
         n, a, mine = entry
         return str(mine.index(a['then'].strip())) if a['then'].strip() else '-1'
+
+    def phase_of(a):
+        p = a['phase'].strip()
+        return '-' + p[:-1] if p.endswith('+') else p
+
+    def health_of(r):
+        times = float(r['health']) if r['health'].strip() else RANK_HEALTH[RANKS.index(r['rank'])]
+        return f(times * per_level * int(r['level']))
 
     def eflags(a):
         return str(sum(1 << ENEMY_FLAGS.index(x) for x in a['flags'].split()))
@@ -453,15 +491,26 @@ def enemies():
         L.append('    public const int RANK_%s = %d;' % (x.upper(), n))
     L += ['', '    // Attack flags, added together in AttackFlags().']
     notes = {'charge': 'as the shape lands the enemy drives its length', 'repair': 'as the cast ends its fallen pack-mates stand up and it heals itself',
-             'centred': 'the shapes are centred on the enemy instead of starting at it', 'offset': 'lanes are shifted by half the spread'}
+             'centred': 'the shapes are centred on the enemy instead of starting at it', 'offset': 'lanes are shifted by half the spread',
+             'reverse': 'the shapes land in the opposite order across the ground', 'everyone': 'it has no shape: everyone within its range is hit',
+             'sunder': 'whoever it hits takes more from the next one: the tank swap', 'summon': "as the cast ends the pack's reserves join the fight"}
     for n, fl in enumerate(ENEMY_FLAGS):
         L.append('    public const int FLAG_%s = %d;     // %s' % (fl.upper(), 1 << n, notes[fl]))
+    L += ['', '    // Where an attack is placed, in AttackPlace().',
+          '    public const int PLACE_SELF = 0;       // it starts at the enemy and points at its target',
+          '    public const int PLACE_TARGET = 1;     // it is placed under its target as the cast starts',
+          '    public const int PLACE_PLAYERS = 2;    // spread: a circle follows every player in range until it lands',
+          '    public const int PLACE_MARK = 3;       // stack: a circle follows one marked player, and those inside share the hit']
     L.append('')
     L += array('string', 'Name', [q(r['name']) for r in rows], 'What players see.', 6)
     L += array('int', 'Rank', [str(RANKS.index(r['rank'])) for r in rows], 'One of the RANK_ constants.')
     L += array('int', 'Level', [r['level'].strip() for r in rows], 'Its level, which sets how hard its attacks hit.')
-    L += array('float', 'Health', [f(RANK_HEALTH[RANKS.index(r['rank'])] * per_level * int(r['level'])) for r in rows],
-               "Full health against one player: the rank's multiple of ENEMY_HEALTH_PER_LEVEL times its level.")
+    L += array('float', 'Health', [health_of(r) for r in rows],
+               "Full health against one player: the rank's multiple of ENEMY_HEALTH_PER_LEVEL times its level, or the row's own multiple.")
+    L += array('int', 'Party', [r['party'].strip() for r in rows],
+               'The players it is built for. 1: it never changes with the group. More: its health and armor pips follow the players who are there.')
+    L += array('float', 'Enrage', [f(r['enrage']) if r['enrage'].strip() else '0f' for r in rows],
+               "Seconds into a boss's fight before its soft enrage starts. 0 for ENRAGE_AFTER.")
     L += array('float', 'Armor', [f(r['armor']) for r in rows], 'Its Armor.')
     L += array('float', 'Speed', [f(r['speed']) for r in rows], 'Metres a second. 0 for one that stands still.')
     L += array('float', 'Radius', [f(r['radius']) for r in rows], 'Metres from its centre that count as its body in a hit test.')
@@ -477,14 +526,14 @@ def enemies():
                "The telegraph's shape, as EwGeo numbers them. -1 for a cast with nothing to dodge.")
     L += array('float', 'AttackA', [f(a['a']) for a in A], "The shape's first size in metres.")
     L += array('float', 'AttackB', [f(a['b']) for a in A], "The shape's second size.")
-    L += array('int', 'AttackPlace', ['1' if a['place'] == 'target' else '0' for a in A], '0: the shape starts at the enemy and points at its target. 1: it is placed under its target.')
+    L += array('int', 'AttackPlace', [str(PLACES.index(a['place'])) for a in A], 'One of the PLACE_ constants.')
     L += array('float', 'AttackRange', [f(a['range']) for a in A], 'Its target must be within this many metres for it to start.')
     L += array('float', 'AttackCast', [f(a['cast']) for a in A], 'Seconds the telegraph fills before it lands.')
     L += array('float', 'AttackRecover', [f(a['recover']) for a in A], 'Seconds it waits after the cast.')
     L += array('float', 'AttackCooldown', [f(a['cooldown']) for a in A], 'Seconds before it can use the attack again.')
     L += array('float', 'AttackPower', [f(a['power']) for a in A], "The size of the hit in shots at the enemy's own level.")
     L += array('int', 'AttackWeight', [a['weight'].strip() for a in A], 'How often it picks the attack against its others. 0: it only follows another.')
-    L += array('int', 'AttackPhase', [a['phase'].strip() for a in A], '0 for any phase; otherwise the one phase in which it is used.')
+    L += array('int', 'AttackPhase', [phase_of(a) for a in A], '0 for any phase. Above zero: that phase only. Below zero: from that phase on, so -2 is phase 2 and every later one.')
     L += array('int', 'AttackShapes', [a['count'].strip() for a in A], 'How many shapes the cast draws.')
     L += array('float', 'AttackGap', [f(a['gap']) for a in A], 'Seconds between one shape landing and the next.')
     L += array('float', 'AttackSpread', [f(a['spread']) for a in A], 'Metres between lanes, or metres the other circles lie from the first.')

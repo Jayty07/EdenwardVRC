@@ -97,6 +97,9 @@ ENEMY_RESPAWN_CLEAR,20,An enemy never returns while a player is within this many
 ENEMY_CHARGE_SECONDS,0.35,Seconds a charging enemy takes to drive the length of its lane
 ENEMY_REPAIR_SHARE,0.15,Restore: share of its health the Groundskeeper repairs if the cast ends
 ENEMY_REVIVE_SHARE,0.5,Restore: share of full health its fallen machines stand up with
+SUNDER_STEP,0.5,Shredded: share more that the next sunder attack deals to a player for each stack they carry
+SUNDER_MAX,3,Shredded: the most stacks a player carries
+SUNDER_SECONDS,20,Shredded: seconds the stacks last after the latest hit. A tank who has passed the boss on loses them before taking it back
 ENRAGE_AFTER,150,Seconds into a boss fight before its soft enrage starts
 ENRAGE_EVERY,10,Seconds between steps of a boss's soft enrage
 ENRAGE_STEP,0.05,Share more damage a boss deals for each step of its soft enrage. Up to 15 steps

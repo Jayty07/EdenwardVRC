@@ -23,6 +23,7 @@ using UnityEngine.UI;
 public static partial class EwProvingGroundBuilder
 {
     private const float YardGateZ = -34f;
+    private const float HarvesterZ = -205f;          // the middle of the raid boss's arena
 
     private static Transform WardenRoot(Transform under, string name, float x, float z)
     {
@@ -96,7 +97,9 @@ public static partial class EwProvingGroundBuilder
         Material steel = Flat("Warden_Steel", new Color(0.5f, 0.52f, 0.55f));
         Material light = Unlit("Warden_Lattice", new Color(0.35f, 0.95f, 0.85f));
 
-        // ---- the ten enemies, in four packs. Packs stand more than a notice range apart, so one can be fought at a time ----
+        // ---- the enemies, in five packs. Packs stand more than a notice range apart, so one can be fought at a time.
+        // The last pack is the Harvester, a raid boss in an arena of its own at the far end, and the six machines it
+        // holds in reserve: they are put away until it calls them ----
         GameObject wardens = new GameObject("Wardens");
         wardens.transform.SetParent(yard.transform, false);
         int[] kinds =
@@ -104,11 +107,15 @@ public static partial class EwProvingGroundBuilder
             EwEnemyTable.MOWER, EwEnemyTable.MOWER, EwEnemyTable.MOWER, EwEnemyTable.MOWER,
             EwEnemyTable.PRUNER,
             EwEnemyTable.SPRINKLER, EwEnemyTable.PRUNER,
-            EwEnemyTable.GROUNDSKEEPER, EwEnemyTable.MOWER, EwEnemyTable.MOWER
+            EwEnemyTable.GROUNDSKEEPER, EwEnemyTable.MOWER, EwEnemyTable.MOWER,
+            EwEnemyTable.HARVESTER, EwEnemyTable.MOWER, EwEnemyTable.MOWER, EwEnemyTable.MOWER, EwEnemyTable.MOWER,
+            EwEnemyTable.PRUNER, EwEnemyTable.PRUNER
         };
-        int[] packs = { 0, 0, 0, 0, 1, 2, 2, 3, 3, 3 };
-        float[] xs = { -18f, -15f, -12f, -9f, 16f, 2f, 2f, 0f, -6f, 6f };
-        float[] zs = { -60f, -62f, -60f, -62f, -64f, -96f, -90f, -130f, -127f, -127f };
+        int[] packs = { 0, 0, 0, 0, 1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4 };
+        bool[] reserve = { false, false, false, false, false, false, false, false, false, false, false, true, true, true, true, true, true };
+        float[] xs = { -18f, -15f, -12f, -9f, 16f, 2f, 2f, 0f, -6f, 6f, 0f, -22f, 22f, -22f, 22f, -14f, 14f };
+        float[] zs = { -60f, -62f, -60f, -62f, -64f, -96f, -90f, -130f, -127f, -127f, HarvesterZ, HarvesterZ + 10f, HarvesterZ + 10f, HarvesterZ - 10f, HarvesterZ - 10f, HarvesterZ - 23f, HarvesterZ - 23f };
+        int[] parties = EwEnemyTable.Party();
         string[] names = EwEnemyTable.Name();
         int[] ranks = EwEnemyTable.Rank();
         int[] levels = EwEnemyTable.Level();
@@ -131,12 +138,18 @@ public static partial class EwProvingGroundBuilder
             GameObject go;
             if (kind == EwEnemyTable.MOWER) go = MowerBody(wardens.transform, name, xs[i], zs[i], stone, bronze, steel, light);
             else if (kind == EwEnemyTable.SPRINKLER) go = SprinklerBody(wardens.transform, name, xs[i], zs[i], stone, bronze, steel, light);
-            else go = PrunerBody(wardens.transform, name, xs[i], zs[i], kind == EwEnemyTable.GROUNDSKEEPER ? 1.65f : 1f, kind == EwEnemyTable.GROUNDSKEEPER, stone, bronze, steel, light, moss);
+            else
+            {
+                // the Groundskeeper and the Harvester are the Pruner's frame, larger, with a repair arm
+                bool great = kind == EwEnemyTable.GROUNDSKEEPER || kind == EwEnemyTable.HARVESTER;
+                float scale = kind == EwEnemyTable.HARVESTER ? 2.8f : (kind == EwEnemyTable.GROUNDSKEEPER ? 1.65f : 1f);
+                go = PrunerBody(wardens.transform, name, xs[i], zs[i], scale, great, stone, bronze, steel, light, moss);
+            }
             EwDummy d = go.AddUdonSharpComponent<EwDummy>();
             d.title = names[kind];
             d.body = go.transform.Find("Body");
             d.disposition = EwDummy.Hostile;
-            d.rank = ranks[kind];
+            d.rank = parties[kind] >= 10 ? 5 : ranks[kind];        // built for a raid: the big bar at the top of the screen
             d.level = levels[kind];
             d.maxHealth = healths[kind];
             d.armor = armors[kind];
@@ -200,6 +213,7 @@ public static partial class EwProvingGroundBuilder
         manager.views = views;
         manager.kinds = kinds;
         manager.packs = packs;
+        manager.reserve = reserve;
         manager.debugText = signWords;
         manager.groundLayers = ReceivingLayers;
         EditorUtility.SetDirty(manager);
