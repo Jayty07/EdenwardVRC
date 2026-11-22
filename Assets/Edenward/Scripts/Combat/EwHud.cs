@@ -82,6 +82,21 @@ public class EwHud : UdonSharpBehaviour
     [Header("A raid boss's bar, at the top of the screen")]
     [Tooltip("The raid bar's own group, shown while a raid boss is near, and in edit mode.")]
     public GameObject raidRoot;
+    [Header("A second raid bar, for the second of two bosses fought together. The two then sit side by side")]
+    public GameObject raidRoot2;
+    public Text raidName2;
+    public Image raidMark2;
+    public Text raidSubtitle2;
+    public Image raidFill2;
+    public Image raidLag2;
+    public Image raidCrest2;
+    public Image raidCastTrack2;
+    public Image raidCastFill2;
+    public Text raidCastName2;
+    public Image[] raidPips2;
+    public Text raidPercent2;
+    public Text raidHealth2;
+    [Header("The first raid bar")]
     public Text raidName;
     [Tooltip("The shape that says how the raid boss treats the player, as on its plate.")]
     public Image raidMark;
@@ -166,6 +181,8 @@ public class EwHud : UdonSharpBehaviour
     private bool hidden;
     private bool raidNear;            // a raid boss is near and has told the display so
     private bool editPreview;         // edit mode shows the raid bar so it can be placed
+    private bool raidNear2;           // the second of two bosses is near
+    private int raidPlaced = -1;      // how the raid bars were last laid out: 0 one alone, 1 two side by side
     private bool partyOnDisplay = true;
     private float framesAt;
 
@@ -240,10 +257,108 @@ public class EwHud : UdonSharpBehaviour
         ShowRaid();
     }
 
+    // ---- two bosses at once: each has a bar, and the two sit side by side ----
+
+    /// <summary>A raid boss says whether it is near, for its own bar: 0 the first, 1 the second of two.</summary>
+    public void _RaidShowAt(int slot, bool near)
+    {
+        if (slot == 0) raidNear = near;
+        else raidNear2 = near;
+        ShowRaid();
+    }
+
+    public void _RaidBarsAt(int slot, float share, float lag, Color colour, bool casting, float cast)
+    {
+        if (slot == 0)
+        {
+            _RaidBars(share, lag, colour, casting, cast);
+            return;
+        }
+        if (raidFill2 != null)
+        {
+            raidFill2.fillAmount = share;
+            raidFill2.color = colour;
+        }
+        if (raidLag2 != null) raidLag2.fillAmount = lag;
+        if (raidCrest2 != null) raidCrest2.color = colour;
+        if (raidCastFill2 != null)
+        {
+            if (raidCastFill2.enabled != casting) raidCastFill2.enabled = casting;
+            raidCastFill2.fillAmount = cast;
+        }
+        if (raidCastTrack2 != null && raidCastTrack2.enabled != casting) raidCastTrack2.enabled = casting;
+        if (raidCastName2 != null && raidCastName2.enabled != casting) raidCastName2.enabled = casting;
+    }
+
+    public void _RaidHealthAt(int slot, string words)
+    {
+        if (slot == 0) _RaidHealth(words);
+        else if (raidHealth2 != null) raidHealth2.text = words;
+    }
+
+    public void _RaidWordsAt(int slot, string title, Color colour, Sprite mark, string subtitle, string percent, int pipsLeft, int pips, string attack)
+    {
+        if (slot == 0)
+        {
+            _RaidWords(title, colour, mark, subtitle, percent, pipsLeft, pips, attack);
+            return;
+        }
+        if (raidName2 != null)
+        {
+            raidName2.text = title;
+            raidName2.color = colour;
+        }
+        if (raidMark2 != null)
+        {
+            if (mark != null) raidMark2.sprite = mark;
+            raidMark2.color = colour;
+        }
+        if (raidSubtitle2 != null) raidSubtitle2.text = subtitle;
+        if (raidPercent2 != null) raidPercent2.text = percent;
+        if (raidCastName2 != null) raidCastName2.text = attack;
+        if (raidPips2 == null) return;
+        for (int i = 0; i < raidPips2.Length; i++)
+        {
+            if (raidPips2[i] == null) continue;
+            bool shown = i < pips;
+            if (raidPips2[i].enabled != shown) raidPips2[i].enabled = shown;
+            if (shown) raidPips2[i].color = i < pipsLeft ? cream : new Color(0.27f, 0.24f, 0.3f, 1f);
+        }
+    }
+
+    /// <summary>One bar sits in the middle at its full size. Two sit side by side, each a little smaller, the first on the left.</summary>
+    private void PlaceRaid(GameObject bar, float x, float scale)
+    {
+        if (bar == null) return;
+        RectTransform r = bar.GetComponent<RectTransform>();
+        if (r == null) return;
+        r.anchoredPosition = new Vector2(x, -96f);
+        r.localScale = new Vector3(scale, scale, 1f);
+    }
+
     private void ShowRaid()
     {
-        bool on = raidNear || editPreview;
-        if (raidRoot != null && raidRoot.activeSelf != on) raidRoot.SetActive(on);
+        bool first = raidNear || editPreview;
+        bool second = raidNear2 && raidRoot2 != null;
+        bool on = first || second;
+        if (raidRoot != null && raidRoot.activeSelf != first) raidRoot.SetActive(first);
+        if (raidRoot2 != null && raidRoot2.activeSelf != second) raidRoot2.SetActive(second);
+        int placed = first && second ? 1 : 0;
+        if (placed != raidPlaced)
+        {
+            raidPlaced = placed;
+            // a bar is 1600 wide before its scale, on a display 1920 wide
+            if (placed == 1)
+            {
+                PlaceRaid(raidRoot, 212f, 0.46f);
+                PlaceRaid(raidRoot2, 972f, 0.46f);
+            }
+            else
+            {
+                PlaceRaid(raidRoot, 480f, 0.6f);
+                PlaceRaid(raidRoot2, 480f, 0.6f);
+            }
+        }
         // the raid grid shows in a raid encounter: in the proving ground, near the raid boss.
         // In VR's body-and-hands layout it is on the wrist instead.
         bool grid = on && partyOnDisplay;
@@ -261,7 +376,7 @@ public class EwHud : UdonSharpBehaviour
     /// <summary>Whether the raid grid is showing: near a raid boss. The wrist display asks.</summary>
     public bool _RaidNear()
     {
-        return raidNear;
+        return raidNear || raidNear2;
     }
 
     // ---- party and raid frames --------------------------------------------------------------

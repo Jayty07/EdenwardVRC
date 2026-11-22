@@ -410,6 +410,22 @@ public static partial class EwProvingGroundBuilder
             ui.dashPips = parts.dashPips;
             ui.sprintFill = parts.sprintFill;
             ui.raidRoot = parts.raidRoot;
+            if (parts.twin != null)
+            {
+                ui.raidRoot2 = parts.twin.raidRoot;
+                ui.raidName2 = parts.twin.raidName;
+                ui.raidSubtitle2 = parts.twin.raidSubtitle;
+                ui.raidFill2 = parts.twin.raidFill;
+                ui.raidLag2 = parts.twin.raidLag;
+                ui.raidCrest2 = parts.twin.raidCrest;
+                ui.raidCastTrack2 = parts.twin.raidCastTrack;
+                ui.raidCastFill2 = parts.twin.raidCastFill;
+                ui.raidCastName2 = parts.twin.raidCastName;
+                ui.raidPips2 = parts.twin.raidPips;
+                ui.raidPercent2 = parts.twin.raidPercent;
+                ui.raidMark2 = parts.twin.raidMark;
+                ui.raidHealth2 = parts.twin.raidHealth;
+            }
             ui.raidName = parts.raidName;
             ui.raidSubtitle = parts.raidSubtitle;
             ui.raidFill = parts.raidFill;
@@ -897,6 +913,7 @@ public static partial class EwProvingGroundBuilder
         public Text raidHealth;
         // the raid bar
         public GameObject raidRoot;
+        public HudParts twin;            // the parts of the second raid bar
         public Text raidName, raidSubtitle, raidCastName, raidPercent;
         public Image raidFill, raidLag, raidCrest, raidCastTrack, raidCastFill, raidMark;
         public Image[] raidPips = new Image[4];
@@ -1097,6 +1114,11 @@ public static partial class EwProvingGroundBuilder
         Transform t = Group("Bottom", rect, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(1920f, 1080f));
         Transform centre = messages;
         BuildRaidBar(raidLayer, font, white, lean, parts);
+        // a second bar for the second of two bosses fought together. It is put away until one is near
+        parts.twin = new HudParts();
+        BuildRaidBar(raidLayer, font, white, lean, parts.twin);
+        parts.twin.raidRoot.name = "RaidBarTwin";
+        parts.twin.raidRoot.SetActive(false);
 
         // health, with the last hit draining behind it
         Box("HealthFrame", v, lean, 570f, 911f, 452f, 36f, Ink);

@@ -55,6 +55,8 @@ public class EwDummy : UdonSharpBehaviour
     public int faction = 0;
     [Tooltip("A raid boss only (rank 5): the display, which shows its bar at the top of the screen while the player is near.")]
     public EwHud raidHud;
+    [Tooltip("A raid boss only: which of the display's two raid bars it fills. 0 the first; 1 for the second of two bosses fought together.")]
+    public int raidSlot = 0;
     [Tooltip("A raid boss only: within this many metres, or while it fights, its bar is on the screen.")]
     public float raidRange = 60f;
 
@@ -519,13 +521,13 @@ public class EwDummy : UdonSharpBehaviour
         if (near != raidNear)
         {
             raidNear = near;
-            raidHud._RaidShow(near);
+            raidHud._RaidShowAt(raidSlot, near);
             if (near) ShowPlate();
         }
         if (!near) return;
         float share = Mathf.Clamp01(health / maxHealth);
         float cast = casting && castSeconds > 0f ? Mathf.Clamp01(1f - (castEnd - Time.time) / castSeconds) : 0f;
-        raidHud._RaidBars(share, lagShown, StanceColour(), casting, cast);
+        raidHud._RaidBarsAt(raidSlot, share, lagShown, StanceColour(), casting, cast);
     }
 
     /// <summary>A boss's phase, from its health: the bar is marked in equal parts.</summary>
@@ -562,8 +564,8 @@ public class EwDummy : UdonSharpBehaviour
         if (healthNumbers != null) healthNumbers.text = numbers;
         if (raidHud != null && raidNear)
         {
-            raidHud._RaidHealth(numbers);
-            raidHud._RaidWords(title.ToUpper(), colour, markImage != null ? markImage.sprite : null, "PHASE " + Phase().ToString() + " OF " + phases.ToString(),
+            raidHud._RaidHealthAt(raidSlot, numbers);
+            raidHud._RaidWordsAt(raidSlot, title.ToUpper(), colour, markImage != null ? markImage.sprite : null, "PHASE " + Phase().ToString() + " OF " + phases.ToString(),
                 Mathf.CeilToInt(Mathf.Clamp01(health / maxHealth) * 100f).ToString() + "%", pipsLeft, armorPips, attackName);
         }
 

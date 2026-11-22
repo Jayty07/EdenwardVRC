@@ -525,8 +525,9 @@ public static partial class EwProvingGroundBuilder
             d.title = names[kind];
             d.body = go.transform.Find("Body");
             d.disposition = EwDummy.Hostile;
-            // built for a raid: the big bar at the top of the screen. Of the two custodians only Ledger has it; Lapse wears a boss's plate
-            d.rank = parties[kind] >= 10 && kind != EwEnemyTable.LAPSE ? 5 : ranks[kind];
+            // built for a raid: the big bar at the top of the screen. Of the two custodians Ledger fills the first bar and Lapse the second
+            d.rank = parties[kind] >= 10 ? 5 : ranks[kind];
+            d.raidSlot = kind == EwEnemyTable.LAPSE ? 1 : 0;
             d.level = levels[kind];
             d.maxHealth = healths[kind];
             d.armor = armors[kind];

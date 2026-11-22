@@ -214,6 +214,8 @@ public static class EwTuning
     public const float RECONCILE_GAP = 0.05f;
     // The custodians: metres between them within which they collide
     public const float COLLISION_RANGE = 15f;
+    // Two bosses fought together: metres from its own dais that each follows its target. The Pattern Store's daises are 64 m apart so the two can meet only in the middle
+    public const float TWIN_TETHER = 30f;
     // Seconds into a fight before the first Unlink. After that the attack's own cooldown sets the pace
     public const float BANISH_FIRST = 40f;
     // Shredded: share more that the next sunder attack deals to a player for each stack they carry

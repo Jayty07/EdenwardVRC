@@ -138,6 +138,7 @@ public class EwEnemies : UdonSharpBehaviour
     private bool[] landed;            // n x MaxShapes
     private Vector3[] shapeAt;        // n x MaxShapes
     private int[] shownCast;          // the cast whose name is on the plate
+    private int[] twin;               // for one of two bosses fought together: the other. -1 for everything else
     // the marks: the circles of a cast that follow players (spread and stack), and the cast that hits everyone.
     // One such cast is drawn at a time
     private int markOf = -1;          // the enemy whose cast it is, -1 for none
@@ -323,6 +324,17 @@ public class EwEnemies : UdonSharpBehaviour
             shownState[i] = -1;
             nextThink[i] = EwTuning.ENEMY_THINK * i / n;        // staggered, so no one frame carries every enemy's thinking
         }
+        // twins: two bosses built for a group in one pack. They join a fight together and keep one clock
+        twin = new int[n];
+        for (int i = 0; i < n; i++)
+        {
+            twin[i] = -1;
+            if (tRank[kinds[i]] != EwEnemyTable.RANK_BOSS || tParty[kinds[i]] < 2) continue;
+            for (int j = 0; j < n; j++)
+            {
+                if (j != i && packs[j] == packs[i] && tRank[kinds[j]] == EwEnemyTable.RANK_BOSS && tParty[kinds[j]] > 1) twin[i] = j;
+            }
+        }
         for (int i = 0; i < n && meterBoss < 0; i++)
         {
             int first = tAttackStart[kinds[i]];
@@ -488,6 +500,13 @@ public class EwEnemies : UdonSharpBehaviour
                 dirty = true;
             }
         }
+        if (twin[i] >= 0)
+        {
+            // one twin never fights without the other
+            if (state[twin[i]] == EwNet.IDLE) Engage(twin[i], t, now);
+            // the second of two twins keeps the first one's time: it starts what the first starts, in the same moment
+            if (twin[i] < i && state[twin[i]] == EwNet.COMBAT) return;
+        }
         if (now < pauseUntil || now < nextAttack[i] || IsExposed(i, ms)) return;
         if (copyCount > 0)
         {
@@ -511,7 +530,7 @@ public class EwEnemies : UdonSharpBehaviour
             }
         }
         int pick = PickAttack(i, t, now);
-        if (pick >= 0) StartCast(i, pick, t, now, ms);
+        if (pick >= 0) Begin(i, pick, t, now, ms);
     }
 
     /// <summary>The nearest player this enemy notices: standing, not hidden, within its notice range. -1 for none.</summary>
@@ -566,6 +585,12 @@ public class EwEnemies : UdonSharpBehaviour
             state[j] = EwNet.COMBAT;
             fightStart[j] = now;
             nextAttack[j] = now + 0.8f + Random.value * 0.8f;        // they do not all start on the same beat
+            if (twin[j] >= 0)
+            {
+                // twins do: they think in the same frame from here on, and their first attack comes together
+                nextAttack[j] = now + 1.5f;
+                nextThink[j] = now + EwTuning.ENEMY_THINK;
+            }
             enrage[j] = 0;
             exposed[j] = 0;
             group[j] = LeastOf(j);
@@ -780,7 +805,8 @@ public class EwEnemies : UdonSharpBehaviour
             for (int j = 0; j < n; j++)
             {
                 if (j == i || packs[j] != packs[i] || state[j] != EwNet.COMBAT || tRank[kinds[j]] != EwEnemyTable.RANK_BOSS) continue;
-                if (share - (full[j] > 0f ? health[j] / full[j] : 0f) > EwTuning.RECONCILE_GAP) uneven = true;
+                // either way round: the two keep one clock, and Begin gives the cast to the fuller of them
+                if (Mathf.Abs(share - (full[j] > 0f ? health[j] / full[j] : 0f)) > EwTuning.RECONCILE_GAP) uneven = true;
                 if (Flat(pos[i], pos[j]) <= EwTuning.COLLISION_RANGE) near = true;
             }
             if ((aFlags[row] & EwEnemyTable.FLAG_UNEVEN) != 0 && !uneven) return false;
@@ -819,6 +845,41 @@ public class EwEnemies : UdonSharpBehaviour
     private int LeastOf(int i)
     {
         return Mathf.Clamp(tLeast[kinds[i]], 1, 63);
+    }
+
+    /// <summary>
+    /// An enemy starts an attack it has picked. For the first of two twins, the second starts the
+    /// same attack in the same moment, at its own target, so the pair's mechanics always come
+    /// together. An attack for the fuller twin alone goes to whichever of them that is, and the
+    /// other waits it out.
+    /// </summary>
+    private void Begin(int i, int k, int t, float now, int ms)
+    {
+        int row = tAttackStart[kinds[i]] + k;
+        int j = twin[i];
+        bool pair = j >= 0 && state[j] == EwNet.COMBAT;
+        bool one = pair && (aFlags[row] & EwEnemyTable.FLAG_UNEVEN) != 0;
+        bool mine = !one || Share(i) > Share(j);
+        if (mine)
+        {
+            StartCast(i, k, t, now, ms);
+        }
+        else
+        {
+            attackReady[i * MaxAttacks + k] = now + aCooldown[row];
+            nextAttack[i] = now + aCast[row] + aRecover[row];
+        }
+        if (!pair || (one && mine)) return;
+        if (cast[j] != 0 || IsExposed(j, ms) || k >= tAttackCount[kinds[j]]) return;
+        int other = PickTarget(j, now);
+        if (other < 0) return;
+        target[j] = other;
+        StartCast(j, k, other, now, ms);
+    }
+
+    private float Share(int i)
+    {
+        return full[i] > 0f ? health[i] / full[i] : 0f;
     }
 
     /// <summary>Seconds into a boss's fight before its soft enrage starts: its own number, or ENRAGE_AFTER.</summary>
@@ -1199,6 +1260,10 @@ public class EwEnemies : UdonSharpBehaviour
             if (state[i] == EwNet.DEAD) respawnAt[i] = reserve[i] ? Never : now + EwTuning.ENEMY_RESPAWN_MIN;
             if (state[i] == EwNet.COMBAT && target[i] >= 0) AddThreat(i, target[i], 100f);
         }
+        for (int i = 0; i < n; i++)
+        {
+            if (twin[i] >= 0 && twin[i] < i) nextThink[i] = nextThink[twin[i]];       // twins think in the same frame
+        }
         everyoneAt = -10f;
         urgent = true;
         Debug.Log("[EwEnemies] This client now runs the enemies.");
@@ -1250,7 +1315,22 @@ public class EwEnemies : UdonSharpBehaviour
         if (IsExposed(i, ms)) return;                 // a broken enemy stands where it is
         VRCPlayerApi player = target[i] >= 0 ? VRCPlayerApi.GetPlayerById(target[i]) : null;
         if (!Utilities.IsValid(player)) return;
-        Walk(i, player.GetPosition(), speed, tReach[kinds[i]], dt);
+        Vector3 to = player.GetPosition();
+        float stop = tReach[kinds[i]];
+        if (twin[i] >= 0)
+        {
+            // a twin keeps to its own side: it follows its target no further than TWIN_TETHER from its dais.
+            // The two can then only meet in the middle of the hall
+            Vector3 off = to - home[i];
+            off.y = 0f;
+            float far = off.magnitude;
+            if (far > EwTuning.TWIN_TETHER)
+            {
+                to = home[i] + off * (EwTuning.TWIN_TETHER / far);
+                stop = 0f;
+            }
+        }
+        Walk(i, to, speed, stop, dt);
     }
 
     /// <summary>Turns toward a point and, if it can move, walks until it is within `stop` metres of it.</summary>
