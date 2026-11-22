@@ -37,7 +37,7 @@ public static partial class EwProvingGroundBuilder
     private const float Grid = 2f;                 // metres between the ground's vertices
     private const int CellsX0 = -16;               // the field runs from x = -32 ...
     private const int CellsX1 = 16;                // ... to x = 32
-    private const int CellsZ0 = -125;              // and from z = -250, beyond the Harvester's arena at the far end of the Warden yard ...
+    private const int CellsZ0 = -95;               // and from z = -190, past the Granary's gate at the far end of the Warden yard ...
     private const int CellsZ1 = 20;                // ... to z = 40
 
     private const float ProjectorHeight = 20f;     // how far above a telegraph its projector hangs
@@ -521,7 +521,7 @@ public static partial class EwProvingGroundBuilder
 
         EditorSceneManager.MarkSceneDirty(root.scene);
         Selection.activeGameObject = root;
-        Debug.Log("[Edenward] Proving ground built: a 64 m by 290 m field in 8 m tiles, " + count + " telegraph projectors (" + SmallCount + " small, " + LaneCount + " lanes, " + LargeCount
+        Debug.Log("[Edenward] Proving ground built: a 64 m by 230 m field in 8 m tiles, " + count + " telegraph projectors (" + SmallCount + " small, " + LaneCount + " lanes, " + LargeCount
             + " large), the dummies, the Warden yard with ten enemies, two placeholder revolvers, the main arm switch, the drawn display and 32 floating numbers. " + added + " Press Play: the left mouse button fires Quick Draw.");
     }
 

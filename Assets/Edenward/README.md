@@ -51,6 +51,7 @@
 | `Scripts/Data/EwAbilityTable.cs` | The ability table. Generated from `Data/abilities.csv`: do not edit by hand |
 | `Scripts/Data/EwTuning.cs` | Tuning numbers that belong to no single ability. Generated from `Data/tuning.csv` |
 | `Scripts/Core/EwCombatMath.cs` | The size of a hit: weapon damage, Power, Armor, Tempo and Flow, from sections 10 and 12 |
+| `Scripts/Combat/EwTeleporter.cs` | A doorway that carries a player to another place: the Granary gate and the way back |
 | `Scripts/Combat/EwTelegraphs.cs` | The telegraph pool: 80 projectors that are handed out and taken back |
 | `Scripts/Combat/EwCombat.cs` | The combat manager: input, the action set, casting, hits, the player's bars and the combat meter |
 | `Scripts/Combat/EwDummy.cs` | A training dummy: counts damage, attacks with a telegraph, can be interrupted, or is an ally to heal. With `Net` set it is the view of one real enemy |
@@ -204,7 +205,7 @@ Then build the prototype again from the menu. The tools need Python 3 with numpy
 The Gunslinger against training dummies, on a grey-box field, with abilities on both arms and telegraphs in the game's PlayStation-era style. The dummies are local to each player: a second player sees dummies of their own. The enemies that everyone sees the same are in the Warden yard, in Test 6.
 
 1. Open a new test scene with the VRCWorld prefab at the origin, apart from the cinematic's scene, since both builders put their object at the origin.
-2. Choose **Edenward > Build proving ground**. It makes `EwProvingGround`: a low-poly field 64 m wide and 290 m long, drawn in 8 m tiles, 80 telegraph projectors, the dummies, the Warden yard, the drawn display, 32 floating numbers and the combat manager. The materials and the ground's mesh go to `Assets/Edenward/Generated/ProvingGround`. The menu item also sets how Unity imports the twelve tiles and the interface's pictures in `Assets/Edenward/Art/UI`.
+2. Choose **Edenward > Build proving ground**. It makes `EwProvingGround`: a low-poly field 64 m wide and 230 m long, the Granary beyond it, drawn in 8 m tiles, 80 telegraph projectors, the dummies, the Warden yard, the drawn display, 32 floating numbers and the combat manager. The materials and the ground's mesh go to `Assets/Edenward/Generated/ProvingGround`. The menu item also sets how Unity imports the twelve tiles and the interface's pictures in `Assets/Edenward/Art/UI`.
 3. Press Play. You stand on the flat west side of the field. The east side rolls, and along the north runs a slope of exactly 45 degrees. A second and a half after the start, movement becomes 50% faster than VRChat's own: 3 m a second walking, 6 running and 3 sideways, and jumps go twice as high. `MOVE_SPEED` and `JUMP_HEIGHT` in `Data/tuning.csv` set the two factors.
 
 **Sprint.** Move forward, within 45 degrees of where you face, for 1 second and you sprint by yourself, 40% faster than running. Out of combat sprint is unlimited. In combat it drains the sprint bar, the thin cream bar beside the dash charges: a full bar holds 6 seconds of sprint and fills again in 3 when you stop. A bar that runs dry turns red and sprint waits until it is a quarter full. The first line of the meter panel reads your ground speed and says SPRINT while you sprint, and the Console logs each time sprint starts or stops. Holding a shot ends a sprint. The numbers are `SPRINT_SPEED`, `SPRINT_DELAY`, `SPRINT_ANGLE`, `SPRINT_SECONDS`, `SPRINT_REFILL` and `SPRINT_RESUME` in `Data/tuning.csv`. The owner set the 1 second on 18 November 2026; the Fleet origin will shorten it by 1, so a Fleet player sprints at once.
@@ -492,7 +493,11 @@ South of the dummies the field now runs on, flat, for 120 m. Walk south from the
 
 ## Test 7: the Harvester, a raid boss (code drop 33)
 
-Past the Groundskeeper, at the far end of the field (205 m south of the dummies), stands **The Harvester**: Longacre's world boss from the bestiary, built for a raid of 12 to 20. Its arena is a round garden 60 m across inside a hedge, with a gate on the north side, a dais where it stands, a bay for each of its six reserve machines, and an outpost of its own 8 m outside the gate. The hedge is for the eye only: players can walk through it, and the boss's 45 m leash ends a fight carried outside. It is here to push everything at once: the most telegraphs, the most enemies and the most network traffic the proving ground can ask for. Its big bar shows at the top of the screen.
+Past the Groundskeeper, at the far end of the yard, stands the **Granary gate**. Walk into its lit doorway, or use it, and you arrive in the **Granary**, the arena of **The Harvester**: Longacre's world boss from the bestiary, built for a raid of 12 to 20. A doorway behind you leads back, and an outpost beside it is where the fallen return. The Harvester waits in the middle and does nothing until someone comes within 20 m, so a raid can gather at the way in.
+
+**The Granary.** A raid boss's arena is built around its boss. The Harvester is a harvesting machine, so its arena is the inside of a colossal grain silo: a round threshing floor 64 m across, striped like a furrowed field, inside a stone foot and a ribbed drum that narrow to a roof with an open eye. Every piece answers one of its attacks: six machine bays in the wall for Deploy, with a reserve machine waiting in each; eight vent stacks for Exhaust Vent; stacked bales for Bale; four seed hoppers with chutes and heaps of grain for Scatter Seed; a repair gantry on the south wall for Rebuild; and the great reel under the roof for the lanes. It stands 250 m beyond the field and is reached only through the gate.
+
+How it is built matters for speed. Telegraphs are drawn only on the floor, which is laid in 8 m tiles, and on the few flat pieces that lie on it. The wall you see takes no telegraphs; an unseen copy of it keeps players in. No prop has a collider, so players can walk through the bales and vents, and enemies stand on the floor alone. It is here to push everything at once: the most telegraphs, the most enemies and the most network traffic the proving ground can ask for. The Harvester's big bar shows at the top of the screen.
 
 **How it scales.** It is built for 12 to 20 players, and is never sized for fewer than 12: 490,000 health and three armor pips against anything up to twelve players, then 80% of 50,000 more for each further player within 40 m when the fight starts, so 810,000 for 20. The `least` column of `Data/enemies.csv` sets the 12. Its soft enrage starts 8 minutes in.
 
@@ -507,7 +512,8 @@ Past the Groundskeeper, at the far end of the field (205 m south of the dummies)
 2. The sign at the gate: with 17 enemies the master now sends more than before. Please send me its KB a second during phase 2.
 3. Alone you cannot win, and are not meant to: Rebuild needs four interrupts, and Bale's hit is 3 shots for each of twelve players with nobody to share it, so it downs you. To watch every mechanic alone, set `least` to 1 for a test and bake. Scatter Seed follows you and is 2.5 shots. With a second client, check that each circle follows its player on both screens and that standing together doubles Scatter Seed and halves Bale.
 4. `Shredded x1`, `x2`, `x3` in the messages as Reap hits you.
-5. A downed player returns at the nearest outpost, which here is the one outside the arena's gate.
+5. A downed player returns at the nearest outpost, which here is the one inside the Granary, by the way in.
+6. The Granary itself: whether the wall holds you in, whether the doorways carry you both ways, and how the silo reads from the floor.
 
 Nothing here is balanced: the numbers are first guesses, and the fight has never been run.
 
