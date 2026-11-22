@@ -156,6 +156,10 @@ public static class EwTuning
     public const float VANGUARD_COMBO_FINISH = 1.8f;
     // Desktop: extra Momentum when the third swing of the combo hits
     public const float VANGUARD_COMBO_MOMENTUM = 6f;
+    // The Shade's stance: its chance to dodge a hit outright. WildStar's Stalker gained 20% Deflect in its tank stance
+    public const float SHADE_DODGE = 0.2f;
+    // The Shade's stance: chance added after each hit taken and lost again at the next dodge. Up to five. It evens out a dodge tank's luck
+    public const float SHADE_DODGE_STREAK = 0.1f;
     // Desktop: seconds after a claw hit in which the next one carries on the Shade's five-hit combo
     public const float SHADE_COMBO_WINDOW = 0.9f;
     // Desktop: each claw hit of the combo after the first deals this much more than the one before

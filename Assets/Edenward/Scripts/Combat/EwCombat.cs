@@ -332,6 +332,8 @@ public class EwCombat : UdonSharpBehaviour
     private bool echoHeals;                   // the next echo heals, and lands this many times
     private int echoPulses = 1;
     private int hasteAb;                      // the party haste last used, for the Effects page
+    private int dodgeStreak;                  // the Shade: hits taken in its stance since it last dodged one
+    private bool sureHit;                     // the hit being taken cannot be dodged or deflected
     private int comboStep;                    // desktop: the Shade's five-hit claw combo, and when its last hit landed
     private float comboAt = -10f;
     private float[] castSize;                 // how much a cast's line was amplified: its length, then its width, cast by cast
@@ -2236,11 +2238,45 @@ public class EwCombat : UdonSharpBehaviour
         return false;
     }
 
+    /// <summary>
+    /// The Shade's chance to dodge a hit outright: it tanks by not being hit. Its stance gives
+    /// SHADE_DODGE, and SHADE_DODGE_STREAK more for each hit taken since the last dodge, so a run
+    /// of bad luck ends itself. Evasion adds its own share for its few seconds. Tiers and Support
+    /// Power raise both as they raise a guard. Never more than 90%.
+    /// </summary>
+    private float DodgeChance()
+    {
+        if (playerClass != EwClassData.SHADE) return 0f;
+        float chance = 0f;
+        if (stance) chance += 1f - GuardLets(stanceAb, EwTuning.SHADE_DODGE + dodgeStreak * EwTuning.SHADE_DODGE_STREAK);
+        if (now < guardUntil && guardAb == EwAbilityTable.EVASION) chance += 1f - GuardLets(guardAb, guardCut);
+        return Mathf.Min(chance, 0.9f);
+    }
+
+    /// <summary>A hit that nothing avoids: the end of a full Erasure meter.</summary>
+    public void _EnemyHitSure(float raw, int attackerLevel, string attacker, Vector3 from)
+    {
+        if (!ready) return;
+        sureHit = true;
+        TakeHit(raw, attackerLevel, attacker, from);
+        sureHit = false;
+    }
+
     private void TakeHit(float raw, int attackerLevel, string attacker, Vector3 from)
     {
         if (downed) return;
+        float dodge = sureHit ? 0f : DodgeChance();
+        if (dodge > 0f && Random.value < dodge)
+        {
+            dodgeStreak = 0;
+            InCombat();
+            lastHitTakenAt = now;
+            Say(attacker + " missed: dodged");
+            if (ui != null) ui._Word(Feet() + Vector3.up * 1.4f, "DODGE", false);
+            return;
+        }
         // Deflect, on the grid: the hit misses
-        float deflect = gridDeflect;
+        float deflect = sureHit ? 0f : gridDeflect;
         if (Has(EwGridData.IRON_WILL) && health < maxHealth * 0.3f) deflect *= 2f;
         if (deflect > 0f && Random.value * 100f < deflect)
         {
@@ -2253,8 +2289,10 @@ public class EwCombat : UdonSharpBehaviour
         float dealt = EwCombatMath.AfterArmor(raw, armor, attackerLevel);
         // the Vanguard's raised blade turns a hit from the front
         if (playerClass == 1 && vanguard != null) dealt *= vanguard._GuardFactor(from);
-        if (stance) dealt *= GuardLets(stanceAb, 1f - EwTuning.STANCE_TAKEN);          // a tank stance
-        if (now < guardUntil) dealt *= GuardLets(guardAb, guardCut);                    // a guard ability
+        bool shade = playerClass == EwClassData.SHADE;
+        if (stance && !shade) dealt *= GuardLets(stanceAb, 1f - EwTuning.STANCE_TAKEN);                          // a tank stance. The Shade's dodges instead
+        if (now < guardUntil && !(shade && guardAb == EwAbilityTable.EVASION)) dealt *= GuardLets(guardAb, guardCut);     // a guard ability. Evasion dodges instead
+        if (shade && stance && dodgeStreak < 5) dodgeStreak += 1;                       // each hit the Shade takes makes the next dodge likelier
         if (playerClass == 1 && now < braceUntil)
         {
             // Brace: less from every side, and each hit taken builds Momentum
@@ -2908,11 +2946,13 @@ public class EwCombat : UdonSharpBehaviour
             n = Effect(n, names, words, left, harmful, source, "BURNED OUT", "No party haste can reach you until it wears off.", burnedOutUntil - now, true, hasteAb);
 
         if (now < guardUntil && guardAb > 0)
-            n = Effect(n, names, words, left, harmful, source, abName[guardAb].ToUpper(), Mathf.RoundToInt((1f - GuardLets(guardAb, guardCut)) * 100f).ToString() + "% less damage from everything.", guardUntil - now, false, guardAb);
+            n = Effect(n, names, words, left, harmful, source, abName[guardAb].ToUpper(), Mathf.RoundToInt((1f - GuardLets(guardAb, guardCut)) * 100f).ToString() + (playerClass == EwClassData.SHADE && guardAb == EwAbilityTable.EVASION ? "% chance to dodge every hit." : "% less damage from everything."), guardUntil - now, false, guardAb);
         if (playerClass == 1 && now < braceUntil)
             n = Effect(n, names, words, left, harmful, source, "BRACE", Mathf.RoundToInt((1f - GuardLets(EwAbilityTable.BRACE, 1f - EwTuning.BRACE_CUT)) * 100f).ToString() + "% less damage from every side. Each hit taken builds Momentum.", braceUntil - now, false, EwAbilityTable.BRACE);
         if (stance && stanceAb > 0)
-            n = Effect(n, names, words, left, harmful, source, abName[stanceAb].ToUpper(), "The tank stance: " + Mathf.RoundToInt((1f - GuardLets(stanceAb, 1f - EwTuning.STANCE_TAKEN)) * 100f).ToString() + "% less damage taken, 10% less dealt.", -1f, false, stanceAb);
+            n = Effect(n, names, words, left, harmful, source, abName[stanceAb].ToUpper(), playerClass == EwClassData.SHADE
+                ? "The dodge stance: " + Mathf.RoundToInt(DodgeChance() * 100f).ToString() + "% chance to dodge a hit, more after each hit taken, 10% less dealt."
+                : "The tank stance: " + Mathf.RoundToInt((1f - GuardLets(stanceAb, 1f - EwTuning.STANCE_TAKEN)) * 100f).ToString() + "% less damage taken, 10% less dealt.", -1f, false, stanceAb);
         if (playerClass == EwClassData.TINKERER)
         {
             n = Effect(n, names, words, left, harmful, source, "SPARK DRONE", Mathf.RoundToInt(EwTuning.DRONE_DAMAGE * 100f).ToString() + "% more damage while it flies with you.", -1f, false, 0);

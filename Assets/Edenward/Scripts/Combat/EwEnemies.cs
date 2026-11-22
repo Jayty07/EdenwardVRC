@@ -1731,7 +1731,7 @@ public class EwEnemies : UdonSharpBehaviour
                 if (!down && (below || Flat(feet, home[meterBoss]) <= EwTuning.RAID_LEASH + 15f))
                 {
                     combat._Say("Erasure complete: your pattern is gone");
-                    combat._EnemyHit(10000000f, tLevel[kinds[meterBoss]], "Erasure", home[meterBoss]);
+                    combat._EnemyHitSure(10000000f, tLevel[kinds[meterBoss]], "Erasure", home[meterBoss]);
                 }
             }
             if (mine)
