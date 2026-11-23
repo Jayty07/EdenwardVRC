@@ -216,6 +216,7 @@ LOOT_ROWS = _table('loot.csv')
 TUNING = _tuning()
 MAKERS = len(MAKER_ROWS)
 KINDS = len(ITEM_ROWS) // MAKERS
+MAKER_SPAN = 16
 AUGMENTS = len(_table('augments.csv'))
 WEAPON_KINDS = 6
 KIND_CORE, KIND_PLATING, KIND_MODULE, KIND_ENERGY, KIND_SEGMENTED = 6, 7, 8, 9, 10
@@ -226,15 +227,15 @@ M64 = (1 << 64) - 1
 
 
 def item_id(kind, maker):
-    return 1 + kind * MAKERS + maker
+    return 1 + kind * MAKER_SPAN + maker
 
 
 def item_kind(i):
-    return (i - 1) // MAKERS
+    return (i - 1) // MAKER_SPAN
 
 
 def item_maker(i):
-    return (i - 1) % MAKERS
+    return (i - 1) % MAKER_SPAN
 
 
 def tray_of_kind(kind):
@@ -348,7 +349,7 @@ def item_name(i, level, rarity, roll):
     for k in range(4):
         if st[ST_PRECISION + k] > most:
             most, top = st[ST_PRECISION + k], k
-    model = ITEM_ROWS[i - 1]['name']
+    model = ITEM_ROWS[item_kind(i) * MAKERS + item_maker(i)]['name']
     if top < 0:
         return model
     own = MAKER_ROWS[item_maker(i)]['stat']
@@ -378,7 +379,7 @@ def loot_seed(seed, enemy, player, draw):
     return rng_step(rng_step(rng_step(s)))
 
 
-def loot_roll(seed, enemy, player, draw, rank, level, cls):
+def loot_roll(seed, enemy, player, draw, rank, level, cls, set_maker=-1):
     res = [0, level, 0, 0]
     row = LOOT_ROWS[rank]
     s = loot_seed(seed, enemy, player, draw)
@@ -415,6 +416,8 @@ def loot_roll(seed, enemy, player, draw, rank, level, cls):
     s = rng_step(s)
     drops = [m for m in range(MAKERS) if MAKER_ROWS[m]['drops'].strip() == 'yes']
     maker = drops[rng_take(s, len(drops))]
+    if 0 <= set_maker < MAKERS and draw == 0:
+        maker, rarity = set_maker, 3
     s = rng_step(s)
     res[0], res[2], res[3] = item_id(kind, maker), rarity, rng_take(s, 65536)
     return res
@@ -432,7 +435,7 @@ def item_checks():
     # and a level 10 Rare shield holds 198
     assert abs(item_stats(item_id(KIND_ENERGY, 3), 10, 2, 1)[ST_SHIELD] - 198.0) < 1e-9
     assert [item_budget(k, 6, 2) for k in (0, KIND_CORE, KIND_PLATING, KIND_MODULE, KIND_ENERGY)] == [15, 15, 11, 8, 0]
-    for i in range(1, len(ITEM_ROWS) + 1):
+    for i in [int(r['id']) for r in ITEM_ROWS]:
         maker = MAKER_ROWS[item_maker(i)]
         kind = item_kind(i)
         for level in (1, 6, 17, 30):
@@ -480,7 +483,13 @@ def item_checks():
                 weapons += 1
                 own += kind == 2
         assert abs(drops[rank] / N - int(LOOT_ROWS[rank]['chance']) / 100.0) < 0.012, (rank, drops[rank] / N)
-    assert max(makers) < min(m for m in makers[:6]) * 1.08 and makers[6] == 0, makers
+    assert max(makers) < min(m for m in makers[:6]) * 1.08 and makers[6] == 0 and makers[7] == 0, makers
+    # a raid's own set: the first roll is an Epic from it, and the second is the ordinary table's
+    deep = [k for k in range(MAKERS) if MAKER_ROWS[k]['key'] == 'deep'][0]
+    for n in range(500):
+        one = loot_roll(77 + n, 17, 3, 0, 5, 30, 1, deep)
+        two = loot_roll(77 + n, 17, 3, 1, 5, 30, 1, deep)
+        assert item_maker(one[0]) == deep and one[2] == 3 and item_maker(two[0]) != deep, (one, two)
     assert abs(own / weapons - (0.6 + 0.4 / 6)) < 0.02, own / weapons
     return counts, drops, N
 

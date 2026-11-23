@@ -57,6 +57,8 @@ Columns of enemies.csv (design document, section 15):
                for a group: it never changes with the players who are there. More than 1 (a rare creature, a
                world boss, a raid boss): each player beyond the first adds BOSS_HEALTH_PER_PLAYER of its
                health and one armor pip, up to its own pips
+  loot         empty, or a manufacturer's key: the kind's first drop is then an Epic item from that manufacturer,
+               which is how a raid boss gives its raid's own set
   least        empty for 1, or the fewest players it is ever sized for: a raid boss with 12 here has, against
                fewer than twelve, the health and armor pips it has against twelve
   health       empty for the rank's health, or the row's own multiple of a standard enemy's
@@ -531,6 +533,12 @@ def enemies():
                'The fewest players it is ever sized for. A raid boss with 12 here meets one player with the health and armor pips it has for twelve.')
     L += array('float', 'Enrage', [f(r['enrage']) if r['enrage'].strip() else '0f' for r in rows],
                "Seconds into a boss's fight before its soft enrage starts. 0 for ENRAGE_AFTER.")
+    makers = [m['key'] for m in csv.DictReader(open(os.path.join(DATA, 'manufacturers.csv'), newline='', encoding='utf-8'))]
+    for r in rows:
+        if r.get('loot', '').strip() and r['loot'].strip() not in makers:
+            fail('enemies.csv (%s): loot must be empty or a manufacturer\'s key from manufacturers.csv.' % r['key'])
+    L += array('int', 'LootSet', [str(makers.index(r['loot'].strip())) if r.get('loot', '').strip() else '-1' for r in rows],
+               "The manufacturer whose Epic item is its first drop: a raid's own set. -1 for the ordinary loot table.")
     L += array('float', 'Armor', [f(r['armor']) for r in rows], 'Its Armor.')
     L += array('float', 'Speed', [f(r['speed']) for r in rows], 'Metres a second. 0 for one that stands still.')
     L += array('float', 'Radius', [f(r['radius']) for r in rows], 'Metres from its centre that count as its body in a hit test.')

@@ -82,6 +82,7 @@ public class EwEnemies : UdonSharpBehaviour
     private string[] tName;
     private int[] tRank;
     private int[] tLevel;
+    private int[] tLootSet;
     private float[] tHealth;
     private float[] tSpeed;
     private float[] tNotice;
@@ -225,6 +226,7 @@ public class EwEnemies : UdonSharpBehaviour
         tPips = EwEnemyTable.Pips();
         tPhases = EwEnemyTable.Phases();
         tParty = EwEnemyTable.Party();
+        tLootSet = EwEnemyTable.LootSet();
         tLeast = EwEnemyTable.Least();
         tEnrage = EwEnemyTable.Enrage();
         tAttackStart = EwEnemyTable.AttackStart();
@@ -1593,7 +1595,7 @@ public class EwEnemies : UdonSharpBehaviour
             if (st == EwNet.DEAD && shownState[i] >= 0 && shownState[i] != EwNet.RESET && health[i] <= 0f && inventory != null)
             {
                 bool near = combat._InFight() && (combat._Feet() - pos[i]).sqrMagnitude < EwTuning.LOOT_RANGE * EwTuning.LOOT_RANGE;
-                if (tagged[i] || near) inventory._Fallen(i, EwLoot.Rank(tRank[kinds[i]], tParty[kinds[i]]), tLevel[kinds[i]], grounded[i], lootSeed);
+                if (tagged[i] || near) inventory._Fallen(i, EwLoot.Rank(tRank[kinds[i]], tParty[kinds[i]]), tLevel[kinds[i]], grounded[i], lootSeed, tLootSet[kinds[i]]);
             }
             if (st == EwNet.DEAD || st == EwNet.IDLE) tagged[i] = false;
             // a defeated enemy is put away; one walking back is there to see but cannot be hit

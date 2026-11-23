@@ -153,3 +153,8 @@ LOOT_PICKUP,1.6,Metres from a loot beam at which it is picked up
 LOOT_SECONDS,120,A loot beam lasts this long and is then collected for its owner
 SELL_BASE,5,An item sells for this plus SELL_PER_LEVEL for each item level, times its rarity's price step
 SELL_PER_LEVEL,2,Shards each item level adds to an item's price
+SET_CHECKSUM,4,Deep Pattern with two worn: percent of Precision and of Tempo while the shield holds anything
+SET_REDUNDANCY,10,Deep Pattern with four worn: percent of Guard below SET_REDUNDANCY_HEALTH
+SET_REDUNDANCY_HEALTH,0.35,The share of health under which Redundancy works
+SET_OVERCLOCK,8,Deep Pattern with six worn: points of Power once a fight has run SET_OVERCLOCK_SECONDS
+SET_OVERCLOCK_SECONDS,20,Seconds into a fight at which Overclock starts

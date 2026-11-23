@@ -86,24 +86,25 @@ public static class EwItem
         };
     }
 
+    /// <summary>Whether an id names an item: a kind and a manufacturer that both exist.</summary>
     public static bool Valid(int id)
     {
-        return id >= 1 && id <= EwItemTable.ITEMS;
+        return id >= 1 && Kind(id) < EwItemTable.KINDS && Maker(id) < EwItemTable.MAKERS;
     }
 
     public static int Id(int kind, int maker)
     {
-        return 1 + kind * EwItemTable.MAKERS + maker;
+        return 1 + kind * EwItemTable.MAKER_SPAN + maker;
     }
 
     public static int Kind(int id)
     {
-        return (id - 1) / EwItemTable.MAKERS;
+        return (id - 1) / EwItemTable.MAKER_SPAN;
     }
 
     public static int Maker(int id)
     {
-        return (id - 1) % EwItemTable.MAKERS;
+        return (id - 1) % EwItemTable.MAKER_SPAN;
     }
 
     public static bool IsWeapon(int id)
@@ -274,7 +275,7 @@ public static class EwItem
     public static string Name(int id, int level, int rarity, int roll)
     {
         if (!Valid(id)) return "";
-        string model = EwItemTable.ModelName()[id - 1];
+        string model = EwItemTable.ModelName()[Kind(id) * EwItemTable.MAKERS + Maker(id)];
         float[] st = Stats(id, level, rarity, roll);
         int top = TopSecondary(st);
         if (top < 0) return model;

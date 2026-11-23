@@ -287,6 +287,19 @@ public class EwInventory : UdonSharpBehaviour
         houseOn[EwItemTable.TIDEWRIGHT] = houseCount[EwItemTable.TIDEWRIGHT] > 0 && full;
         houseOn[EwItemTable.INITIATIVE] = houseCount[EwItemTable.INITIATIVE] > 0 && stacks > 0;
         houseOn[EwItemTable.MAGPIE] = houseCount[EwItemTable.MAGPIE] > 0;
+        // Deep Pattern, the Deep Lattice's own set, works by how many are worn: two, four and six
+        int deep = houseCount[EwItemTable.DEEP];
+        bool checksum = deep >= 2 && capacity > 0f && !empty;
+        bool redundancy = deep >= 4 && share < EwTuning.SET_REDUNDANCY_HEALTH;
+        bool overclock = deep >= 6 && combat._FightSeconds() >= EwTuning.SET_OVERCLOCK_SECONDS;
+        houseOn[EwItemTable.DEEP] = checksum || redundancy || overclock;
+        if (checksum)
+        {
+            precision += EwTuning.SET_CHECKSUM;
+            tempo += EwTuning.SET_CHECKSUM;
+        }
+        if (redundancy) guard += EwTuning.SET_REDUNDANCY;
+        if (overclock) gearPower += EwTuning.SET_OVERCLOCK;
         if (houseOn[EwItemTable.HALLOWELL]) precision += EwTuning.HOUSE_STEP * houseCount[EwItemTable.HALLOWELL];
         if (houseOn[EwItemTable.KESTREL]) tempo += EwTuning.HOUSE_STEP * houseCount[EwItemTable.KESTREL];
         if (houseOn[EwItemTable.STONEBRAKE]) guard += EwTuning.HOUSE_STEP * houseCount[EwItemTable.STONEBRAKE];
@@ -316,8 +329,9 @@ public class EwInventory : UdonSharpBehaviour
     /// <summary>
     /// From the enemy manager: an enemy this player earned has fallen. Rolls this player's own
     /// drops and Shards from the master's number, and gives a worn shield what a kill gives it.
+    /// setMaker is -1, or the manufacturer of the raid set this enemy's first drop comes from.
     /// </summary>
-    public void _Fallen(int enemy, int lootRank, int level, Vector3 at, int lootSeed)
+    public void _Fallen(int enemy, int lootRank, int level, Vector3 at, int lootSeed, int setMaker)
     {
         Init();
         if (!Utilities.IsValid(me) || combat == null) return;
@@ -326,7 +340,7 @@ public class EwInventory : UdonSharpBehaviour
         int dropped = 0;
         for (int d = 0; d < rolls; d++)
         {
-            int[] it = EwLoot.Roll(lootSeed, enemy, id, d, lootRank, level, combat.playerClass);
+            int[] it = EwLoot.Roll(lootSeed, enemy, id, d, lootRank, level, combat.playerClass, setMaker);
             if (it[0] == 0) continue;
             // side by side when a kill drops more than one
             Drop(it, at + new Vector3(dropped * 1.2f - (rolls - 1) * 0.6f, 0f, 0f));

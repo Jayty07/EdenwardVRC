@@ -312,4 +312,14 @@ public static class EwTuning
     public const float SELL_BASE = 5f;
     // Shards each item level adds to an item's price
     public const float SELL_PER_LEVEL = 2f;
+    // Deep Pattern with two worn: percent of Precision and of Tempo while the shield holds anything
+    public const float SET_CHECKSUM = 4f;
+    // Deep Pattern with four worn: percent of Guard below SET_REDUNDANCY_HEALTH
+    public const float SET_REDUNDANCY = 10f;
+    // The share of health under which Redundancy works
+    public const float SET_REDUNDANCY_HEALTH = 0.35f;
+    // Deep Pattern with six worn: points of Power once a fight has run SET_OVERCLOCK_SECONDS
+    public const float SET_OVERCLOCK = 8f;
+    // Seconds into a fight at which Overclock starts
+    public const float SET_OVERCLOCK_SECONDS = 20f;
 }

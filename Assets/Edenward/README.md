@@ -42,7 +42,7 @@
 | `Scripts/Core/EwGeo.cs` | Hit tests for the four telegraph shapes from section 10 |
 | `Scripts/Save/EwSave.cs` | The save record layout from section 22, with its field accessors |
 | `Scripts/Save/EwSaveStore.cs` | Loads, checks and writes the local player's save |
-| `Scripts/Dev/EwSelfTest.cs` | Runs 111 checks inside Udon and times one seal |
+| `Scripts/Dev/EwSelfTest.cs` | Runs 113 checks inside Udon and times one seal |
 | `Scripts/Dev/EwSaveDevPoke.cs` | A throwaway object that adds experience, to test saving |
 | `Scripts/Cutscene/EwCutsceneStationTest.cs` | The milestone 1 test of the dance-world station method |
 | `Scripts/Cutscene/EwCinePlayer.cs` | Plays a blockout cinematic on the cutscene screen, with a live camera on a hidden set, the black room and the fades |
@@ -579,6 +579,10 @@ The manufacturers, as Borderlands has them: each one makes every kind of gear in
 | Eden Initiative | Put 60% into Power or Health | Overgrowth: Power that grows through a fight |
 | Magpie Salvage Co-operative | Put every secondary point into one stat | Finders Keepers: more Shards |
 | Freehand | Crafted: the maker picks the stats | None. It never drops, and nothing makes one yet |
+| Deep Pattern | The Deep Lattice raid's own set, always Epic, built the Initiative's way | Pass Mark, by pieces worn. 2: Precision and Tempo while the shield holds anything. 4: Guard below 35% health. 6: Power 20 seconds into a fight |
+
+A raid boss with a manufacturer's key in the `loot` column of `Data/enemies.csv` gives an Epic from that
+manufacturer as its first drop. Ledger has `deep`, so the custodians already drop Deep Pattern.
 
 **Changing them.** `Data/manufacturers.csv` holds each one's style, trait, colours, look and naming words.
 `Tools/data/item_lines.py` holds every model's name and writes `Data/items.csv`. `Data/loot.csv` holds what each

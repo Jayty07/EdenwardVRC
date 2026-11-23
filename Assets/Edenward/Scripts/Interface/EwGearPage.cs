@@ -385,6 +385,7 @@ public class EwGearPage : UdonSharpBehaviour
         {
             if (rarity == EwItem.COMMON) cardTrait.text = "";
             else if (maker == EwItemTable.FREEHAND) cardTrait.text = EwItemTable.TraitName()[maker].ToUpper() + "\n" + EwItemTable.TraitWords()[maker];
+            else if (maker == EwItemTable.DEEP) cardTrait.text = EwItemTable.TraitName()[maker].ToUpper() + "  (" + inventory._HouseCount(maker).ToString() + " worn)\n" + EwItemTable.TraitWords()[maker] + ".";
             else
             {
                 cardTrait.text = EwItemTable.TraitName()[maker].ToUpper() + "  (" + inventory._HouseCount(maker).ToString() + " worn)\n" + EwItemTable.TraitWords()[maker]

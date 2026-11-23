@@ -35,9 +35,10 @@ public static class EwLoot
     /// <summary>
     /// One roll. Returns the item as its id, level, rarity and roll; the id is 0 when nothing
     /// dropped. draw counts a kill's rolls from 0. A weapon is for the class in play six times in
-    /// ten, and a Module is never Common, because a Common Module would be empty.
+    /// ten, and a Module is never Common, because a Common Module would be empty. setMaker is -1,
+    /// or the manufacturer of a raid's own set: the kill's first roll is then an Epic item from it.
     /// </summary>
-    public static int[] Roll(int lootSeed, int enemy, int playerId, int draw, int lootRank, int level, int playerClass)
+    public static int[] Roll(int lootSeed, int enemy, int playerId, int draw, int lootRank, int level, int playerClass, int setMaker)
     {
         int[] res = new int[] { 0, level, 0, 0 };
         if (lootRank < 0 || lootRank >= EwItemTable.RANKS) return res;
@@ -100,6 +101,12 @@ public static class EwLoot
                 break;
             }
             nth--;
+        }
+
+        if (setMaker >= 0 && setMaker < EwItemTable.MAKERS && draw == 0)
+        {
+            maker = setMaker;
+            rarity = EwItem.EPIC;
         }
 
         s = EwItem.Step(s);

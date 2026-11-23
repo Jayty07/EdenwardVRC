@@ -115,6 +115,15 @@ public static class EwEnemyTable
         };
     }
 
+    // The manufacturer whose Epic item is its first drop: a raid's own set. -1 for the ordinary loot table.
+    public static int[] LootSet()
+    {
+        return new int[]
+        {
+            -1, -1, -1, -1, -1, 7, -1
+        };
+    }
+
     // Its Armor.
     public static float[] Armor()
     {

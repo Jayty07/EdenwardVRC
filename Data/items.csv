@@ -6,73 +6,84 @@ id,key,name,slot,kind,kind_words,maker
 5,initiative_pistols,Pattern 11 Scions,weapon,pistols,Twin spell pistols,initiative
 6,magpie_pistols,Odd Pair,weapon,pistols,Twin spell pistols,magpie
 7,freehand_pistols,Frontier Pair,weapon,pistols,Twin spell pistols,freehand
-8,hallowell_greatsword,Long Argument,weapon,greatsword,Chain-greatsword,hallowell
-9,kestrel_greatsword,Peregrine,weapon,greatsword,Chain-greatsword,kestrel
-10,stonebrake_greatsword,Girder,weapon,greatsword,Chain-greatsword,stonebrake
-11,tidewright_greatsword,Spillway,weapon,greatsword,Chain-greatsword,tidewright
-12,initiative_greatsword,Pattern 20 Espalier,weapon,greatsword,Chain-greatsword,initiative
-13,magpie_greatsword,Mower Blade,weapon,greatsword,Chain-greatsword,magpie
-14,freehand_greatsword,Homestead Blade,weapon,greatsword,Chain-greatsword,freehand
-15,hallowell_emitters,House Calls,weapon,emitters,Twin emitters,hallowell
-16,kestrel_emitters,Wrens,weapon,emitters,Twin emitters,kestrel
-17,stonebrake_emitters,Tie Rods,weapon,emitters,Twin emitters,stonebrake
-18,tidewright_emitters,Wellsprings,weapon,emitters,Twin emitters,tidewright
-19,initiative_emitters,Pattern 31 Cultivars,weapon,emitters,Twin emitters,initiative
-20,magpie_emitters,Sprinkler Heads,weapon,emitters,Twin emitters,magpie
-21,freehand_emitters,Field Emitters,weapon,emitters,Twin emitters,freehand
-22,hallowell_focus,Heirloom,weapon,focus,Focus,hallowell
-23,kestrel_focus,Windhover,weapon,focus,Focus,kestrel
-24,stonebrake_focus,Keystone,weapon,focus,Focus,stonebrake
-25,tidewright_focus,Tidepool,weapon,focus,Focus,tidewright
-26,initiative_focus,Pattern 44 Perennial,weapon,focus,Focus,initiative
-27,magpie_focus,Lucky Find,weapon,focus,Focus,magpie
-28,freehand_focus,Hand-wound Focus,weapon,focus,Focus,freehand
-29,hallowell_claws,Sunday Best,weapon,claws,Twin claws,hallowell
-30,kestrel_claws,Merlins,weapon,claws,Twin claws,kestrel
-31,stonebrake_claws,Crowbars,weapon,claws,Twin claws,stonebrake
-32,tidewright_claws,Undertow,weapon,claws,Twin claws,tidewright
-33,initiative_claws,Pattern 52 Thorns,weapon,claws,Twin claws,initiative
-34,magpie_claws,Pruner Tines,weapon,claws,Twin claws,magpie
-35,freehand_claws,Trail Claws,weapon,claws,Twin claws,freehand
-36,hallowell_rifle,Second Opinion,weapon,rifle,Rifle,hallowell
-37,kestrel_rifle,Harrier,weapon,rifle,Rifle,kestrel
-38,stonebrake_rifle,Pile Driver,weapon,rifle,Rifle,stonebrake
-39,tidewright_rifle,Waterline,weapon,rifle,Rifle,tidewright
-40,initiative_rifle,Pattern 63 Rootstock,weapon,rifle,Rifle,initiative
-41,magpie_rifle,Long Shot,weapon,rifle,Rifle,magpie
-42,freehand_rifle,Settler's Rifle,weapon,rifle,Rifle,freehand
-43,hallowell_core,Stout Heart,core,core,Core,hallowell
-44,kestrel_core,Flight Core,core,core,Core,kestrel
-45,stonebrake_core,Boiler,core,core,Core,stonebrake
-46,tidewright_core,Reservoir,core,core,Core,tidewright
-47,initiative_core,Pattern 70 Seedbank,core,core,Core,initiative
-48,magpie_core,Second Wind,core,core,Core,magpie
-49,freehand_core,Hearth Core,core,core,Core,freehand
-50,hallowell_plating,Waistcoat,plating,plating,Plating,hallowell
-51,kestrel_plating,Fairing,plating,plating,Plating,kestrel
-52,stonebrake_plating,Bulkhead,plating,plating,Plating,stonebrake
-53,tidewright_plating,Seawall,plating,plating,Plating,tidewright
-54,initiative_plating,Pattern 81 Bark,plating,plating,Plating,initiative
-55,magpie_plating,Hull Scraps,plating,plating,Plating,magpie
-56,freehand_plating,Hide and Plate,plating,plating,Plating,freehand
-57,hallowell_module,Pocket Watch,module,module,Module,hallowell
-58,kestrel_module,Pace Chip,module,module,Module,kestrel
-59,stonebrake_module,Counterweight,module,module,Module,stonebrake
-60,tidewright_module,Float Valve,module,module,Module,tidewright
-61,initiative_module,Pattern 90 Graft,module,module,Module,initiative
-62,magpie_module,Spare Part,module,module,Module,magpie
-63,freehand_module,Keepsake,module,module,Module,freehand
-64,hallowell_energy,Good Manners,shield,energy,Energy shield,hallowell
-65,kestrel_energy,Featherweight,shield,energy,Energy shield,kestrel
-66,stonebrake_energy,Retaining Wall,shield,energy,Energy shield,stonebrake
-67,tidewright_energy,Headwater,shield,energy,Energy shield,tidewright
-68,initiative_energy,Pattern 96 Canopy,shield,energy,Energy shield,initiative
-69,magpie_energy,Borrowed Time,shield,energy,Energy shield,magpie
-70,freehand_energy,Lantern Cell,shield,energy,Energy shield,freehand
-71,hallowell_segmented,Fire Screen,shield,segmented,Segmented shield,hallowell
-72,kestrel_segmented,Pinion,shield,segmented,Segmented shield,kestrel
-73,stonebrake_segmented,Portcullis,shield,segmented,Segmented shield,stonebrake
-74,tidewright_segmented,Lock Gates,shield,segmented,Segmented shield,tidewright
-75,initiative_segmented,Pattern 99 Trellis,shield,segmented,Segmented shield,initiative
-76,magpie_segmented,Odds and Ends,shield,segmented,Segmented shield,magpie
-77,freehand_segmented,Shingle Shield,shield,segmented,Segmented shield,freehand
+8,deep_pistols,Red Pens,weapon,pistols,Twin spell pistols,deep
+17,hallowell_greatsword,Long Argument,weapon,greatsword,Chain-greatsword,hallowell
+18,kestrel_greatsword,Peregrine,weapon,greatsword,Chain-greatsword,kestrel
+19,stonebrake_greatsword,Girder,weapon,greatsword,Chain-greatsword,stonebrake
+20,tidewright_greatsword,Spillway,weapon,greatsword,Chain-greatsword,tidewright
+21,initiative_greatsword,Pattern 20 Espalier,weapon,greatsword,Chain-greatsword,initiative
+22,magpie_greatsword,Mower Blade,weapon,greatsword,Chain-greatsword,magpie
+23,freehand_greatsword,Homestead Blade,weapon,greatsword,Chain-greatsword,freehand
+24,deep_greatsword,Final Mark,weapon,greatsword,Chain-greatsword,deep
+33,hallowell_emitters,House Calls,weapon,emitters,Twin emitters,hallowell
+34,kestrel_emitters,Wrens,weapon,emitters,Twin emitters,kestrel
+35,stonebrake_emitters,Tie Rods,weapon,emitters,Twin emitters,stonebrake
+36,tidewright_emitters,Wellsprings,weapon,emitters,Twin emitters,tidewright
+37,initiative_emitters,Pattern 31 Cultivars,weapon,emitters,Twin emitters,initiative
+38,magpie_emitters,Sprinkler Heads,weapon,emitters,Twin emitters,magpie
+39,freehand_emitters,Field Emitters,weapon,emitters,Twin emitters,freehand
+40,deep_emitters,Second Readers,weapon,emitters,Twin emitters,deep
+49,hallowell_focus,Heirloom,weapon,focus,Focus,hallowell
+50,kestrel_focus,Windhover,weapon,focus,Focus,kestrel
+51,stonebrake_focus,Keystone,weapon,focus,Focus,stonebrake
+52,tidewright_focus,Tidepool,weapon,focus,Focus,tidewright
+53,initiative_focus,Pattern 44 Perennial,weapon,focus,Focus,initiative
+54,magpie_focus,Lucky Find,weapon,focus,Focus,magpie
+55,freehand_focus,Hand-wound Focus,weapon,focus,Focus,freehand
+56,deep_focus,Open Book,weapon,focus,Focus,deep
+65,hallowell_claws,Sunday Best,weapon,claws,Twin claws,hallowell
+66,kestrel_claws,Merlins,weapon,claws,Twin claws,kestrel
+67,stonebrake_claws,Crowbars,weapon,claws,Twin claws,stonebrake
+68,tidewright_claws,Undertow,weapon,claws,Twin claws,tidewright
+69,initiative_claws,Pattern 52 Thorns,weapon,claws,Twin claws,initiative
+70,magpie_claws,Pruner Tines,weapon,claws,Twin claws,magpie
+71,freehand_claws,Trail Claws,weapon,claws,Twin claws,freehand
+72,deep_claws,Paper Cuts,weapon,claws,Twin claws,deep
+81,hallowell_rifle,Second Opinion,weapon,rifle,Rifle,hallowell
+82,kestrel_rifle,Harrier,weapon,rifle,Rifle,kestrel
+83,stonebrake_rifle,Pile Driver,weapon,rifle,Rifle,stonebrake
+84,tidewright_rifle,Waterline,weapon,rifle,Rifle,tidewright
+85,initiative_rifle,Pattern 63 Rootstock,weapon,rifle,Rifle,initiative
+86,magpie_rifle,Long Shot,weapon,rifle,Rifle,magpie
+87,freehand_rifle,Settler's Rifle,weapon,rifle,Rifle,freehand
+88,deep_rifle,Long Division,weapon,rifle,Rifle,deep
+97,hallowell_core,Stout Heart,core,core,Core,hallowell
+98,kestrel_core,Flight Core,core,core,Core,kestrel
+99,stonebrake_core,Boiler,core,core,Core,stonebrake
+100,tidewright_core,Reservoir,core,core,Core,tidewright
+101,initiative_core,Pattern 70 Seedbank,core,core,Core,initiative
+102,magpie_core,Second Wind,core,core,Core,magpie
+103,freehand_core,Hearth Core,core,core,Core,freehand
+104,deep_core,Master Copy,core,core,Core,deep
+113,hallowell_plating,Waistcoat,plating,plating,Plating,hallowell
+114,kestrel_plating,Fairing,plating,plating,Plating,kestrel
+115,stonebrake_plating,Bulkhead,plating,plating,Plating,stonebrake
+116,tidewright_plating,Seawall,plating,plating,Plating,tidewright
+117,initiative_plating,Pattern 81 Bark,plating,plating,Plating,initiative
+118,magpie_plating,Hull Scraps,plating,plating,Plating,magpie
+119,freehand_plating,Hide and Plate,plating,plating,Plating,freehand
+120,deep_plating,Hard Cover,plating,plating,Plating,deep
+129,hallowell_module,Pocket Watch,module,module,Module,hallowell
+130,kestrel_module,Pace Chip,module,module,Module,kestrel
+131,stonebrake_module,Counterweight,module,module,Module,stonebrake
+132,tidewright_module,Float Valve,module,module,Module,tidewright
+133,initiative_module,Pattern 90 Graft,module,module,Module,initiative
+134,magpie_module,Spare Part,module,module,Module,magpie
+135,freehand_module,Keepsake,module,module,Module,freehand
+136,deep_module,Bookmark,module,module,Module,deep
+145,hallowell_energy,Good Manners,shield,energy,Energy shield,hallowell
+146,kestrel_energy,Featherweight,shield,energy,Energy shield,kestrel
+147,stonebrake_energy,Retaining Wall,shield,energy,Energy shield,stonebrake
+148,tidewright_energy,Headwater,shield,energy,Energy shield,tidewright
+149,initiative_energy,Pattern 96 Canopy,shield,energy,Energy shield,initiative
+150,magpie_energy,Borrowed Time,shield,energy,Energy shield,magpie
+151,freehand_energy,Lantern Cell,shield,energy,Energy shield,freehand
+152,deep_energy,Margin of Error,shield,energy,Energy shield,deep
+161,hallowell_segmented,Fire Screen,shield,segmented,Segmented shield,hallowell
+162,kestrel_segmented,Pinion,shield,segmented,Segmented shield,kestrel
+163,stonebrake_segmented,Portcullis,shield,segmented,Segmented shield,stonebrake
+164,tidewright_segmented,Lock Gates,shield,segmented,Segmented shield,tidewright
+165,initiative_segmented,Pattern 99 Trellis,shield,segmented,Segmented shield,initiative
+166,magpie_segmented,Odds and Ends,shield,segmented,Segmented shield,magpie
+167,freehand_segmented,Shingle Shield,shield,segmented,Segmented shield,freehand
+168,deep_segmented,Redundant Array,shield,segmented,Segmented shield,deep
