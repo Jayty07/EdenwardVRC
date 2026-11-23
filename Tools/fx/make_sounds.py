@@ -12,12 +12,13 @@ ear: the Gunslinger's crack and ring, the Vanguard's chain and plasma, the Mende
 the Weaver's plucked strings, the Shade's swishes out of a low drone, the Tinkerer's servos and beeps.
 
 What makes a sound feel good to fire, and how each clip is built for it:
-  - anything fired starts hard, at half its level inside 2 ms, so the sound begins when the trigger
-    does; a swing swells instead, and peaks as the blade passes;
+  - a shot starts hard, at half its level inside 2 ms, so the sound begins when the trigger does
+    (a volley starts as fast and peaks on a later shot); a swing swells instead, and peaks as the
+    blade passes;
   - a low body under it (a sine that drops in pitch), so it has weight, but most of the power stays
     in the middle, where small speakers and headsets can carry it;
   - a bright, short tail that says what kind of thing it was;
-  - nothing longer than it needs: a weapon attack is about a third of a second, so the next never smears it;
+  - nothing longer than it needs: a weapon attack is 0.1 to 0.55 s, less than the gap to the next;
   - every clip is levelled to the same loudness at its loudest moment, so the mix is set by the
     volumes in fx_lines.py and nowhere else.
 The game adds a little random pitch to every play (EwFx), so a held trigger does not sound like a loop.
@@ -184,7 +185,8 @@ def g_volley(rng, n=3, gap=0.05, **shot):
         one = dict(shot)
         one['pitch'] = shot.get('pitch', 1.0) * rng.uniform(0.93, 1.08)
         one['tail'] = shot.get('tail', 0.2) if i == int(n) - 1 else 0.0
-        parts.append((g_shot(rng, **one), rng.uniform(0.82, 1.0), i * gap + rng.uniform(0.0, gap * 0.25)))
+        # the first shot starts with the trigger; the rest fall a little off the beat
+        parts.append((g_shot(rng, **one), rng.uniform(0.82, 1.0), i * gap + (rng.uniform(0.0, gap * 0.25) if i > 0 else 0.0)))
     return stack(parts)
 
 
@@ -540,7 +542,9 @@ def write_ogg(path, y):
         w.setsampwidth(2)
         w.setframerate(SR)
         w.writeframes((np.clip(y, -1.0, 1.0) * 32767.0).astype('<i2').tobytes())
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', tmp, '-c:a', 'libvorbis', '-q:a', '6', '-ac', '1', path], check=True)
+    # bitexact: the same sound always makes the same file, so a clip that did not change is not a change in git
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', tmp, '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact',
+                    '-c:a', 'libvorbis', '-q:a', '6', '-ac', '1', path], check=True)
     os.remove(tmp)
 
 
