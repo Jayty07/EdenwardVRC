@@ -10,7 +10,7 @@
 public static class EwEnemyTable
 {
     public const int KINDS = 37;
-    public const int ATTACKS = 170;
+    public const int ATTACKS = 177;
     public const int MAX_SHAPES = 6;      // shapes one cast may draw
 
     public const int MOWER = 0;
@@ -127,7 +127,7 @@ public static class EwEnemyTable
         {
             450f, 1500f, 1500f, 14000f, 50000f, 28000f, 28000f, 24000f, 24000f, 24000f, 24000f, 24000f,
             24000f, 2000f, 44000f, 2000f, 8000f, 2000f, 44000f, 8000f, 36000f, 8000f, 2000f, 40000f,
-            8000f, 60000f, 8000f, 2000f, 8000f, 16000f, 2000f, 8000f, 16000f, 2000f, 16000f, 8000f,
+            8000f, 60000f, 8000f, 1200f, 4400f, 14000f, 1200f, 4000f, 14000f, 1000f, 15000f, 4400f,
             16000f
         };
     }
@@ -139,8 +139,8 @@ public static class EwEnemyTable
         {
             1, 1, 1, 1, 20, 20, 20, 20, 20, 20, 20, 20,
             20, 1, 20, 1, 1, 1, 20, 1, 20, 1, 1, 20,
-            1, 20, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-            1
+            1, 20, 1, 20, 20, 20, 20, 20, 20, 20, 20, 20,
+            20
         };
     }
 
@@ -151,8 +151,8 @@ public static class EwEnemyTable
         {
             1, 1, 1, 1, 12, 12, 12, 12, 12, 12, 12, 12,
             12, 1, 12, 1, 1, 1, 12, 1, 12, 1, 1, 12,
-            1, 12, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-            1
+            1, 12, 1, 12, 12, 12, 12, 12, 12, 12, 12, 12,
+            12
         };
     }
 
@@ -163,8 +163,8 @@ public static class EwEnemyTable
         {
             0f, 0f, 0f, 0f, 480f, 600f, 600f, 600f, 600f, 600f, 600f, 600f,
             600f, 0f, 540f, 0f, 0f, 0f, 540f, 0f, 480f, 0f, 0f, 540f,
-            0f, 720f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
-            0f
+            0f, 720f, 0f, 0f, 0f, 240f, 0f, 0f, 240f, 0f, 240f, 0f,
+            240f
         };
     }
 
@@ -247,8 +247,8 @@ public static class EwEnemyTable
         {
             0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 2,
             2, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 3,
-            0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0
+            0, 3, 0, 0, 1, 2, 0, 1, 2, 0, 2, 1,
+            2
         };
     }
 
@@ -271,8 +271,8 @@ public static class EwEnemyTable
         {
             0, 1, 3, 5, 10, 22, 30, 38, 46, 54, 62, 70,
             78, 86, 87, 93, 96, 97, 98, 109, 110, 114, 115, 117,
-            122, 124, 137, 139, 141, 143, 148, 150, 152, 156, 159, 164,
-            166
+            122, 124, 137, 139, 141, 144, 150, 152, 155, 161, 164, 169,
+            172
         };
     }
 
@@ -283,8 +283,8 @@ public static class EwEnemyTable
         {
             1, 2, 2, 5, 12, 8, 8, 8, 8, 8, 8, 8,
             8, 1, 6, 3, 1, 1, 11, 1, 4, 1, 2, 5,
-            2, 13, 2, 2, 2, 5, 2, 2, 4, 3, 5, 2,
-            4
+            2, 13, 2, 2, 3, 6, 2, 3, 6, 3, 5, 3,
+            5
         };
     }
 
@@ -316,12 +316,13 @@ public static class EwEnemyTable
             "Desert Swarm", "Call the Reapers", "Thrash", "Rend", "Red Pen", "Gun Grid: Targeted",
             "Gun Grid: Closing", "Gun Grid: Closing", "Gun Grid: Pattern", "Gun Grid: Pattern", "Obliteration Beam", "Holo Hands",
             "Support Cannon", "Phase Punch", "Forget", "Mark Down", "Final Showdown", "Crushing Blow",
-            "Smack", "Rend", "Sand Spit", "Boulder Roll", "Frost Grid", "Smack",
-            "Frost Grid", "Glacial Ring", "Thaw Burst", "Freeze", "Nullify", "Smack",
-            "Strike Through", "Smack", "Smack", "Strike Through", "Redact", "Black Bar",
-            "Rend", "Deranged Paroxysm", "Deranged Paroxysm", "Rend", "Rot Pool", "Deranged Paroxysm",
-            "Deranged Paroxysm", "Pollen", "Logic Grid", "Smack", "Smack", "Obliteration Beam",
-            "Fragmented Memory", "Nullify"
+            "Smack", "Rend", "Sand Spit", "Boulder Roll", "Frost Grid", "Cold Snap",
+            "Smack", "Frost Grid", "Glacial Ring", "Thaw Burst", "Freeze", "Cold Snap",
+            "Nullify", "Smack", "Strike Through", "Smack", "Shared Citation", "Smack",
+            "Strike Through", "Redact", "Black Bar", "Shared Citation", "Expunge", "Rend",
+            "Deranged Paroxysm", "Deranged Paroxysm", "Rend", "Rot Pool", "Deranged Paroxysm", "Deranged Paroxysm",
+            "Pollen", "Logic Grid", "Smack", "Recalculate", "Smack", "Obliteration Beam",
+            "Fragmented Memory", "Nullify", "Recall"
         };
     }
 
@@ -341,10 +342,10 @@ public static class EwEnemyTable
             2, 0, 1, 0, -1, 2, -1, 1, 0, 0, 0, 0,
             0, -1, 1, 0, 2, -1, -1, -1, 0, 1, -1, 0,
             0, -1, -1, 1, 1, 3, 3, 0, 2, 2, 2, -1,
-            0, -1, -1, -1, -1, 0, 1, 1, 0, 2, 2, 1,
-            2, 3, 0, 0, 0, 1, 2, 1, 1, 2, 0, 2,
-            1, 1, 0, 1, 0, 1, 0, 0, 2, 1, 1, 2,
-            0, 0
+            0, -1, -1, -1, -1, 0, 1, 1, 0, 2, 2, -1,
+            1, 2, 3, 0, 0, -1, 0, 1, 2, 1, 0, 1,
+            2, 0, 2, 0, -1, 1, 1, 0, 1, 0, 1, 0,
+            0, 2, 1, -1, 1, 2, 0, 0, 0
         };
     }
 
@@ -364,10 +365,10 @@ public static class EwEnemyTable
             24f, 7f, 10f, 16f, 0f, 40f, 0f, 16f, 5f, 4f, 5f, 6f,
             5f, 0f, 14f, 7f, 40f, 0f, 0f, 0f, 5f, 9f, 0f, 5f,
             4f, 0f, 0f, 7f, 10f, 3f, 10f, 10f, 40f, 40f, 40f, 0f,
-            4f, 0f, 0f, 0f, 0f, 8f, 6f, 7f, 4f, 20f, 8f, 6f,
-            8f, 7f, 10f, 5f, 5f, 6f, 20f, 6f, 6f, 20f, 5f, 30f,
-            7f, 7f, 6f, 7f, 6f, 7f, 6f, 5f, 8f, 6f, 6f, 40f,
-            5f, 5f
+            4f, 0f, 0f, 0f, 0f, 8f, 6f, 7f, 4f, 20f, 8f, 0f,
+            6f, 8f, 7f, 10f, 5f, 0f, 5f, 6f, 20f, 6f, 5f, 6f,
+            20f, 5f, 30f, 5f, 0f, 7f, 7f, 6f, 7f, 6f, 7f, 6f,
+            5f, 8f, 6f, 0f, 6f, 40f, 5f, 5f, 6f
         };
     }
 
@@ -387,10 +388,10 @@ public static class EwEnemyTable
             4f, 0f, 80f, 0f, 0f, 4f, 0f, 70f, 0f, 0f, 0f, 0f,
             0f, 0f, 80f, 0f, 6f, 0f, 0f, 0f, 0f, 80f, 0f, 0f,
             0f, 0f, 0f, 90f, 80f, 10f, 16f, 0f, 5f, 5f, 6f, 0f,
-            0f, 0f, 0f, 0f, 0f, 0f, 90f, 90f, 0f, 4f, 8f, 90f,
-            8f, 16f, 0f, 0f, 0f, 90f, 4f, 90f, 90f, 4f, 0f, 5f,
-            90f, 90f, 0f, 90f, 0f, 90f, 0f, 0f, 8f, 90f, 90f, 6f,
-            0f, 0f
+            0f, 0f, 0f, 0f, 0f, 0f, 90f, 90f, 0f, 4f, 8f, 0f,
+            90f, 8f, 16f, 0f, 0f, 0f, 0f, 90f, 4f, 90f, 0f, 90f,
+            4f, 0f, 5f, 0f, 0f, 90f, 90f, 0f, 90f, 0f, 90f, 0f,
+            0f, 8f, 90f, 0f, 90f, 6f, 0f, 0f, 0f
         };
     }
 
@@ -411,9 +412,9 @@ public static class EwEnemyTable
             1, 0, 0, 3, 0, 0, 0, 0, 1, 0, 0, 1,
             2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0,
             2, 0, 0, 0, 0, 1, 0, 0, 1, 0, 1, 0,
-            1, 0, 0, 2, 1, 0, 0, 0, 0, 0, 1, 0,
-            0, 0, 0, 0, 1, 0, 0, 2, 1, 0, 0, 0,
-            1, 1
+            0, 1, 0, 0, 2, 0, 1, 0, 0, 0, 3, 0,
+            0, 1, 0, 3, 0, 0, 0, 0, 0, 1, 0, 0,
+            2, 1, 0, 0, 0, 0, 1, 1, 3
         };
     }
 
@@ -433,10 +434,10 @@ public static class EwEnemyTable
             24f, 6f, 10f, 110f, 110f, 60f, 110f, 24f, 110f, 110f, 110f, 110f,
             110f, 130f, 14f, 130f, 130f, 130f, 130f, 40f, 40f, 9f, 110f, 110f,
             110f, 110f, 30f, 7f, 10f, 110f, 110f, 0f, 110f, 0f, 110f, 110f,
-            110f, 110f, 0f, 110f, 110f, 30f, 6f, 7f, 30f, 24f, 110f, 6f,
-            110f, 20f, 0f, 110f, 40f, 6f, 20f, 6f, 6f, 20f, 40f, 30f,
-            7f, 7f, 0f, 7f, 110f, 7f, 0f, 110f, 110f, 6f, 6f, 40f,
-            40f, 40f
+            110f, 110f, 0f, 110f, 110f, 30f, 6f, 7f, 30f, 24f, 110f, 60f,
+            6f, 110f, 20f, 0f, 110f, 60f, 40f, 6f, 20f, 6f, 60f, 6f,
+            20f, 40f, 30f, 60f, 60f, 7f, 7f, 0f, 7f, 110f, 7f, 0f,
+            110f, 110f, 6f, 60f, 6f, 40f, 40f, 40f, 60f
         };
     }
 
@@ -456,10 +457,10 @@ public static class EwEnemyTable
             4f, 3f, 2f, 5f, 3f, 2.4f, 3f, 3f, 4f, 2f, 5f, 5f,
             1.8f, 8f, 2.2f, 8f, 3.5f, 3f, 10f, 6f, 2.2f, 2f, 5f, 2.2f,
             4f, 3f, 4f, 1.8f, 2f, 3f, 3f, 2.4f, 2.6f, 2.2f, 4f, 3f,
-            3.5f, 4f, 2.5f, 4f, 2f, 3f, 1.6f, 1.8f, 1.8f, 2.2f, 2.5f, 1.6f,
-            2.5f, 2.8f, 2f, 4f, 2.2f, 1.6f, 2.2f, 1.6f, 1.6f, 2.2f, 2.2f, 2.6f,
-            1.8f, 2f, 1.6f, 1.8f, 2f, 2f, 1.6f, 4f, 2.5f, 1.6f, 1.6f, 3.5f,
-            2.2f, 2.2f
+            3.5f, 4f, 2.5f, 4f, 2f, 3f, 1.6f, 1.8f, 1.8f, 2.2f, 2.5f, 4.5f,
+            1.6f, 2.5f, 2.8f, 2f, 4f, 4.5f, 2.2f, 1.6f, 2.2f, 1.6f, 4f, 1.6f,
+            2.2f, 2.2f, 2.6f, 4f, 5f, 1.8f, 2f, 1.6f, 1.8f, 2f, 2f, 1.6f,
+            4f, 2.5f, 1.6f, 4.5f, 1.6f, 3.5f, 2.2f, 2.2f, 4.5f
         };
     }
 
@@ -480,9 +481,9 @@ public static class EwEnemyTable
             0.5f, 2f, 0.8f, 0.5f, 0.5f, 1f, 2f, 1f, 1f, 0.8f, 0.5f, 0.5f,
             0.5f, 1f, 1f, 1f, 0.8f, 0.5f, 0f, 0.5f, 0f, 0.5f, 1f, 1f,
             0.5f, 0f, 1f, 0.5f, 0.5f, 1f, 1f, 1f, 1f, 1f, 0.5f, 1f,
-            0.5f, 0f, 0.5f, 0.5f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f,
-            1f, 1f, 0.5f, 1f, 0.5f, 1f, 0.5f, 0.5f, 0.5f, 1f, 1f, 1f,
-            1f, 1f
+            1f, 0.5f, 0f, 0.5f, 0.5f, 1f, 1f, 1f, 1f, 1f, 0.5f, 1f,
+            1f, 1f, 1f, 0.5f, 1f, 1f, 1f, 0.5f, 1f, 0.5f, 1f, 0.5f,
+            0.5f, 0.5f, 1f, 1f, 1f, 1f, 1f, 1f, 0.5f
         };
     }
 
@@ -502,10 +503,10 @@ public static class EwEnemyTable
             12f, 8f, 6f, 50f, 45f, 16f, 25f, 16f, 22f, 12f, 24f, 26f,
             10f, 10f, 7f, 22f, 26f, 50f, 12f, 9f, 7f, 6f, 32f, 13f,
             21f, 40f, 10f, 6f, 6f, 28f, 40f, 0f, 34f, 0f, 37f, 45f,
-            23f, 60f, 0f, 30f, 6f, 8f, 5f, 6f, 6f, 9f, 14f, 5f,
-            14f, 18f, 0f, 22f, 7f, 5f, 7f, 5f, 5f, 7f, 10f, 16f,
-            6f, 8f, 0f, 6f, 10f, 8f, 0f, 20f, 12f, 5f, 5f, 18f,
-            9f, 7f
+            23f, 60f, 0f, 30f, 6f, 8f, 5f, 6f, 6f, 9f, 14f, 16f,
+            5f, 14f, 18f, 0f, 22f, 16f, 7f, 5f, 7f, 5f, 20f, 5f,
+            7f, 10f, 16f, 20f, 20f, 6f, 8f, 0f, 6f, 10f, 8f, 0f,
+            20f, 12f, 5f, 16f, 5f, 18f, 9f, 7f, 22f
         };
     }
 
@@ -525,10 +526,10 @@ public static class EwEnemyTable
             6f, 7f, 5f, 10f, 0f, 4f, 2.5f, 6f, 2.5f, 4f, 4f, 3f,
             4f, 0f, 5f, 6f, 8f, 0f, 0f, 0f, 3f, 5f, 3f, 4f,
             2.5f, 0f, 0f, 3f, 5f, 5f, 5f, 5f, 4f, 4f, 12f, 0f,
-            2.5f, 0f, 0f, 2.5f, 2f, 8f, 3f, 3f, 2f, 4f, 4f, 3f,
-            4f, 4f, 4f, 2.5f, 3f, 3f, 4f, 3f, 3f, 4f, 4f, 5f,
-            3f, 3f, 3f, 3f, 4f, 3f, 3f, 2.5f, 4f, 3f, 3f, 8f,
-            4f, 3f
+            2.5f, 0f, 0f, 2.5f, 2f, 8f, 3f, 3f, 3f, 6f, 4f, 3.5f,
+            3f, 4f, 4f, 4f, 2.5f, 3.5f, 3f, 3f, 5f, 3f, 1.2f, 3f,
+            5f, 5f, 6f, 1.2f, 4f, 3f, 3f, 3f, 3f, 4f, 3f, 3f,
+            2.5f, 4f, 3f, 3.5f, 3f, 8f, 5f, 3f, 1.4f
         };
     }
 
@@ -549,9 +550,9 @@ public static class EwEnemyTable
             5, 5, 5, 6, 4, 8, 5, 5, 4, 5, 60, 5,
             4, 8, 5, 5, 5, 4, 3, 0, 3, 0, 4, 8,
             4, 300, 0, 40, 50, 5, 4, 5, 4, 5, 3, 4,
-            3, 4, 0, 4, 4, 4, 5, 4, 4, 5, 4, 4,
-            5, 4, 0, 5, 6, 4, 0, 4, 5, 4, 4, 5,
-            5, 4
+            4, 3, 4, 0, 4, 4, 4, 4, 5, 4, 4, 4,
+            5, 4, 4, 4, 3, 5, 4, 0, 5, 6, 4, 0,
+            4, 5, 4, 4, 4, 5, 5, 4, 3
         };
     }
 
@@ -572,9 +573,9 @@ public static class EwEnemyTable
             3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -2,
             -3, -2, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0
+            0, 0, 0, 0, 0, 0, 0, 0, 0
         };
     }
 
@@ -595,9 +596,9 @@ public static class EwEnemyTable
             3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3,
             1, 1, 1, 1, 1, 1, 1, 1, 6, 6, 1, 1,
             1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1,
-            3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3,
-            1, 1, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1,
-            3, 1
+            1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+            1, 3, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+            1, 3, 1, 1, 1, 1, 3, 1, 1
         };
     }
 
@@ -618,9 +619,9 @@ public static class EwEnemyTable
             0.3f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.3f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.3f, 0.3f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
-            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.3f, 0.4f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
-            0.3f, 0f
+            0f, 0.3f, 0.4f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
+            0f, 0f, 0f, 0f, 0f, 0f, 0.3f, 0f, 0f
         };
     }
 
@@ -641,9 +642,9 @@ public static class EwEnemyTable
             10f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 9f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 10f, 10f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 12f, 0f,
-            12f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 8f, 9f,
-            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 12f, 0f, 0f, 0f,
-            9f, 0f
+            0f, 12f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
+            0f, 8f, 9f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
+            0f, 12f, 0f, 0f, 0f, 0f, 9f, 0f, 0f
         };
     }
 
@@ -663,10 +664,10 @@ public static class EwEnemyTable
             0, 0, 16448, 16384, 128, 16388, 32, 16384, 0, 0, 8192, 0,
             0, 256, 16384, 8192, 16388, 128, 256, 256, 0, 16448, 288, 0,
             0, 128, 256, 0, 16448, 0, 16384, 16384, 16388, 16396, 16388, 128,
-            0, 512, 1024, 288, 32, 0, 0, 0, 0, 1, 4, 0,
-            4, 16384, 16384, 0, 0, 0, 0, 0, 0, 0, 0, 4,
-            0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 4,
-            0, 0
+            0, 512, 1024, 288, 32, 0, 0, 0, 0, 1, 4, 32,
+            0, 4, 16384, 16384, 0, 32, 0, 0, 0, 0, 0, 0,
+            0, 0, 4, 0, 32, 0, 0, 0, 0, 0, 0, 0,
+            0, 4, 0, 32, 0, 4, 0, 0, 0
         };
     }
 
@@ -687,9 +688,9 @@ public static class EwEnemyTable
             -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
             -1, -1, -1, -1, -1, -1, 3, -1, 5, -1, -1, -1,
             -1, 10, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
-            -1, 3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
-            -1, 2, -1, -1, -1, 3, -1, -1, -1, -1, -1, -1,
-            -1, -1
+            -1, -1, 3, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+            -1, -1, -1, -1, -1, -1, 2, -1, -1, -1, 3, -1,
+            -1, -1, -1, -1, -1, -1, -1, -1, -1
         };
     }
 }

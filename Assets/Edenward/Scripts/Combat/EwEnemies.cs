@@ -1380,8 +1380,10 @@ public class EwEnemies : UdonSharpBehaviour
             return;
         }
         // A raid boss keeps after the player with the most threat even while it casts. Only the attacks
-        // marked still hold it where it is: the ones drawn from its own body, which would otherwise leave it behind
-        if (cast[i] != 0 && (tParty[kinds[i]] < 10 || (aFlags[RowOf(i)] & EwEnemyTable.FLAG_STILL) != 0))
+        // marked still hold it where it is: the ones drawn from its own body, which would otherwise leave it behind.
+        // Raid trash is built for a raid too, but it is not a boss: it stands still for every cast, like any other enemy
+        bool raidBoss = tParty[kinds[i]] >= 10 && tRank[kinds[i]] == EwEnemyTable.RANK_BOSS;
+        if (cast[i] != 0 && (!raidBoss || (aFlags[RowOf(i)] & EwEnemyTable.FLAG_STILL) != 0))
         {
             int row = RowOf(i);
             facing[i] = castYaw[i];
@@ -1499,6 +1501,11 @@ public class EwEnemies : UdonSharpBehaviour
         if (tele[slot] >= 0) telegraphs._Land(tele[slot]);
         tele[slot] = -1;
         int kind = kinds[i];
+        // a burst over the shape and a blow to hear, in the enemy's own red and orange; a boss's is the bigger
+        if (combat != null && combat.fx != null && aShape[row] >= 0)
+        {
+            combat.fx._Enemy(aShape[row], shapeAt[slot], castYaw[i], aA[row], aB[row], tRank[kind] == EwEnemyTable.RANK_BOSS);
+        }
         if (down || aPower[row] <= 0f || aShape[row] < 0) return;
         if (!EwGeo.Contains(aShape[row], feet, shapeAt[slot], drawnYaw[i], aA[row], aB[row], EwTuning.BODY_RADIUS)) return;
         float raw = EwCombatMath.HitSize(EwCombatMath.FixedValue(tLevel[kind], 2), 0f, aPower[row]) * (1f + drawnEnrage[i] * EwTuning.ENRAGE_STEP);

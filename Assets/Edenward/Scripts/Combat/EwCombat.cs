@@ -51,6 +51,8 @@ public class EwCombat : UdonSharpBehaviour
     public EwEnemies[] raids;
     [Tooltip("The frames of colour round the view for the buffs and debuffs that matter most.")]
     public EwScreenFx screenFx;
+    [Tooltip("What abilities look and sound like. Empty: abilities are telegraphs and numbers alone.")]
+    public EwFx fx;
     [Tooltip("The nearest outpost: where a downed player who was not revived is reprinted. Empty, and they stand up where they fell.")]
     public Transform reprintPoint;
     [Tooltip("Every outpost. A downed player who was not revived returns at the nearest one. Empty, and Reprint Point is used.")]
@@ -581,6 +583,7 @@ public class EwCombat : UdonSharpBehaviour
         TickEmitters();
         TickChannel();
         TickCasts();
+        TickAuras();
         TickDummies();
         if (enemies != null) enemies._Tick(dt);
         if (raids != null)
@@ -593,6 +596,7 @@ public class EwCombat : UdonSharpBehaviour
         TickRoster();
         TickWheels();
         telegraphs._Tick();
+        if (fx != null) fx._Tick();
         if (ui != null) ui._Tick();
         if (ui != null && Time.time >= hudEffectsAt)
         {
@@ -934,6 +938,14 @@ public class EwCombat : UdonSharpBehaviour
     {
         int t = telegraphs != null ? telegraphs._Show(EwTelegraphs.SOURCE_OWN, shape, at, yaw, a, b) : -1;
         if (t >= 0) telegraphs._Land(t);
+        if (fx != null && ab > 0 && ab < abilities)
+        {
+            // a Chop and a Thrust are lines, but the swing's effect is drawn for the ability's own shape
+            bool own = shape == abShape[ab];
+            int arm = (abFlags[ab] & EwAbilityTable.FLAG_CANNON) != 0 ? 1 : 0;
+            fx._Land(me, ab, arm, at, yaw, own ? a : abA[ab], own ? b : abB[ab], false, false, 0f);
+            if (myState != null) myState._FxLand(ab, arm, at, yaw, false, false, false);
+        }
         if (dummies == null) return 0;
         float size = MeleeSize(hits);
         int reached = 0;
@@ -1350,6 +1362,14 @@ public class EwCombat : UdonSharpBehaviour
     {
         if (!UseNow(ab, arm, button)) return false;
         GridOnUse(ab);
+        // An ability with no shape shows on the caster at once. A toggle shows it when it goes on,
+        // not when it goes off, and what stays on the caster is TickAuras'.
+        if (abShape[ab] < 0 && (abFlags[ab] & (EwAbilityTable.FLAG_DASH | EwAbilityTable.FLAG_MOVE)) == 0)
+        {
+            bool toggle = (abFlags[ab] & (EwAbilityTable.FLAG_TOGGLE | EwAbilityTable.FLAG_STANCE)) != 0
+                || ab == EwAbilityTable.OVERDRIVE || ab == EwAbilityTable.MENDING_ROUNDS;
+            if (!toggle || IsOn(ab)) FxSelf(ab, arm);
+        }
         return true;
     }
 
@@ -1896,7 +1916,7 @@ public class EwCombat : UdonSharpBehaviour
         if (roster == null) return;
         if (myState != null)
         {
-            myState._Set(playerClass, level, maxHealth > 0f ? Mathf.Clamp01(health / maxHealth) : 0f, maxHealth, downed, stealthed, now - lastCombat < EwTuning.COMBAT_TIMEOUT);
+            myState._Set(playerClass, level, maxHealth > 0f ? Mathf.Clamp01(health / maxHealth) : 0f, maxHealth, downed, stealthed, now - lastCombat < EwTuning.COMBAT_TIMEOUT, FxBits());
         }
         for (int k = 0; k < rosterCount; k++)
         {
@@ -2492,6 +2512,7 @@ public class EwCombat : UdonSharpBehaviour
         bool wasInside = telegraphs._InsideAny(EwTelegraphs.SOURCE_ENEMY, start, EwTuning.BODY_RADIUS);
         dashCharges -= 1f;
         lastDashAt = now;
+        FxMove(ab, 0, start, landing);
         if (smoothDash && EwTuning.DASH_SMOOTH_SECONDS > 0.01f)
         {
             // the same distance, carried over a moment; the dodge is judged where it ends
@@ -2735,6 +2756,7 @@ public class EwCombat : UdonSharpBehaviour
                     // the Weaver's bolt is cast, not shot: its line fills for a moment along the aim, then lands
                     float castFor = now < hasteUntil ? 0.45f / 1.3f : 0.45f;
                     Echo(ab, at, yaw, castFor, 0f, 1f, true, hand, SideOfArm(arm));
+                    if (fx != null) fx._Wind(me, ab, arm, castFor, at, yaw, abA[ab], abB[ab]);
                 }
                 else
                 {
@@ -2807,6 +2829,8 @@ public class EwCombat : UdonSharpBehaviour
         holdArm = arm;
         holdAbility = ab;
         holdStart = now;
+        // it charges at the hand until the trigger is let go
+        if (fx != null) fx._Wind(me, ab, arm, 600f, Feet(), AimYaw(HandOfArm(arm)), abA[ab], abB[ab]);
         if (ab == EwAbilityTable.LINE_SHOT) Slow(true);
         return true;
     }
@@ -2820,6 +2844,7 @@ public class EwCombat : UdonSharpBehaviour
         {
             telegraphs._Clear(holdTelegraph);
             holdTelegraph = -1;
+            if (fx != null) fx._WindStop(me, holdAbility);
             return;
         }
         readyAt[holdAbility] = Time.time + CooldownOf(holdAbility);
@@ -2852,6 +2877,7 @@ public class EwCombat : UdonSharpBehaviour
         Slow(false);
         telegraphs._Clear(holdTelegraph);
         holdTelegraph = -1;
+        if (fx != null) fx._WindStop(me, holdAbility);
     }
 
     /// <summary>
@@ -2866,6 +2892,16 @@ public class EwCombat : UdonSharpBehaviour
             bool on = playerClass == EwClassData.MENDER && held[arm] && armed[arm] == 0 && !downed && !uiOpen
                 && weaponAttack[arm] > 0 && channelButton != arm;
             int ab = weaponAttack[arm];
+            if (fx != null && ab > 0)
+            {
+                // the stream pours from the emitter for as long as its cone is held
+                if (emitterOn == null) emitterOn = new bool[Arms];
+                if (on != emitterOn[arm])
+                {
+                    emitterOn[arm] = on;
+                    fx._Hold(me, ab, arm, on);
+                }
+            }
             if (on)
             {
                 int hand = HandOfArm(arm);
@@ -2929,7 +2965,9 @@ public class EwCombat : UdonSharpBehaviour
             channelNextTick += gap;
             landed++;
             hitSide = channelSide;
+            fxPulse = true;
             Resolve(ab, Feet(), yaw, 0f, Heals(ab));
+            fxPulse = false;
         }
     }
 
@@ -2997,6 +3035,7 @@ public class EwCombat : UdonSharpBehaviour
         float castTime = abCast[ab] * (Has(EwGridData.QUICK_CAST) ? 0.85f : 1f);      // Quick Cast, on the grid
         if (now < hasteUntil) castTime /= 1.3f;                                          // party haste
         telegraphs._Timed(t, castTime, stay);
+        if (fx != null && castTime > 0.05f) fx._Wind(me, ab, ArmOfSide(armSide), castTime, at, yaw, abA[ab] * sizeA, abB[ab] * sizeB);
         // a cast long enough to read is shown to the other players, as an ally's outline or a heal
         if (myState != null && castTime >= EwTuning.ALLY_CAST_MIN) myState._Cast(abShape[ab], heals, at, yaw, abA[ab] * sizeA, abB[ab] * sizeB, castTime);
 
@@ -3095,6 +3134,7 @@ public class EwCombat : UdonSharpBehaviour
         if (abGain[ab] > 0f) AddCharge(abGain[ab]);
         readyAt[ab] = now + CooldownOf(ab);
 
+        FxMove(ab, arm, start, landing);
         Vector3 trip = landing - start;
         trip.y = 0f;
         float takes = 0f;
@@ -3355,7 +3395,8 @@ public class EwCombat : UdonSharpBehaviour
             }
             if (now < castLandAt[c]) continue;
 
-            if (castLanded[c]) telegraphs._Pulse(castTelegraph[c]);
+            bool again = castLanded[c];
+            if (again) telegraphs._Pulse(castTelegraph[c]);
             castLanded[c] = true;
             Burst(ab, castOrigin[c], castYaw[c], castHeals[c]);
             hitSide = castSide[c];
@@ -3365,7 +3406,13 @@ public class EwCombat : UdonSharpBehaviour
             resolveB = castSize[c * 2 + 1] > 0f ? castSize[c * 2 + 1] : 1f;
             // Barrage, tier 4: the last pulse hits for 9 shots
             if (ab == EwAbilityTable.BARRAGE && TierOf(ab) >= 4 && castPulsesLeft[c] == 1 && abPower[ab] > 0f) resolveScale = 9f / abPower[ab];
+            // the first landing shows the whole ability and what stays; a later one is a pulse
+            fxPulse = again;
+            fxStay = (castPulsesLeft[c] - 1) * abPulseGap[ab];
+            if (abLinger[ab] > fxStay) fxStay = abLinger[ab];
             Resolve(ab, castOrigin[c], castYaw[c], castHeld[c], castHeals[c]);
+            fxPulse = false;
+            fxStay = 0f;
             resolveScale = 1f;
             resolveEcho = false;
             resolveA = 1f;
@@ -3380,7 +3427,9 @@ public class EwCombat : UdonSharpBehaviour
                 {
                     resolveScale = 3f / abPower[ab];
                     Burst(ab, castOrigin[c], castYaw[c], true);
+                    fxPulse = true;
                     Resolve(ab, castOrigin[c], castYaw[c], 0f, true);
+                    fxPulse = false;
                     resolveScale = 1f;
                 }
             }
@@ -3393,6 +3442,7 @@ public class EwCombat : UdonSharpBehaviour
     /// </summary>
     private int Resolve(int ab, Vector3 at, float yaw, float heldFor, bool heals)
     {
+        FxLand(ab, at, yaw, heals);
         int mode = abHits[ab];
         if (mode == EwAbilityTable.HITS_NONE || dummies == null) return 0;
         // Line Shot, tier 2: it pierces every enemy in the line
@@ -3432,6 +3482,7 @@ public class EwCombat : UdonSharpBehaviour
                 reached++;
                 if (given <= 0f) continue;
                 if (ui != null) ui._Healed(spot, given, false);
+                if (fx != null) fx._Hit(ab, spot + Vector3.up, true);
                 InCombat();
                 fightHealing += given;
                 healingBy[ab] += given;
@@ -3447,6 +3498,7 @@ public class EwCombat : UdonSharpBehaviour
                 float room = maxHealth - health;
                 float restored = size < room ? size : room;
                 health += restored;
+                if (fx != null) fx._Hit(ab, Feet() + Vector3.up, true);
                 InCombat();
                 fightHealing += restored;
                 healingBy[ab] += restored;
@@ -3541,6 +3593,7 @@ public class EwCombat : UdonSharpBehaviour
             }
             GridOnHit(dealt, crit);
         }
+        FxHit(ab, d, false);
         InCombat();
         if ((flags & EwAbilityTable.FLAG_TAUNT) != 0)
         {
@@ -3575,6 +3628,7 @@ public class EwCombat : UdonSharpBehaviour
         float restored = d._Heal(size);
         if (restored <= 0f) return;
         if (ui != null) ui._Healed(TextAt(d), restored, crit);
+        FxHit(ab, d, true);
         InCombat();
         fightHealing += restored;
         healingBy[ab] += restored;
@@ -3793,6 +3847,7 @@ public class EwCombat : UdonSharpBehaviour
                 if (now < d.castEnd) continue;
                 // The cast lands. Each client tests its own player against it.
                 Vector3 source = d.transform.position;
+                if (fx != null) fx._Enemy(abShape[ab], source, d.castYaw, abA[ab], abB[ab], false);
                 if (!downed && EwGeo.Contains(abShape[ab], feet, source, d.castYaw, abA[ab], abB[ab], EwTuning.BODY_RADIUS))
                 {
                     float raw = EwCombatMath.HitSize(EwCombatMath.FixedValue(d.level, 2), 0f, abPower[ab]);
@@ -4143,6 +4198,138 @@ public class EwCombat : UdonSharpBehaviour
         drumTurn[arm] += 60f;         // a revolver's cylinder has six chambers
     }
 
+    // =====================================================================================
+    // what abilities look and sound like: EwFx plays it, and these say when and where
+    // =====================================================================================
+
+    private bool fxPulse;              // the landing being resolved is a later pulse, not the first
+    private float fxStay;              // how long the landing being resolved stays on the ground
+    private int[] auraAbility;         // the class in play's abilities that stay on the caster while on
+    private bool[] auraOn;
+    private int[] auraArm;
+    private int auraClass = -1;
+    private int auraBits;
+    private float auraAt;
+    private bool[] emitterOn;
+
+    /// <summary>The arm on a side of the body: the other way round from SideOfArm.</summary>
+    private int ArmOfSide(float side)
+    {
+        return ((side > 0f) == rightHanded) ? 0 : 1;
+    }
+
+    /// <summary>Where an arm's weapon ends: the pistol's muzzle, or a little ahead of the hand.</summary>
+    public Vector3 _FxHand(int arm)
+    {
+        if (arm < 0 || arm >= Arms) arm = 0;
+        if (playerClass == EwClassData.GUNSLINGER && flashes != null && arm < flashes.Length && flashes[arm] != null
+            && flashes[arm].gameObject.activeInHierarchy) return flashes[arm].position;
+        Transform gear = null;
+        if (arm == 0 && classMainGear != null && playerClass < classMainGear.Length) gear = classMainGear[playerClass];
+        if (arm == 1 && classOffGear != null && playerClass < classOffGear.Length) gear = classOffGear[playerClass];
+        if (gear != null && gear.gameObject.activeInHierarchy) return gear.position + gear.forward * 0.3f;
+        int hand = HandOfArm(arm);
+        if (hand == 0) return AimFrom(0) + AimRotation(0) * new Vector3(0.2f * SideOfArm(arm), -0.2f, 0.3f);
+        return AimFrom(hand) + AimRotation(hand) * new Vector3(0f, 0f, 0.3f);
+    }
+
+    /// <summary>The way an arm's weapon points.</summary>
+    public Quaternion _FxAim(int arm)
+    {
+        if (arm < 0 || arm >= Arms) arm = 0;
+        return AimRotation(HandOfArm(arm));
+    }
+
+    /// <summary>
+    /// An ability lands, from Resolve: its effects here, and one message to the other players.
+    /// A later pulse sends nothing, because the others play the pulses from the table; the
+    /// weapon attack sends nothing, because the others see it from a flag on the player object.
+    /// </summary>
+    private void FxLand(int ab, Vector3 at, float yaw, bool heals)
+    {
+        if (fx == null) return;
+        int arm = ArmOfSide(hitSide);
+        fx._Land(me, ab, arm, at, yaw, abA[ab] * resolveA, abB[ab] * resolveB, fxPulse, heals, fxPulse ? 0f : fxStay);
+        bool weapon = ab == weaponAttack[0] || ab == weaponAttack[1];
+        if (!fxPulse && !weapon && myState != null) myState._FxLand(ab, arm, at, yaw, resolveA > 1.01f, resolveB > 1.01f, heals);
+    }
+
+    private void FxSelf(int ab, int arm)
+    {
+        if (fx == null) return;
+        fx._Self(me, ab, arm);
+        if (myState != null) myState._FxSelf(ab, arm);
+    }
+
+    private void FxMove(int ab, int arm, Vector3 start, Vector3 landing)
+    {
+        if (fx == null) return;
+        fx._Move(me, ab, arm, start, landing);
+        if (myState != null) myState._FxMove(ab, arm, start, landing);
+    }
+
+    /// <summary>The hit confirm on a struck or healed target, half way up it. Only this player sees and hears it.</summary>
+    private void FxHit(int ab, EwDummy d, bool heals)
+    {
+        if (fx == null || d == null) return;
+        fx._Hit(ab, d.transform.position + Vector3.up * (d._TextHeight() * 0.55f), heals);
+    }
+
+    /// <summary>
+    /// Ten times a second: which of the class's lasting abilities are on. One that goes on or off
+    /// starts or stops what it leaves on the caster, and the set goes to the other players as bits
+    /// on the player object, so someone who joins late still sees a stance taken before they came.
+    /// </summary>
+    private void TickAuras()
+    {
+        if (fx == null || now < auraAt) return;
+        auraAt = now + 0.1f;
+        if (auraClass != playerClass)
+        {
+            if (auraAbility != null)
+            {
+                for (int i = 0; i < auraAbility.Length; i++)
+                {
+                    if (auraOn[i]) fx._Hold(me, auraAbility[i], auraArm[i], false);
+                }
+            }
+            auraClass = playerClass;
+            int[] first = EwFxTable.AuraFirst();
+            int[] count = EwFxTable.AuraCount();
+            int[] all = EwFxTable.AuraAbility();
+            int kept = playerClass >= 0 && playerClass < count.Length ? count[playerClass] : 0;
+            auraAbility = new int[kept];
+            auraOn = new bool[kept];
+            auraArm = new int[kept];
+            for (int i = 0; i < kept; i++) auraAbility[i] = all[first[playerClass] + i];
+        }
+        int bits = 0;
+        for (int i = 0; i < auraAbility.Length; i++)
+        {
+            int ab = auraAbility[i];
+            bool on = !downed && IsOn(ab);
+            if (on) bits |= 1 << i;
+            if (on == auraOn[i]) continue;
+            auraOn[i] = on;
+            if (on) auraArm[i] = ab == channelAb ? ArmOfSide(channelSide) : 0;
+            fx._Hold(me, ab, auraArm[i], on);
+        }
+        auraBits = bits;
+    }
+
+    /// <summary>
+    /// What the other players are told about this player's effects, on the player object: bit 0 and
+    /// bit 1 say the main and the off arm's weapon attack is going, and the bits above are the auras.
+    /// </summary>
+    private int FxBits()
+    {
+        int bits = auraBits << 2;
+        if (downed || uiOpen) return bits;
+        if (ArmFires(0) || (emitterOn != null && emitterOn[0])) bits |= 1;
+        if (ArmFires(1) || (emitterOn != null && emitterOn[1])) bits |= 2;
+        return bits;
+    }
+
     /// <summary>An ability leaves the pistol: a harder kick and a bigger flash than a weapon attack's.</summary>
     private void FiredHard(int arm)
     {
@@ -4265,7 +4452,8 @@ public class EwCombat : UdonSharpBehaviour
             {
                 // The muzzle flash is for abilities only: a weapon attack fires too often to flash.
                 // Photosensitivity mode removes it altogether.
-                float flash = (k > 1f && !telegraphs.photosensitive) ? k - 1f : 0f;
+                // With the particle effects built, EwFx draws the flash and this stand-in stays hidden.
+                float flash = (fx == null && k > 1f && !telegraphs.photosensitive) ? k - 1f : 0f;
                 flashes[arm].localScale = new Vector3(0.2f * flash, 0.2f * flash, 0.2f * flash);
             }
         }

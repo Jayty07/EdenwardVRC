@@ -402,42 +402,47 @@ public static partial class EwProvingGroundBuilder
         // three in a row across a hall, and where a hall's packs stand along it: far enough apart to be fought one at a time
         float[] row3 = { -5f, 0f, 5f };
         float[] flat3 = { 0f, 0f, 0f };
+        // raid trash comes four and five to a pack (code drop 42): a pack is sized for twelve to twenty players
+        float[] row4 = { -6f, -2f, 2f, 6f };
+        float[] flat4 = { 0f, 0f, 0f, 0f };
+        float[] row5 = { -6.4f, -3.2f, 0f, 3.2f, 6.4f };
+        float[] flat5 = { 0f, 0f, 0f, 0f, 0f };
         float[] row2 = { -4f, 4f };
         float[] flat2 = { 0f, 0f };
         float[] one = { 0f };
         const float near = -14f, mid = 14f, far = 42f;
 
         // the Stone wing: the Dunes, the Dry Garden, the Frozen Stacks, the Weather Office, the Stormwalk, Stone and Ember
-        int dunesA = pack(0, hallX[0], hallZ[0] + near, new int[] { DS, DS, DS }, row3, flat3);
-        int dunesB = pack(0, hallX[0], hallZ[0] + far, new int[] { DS, DS, DS }, row3, flat3);
+        int dunesA = pack(0, hallX[0], hallZ[0] + near, new int[] { DS, DS, DS, DS, DS }, row5, flat5);
+        int dunesB = pack(0, hallX[0], hallZ[0] + far, new int[] { DS, DS, DS, DS }, row4, flat4);
         int wellkeeper = pack(0, roomX[6], roomZ[6], new int[] { WK, SR, SR, SR }, new float[] { 0f, 0f, 31f, -31f }, new float[] { 10f, 36f, -18f, -18f });
         int stacksA = pack(0, hallX[1], hallZ[1] + near, new int[] { FB, FB }, row2, flat2);
         int stacksB = pack(0, hallX[1], hallZ[1] + mid, new int[] { FB, FB }, row2, flat2);
         int frostbinder = pack(0, hallX[1], hallZ[1] + far, new int[] { FR }, one, one);
         int forecaster = pack(0, roomX[4], roomZ[4], new int[] { FO, WS, WS, WS }, new float[] { 0f, 0f, 34.6f, -34.6f }, new float[] { 0f, 40f, -20f, -20f });
-        int stormwalk = pack(0, hallX[2], hallZ[2] + mid, new int[] { IX, IX, IX }, row3, flat3);
+        int stormwalk = pack(0, hallX[2], hallZ[2] + mid, new int[] { IX, IX, IX, IX }, row4, flat4);
         int stoneEmber = pack(0, roomX[0], roomZ[0], new int[] { ST, EM }, flat2, new float[] { 24f, -24f });
 
         // the Tide wing: the Card Rows, the Unfiling, the Cinder Shelves, Tide and Gale
-        int cardsA = pack(1, hallX[3], hallZ[3] + near, new int[] { IX, IX, IX }, row3, flat3);
-        int cardsB = pack(1, hallX[3], hallZ[3] + far, new int[] { IX, IX, IX }, row3, flat3);
+        int cardsA = pack(1, hallX[3], hallZ[3] + near, new int[] { IX, IX, IX, IX }, row4, flat4);
+        int cardsB = pack(1, hallX[3], hallZ[3] + far, new int[] { IX, RD, IX, IX }, row4, flat4);
         int unfiling = pack(1, roomX[5], roomZ[5], new int[] { UN, FP, FP, FP, FP, DD, DD, DD }, new float[] { 0f, 31f, 31f, -31f, -31f, 0f, 26f, -26f }, new float[] { 0f, 31f, -31f, 31f, -31f, 30f, -15f, -15f });
-        int cinderA = pack(1, hallX[4], hallZ[4] + near, new int[] { RD, RD, IX }, row3, flat3);
-        int cinderB = pack(1, hallX[4], hallZ[4] + mid, new int[] { RD, RD }, row2, flat2);
+        int cinderA = pack(1, hallX[4], hallZ[4] + near, new int[] { IX, RD, RD, IX }, row4, flat4);
+        int cinderB = pack(1, hallX[4], hallZ[4] + mid, new int[] { RD, IX, RD }, row3, flat3);
         int grandRedactor = pack(1, hallX[4], hallZ[4] + far, new int[] { GR }, one, one);
         int tideGale = pack(1, roomX[1], roomZ[1], new int[] { TI, GA }, flat2, new float[] { 24f, -24f });
 
         // the Bloom wing: the Seed Terraces, the Rotten Hall, the Tilted Rooms, Bloom and Reason
-        int terracesA = pack(2, hallX[5], hallZ[5] + near, new int[] { SH, SH, SH }, row3, flat3);
-        int terracesB = pack(2, hallX[5], hallZ[5] + mid, new int[] { SH, SH, SH }, row3, flat3);
-        int broodMatron = pack(2, hallX[5], hallZ[5] + far, new int[] { BM }, one, one);
+        int terracesA = pack(2, hallX[5], hallZ[5] + near, new int[] { SH, SH, SH, SH, SH }, row5, flat5);
+        int terracesB = pack(2, hallX[5], hallZ[5] + mid, new int[] { SH, SH, SH, SH, SH }, row5, flat5);
+        int broodMatron = pack(2, hallX[5], hallZ[5] + far, new int[] { SH, BM, SH }, row3, flat3);
         int rootrot = pack(2, roomX[3], roomZ[3], new int[] { RO, PA, PA, PA, RA, MA, MA }, new float[] { 0f, -30f, 0f, 30f, 0f, -44f, 44f }, new float[] { 20f, 40f, 50f, 40f, 44f, 20f, 20f });
         int tiltedA = pack(2, hallX[6], hallZ[6] + near, new int[] { TC, TC }, row2, flat2);
         int tiltedB = pack(2, hallX[6], hallZ[6] + far, new int[] { TC, TC }, row2, flat2);
         int bloomReason = pack(2, roomX[2], roomZ[2], new int[] { BL, RE, ES, ES }, new float[] { 0f, 0f, -12f, 12f }, new float[] { 24f, -24f, 40f, 40f });
 
         // the core: the Upper Ring and the Examination Hall
-        int ringA = pack(3, hallX[7], hallZ[7] + near, new int[] { IX, IX, IX }, row3, flat3);
+        int ringA = pack(3, hallX[7], hallZ[7] + near, new int[] { IX, RD, TC, IX }, row4, flat4);
         int memoryProbe = pack(3, hallX[7], hallZ[7] + far, new int[] { MP }, one, one);
         int proctor = pack(3, roomX[7], roomZ[7], new int[] { PR, HH, HH }, new float[] { 0f, -12f, 12f }, new float[] { 10f, 14f, 14f });
 

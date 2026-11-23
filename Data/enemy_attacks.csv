@@ -119,10 +119,15 @@ circuit_closed,Circuit,rect,40,5,self,0,2,0.5,0,4,0,0,5,0.4,9,centred offset sti
 defragment,Defragment,circle,5,0,players,110,4,0.5,22,2.5,4,0,1,0,0,,,Spread: a circle on every player. Each is hit once for every circle they stand in
 disprove,Disprove,none,0,0,self,110,4,0.5,28,2.5,6,0,1,0,0,everyone erase,,The interrupt check: it hits everyone and if the cast ends Erasure rises
 logic_grid,Logic Grid,rect,8,8,target,110,2.5,0.5,12,4,5,0,3,0,12,centred,,Three squares on the floor at its target
-strike_through,Strike Through,rect,20,4,self,20,2.2,1,7,4,5,0,1,0,0,,,A Redactor's line through whatever is in front of it
-redact,Redact,circle,5,0,target,40,2.2,1,10,4,4,0,3,0.3,8,,,Three black circles at its target one after another
-black_bar,Black Bar,rect,30,5,self,30,2.6,1,16,5,4,0,3,0.4,9,centred,,Three bars across the hall through the Grand Redactor. Stand between them
-sand_spit,Sand Spit,circle,4,0,target,30,1.8,1,6,2,4,0,1,0,0,,,A Dune Stalker's spit: a small circle at its target
-boulder_roll,Boulder Roll,rect,20,4,self,24,2.2,1,9,4,5,0,1,0,0,charge,,A Frost-Boulder rolls the length of its line. Step aside
+strike_through,Strike Through,rect,20,4,self,20,2.2,1,7,5,5,0,1,0,0,,,A Redactor's line through whatever is in front of it
+redact,Redact,circle,5,0,target,40,2.2,1,10,5,4,0,3,0.3,8,,,Three black circles at its target one after another
+black_bar,Black Bar,rect,30,5,self,30,2.6,1,16,6,4,0,3,0.4,9,centred,,Three bars across the hall through the Grand Redactor. Stand between them
+sand_spit,Sand Spit,circle,4,0,target,30,1.8,1,6,3,4,0,1,0,0,,,A Dune Stalker's spit: a small circle at its target
+boulder_roll,Boulder Roll,rect,20,4,self,24,2.2,1,9,6,5,0,1,0,0,charge,,A Frost-Boulder rolls the length of its line. Step aside
 probe_beam,Obliteration Beam,rect,40,6,self,40,3.5,1,18,8,5,0,1,0,0,centred,,A Memory Probe's beam: ahead of it and behind. Safety is at its sides
-fragment_purge,Fragmented Memory,circle,5,0,target,40,2.2,1,9,4,5,0,3,0.3,9,,,Three circles at its target one after another
+fragment_purge,Fragmented Memory,circle,5,0,target,40,2.2,1,9,5,5,0,3,0.3,9,,,Three circles at its target one after another
+cold_snap,Cold Snap,none,0,0,self,60,4.5,1,16,3.5,4,0,1,0,0,everyone,,"Raid trash: no shape. Break the cast or everyone within 60 m is hit. One interrupt armor guards it, so it takes two interrupts close together"
+recalculate,Recalculate,none,0,0,self,60,4.5,1,16,3.5,4,0,1,0,0,everyone,,Raid trash: break it or everyone is hit
+expunge,Expunge,none,0,0,self,60,5,1,20,4,3,0,1,0,0,everyone,,The Grand Redactor: break it or everyone is hit. Two interrupt armor guard it
+shared_citation,Shared Citation,circle,5,0,mark,60,4,0.5,20,1.2,4,0,1,0,0,,,"Raid trash: a stack. A circle follows one marked player; the hit is this much for each player of the group, shared by those inside"
+recall,Recall,circle,6,0,mark,60,4.5,0.5,22,1.4,3,0,1,0,0,,,The Memory Probe: a stack on one marked player

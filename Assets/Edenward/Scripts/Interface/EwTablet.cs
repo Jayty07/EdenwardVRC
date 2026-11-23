@@ -38,6 +38,13 @@ public class EwTablet : UdonSharpBehaviour
     public EwHudEdit hudEdit;
     [Tooltip("The Inventory page: it draws itself and is told what is pointed at and clicked.")]
     public EwGearPage gear;
+    [Header("The hologram, set by the builder")]
+    [Tooltip("The glass the board's pictures are drawn in, the text's own material, and the projector's light. With the photosensitivity setting on, nothing on them moves.")]
+    public Material holoPanel;
+    public Material holoText;
+    public Material holoBeam;
+    [Tooltip("How far the board leans, in degrees: x tips its top away, y turns one edge away. Borderlands 2's menus hang askew like this.")]
+    public Vector2 holoTilt = new Vector2(3f, -6f);
     [Tooltip("Written by the builder. If it is not this script's own number, the proving ground was built by an older version.")]
     public int builtVersion;
 
@@ -271,7 +278,7 @@ public class EwTablet : UdonSharpBehaviour
     public const int PageEffects = 8;
 
     /// <summary>Raised whenever the builder has to make the tablet differently.</summary>
-    public const int Version = 33;
+    public const int Version = 34;
 
     private const string KeyMainArm = "ew_main_arm_right";
     private const string KeyPhoto = "ew_photosensitive";
@@ -296,6 +303,13 @@ public class EwTablet : UdonSharpBehaviour
     private int page = PageAbilities;
     private float refreshAt;
     private Vector3 baseScale;
+    // the hologram is thrown up from a line when it opens and folds back to one when it closes
+    private const float BootSeconds = 0.16f;
+    private const float FoldSeconds = 0.1f;
+    private Vector3 openScale;
+    private float bootUntil;
+    private bool folding;
+    private float foldAt;
 
     // the pointer
     private int hoverKind = -1;
@@ -502,6 +516,16 @@ public class EwTablet : UdonSharpBehaviour
     private void Update()
     {
         if (!Utilities.IsValid(me) || root == null) return;
+        if (folding)
+        {
+            float shut = (Time.time - foldAt) / FoldSeconds;
+            if (shut >= 1f)
+            {
+                folding = false;
+                root.SetActive(false);
+            }
+            else root.transform.localScale = new Vector3(openScale.x, openScale.y * Mathf.Max(0.03f, 1f - shut), openScale.z);
+        }
         if (hudEdit != null && hudEdit._IsEditing()) return;
         if (!inVR)
         {
@@ -511,6 +535,16 @@ public class EwTablet : UdonSharpBehaviour
             else if (Input.GetKeyDown(questsKey)) KeyPage(PageQuests);
         }
         if (!open) return;
+        if (bootUntil > 0f)
+        {
+            float up = 1f - (bootUntil - Time.time) / BootSeconds;
+            if (up >= 1f)
+            {
+                bootUntil = 0f;
+                root.transform.localScale = openScale;
+            }
+            else root.transform.localScale = new Vector3(openScale.x, openScale.y * (0.03f + 0.97f * up * (2f - up)), openScale.z);
+        }
         // walking away puts it down
         VRCPlayerApi.TrackingData head = me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head);
         Vector3 away = root.transform.position - head.position;
@@ -571,8 +605,14 @@ public class EwTablet : UdonSharpBehaviour
             Quaternion facing = Quaternion.Euler(0f, head.rotation.eulerAngles.y, 0f);
             float far = inVR ? 0.9f : 1.05f;
             float size = inVR ? 0.6f : 1f;
-            root.transform.SetPositionAndRotation(head.position + facing * new Vector3(0f, inVR ? -0.15f : 0f, far), facing);
-            root.transform.localScale = baseScale * size;
+            // a hologram hangs a little askew, as Borderlands 2's menus do
+            Quaternion lean = facing * Quaternion.Euler(holoTilt.x, holoTilt.y, 0f);
+            root.transform.SetPositionAndRotation(head.position + facing * new Vector3(0f, inVR ? -0.15f : 0f, far), lean);
+            openScale = baseScale * size;
+            // it is thrown up from a line: Update opens it over a moment
+            root.transform.localScale = new Vector3(openScale.x, openScale.y * 0.03f, openScale.z);
+            bootUntil = Time.time + BootSeconds;
+            folding = false;
             root.SetActive(true);
             open = true;
             if (combat != null) combat.uiOpen = true;
@@ -593,7 +633,17 @@ public class EwTablet : UdonSharpBehaviour
         SetWheel(-1);
         if (card != null) card.SetActive(false);
         if (compareCard != null) compareCard.SetActive(false);
-        if (root != null) root.SetActive(false);
+        if (root != null && root.activeSelf)
+        {
+            // it folds to a line and goes out; before it has ever been opened there is nothing to fold
+            bootUntil = 0f;
+            if (openScale.x > 0f)
+            {
+                folding = true;
+                foldAt = Time.time;
+            }
+            else root.SetActive(false);
+        }
         if (combat != null) combat.uiOpen = false;
         if (ui != null && !inVR) ui._Hide(false);
     }
@@ -1841,6 +1891,14 @@ public class EwTablet : UdonSharpBehaviour
             if (ui != null) ui.showNumbers = c == 0;
         }
         else if (k == EwSettingsData.PHOTO) SetPhoto(c == 1);
+        else if (k == EwSettingsData.QUALITY)
+        {
+            if (combat != null && combat.fx != null) combat.fx.quality = c;
+        }
+        else if (k == EwSettingsData.OTHERS_FX)
+        {
+            if (combat != null && combat.fx != null) combat.fx.othersFx = c;
+        }
         else if (k == EwSettingsData.ALLY_TELEGRAPHS)
         {
             if (combat != null) combat.allyShapes = c == 0;
@@ -1918,6 +1976,12 @@ public class EwTablet : UdonSharpBehaviour
     {
         if (telegraphs != null) telegraphs.photosensitive = on;
         if (ui != null) ui.photosensitive = on;
+        if (combat != null && combat.fx != null) combat.fx.photosensitive = on;
+        // the hologram's climbing band and the projector's bands stand still
+        float motion = on ? 0f : 1f;
+        if (holoPanel != null) holoPanel.SetFloat("_Motion", motion);
+        if (holoText != null) holoText.SetFloat("_Motion", motion);
+        if (holoBeam != null) holoBeam.SetFloat("_Motion", motion);
     }
 
     private void SaveLoadout()

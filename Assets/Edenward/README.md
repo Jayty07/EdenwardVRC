@@ -74,6 +74,13 @@
 | `Editor/EwCine01Builder.cs` | The menu item that builds the cinematic prototype in the open scene |
 | `Editor/EwCine01Build.cs` | The blockout sets as lists. Generated: do not edit by hand |
 | `Editor/EwProgramAssets.cs` | The menu item that creates missing Udon program assets |
+| `Scripts/Combat/EwFx.cs` | Plays what an ability looks and sounds like: moves a built look into place, colours it and starts it, and plays the sound cues |
+| `Scripts/Data/EwFxTable.cs` | Generated: for each ability's six stages, its layers and its sound cues |
+| `Editor/EwFxBuilder.cs`, `Editor/EwFxLookTable.cs` | Builds every particle look as real particle systems, and the voices. The table is generated |
+| `Shaders/EwParticleAdd.shader`, `Shaders/EwParticleCut.shader` | The two particle shaders of section 6: additive, and dithered with an ink line |
+| `Shaders/EwUiHologram.shader`, `Shaders/EwUiHoloBeam.shader` | The tablet as a hologram, and the light that projects it |
+| `Art/Fx/*.png` | Thirty particle textures, 32 to 128 px. Drawn by `Tools/fx/make_textures.py` |
+| `Audio/Fx/*.ogg` | 209 ability sounds. Synthesised by `Tools/fx/make_sounds.py` |
 
 `EwBytes`, `EwSipHash`, `EwXp`, `EwGeo`, `EwCombatMath`, `EwSave`, `EwAbilityTable`, `EwTuning` and `EwCine01Data` are static helper classes and need no setup. `EwSaveStore`, `EwSelfTest`, `EwSaveDevPoke`, `EwCutsceneStationTest`, `EwCinePlayer`, `EwCineSkipButton`, `EwTelegraphs`, `EwCombat` and `EwDummy` are behaviours that go on objects, and the two build menus put them there. The `Editor` scripts only run in the Unity editor.
 
@@ -607,7 +614,7 @@ and its bosses drop level 7 and 8; `levelLock` on the Inventory object turns the
 
 ## Test 10: the Deep Lattice, a raid after WildStar's Datascape (code drops 39 and 41)
 
-Build the proving ground again (the tablet's Version is 33). A third gate stands at the end of the yard, west of
+Build the proving ground again (the tablet's Version is 34). A third gate stands at the end of the yard, west of
 the Granary's: **THE DEEP LATTICE**. It is a raid with an order, and its doors are sealed (red) until what they
 wait for is dead (then cyan). Every boss is level 8 here for the level 6 test character, sized for 12 to 20
 players, and drops a Deep Pattern Epic first.
@@ -630,14 +637,15 @@ to 1 in `Data/enemies.csv` and bake. The red **Reset post** in the Index puts th
 - Every room and hall has an outpost and a door back to the Index. A wipe reprints you in the same room.
 - What is killed stays dead until the Reset post. A raid boss anywhere, the Harvester and the custodians too,
   now stays dead until its Reset post is used.
-- A mini-boss drops like a boss: always one item, Fine or better.
+- The trash is raid trash since code drop 42: see Test 11. A mini-boss is built for 12 to 20 like the bosses,
+  shows on the raid bar, and drops from the raid row: two items, Rare or better.
 
 **Culling (code drop 41).** An enemy more than 150 m from you is not shown and none of its casts are drawn; it
 comes back when you are within 150 m again. The master still runs it. A raid arena is 128 m across, so nothing
 in your own room is ever hidden, and everything in the other rooms always is. `ENEMY_CULL` in `Data/tuning.csv`.
 
 **Four managers.** Each wing and the core has its own enemy manager (`DeepLattice/Enemies_StoneWing` and so on),
-25, 22, 22 and 7 enemies, so a fight in one wing does not pay for the others' sync.
+29, 26, 28 and 8 enemies, so a fight in one wing does not pay for the others' sync.
 
 | Door | Datascape | What to look for |
 |---|---|---|
@@ -651,7 +659,7 @@ in your own room is ever hidden, and everything in the other rooms always is. `E
 Erasure is the whole raid's meter: every failed check raises it by 10, and at 100 everyone in the room is erased
 and the room resets. Breaking a cast gives Feedback, which here wears off after 20 seconds, so breakers take turns.
 
-**How it is built.** Its 76 enemies are rows of `Data/enemies.csv` and `Data/enemy_attacks.csv`,
+**How it is built.** Its 91 enemies are rows of `Data/enemies.csv` and `Data/enemy_attacks.csv`,
 and `Editor/EwDeepLatticeBuilder.cs` builds the rooms. A Steward's kit has eight places in a fixed order (tank
 hit, floor, follow-up, at the players, two tricks, Out of Season, Confluence), because a partner mirrors by place.
 
@@ -717,6 +725,127 @@ A raid boss always follows the player with the most threat against it (a taunt a
 ### Changing the enemies
 
 `Data/enemies.csv` has a row for each kind of enemy and `Data/enemy_attacks.csv` a row for each attack; the top of `Tools/data/bake.py` describes every column. Change a number, run `python3 Tools/data/bake.py`, and Unity picks it up. Where each enemy stands, and which pack it belongs to, is in `Editor/EwEnemyBuilder.cs`.
+
+## Test 11: what abilities look and sound like, the tablet as a hologram, and raid trash (code drop 42)
+
+Pull, let Unity finish importing `Assets/Edenward/Art/Fx` (30 textures) and `Assets/Edenward/Audio/Fx`
+(209 sounds), then build the proving ground again (the tablet's Version is 34). None of this has been compiled,
+run in Unity or tried in a headset, and the sounds were made without anyone hearing them: they are checked by
+number only (length, loudness, where their power sits, how fast they start).
+
+### Ability effects
+
+Every one of the 130 abilities has its own effect, in up to six stages. Try these first:
+
+1. **The weapon attack.** A spit of sparks at the muzzle and a thin, dim line to where it lands. It never
+   flashes: it fires too often (the flash cap of section 10).
+2. **A cast: Scatter Shot.** While the cone fills, motes fall into the hand and it glows. When it lands: a comic
+   flash at the muzzle, a fan of sparks down the cone, and an inked star on every dummy it strikes.
+3. **A placed ability: Barrage.** A column of light and falling streaks on the spot, an explosion with smoke and
+   debris, and the same again, smaller, on each of its pulses.
+4. **A field: Field Dressing.** A green bloom, then plus signs, motes and leaves rising over the circle for as
+   long as it lasts, with a quiet ring on each pulse.
+5. **A buff: Overdrive, or a stance.** A burst on you when it goes on, then something that stays on you until it
+   goes off.
+6. **A dash.** A pop where you left, a streak along the path, a pop where you land.
+7. **The other classes.** Each keeps to its own colours: Gunslinger gold, Vanguard steel arcs and gold sparks
+   with rose plasma, Mender aqua, Weaver violet thread, Shade rose cuts out of indigo, Tinkerer yellow sparks and
+   blue current. Heals are green, guards ice blue, interrupts and slows violet, whatever the class.
+8. **An enemy's attack** lands with a burst over its shape in red and orange, which nothing of yours ever uses
+   on the ground.
+
+**The settings that now work.** QUALITY: Low shows your own abilities with the few "lite" parts and the landing
+in full; Medium and High show everything. OTHER PLAYERS' EFFECTS: All, Fewer (the landing only) or None.
+PHOTOSENSITIVITY MODE draws every effect at about a third of its brightness and drops pulses faster than three a
+second.
+
+**Section 18's budget, checked by the bake.** The busiest ability shows 126 particles for its caster (the budget
+is 150), 59 for a party member (60) and 14 for anyone else (20). At most 64 particle systems play at once
+(`FX_MAX_SYSTEMS`); past that, other players' effects are dropped first.
+
+**Two clients.** With Build and Test and two clients, each sees the other's abilities at the "anyone else" tier
+and hears them at half volume. An ability is one message; the weapon attack is not a message at all, but a flag
+on the player object that each client plays on the weapon's own beat; a stance or a guard is a bit there too, so
+it is still shown to someone who joins late.
+
+**Looking at one.** In the Hierarchy, `ProvingGround/Fx` holds every look by name (`muzzle_flash`,
+`slash_arc`, `burst_heal`, 60 in all), each with a few copies. Select a copy and press Play in the Particle
+Effect panel to see it alone, in white. Change it there to try something; a rebuild puts the table's version
+back, so a change worth keeping goes into `Tools/data/fx_looks.py`.
+
+**Changing them.**
+
+| To change | Edit | Then |
+|---|---|---|
+| Which looks, colours and sizes an ability uses, and its sounds | `Tools/data/fx_lines.py` | `python3 Tools/data/bake.py` |
+| What a look is made of | `Tools/data/fx_looks.py` | `python3 Tools/data/bake.py`, then build the proving ground |
+| A texture | `Tools/fx/make_textures.py` (`--sheet` draws them all to one picture) | run it |
+| How a kind of sound is made | `Tools/fx/make_sounds.py` (`--report` prints each clip's numbers) | run it |
+
+`Data/ability_fx.csv` and `Data/ability_sounds.csv` list every layer and every cue, to read in a spreadsheet.
+
+### Ability sounds
+
+Every ability has its own sound when it goes off, 209 clips in all, with a rising sound for a cast, a blow
+where a placed ability lands, a hum under a field, and a hit confirm for each class that only you hear. Each
+class is built from its own kind of sound: the Gunslinger's crack and ring, the Vanguard's chain and plasma, the
+Mender's tones and glass, the Weaver's plucked strings, the Shade's swishes out of a low drone, the Tinkerer's
+servos and beeps. The pitch strays a little on every play, so a held trigger does not sound like a loop.
+
+They are a first set, as section 20 plans: they fix when each cue plays, how long it is and how loud. Replace
+any `Assets/Edenward/Audio/Fx/EwSfx_<name>.ogg` with a recording of the same name and the game plays yours.
+`FX_SOUND_VOLUME` in `Data/tuning.csv` turns them all up or down.
+
+### The tablet as a hologram
+
+Open the tablet (I). It is thrown up from a line, hangs a little askew, and folds back to a line when it closes.
+
+- The dark panels are blue glass that the world shows through. Text, icons and the chosen tab stay solid and lit.
+- Fine scan lines lie across the board, and a thin bright band climbs it.
+- A second panel sits 3 cm behind the first, so the board has depth as you move your head.
+- A lit edge with corner brackets frames it, and under it an emitter throws a fan of light up to its lower edge.
+- With PHOTOSENSITIVITY MODE on, nothing on it moves.
+
+Pointing, clicking and dragging work as before: the whole board leans as one, so every button is where the
+pointer finds it. `Holo Tilt` on the Tablet object sets the lean; 0, 0 hangs it straight.
+
+### Raid trash
+
+The Deep Lattice's ten kinds of trash and mini-boss are now built for 12 to 20 players, as its bosses are.
+
+- **Health grows with the players there**, 80% of the base for each one beyond the first, and never below what
+  it has against twelve.
+- **Packs are larger and mixed**: five Dune Stalkers or Seed Hounds, four Indexers, Redactors among the clerks.
+- **Interrupt armor.** Frost-Boulders, Redactors and Tilted Constructs carry one; the four mini-bosses carry two.
+- **Casts to break.** Cold Snap, Recalculate and Expunge have no shape: break the cast or everyone is hit.
+- **A stack.** Shared Citation and Recall mark one player; the raid stands on them to share the hit.
+- **No reprint in a pull.** A trash pack holds its downed players until it is dead or has reset, as a boss does.
+- **A mini-boss** has a soft enrage after 4 minutes, shows on the raid bar, and drops two items, Rare or better.
+
+How long each pack should take, from the numbers (about 1,100 damage a second from twelve players):
+
+| Pack | 12 players | 20 players |
+|---|---|---|
+| Five Dune Stalkers, five Seed Hounds, four Indexers | about 30 s | about 30 s |
+| Two Frost-Boulders, two Tilted Constructs | about 60 s | about 60 s |
+| The Cinder Shelves' mixed packs, the Upper Ring's | about 55 to 65 s | about 55 to 60 s |
+| The Frostbinder, the Grand Redactor | about 125 s | about 120 s |
+| The Brood Matron and her two hounds | about 100 s | about 100 s |
+| The Memory Probe | about 145 s | about 135 s |
+
+All of it is about 20 minutes of trash for the whole raid. Every number is in `Data/enemies.csv` (`health`,
+`pips`, `party`, `least`, `enrage`) and `Data/enemy_attacks.csv`.
+
+### What this drop leaves out
+
+- A wind-up is shown only to its caster. Other players see the telegraph fill, then the flash and the landing.
+- Another player's weapon attack is drawn along the way they face, not along their real aim.
+- A shot's line runs the ability's full length even when it stops at the first enemy.
+- The Vanguard's Chop and Thrust show the Sweep's arc.
+- Party members count as "anyone else" until parties are synced.
+- Section 18 asks ability flashes to light the ground; they do not yet.
+- The tablet makes no sound, and the wrist display and the drawn display are not holograms.
+- The ally telegraphs are not yet hidden in raids, where section 10 says only the particles show.
 
 ## The save layout
 

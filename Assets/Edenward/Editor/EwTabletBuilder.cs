@@ -82,6 +82,8 @@ public static partial class EwProvingGroundBuilder
         public Text editText, editNote;
         public GridParts grid = new GridParts();
         public GearParts gear = new GearParts();
+        // the hologram: the glass the panels are drawn in, the text's own material, and the projector's light
+        public Material holoPanel, holoText, holoBeam;
         // everything that can be pointed at
         public List<RectTransform> hotSpots = new List<RectTransform>();
         public List<int> hotKinds = new List<int>();
@@ -274,7 +276,101 @@ public static partial class EwProvingGroundBuilder
         HoverCard(rect, font, body, white, tp);
         DragRow(rect, font, white, tp);
         CompareCard(rect, font, body, white, tp);
+        HologramFrame(rect, white, tp);
         return holder;
+    }
+
+    private static readonly Color HoloLine = new Color(0.56f, 0.85f, 1f, 1f);
+
+    private static Material HoloMaterial(string name, string shaderName)
+    {
+        Shader shader = Shader.Find(shaderName);
+        if (shader == null) return null;
+        string path = Folder + "/" + name + ".mat";
+        Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (material == null)
+        {
+            material = new Material(shader);
+            AssetDatabase.CreateAsset(material, path);
+        }
+        material.shader = shader;
+        EditorUtility.SetDirty(material);
+        return material;
+    }
+
+    /// <summary>
+    /// What makes the board a projection, after Borderlands 2's menus (the owner's direction of
+    /// 22 November 2026): a second panel a little behind and to one side of the first, so the board
+    /// has depth as the head moves; a lit edge with corner brackets; and under it the emitter and
+    /// the fan of light that throws the board into the air. Nothing here can be pointed at.
+    /// </summary>
+    private static void HologramFrame(RectTransform rect, Sprite white, TabletParts tp)
+    {
+        tp.holoPanel = HoloMaterial("EwUiHologram", "Edenward/UI Hologram");
+        tp.holoText = HoloMaterial("EwUiHologramText", "Edenward/UI Hologram");
+        tp.holoBeam = HoloMaterial("EwUiHoloBeam", "Edenward/UI Holo Beam");
+        if (tp.holoPanel == null || tp.holoText == null)
+        {
+            Debug.LogWarning("[Edenward] The Edenward/UI Hologram shader was not found, so the tablet is drawn solid. Check Assets/Edenward/Shaders/EwUiHologram.shader for an error and tell Claude.");
+            return;
+        }
+        tp.holoPanel.SetFloat("_Solid", 0f);
+        tp.holoText.SetFloat("_Solid", 1f);
+        tp.holoText.SetVector("_Lines", new Vector4(6f, 0.1f, 0f, 0f));
+        tp.holoText.SetVector("_Sweep", new Vector4(700f, 0.12f, 0.012f, 0f));
+
+        // the panel behind: drawn first, 3 cm back, so it slides against the board as the head moves
+        Image ghost = Box("Ghost", rect, white, 26f, 22f, 1600f, 1000f, InkDeep);
+        ghost.transform.SetAsFirstSibling();
+        ghost.rectTransform.localPosition += new Vector3(0f, 0f, 30f);
+        Image rail = Box("GhostRail", rect, white, -34f, 90f, 22f, 820f, Ink3);
+        rail.transform.SetAsFirstSibling();
+        rail.rectTransform.localPosition += new Vector3(0f, 0f, 30f);
+
+        // the lit edge and its corner brackets
+        Box("EdgeTop", rect, white, 0f, -5f, 1600f, 3f, HoloLine);
+        Box("EdgeBottom", rect, white, 0f, 1002f, 1600f, 3f, HoloLine);
+        Box("EdgeLeft", rect, white, -5f, 0f, 3f, 1000f, HoloLine);
+        Box("EdgeRight", rect, white, 1602f, 0f, 3f, 1000f, HoloLine);
+        float[] cornerX = { -16f, 1616f, -16f, 1616f };
+        float[] cornerY = { -16f, -16f, 1016f, 1016f };
+        for (int i = 0; i < 4; i++)
+        {
+            bool right = i % 2 == 1;
+            bool low = i >= 2;
+            Box("Corner" + i + "a", rect, white, right ? cornerX[i] - 64f : cornerX[i], low ? cornerY[i] - 8f : cornerY[i], 64f, 8f, Cream);
+            Box("Corner" + i + "b", rect, white, right ? cornerX[i] - 8f : cornerX[i], low ? cornerY[i] - 64f : cornerY[i], 8f, 64f, Cream);
+        }
+        // a few ticks along the top, as a readout has
+        for (int i = 0; i < 12; i++) Box("Tick" + i, rect, white, 1120f + i * 22f, -14f, i % 4 == 0 ? 12f : 6f, 5f, HoloLine);
+
+        // the emitter under the board and the light it throws
+        if (tp.holoBeam != null)
+        {
+            // the shader shapes the fan from the picture's own corners: the board's width at the top, the emitter's at the bottom
+            tp.holoBeam.SetColor("_Color", Color.white);
+            Image beam = Box("Beam", rect, white, 0f, 1006f, 1600f, 210f, new Color(0.45f, 0.8f, 1f, 0.55f));
+            beam.material = tp.holoBeam;
+        }
+        Box("Emitter", rect, white, 716f, 1212f, 168f, 14f, Cream);
+        Box("EmitterLensL", rect, white, 742f, 1204f, 30f, 8f, HoloLine);
+        Box("EmitterLensR", rect, white, 828f, 1204f, 30f, 8f, HoloLine);
+    }
+
+    /// <summary>
+    /// Gives every picture and every piece of text on the board the hologram's material. Pictures
+    /// drawn dark turn to glass; text never does. Called last, once everything is on the board.
+    /// </summary>
+    private static void HologramPaint(TabletParts tp)
+    {
+        if (tp.canvas == null || tp.holoPanel == null || tp.holoText == null) return;
+        Graphic[] all = tp.canvas.GetComponentsInChildren<Graphic>(true);
+        for (int i = 0; i < all.Length; i++)
+        {
+            Graphic g = all[i];
+            if (g.name == "Beam") continue;
+            g.material = g is Text ? tp.holoText : tp.holoPanel;
+        }
     }
 
     /// <summary>
@@ -988,6 +1084,10 @@ public static partial class EwProvingGroundBuilder
         EwProgramAssets.Ensure(typeof(EwUiButton));
         EwTablet tablet = holder.AddUdonSharpComponent<EwTablet>();
         tablet.builtVersion = EwTablet.Version;
+        HologramPaint(tp);
+        tablet.holoPanel = tp.holoPanel;
+        tablet.holoText = tp.holoText;
+        tablet.holoBeam = tp.holoBeam;
         tablet.combat = combat;
         tablet.ui = ui;
         tablet.telegraphs = telegraphs;

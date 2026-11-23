@@ -26,13 +26,13 @@ id,key,name,family,rank,level,armor,speed,radius,notice,reach,pips,phases,party,
 24,sand_reaper,Sand Reaper,warden,elite,8,14,4,1.1,25,4,0,1,1,,,,thrash rend,,The Infomatrix Antlions
 25,proctor,PROCTOR,spark,boss,8,30,2.5,2.6,22,6,3,4,20,12,30,720,red_pen grid_targeted grid_closing grid_closing_in grid_pattern grid_pattern_fill obliteration_beam raise_hands support_cannon phase_punch forget mark_down final_showdown,deep,Avatus of the Datascape. Four quarters of its health
 26,holo_hand,Holo Hand,spark,elite,8,16,3,1.2,25,4,0,1,1,,,,crushing_blow smack,,Avatus's Holo Hands
-27,dune_stalker,Dune Stalker,warden,standard,8,8,4,0.8,18,3,0,1,1,,,,rend sand_spit,,Deep Lattice trash: the dunes before the Dry Garden
-28,frost_boulder,Frost-Boulder,spark,elite,8,14,3.5,1.2,18,4,0,1,1,,,,boulder_roll frost_grid,,Trash of the Frozen Stacks. The Frost-Boulder Avalanches of the Glacial Fortress
-29,frostbinder,The Frostbinder,spark,boss,8,24,3,1.6,20,5,0,2,1,,,,smack frost_grid glacial_ring thaw_burst freeze,,A mini-boss: the Frostbringer Warlock that guarded the Glacial Fortress
-30,indexer,Indexer,spark,standard,8,8,4,0.8,18,3,0,1,1,,,,nullify smack,,Trash: PROCTOR's clerks
-31,redactor,Redactor,spark,elite,8,14,3.5,1.1,18,4,0,1,1,,,,strike_through smack,,"Trash of the Cinder Shelves. The Warmongers of the Obsidian Wastes, once an anti-virus"
-32,grand_redactor,The Grand Redactor,spark,boss,8,24,3,1.6,20,5,0,2,1,,,,smack strike_through redact black_bar,,A mini-boss: Grand Warmonger Tar'gresh
-33,seed_hound,Seed Hound,bloom,standard,8,8,5,0.8,18,3,0,1,1,,,,rend paroxysm paroxysm_ring,,Trash of the Seed Terraces. The augmented beasts of the Earthen Biomes
-34,brood_matron,The Brood Matron,bloom,boss,8,24,3,1.6,20,5,0,2,1,,,,rend rot_pool paroxysm paroxysm_ring pollen,,A mini-boss: the Bio-Enhanced Broodmother
-35,tilt_construct,Tilted Construct,spark,elite,8,14,3.5,1.1,18,4,0,1,1,,,,logic_grid smack,,Trash of the Tilted Rooms. The constructs of Contemplations on Perspective
-36,memory_probe,Memory Probe,spark,boss,8,24,3,1.6,20,5,0,4,1,,,,smack probe_beam fragment_purge nullify,,A mini-boss on the way to PROCTOR: the Optimized Memory Probes of the Oculus
+27,dune_stalker,Dune Stalker,warden,standard,8,8,4,0.8,18,3,0,1,20,12,0.6,,rend sand_spit,,"Raid trash of the Dunes: five to a pack. Built for 12 to 20 like everything in the Deep Lattice: its health grows with the players there. 0.6 of a standard enemy, so twelve players clear a pack in about half a minute"
+28,frost_boulder,Frost-Boulder,spark,elite,8,14,3.5,1.2,18,4,1,1,20,12,2.2,,boulder_roll frost_grid cold_snap,,"Raid trash of the Frozen Stacks, two to a pack. The Frost-Boulder Avalanches of the Glacial Fortress. One interrupt armor, as WildStar's trash casters carried: Cold Snap must be broken or everyone is hit"
+29,frostbinder,The Frostbinder,spark,boss,8,24,3,1.6,20,5,2,2,20,12,7,240,smack frost_grid glacial_ring thaw_burst freeze cold_snap,,"A raid mini-boss, about two minutes for twelve players: the Frostbringer Warlock that guarded the Glacial Fortress. Two interrupt armor"
+30,indexer,Indexer,spark,standard,8,8,4,0.8,18,3,0,1,20,12,0.6,,nullify smack,,"Raid trash: PROCTOR's clerks, three or four to a pack"
+31,redactor,Redactor,spark,elite,8,14,3.5,1.1,18,4,1,1,20,12,2,,strike_through smack shared_citation,,"Raid trash of the Cinder Shelves. The Warmongers of the Obsidian Wastes, once an anti-virus. One interrupt armor. Shared Citation marks a player: the raid stacks on them to share it"
+32,grand_redactor,The Grand Redactor,spark,boss,8,24,3,1.6,20,5,2,2,20,12,7,240,smack strike_through redact black_bar shared_citation expunge,,A raid mini-boss: Grand Warmonger Tar'gresh. Two interrupt armor; Expunge must be broken
+33,seed_hound,Seed Hound,bloom,standard,8,8,5,0.8,18,3,0,1,20,12,0.5,,rend paroxysm paroxysm_ring,,"Raid trash of the Seed Terraces, five to a pack and fast. The augmented beasts of the Earthen Biomes"
+34,brood_matron,The Brood Matron,bloom,boss,8,24,3,1.6,20,5,2,2,20,12,7.5,240,rend rot_pool paroxysm paroxysm_ring pollen,,A raid mini-boss with two hounds at her side: the Bio-Enhanced Broodmother. Two interrupt armor
+35,tilt_construct,Tilted Construct,spark,elite,8,14,3.5,1.1,18,4,1,1,20,12,2.2,,logic_grid smack recalculate,,"Raid trash of the Tilted Rooms, two to a pack. The constructs of Contemplations on Perspective. One interrupt armor; Recalculate must be broken"
+36,memory_probe,Memory Probe,spark,boss,8,24,3,1.6,20,5,2,4,20,12,8,240,smack probe_beam fragment_purge nullify recall,,A raid mini-boss on the way to PROCTOR: the Optimized Memory Probes of the Oculus. Two interrupt armor. Recall marks a player for the raid to stack on

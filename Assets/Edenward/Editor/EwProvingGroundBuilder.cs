@@ -407,6 +407,8 @@ public static partial class EwProvingGroundBuilder
             combat.raids = deepLattice;
             // frames of colour round the view for the buffs and debuffs that matter most
             combat.screenFx = BuildScreenFx(root.transform, telegraphs);
+            // what every ability looks and sounds like: the particle looks and the voices
+            combat.fx = BuildFx(root.transform, combat);
             for (int i = 0; i < deepLattice.Length; i++)
             {
                 deepLattice[i].combat = combat;

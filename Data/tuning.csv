@@ -162,3 +162,10 @@ RAID_REPRINT,3,Seconds after a raid encounter ends before its downed players are
 RAID_HOLD_MAX,900,The longest a raid encounter holds a downed player before they are reprinted anyway
 ENEMY_CULL,150,An enemy further than this from a player is not shown to them and its casts are not drawn. A raid arena is 128 m across
 ENEMY_CULL_MARGIN,20,An enemy that is shown is put away only this much further off, so one at the edge does not flicker
+FX_CULL,80,Another player's ability further than this from the player is not drawn or heard
+FX_MAX_SYSTEMS,64,Section 18: at most this many particle systems play at once. Past it other players' effects are dropped first
+FX_SOUND_VOLUME,0.8,How loud ability sounds are as a whole
+FX_OTHERS_VOLUME,0.5,Another player's ability sounds are this share as loud as the player's own
+FX_WEAPON_DIM,0.5,The weapon attack fires too often to flash: its effects are drawn at this share of full brightness
+FX_FLASH_DIM,0.35,A fourth flash inside one second is drawn at this share of full brightness: nothing flashes more than three times a second
+FX_PHOTO_DIM,0.35,With the photosensitivity setting on every ability effect is drawn at this share of full brightness

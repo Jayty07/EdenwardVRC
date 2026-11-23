@@ -91,7 +91,7 @@ public static class EwSettingsData
     {
         return new string[]
         {
-            "Its wheel, trigger and weapon", "", "Darkens the edges in fast movement", "", "", "", "Your own numbers only", "",
+            "Its wheel, trigger and weapon", "", "Darkens the edges in fast movement", "", "How much of an ability's effect is drawn", "Their abilities' effects and sounds", "Your own numbers only", "",
             "No flashes and no pops", "", "", "", "", "", "",
             "", "", "", "", "", "", "", "",
             "How low the head must go for the Shade to vanish"
@@ -112,7 +112,7 @@ public static class EwSettingsData
     {
         return new bool[]
         {
-            true, true, false, false, false, false, true, false,
+            true, true, false, false, true, true, true, false,
             true, true, false, false, false, false, false,
             true, true, false, false, true, true, true, true, true
         };
@@ -122,7 +122,7 @@ public static class EwSettingsData
     {
         return new string[]
         {
-            "", "", "COMES WITH THE VR COMFORT PASS", "COMES WITH THE VR COMFORT PASS", "COMES WITH THE ART PASS", "COMES WITH SYNC", "", "COMES WITH SYNC",
+            "", "", "COMES WITH THE VR COMFORT PASS", "COMES WITH THE VR COMFORT PASS", "", "", "", "COMES WITH SYNC",
             "", "", "COMES WITH FACTIONS", "COMES WITH THE INTERFACE TEXT PASS", "COMES WITH SOUND", "COMES WITH THE CINEMATIC SCREEN", "COMES WITH THE CINEMATIC SCREEN",
             "", "", "COMES WITH SYNC", "COMES WITH ORIGINS", "", "", "", "", ""
         };

@@ -21,8 +21,16 @@ using VRC.Udon.Common.Interfaces;
 ///     in a fight only a Mender can revive (the owner's rule of 22 November 2026).
 ///
 /// What a copy does on the other clients: it stands a marker over its player while they are
-/// downed, lets the local player revive them, takes the local player's heals for them, and draws
-/// their casts as ally telegraphs.
+/// downed, lets the local player revive them, takes the local player's heals for them, draws
+/// their casts as ally telegraphs, and plays what their abilities look and sound like.
+///
+/// Effects, for the other players (design document, sections 18 and 20):
+///   - An ability that lands, an ability with no shape, and a dash or a leap are each one NetFx
+///     message, at most 8 a second. An ability that pulses sends one message for all its pulses.
+///   - The weapon attack is not a message: two bits in sInfo say an arm is firing, and each client
+///     plays the weapon's effect on its own beat for as long as the bit is set.
+///   - What stays on a player (a stance, a guard, a signature) is 16 more bits in sInfo, one for
+///     each of the class's lasting abilities, so it is synced state and a late joiner sees it.
 ///
 /// It has no Update of its own. The local combat manager calls _Tick once a frame.
 /// </summary>
@@ -46,7 +54,7 @@ public class EwPlayerState : UdonSharpBehaviour
     private const int FlagFighting = 4;
 
     // ---- what the owner sends ----
-    [UdonSynced] private int sInfo;           // class (3 bits) | level (7) | flags (3)
+    [UdonSynced] private int sInfo;           // class (3 bits) | level (7) | flags (3) | arms firing (2) | auras (16)
     [UdonSynced] private float sHealth;       // a share of full, 0 to 1
     [UdonSynced] private float sFull;         // full health
     [UdonSynced] private int sDownedAt;       // server time, in milliseconds
@@ -76,6 +84,15 @@ public class EwPlayerState : UdonSharpBehaviour
     private bool reviving;
     private float reviveStart;
     private float refusedAt = -10f;
+    // the others: this player's effects as last looked at
+    private const int FxKindLand = 0;
+    private const int FxKindSelf = 1;
+    private const int FxKindMove = 2;
+    private int seenBits;
+    private int seenClass = -1;
+    private float[] shotAt;
+    private int[] fxAuraFirst, fxAuraCount, fxAuraAbility, fxWeapons, fxStageCount, fxPulses;
+    private float[] fxRepeat, fxA, fxB, fxGap, fxLinger;
 
     private void Start()
     {
@@ -112,11 +129,11 @@ public class EwPlayerState : UdonSharpBehaviour
     // =====================================================================================
 
     /// <summary>From the owner's combat manager, a few times a second. A change is sent at most four times a second; going down or getting up is sent at once.</summary>
-    public void _Set(int cls, int level, float healthShare, float fullHealth, bool downed, bool hidden, bool fighting)
+    public void _Set(int cls, int level, float healthShare, float fullHealth, bool downed, bool hidden, bool fighting, int fxBits)
     {
         if (!mine) return;
         int flags = (downed ? FlagDowned : 0) | (hidden ? FlagHidden : 0) | (fighting ? FlagFighting : 0);
-        int info = (cls & 7) | ((level & 127) << 3) | (flags << 10);
+        int info = (cls & 7) | ((level & 127) << 3) | (flags << 10) | ((fxBits & 0x3FFFF) << 13);
         if (info != sInfo)
         {
             bool wasDowned = _Downed();
@@ -159,6 +176,29 @@ public class EwPlayerState : UdonSharpBehaviour
         RequestSerialization();
     }
 
+    /// <summary>From the owner's combat manager: an ability landed. longer and wider are the Weaver's Amplify.</summary>
+    public void _FxLand(int ab, int arm, Vector3 at, float yaw, bool longer, bool wider, bool heals)
+    {
+        if (!mine || ab <= 0 || ab > 255) return;
+        int packed = ab | (FxKindLand << 8) | ((arm & 1) << 10) | (heals ? 1 << 11 : 0) | (longer ? 1 << 12 : 0) | (wider ? 1 << 13 : 0);
+        SendCustomNetworkEvent(NetworkEventTarget.Others, nameof(NetFx), packed, at, at, yaw);
+    }
+
+    /// <summary>From the owner's combat manager: an ability with no shape was used.</summary>
+    public void _FxSelf(int ab, int arm)
+    {
+        if (!mine || ab <= 0 || ab > 255 || !Utilities.IsValid(owner)) return;
+        Vector3 at = owner.GetPosition();
+        SendCustomNetworkEvent(NetworkEventTarget.Others, nameof(NetFx), ab | (FxKindSelf << 8) | ((arm & 1) << 10), at, at, 0f);
+    }
+
+    /// <summary>From the owner's combat manager: a dash, a blink or a leap.</summary>
+    public void _FxMove(int ab, int arm, Vector3 start, Vector3 landing)
+    {
+        if (!mine || ab <= 0 || ab > 255) return;
+        SendCustomNetworkEvent(NetworkEventTarget.Others, nameof(NetFx), ab | (FxKindMove << 8) | ((arm & 1) << 10), start, landing, 0f);
+    }
+
     // =====================================================================================
     // the others: reading it
     // =====================================================================================
@@ -191,6 +231,7 @@ public class EwPlayerState : UdonSharpBehaviour
     {
         if (!ready || !Utilities.IsValid(owner)) return;
         if (mine) return;
+        TickFx(now);
 
         if (castTelegraph >= 0)
         {
@@ -270,6 +311,81 @@ public class EwPlayerState : UdonSharpBehaviour
         if (markerText != null) markerText.text = words;
     }
 
+    /// <summary>
+    /// The other players' side of this player's effects that are state and not messages: the weapon
+    /// attack, played on its beat while an arm's bit is set, and the auras, started and stopped as
+    /// their bits change. A downed player shows neither.
+    /// </summary>
+    private void TickFx(float now)
+    {
+        if (combat == null || combat.fx == null) return;
+        EwFx fx = combat.fx;
+        if (fxWeapons == null)
+        {
+            fxAuraFirst = EwFxTable.AuraFirst();
+            fxAuraCount = EwFxTable.AuraCount();
+            fxAuraAbility = EwFxTable.AuraAbility();
+            fxStageCount = EwFxTable.StageCount();
+            fxWeapons = EwClassData.WeaponAttacks();
+            fxRepeat = EwAbilityTable.Repeat();
+            fxA = EwAbilityTable.A();
+            fxB = EwAbilityTable.B();
+            fxPulses = EwAbilityTable.Pulses();
+            fxGap = EwAbilityTable.PulseGap();
+            fxLinger = EwAbilityTable.Linger();
+            shotAt = new float[2];
+        }
+        int cls = _Class();
+        if (cls >= EwClassData.Count) return;
+        int bits = (sInfo >> 13) & 0x3FFFF;
+        if (_Downed()) bits = 0;
+        int auras = bits >> 2;
+        int old = seenBits >> 2;
+        if (cls != seenClass)
+        {
+            // a change of class: what the old class left on them goes
+            if (seenClass >= 0)
+            {
+                for (int i = 0; i < fxAuraCount[seenClass]; i++)
+                {
+                    if (((old >> i) & 1) != 0) fx._Hold(owner, fxAuraAbility[fxAuraFirst[seenClass] + i], 0, false);
+                }
+                for (int arm = 0; arm < 2; arm++)
+                {
+                    int was = fxWeapons[seenClass * 2 + arm];
+                    if (was > 0 && ((seenBits >> arm) & 1) != 0) fx._Hold(owner, was, arm, false);
+                }
+            }
+            old = 0;
+            seenBits = 0;
+            seenClass = cls;
+        }
+        if (auras != old)
+        {
+            for (int i = 0; i < fxAuraCount[cls]; i++)
+            {
+                bool on = ((auras >> i) & 1) != 0;
+                if (on != (((old >> i) & 1) != 0)) fx._Hold(owner, fxAuraAbility[fxAuraFirst[cls] + i], 0, on);
+            }
+        }
+        for (int arm = 0; arm < 2; arm++)
+        {
+            int ab = fxWeapons[cls * 2 + arm];
+            if (ab <= 0) continue;
+            bool firing = ((bits >> arm) & 1) != 0;
+            // a weapon that pours, the Mender's emitter, is a stream that goes on and off
+            if (fxStageCount[ab * EwFxTable.STAGES + EwFxTable.HOLD] > 0)
+            {
+                if (firing != (((seenBits >> arm) & 1) != 0)) fx._Hold(owner, ab, arm, firing);
+                continue;
+            }
+            if (!firing || now < shotAt[arm]) continue;
+            shotAt[arm] = now + Mathf.Max(0.25f, fxRepeat[ab]);
+            fx._Land(owner, ab, arm, owner.GetPosition(), owner.GetRotation().eulerAngles.y, fxA[ab], fxB[ab], false, false, 0f);
+        }
+        seenBits = bits;
+    }
+
     /// <summary>Whether a hand is on the downed player: within reach of the line from their feet to their head.</summary>
     private bool NearBody(Vector3 hand, Vector3 feet, float reach)
     {
@@ -326,6 +442,45 @@ public class EwPlayerState : UdonSharpBehaviour
         VRCPlayerApi from = NetworkCalling.CallingPlayer;
         if (!Utilities.IsValid(from)) return;
         combat._HealedBy(Mathf.Clamp(amount, 0f, EwTuning.HIT_CAP), from.displayName);
+    }
+
+    /// <summary>
+    /// The owner's ability, for everyone else to see and hear. Only the owner speaks for their own
+    /// player object, a hidden player's moves stay hidden, and a place far from the player is
+    /// ignored, so nobody can put effects across the map.
+    /// </summary>
+    [NetworkCallable(maxEventsPerSecond: 8)]
+    public void NetFx(int packed, Vector3 at, Vector3 to, float yaw)
+    {
+        if (mine || !ready || combat == null || combat.fx == null || !Utilities.IsValid(owner)) return;
+        VRCPlayerApi from = NetworkCalling.CallingPlayer;
+        if (!Utilities.IsValid(from) || from.playerId != owner.playerId) return;
+        int ab = packed & 255;
+        int kind = (packed >> 8) & 3;
+        int arm = (packed >> 10) & 1;
+        if (ab <= 0 || ab >= EwFxTable.ABILITIES) return;
+        Vector3 gap = at - owner.GetPosition();
+        if (gap.sqrMagnitude > 70f * 70f) return;
+        gap = to - owner.GetPosition();
+        if (gap.sqrMagnitude > 70f * 70f) return;
+        EwFx fx = combat.fx;
+        if (kind == FxKindSelf)
+        {
+            if (!_Hidden()) fx._Self(owner, ab, arm);
+            return;
+        }
+        if (kind == FxKindMove)
+        {
+            if (!_Hidden()) fx._Move(owner, ab, arm, at, to);
+            return;
+        }
+        if (fxWeapons == null) TickFx(Time.time);
+        if (fxA == null) return;
+        float a = fxA[ab] * (((packed >> 12) & 1) != 0 ? 1.5f : 1f);
+        float b = fxB[ab] * (((packed >> 13) & 1) != 0 ? 2f : 1f);
+        float stay = (fxPulses[ab] - 1) * fxGap[ab];
+        if (fxLinger[ab] > stay) stay = fxLinger[ab];
+        fx._Land(owner, ab, arm, at, yaw, a, b, false, ((packed >> 11) & 1) != 0, stay > 0f ? stay : 0f);
     }
 
     [NetworkCallable(maxEventsPerSecond: 2)]

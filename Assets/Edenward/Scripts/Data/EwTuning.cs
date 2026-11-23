@@ -330,4 +330,18 @@ public static class EwTuning
     public const float ENEMY_CULL = 150f;
     // An enemy that is shown is put away only this much further off
     public const float ENEMY_CULL_MARGIN = 20f;
+    // Another player's ability further than this from the player is not drawn or heard
+    public const float FX_CULL = 80f;
+    // Section 18: at most this many particle systems play at once. Past it other players' effects are dropped first
+    public const float FX_MAX_SYSTEMS = 64f;
+    // How loud ability sounds are as a whole
+    public const float FX_SOUND_VOLUME = 0.8f;
+    // Another player's ability sounds are this share as loud as the player's own
+    public const float FX_OTHERS_VOLUME = 0.5f;
+    // The weapon attack fires too often to flash: its effects are drawn at this share of full brightness
+    public const float FX_WEAPON_DIM = 0.5f;
+    // A fourth flash inside one second is drawn at this share of full brightness: nothing flashes more than three times a second
+    public const float FX_FLASH_DIM = 0.35f;
+    // With the photosensitivity setting on every ability effect is drawn at this share of full brightness
+    public const float FX_PHOTO_DIM = 0.35f;
 }
