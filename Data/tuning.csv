@@ -158,3 +158,5 @@ SET_REDUNDANCY,10,Deep Pattern with four worn: percent of Guard below SET_REDUND
 SET_REDUNDANCY_HEALTH,0.35,The share of health under which Redundancy works
 SET_OVERCLOCK,8,Deep Pattern with six worn: points of Power once a fight has run SET_OVERCLOCK_SECONDS
 SET_OVERCLOCK_SECONDS,20,Seconds into a fight at which Overclock starts
+RAID_REPRINT,3,Seconds after a raid encounter ends before its downed players are reprinted
+RAID_HOLD_MAX,900,The longest a raid encounter holds a downed player before they are reprinted anyway

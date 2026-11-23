@@ -266,6 +266,10 @@ public class EwCombat : UdonSharpBehaviour
     private Vector2 flickWay;
     private bool downed;
     private float downedUntil;
+    private int raidHold = -1;             // downed in a raid encounter: its pack. Nobody in it is reprinted until it is over
+    private Vector3 fellAt;                // where they fell, in case the game's own Respawn carries them off meanwhile
+    private Quaternion fellFacing;
+    private float raidHeldAt;              // when the hold began: it gives way after RAID_HOLD_MAX, so a fight that never ends cannot strand anyone
     // every player's synced state, the local player's among them
     private EwPlayerState[] roster;
     private int rosterCount;
@@ -1575,6 +1579,19 @@ public class EwCombat : UdonSharpBehaviour
 
         if (downed)
         {
+            if (raidHold >= 0)
+            {
+                // a raid encounter: the downed stay where they fell while anyone is still fighting it. An ally can
+                // still revive them. They are reprinted a moment after it ends, by a kill or by a wipe
+                if (enemies != null && enemies._PackFighting(raidHold) && now - raidHeldAt < EwTuning.RAID_HOLD_MAX)
+                {
+                    if (downedUntil < now + EwTuning.RAID_REPRINT) downedUntil = now + EwTuning.RAID_REPRINT;
+                }
+                else
+                {
+                    raidHold = -1;
+                }
+            }
             if (now >= downedUntil) Reprint();
         }
         else if (!inCombat && health < maxHealth)
@@ -1625,6 +1642,7 @@ public class EwCombat : UdonSharpBehaviour
     private void Reprint()
     {
         downed = false;
+        raidHold = -1;
         health = maxHealth;
         me.Immobilize(false);
         Transform outpost = reprintPoint;
@@ -1653,11 +1671,28 @@ public class EwCombat : UdonSharpBehaviour
         }
     }
 
+    /// <summary>
+    /// The game's own Respawn button moved the player. Held in a raid encounter, they are put back
+    /// where they fell: the button is no way out of the fight, or back into it.
+    /// </summary>
+    public override void OnPlayerRespawn(VRCPlayerApi player)
+    {
+        if (!ready || !Utilities.IsValid(player) || !player.isLocal) return;
+        if (downed && raidHold >= 0) me.TeleportTo(fellAt, fellFacing);
+    }
+
+    /// <summary>For the display and the tablet: whether the player is downed and held by a raid encounter.</summary>
+    public bool _RaidHeld()
+    {
+        return downed && raidHold >= 0;
+    }
+
     /// <summary>From the player's own state object: another player revived them where they fell.</summary>
     public void _Revived(string by)
     {
         if (!ready || !downed) return;
         downed = false;
+        raidHold = -1;
         health = maxHealth * EwTuning.REVIVE_HEALTH;
         me.Immobilize(false);
         InCombat();
@@ -2494,6 +2529,11 @@ public class EwCombat : UdonSharpBehaviour
             health = 0f;
             downed = true;
             downedUntil = now + EwTuning.DOWNED_SECONDS;
+            // in a raid encounter there is no reprint until it is over for everyone in it. Anyone else is reprinted as ever
+            raidHold = enemies != null ? enemies._RaidPackAt(Feet()) : -1;
+            raidHeldAt = now;
+            fellAt = me.GetPosition();
+            fellFacing = me.GetRotation();
             me.Immobilize(true);          // a downed player stays where they fell, so an ally can find them
             CancelHold();
             CloseWheel(0, false);
@@ -2501,7 +2541,7 @@ public class EwCombat : UdonSharpBehaviour
             Disarm(0);
             Disarm(1);
             if (overdrive) EndOverdrive();
-            Say("Downed");
+            Say(raidHold >= 0 ? "Downed. You are reprinted when the encounter ends, unless an ally revives you first" : "Downed");
         }
     }
 
@@ -3106,7 +3146,7 @@ public class EwCombat : UdonSharpBehaviour
     {
         int n = 0;
         if (names == null || words == null || left == null || harmful == null || source == null) return 0;
-        if (downed) n = Effect(n, names, words, left, harmful, source, "DOWNED", "Out of the fight until an ally revives you or you get back up.", downedUntil - now, true, 0);
+        if (downed) n = Effect(n, names, words, left, harmful, source, "DOWNED", _RaidHeld() ? "Held by the raid encounter. An ally can revive you; otherwise you are reprinted when it ends for everyone in it." : "Out of the fight until an ally revives you or you get back up.", _RaidHeld() ? 0f : downedUntil - now, true, 0);
         if (playerClass == EwClassData.TINKERER && overheated)
             n = Effect(n, names, words, left, harmful, source, "OVERHEATED", "The rifle and everything that builds Heat are stopped. Heat drops to 60 when it ends.", overheatUntil - now, true, weaponAttack[0]);
         if (now < burnedOutUntil && now >= hasteUntil)

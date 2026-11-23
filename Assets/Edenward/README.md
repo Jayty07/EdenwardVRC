@@ -605,6 +605,15 @@ and its bosses drop level 7 and 8; `levelLock` on the Inventory object turns the
   about 7% a step. Your own threat is counted on your client by the master's rules: damage (three times in a tank
   stance) and half of healing, split between the enemies in the fight. A taunt shows once it has worked.
 
+### No reprint until a raid encounter is over (code drop 38)
+
+A player downed in a raid encounter stays where they fell until nothing in that boss's pack is fighting any more,
+by a kill or by a wipe, and is reprinted 3 seconds later. An ally can still revive them in the fight. VRChat's own
+Respawn button puts them back where they fell. It applies only to a player who, when they went down, stood within
+a fighting raid boss's reach of its post (115 m), had hit it in that fight, or stood in the room it banishes players
+to. Everyone else is reprinted after 20 seconds as before. A hold gives way after 15 minutes, so a fight that never
+ends cannot strand anyone. `RAID_REPRINT` and `RAID_HOLD_MAX` in `Data/tuning.csv` are the numbers.
+
 ### The display, rebuilt after Borderlands 2 (code drop 35)
 
 The drawn display now follows the design canvas's "Combat display, desktop: projected".

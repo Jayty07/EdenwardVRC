@@ -322,4 +322,8 @@ public static class EwTuning
     public const float SET_OVERCLOCK = 8f;
     // Seconds into a fight at which Overclock starts
     public const float SET_OVERCLOCK_SECONDS = 20f;
+    // Seconds after a raid encounter ends before its downed players are reprinted
+    public const float RAID_REPRINT = 3f;
+    // The longest a raid encounter holds a downed player before they are reprinted anyway
+    public const float RAID_HOLD_MAX = 900f;
 }

@@ -1937,6 +1937,44 @@ public class EwEnemies : UdonSharpBehaviour
     }
 
     /// <summary>Whether an enemy is fighting within that many metres of a point. A revive there is a battle revive.</summary>
+    /// <summary>
+    /// The raid encounter a player standing at a point is part of, as its pack's number, or -1.
+    /// They are part of it when a boss built for ten or more is fighting and they stand within its
+    /// reach of its post, or have hit it in this fight, or stand in the room it banishes players to.
+    /// A player anywhere else is in no raid, however many raids are being fought.
+    /// </summary>
+    public int _RaidPackAt(Vector3 point)
+    {
+        if (!ready) return -1;
+        bool banished = printFloor != null && Flat(point, printFloor.position) <= printFloorRadius;
+        int nearest = -1;
+        float least = float.MaxValue;
+        for (int i = 0; i < n; i++)
+        {
+            if (state[i] != EwNet.COMBAT || tParty[kinds[i]] < 10) continue;
+            if (tagged[i] || Flat(point, home[i]) <= LeashOf(i) + 15f) return packs[i];
+            if (!banished) continue;
+            float away = Flat(printFloor.position, home[i]);
+            if (away < least)
+            {
+                least = away;
+                nearest = packs[i];
+            }
+        }
+        return nearest;
+    }
+
+    /// <summary>Whether anything in a pack is still fighting. A wipe ends it too: with nobody left to fight, the pack walks back.</summary>
+    public bool _PackFighting(int pack)
+    {
+        if (!ready || pack < 0) return false;
+        for (int i = 0; i < n; i++)
+        {
+            if (packs[i] == pack && state[i] == EwNet.COMBAT) return true;
+        }
+        return false;
+    }
+
     public bool _FightNear(Vector3 point, float metres)
     {
         if (!ready) return false;
