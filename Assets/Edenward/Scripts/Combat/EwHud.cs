@@ -22,6 +22,14 @@ public class EwHud : UdonSharpBehaviour
     public Image healthLag;
     public Image chargeFill;
     public Text healthText;
+    [Tooltip("The shield bar over the health bar, its number, and the notches that mark a Segmented shield's segments.")]
+    public Image shieldFill;
+    public Text shieldText;
+    public RectTransform[] shieldNotches;
+    [Tooltip("Where the shield bar starts and how wide it is, for placing the notches.")]
+    public float shieldNotchLeft = 88f;
+    public float shieldNotchWidth = 230f;
+    private int shownSegments = -1;
     public Text chargeText;
     [Tooltip("The resource's name beside its bar: CHARGE for the Gunslinger, MOMENTUM for the Vanguard.")]
     public Text chargeLabel;
@@ -712,6 +720,25 @@ public class EwHud : UdonSharpBehaviour
         {
             armedIcons[arm].sprite = icons[ability];
             armedIcons[arm].color = iconColours != null && ability < iconColours.Length ? iconColours[ability] : cream;
+        }
+    }
+
+    /// <summary>The shield bar over the health bar: what it holds of what it can, and its notches for a Segmented shield.</summary>
+    public void _Shield(float held, float capacity, int segments)
+    {
+        if (shieldFill != null) shieldFill.fillAmount = capacity > 0f ? Mathf.Clamp01(held / capacity) : 0f;
+        if (shieldText != null) shieldText.text = capacity > 0f ? Mathf.CeilToInt(held).ToString() : "";
+        if (shieldNotches != null && segments != shownSegments)
+        {
+            shownSegments = segments;
+            for (int i = 0; i < shieldNotches.Length; i++)
+            {
+                if (shieldNotches[i] == null) continue;
+                // notch i of a shield with s segments sits at (i + 1) / s of the bar
+                bool on = segments > 1 && i < segments - 1;
+                shieldNotches[i].gameObject.SetActive(on);
+                if (on) shieldNotches[i].anchoredPosition = new Vector2(shieldNotchLeft + shieldNotchWidth * (i + 1) / segments, shieldNotches[i].anchoredPosition.y);
+            }
         }
     }
 

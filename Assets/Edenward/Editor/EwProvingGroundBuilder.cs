@@ -417,6 +417,9 @@ public static partial class EwProvingGroundBuilder
             ui.healthLag = parts.healthLag;
             ui.chargeFill = parts.chargeFill;
             ui.healthText = parts.healthText;
+            ui.shieldFill = parts.shieldFill;
+            ui.shieldText = parts.shieldText;
+            ui.shieldNotches = parts.shieldNotches;
             ui.chargeText = parts.chargeText;
             ui.dashPips = parts.dashPips;
             ui.sprintFill = parts.sprintFill;
@@ -539,6 +542,8 @@ public static partial class EwProvingGroundBuilder
                 EditorUtility.SetDirty(wardenViews[i]);
             }
             WireTablet(tabletObject, tabletPost, tabletParts, combat, ui, telegraphs, mainArm, meterPanel != null ? meterPanel.gameObject : null, hudEdit);
+            // the gear: the inventory with its starting kit, the loot beams, and the tablet's Inventory page
+            WireGear(root.transform, font, tabletParts, combat, yard, tabletObject.GetComponent<EwTablet>());
         }
         catch (System.Exception e)
         {
@@ -898,6 +903,9 @@ public static partial class EwProvingGroundBuilder
     {
         public Image healthFill, healthLag, chargeFill, holdFill, sprintFill;
         public Text healthText, chargeText, holdName, holdTime, chargeLabel;
+        public Image shieldFill;
+        public Text shieldText;
+        public RectTransform[] shieldNotches = new RectTransform[4];
         public Image[] dashPips = new Image[2];
         public GameObject holdRoot, actionBar;
         // the reticle
@@ -1148,9 +1156,17 @@ public static partial class EwProvingGroundBuilder
         Box("ShieldTabCore", v, white, 50f, 950f, 18f, 18f, ShieldBlue);
         Box("ShieldFrame", v, lean, 82f, 945f, 242f, 28f, Ink);
         Box("ShieldTrack", v, lean, 88f, 950f, 230f, 18f, new Color(0.082f, 0.071f, 0.09f, 0.7f));
-        // shields are not built yet: the bar is in its place and stays empty until they are
-        Image shieldFill = Fill(Box("ShieldFill", v, lean, 88f, 950f, 230f, 18f, ShieldBlue), Image.FillMethod.Horizontal, 0);
-        shieldFill.fillAmount = 0f;
+        // the worn shield fills it; a Segmented shield shows a notch between each of its segments
+        parts.shieldFill = Fill(Box("ShieldFill", v, lean, 88f, 950f, 230f, 18f, ShieldBlue), Image.FillMethod.Horizontal, 0);
+        parts.shieldFill.fillAmount = 0f;
+        for (int i = 0; i < parts.shieldNotches.Length; i++)
+        {
+            Image notch = Box("ShieldNotch" + i, v, white, 88f, 950f, 3f, 18f, Ink);
+            parts.shieldNotches[i] = notch.rectTransform;
+            notch.gameObject.SetActive(false);
+        }
+        parts.shieldText = Words("ShieldText", v, font, 332f, 938f, 110f, 42f, 30, TextAnchor.MiddleLeft, ShieldBlue);
+        parts.shieldText.text = "";
         Box("HealthTab", v, white, 40f, 980f, 38f, 38f, Ink);
         Box("HealthTabCore", v, white, 48f, 988f, 22f, 22f, HealthRed);
         // health, with the last hit draining behind it

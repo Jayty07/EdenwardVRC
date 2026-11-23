@@ -193,6 +193,298 @@ def group_pips(pips, players):
     return min(pips, max(players, 1) - 1)
 
 
+# ---- items and loot: mirrors of EwItem.cs and EwLoot.cs. The tables come from the same CSV files the bake reads ----
+
+import csv as _csv
+import os as _os
+
+_DATA = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'Data')
+
+
+def _table(name):
+    with open(_os.path.join(_DATA, name), newline='', encoding='utf-8') as fh:
+        return list(_csv.DictReader(fh))
+
+
+def _tuning():
+    return {r['key']: float(r['value']) for r in _table('tuning.csv')}
+
+
+MAKER_ROWS = _table('manufacturers.csv')
+ITEM_ROWS = _table('items.csv')
+LOOT_ROWS = _table('loot.csv')
+TUNING = _tuning()
+MAKERS = len(MAKER_ROWS)
+KINDS = len(ITEM_ROWS) // MAKERS
+AUGMENTS = len(_table('augments.csv'))
+WEAPON_KINDS = 6
+KIND_CORE, KIND_PLATING, KIND_MODULE, KIND_ENERGY, KIND_SEGMENTED = 6, 7, 8, 9, 10
+STAT_KEYS = ['precision', 'tempo', 'guard', 'flow']
+STYLE = {'signature': 0, 'primary': 1, 'single': 2, 'chosen': 3}
+ST_WEAPON, ST_HEALTH, ST_ARMOR, ST_SHIELD, ST_POWER, ST_PRECISION = 0, 1, 2, 3, 4, 5
+M64 = (1 << 64) - 1
+
+
+def item_id(kind, maker):
+    return 1 + kind * MAKERS + maker
+
+
+def item_kind(i):
+    return (i - 1) // MAKERS
+
+
+def item_maker(i):
+    return (i - 1) % MAKERS
+
+
+def tray_of_kind(kind):
+    if kind < WEAPON_KINDS:
+        return 0
+    return {KIND_CORE: 1, KIND_PLATING: 2, KIND_MODULE: 4}.get(kind, 3)
+
+
+def fixed_value(level, rarity):
+    return (10.0 + 2.0 * level) * (1.0, 1.0, 1.1, 1.375)[rarity]
+
+
+def item_budget(kind, level, rarity):
+    rate = (0, 20, 25, 31)[rarity]
+    weight = 10000
+    if kind == KIND_PLATING:
+        weight = 7500
+    elif kind == KIND_MODULE:
+        weight = 5625
+    elif kind > KIND_MODULE:
+        weight = 0
+    return (level * rate * weight + 50000) // 100000
+
+
+def rng_step(s):
+    s ^= (s << 13) & M64
+    s ^= s >> 7
+    s ^= (s << 17) & M64
+    return s
+
+
+def item_seed(i, level, rarity, roll):
+    s = 0x9E3779B97F4A7C15 ^ (roll & 0xFFFF) ^ ((i & 0xFFFF) << 20) ^ ((level & 0xFF) << 36) ^ ((rarity & 3) << 44)
+    return rng_step(rng_step(rng_step(s)))
+
+
+def rng_take(s, n):
+    return (s >> 33) % n
+
+
+def item_secondaries(i, level, rarity, roll, points):
+    if points <= 0 or rarity <= 0:
+        return [-1, 0, -1, 0]
+    maker = item_maker(i)
+    style = STYLE[MAKER_ROWS[maker]['style']]
+    s = rng_step(item_seed(i, level, rarity, roll))
+    r1 = rng_take(s, 4)
+    s = rng_step(s)
+    r2 = rng_take(s, 3)
+    s = rng_step(s)
+    r3 = rng_take(s, 201)
+    count = 2 if rarity >= 2 else 1
+    if style == 2 or points < 2:
+        count = 1
+    first = r1
+    if style == 0:
+        first = STAT_KEYS.index(MAKER_ROWS[maker]['stat'])
+    elif style == 3:
+        first = roll & 3
+    second, a = -1, points
+    if count == 2:
+        second = (first + 1 + r2) & 3
+        if style == 3:
+            second = (roll >> 2) & 3
+            if second == first:
+                second = (first + 1) & 3
+        share = 500 + r3 if style == 0 else 500
+        a = (points * share + 500) // 1000
+        a = max(1, min(points - 1, a))
+    return [first, a, second, points - a]
+
+
+def item_stats(i, level, rarity, roll):
+    st = [0.0] * 9
+    kind = item_kind(i)
+    fv = fixed_value(level, rarity)
+    power = health = False
+    if kind < WEAPON_KINDS:
+        st[ST_WEAPON] = fv
+        power = True
+    elif kind == KIND_CORE:
+        st[ST_HEALTH] = fv * TUNING['CORE_HEALTH']
+        power = True
+    elif kind == KIND_PLATING:
+        st[ST_ARMOR] = fv
+        health = True
+    elif kind != KIND_MODULE:
+        st[ST_SHIELD] = fv * TUNING['SHIELD_CAPACITY']
+        return st
+    budget = item_budget(kind, level, rarity)
+    if budget <= 0:
+        return st
+    first = 0
+    if power or health:
+        first = budget * (6 if MAKER_ROWS[item_maker(i)]['style'] == 'primary' else 5) // 10
+    if power:
+        st[ST_POWER] = first
+    if health:
+        st[ST_HEALTH] += first * TUNING['HEALTH_PER_POINT']
+    sec = item_secondaries(i, level, rarity, roll, budget - first)
+    if sec[0] >= 0:
+        st[ST_PRECISION + sec[0]] += sec[1]
+    if sec[2] >= 0:
+        st[ST_PRECISION + sec[2]] += sec[3]
+    return st
+
+
+def item_name(i, level, rarity, roll):
+    st = item_stats(i, level, rarity, roll)
+    top, most = -1, 0.0
+    for k in range(4):
+        if st[ST_PRECISION + k] > most:
+            most, top = st[ST_PRECISION + k], k
+    model = ITEM_ROWS[i - 1]['name']
+    if top < 0:
+        return model
+    own = MAKER_ROWS[item_maker(i)]['stat']
+    if own in STAT_KEYS and st[ST_PRECISION + STAT_KEYS.index(own)] >= st[ST_PRECISION + top]:
+        top = STAT_KEYS.index(own)
+    return MAKER_ROWS[item_maker(i)][STAT_KEYS[top]] + ' ' + model
+
+
+def item_augments(i, level, rarity, roll):
+    none = 15 | (15 << 4)
+    if item_kind(i) <= KIND_MODULE or rarity <= 0:
+        return none
+    maker = item_maker(i)
+    first = maker % AUGMENTS
+    s = rng_step(rng_step(item_seed(i, level, rarity, roll)))
+    other = rng_take(s, AUGMENTS - 1)
+    if MAKER_ROWS[maker]['style'] == 'chosen':
+        first = (roll >> 4) % AUGMENTS
+        other = (roll >> 8) % (AUGMENTS - 1)
+    if rarity < 2:
+        return first | (15 << 4)
+    return first | (((first + 1 + other) % AUGMENTS) << 4)
+
+
+def loot_seed(seed, enemy, player, draw):
+    s = 0xD1B54A32D192ED03 ^ (seed & 0x7FFFFFFF) ^ ((enemy & 0xFFF) << 32) ^ ((player & 0xFFF) << 44) ^ ((draw & 0xFF) << 56)
+    return rng_step(rng_step(rng_step(s)))
+
+
+def loot_roll(seed, enemy, player, draw, rank, level, cls):
+    res = [0, level, 0, 0]
+    row = LOOT_ROWS[rank]
+    s = loot_seed(seed, enemy, player, draw)
+    if rng_take(s, 100) >= int(row['chance']):
+        return res
+    s = rng_step(s)
+    w = rng_take(s, 100)
+    tray = 0 if w < 30 else 1 if w < 50 else 2 if w < 70 else 3 if w < 82 else 4
+    s = rng_step(s)
+    weights = [int(row[k]) for k in ('common', 'fine', 'rare', 'epic')]
+    ticket = rng_take(s, sum(weights))
+    rarity = 3
+    for r in range(4):
+        ticket -= weights[r]
+        if ticket < 0:
+            rarity = r
+            break
+    if tray == 4 and rarity == 0:
+        rarity = 1
+    s = rng_step(s)
+    pick = rng_take(s, 1000)
+    s = rng_step(s)
+    kind = KIND_MODULE
+    if tray == 0:
+        kind = cls
+        if pick >= unity_round(TUNING['LOOT_OWN_CLASS'] * 1000):
+            kind = rng_take(s, WEAPON_KINDS)
+    elif tray == 1:
+        kind = KIND_CORE
+    elif tray == 2:
+        kind = KIND_PLATING
+    elif tray == 3:
+        kind = KIND_ENERGY if pick < unity_round(TUNING['LOOT_ENERGY'] * 1000) else KIND_SEGMENTED
+    s = rng_step(s)
+    drops = [m for m in range(MAKERS) if MAKER_ROWS[m]['drops'].strip() == 'yes']
+    maker = drops[rng_take(s, len(drops))]
+    s = rng_step(s)
+    res[0], res[2], res[3] = item_id(kind, maker), rarity, rng_take(s, 65536)
+    return res
+
+
+def loot_shards(seed, enemy, player, rank, level):
+    s = rng_step(loot_seed(seed, enemy, player, 255))
+    return max(1, int(LOOT_ROWS[rank]['shards']) * level * (80 + rng_take(s, 41)) // 100)
+
+
+def item_checks():
+    # the design document's own example: a level 10 Rare pistol deals 33, and its 25 points buy 12 Power and 13 secondary points
+    st = item_stats(item_id(0, 0), 10, 2, 7)
+    assert abs(st[ST_WEAPON] - 33.0) < 1e-9 and st[ST_POWER] == 12 and sum(st[5:9]) == 13, st
+    # and a level 10 Rare shield holds 198
+    assert abs(item_stats(item_id(KIND_ENERGY, 3), 10, 2, 1)[ST_SHIELD] - 198.0) < 1e-9
+    assert [item_budget(k, 6, 2) for k in (0, KIND_CORE, KIND_PLATING, KIND_MODULE, KIND_ENERGY)] == [15, 15, 11, 8, 0]
+    for i in range(1, len(ITEM_ROWS) + 1):
+        maker = MAKER_ROWS[item_maker(i)]
+        kind = item_kind(i)
+        for level in (1, 6, 17, 30):
+            for rarity in range(4):
+                for roll in (0, 1, 999, 65535, 12345):
+                    st = item_stats(i, level, rarity, roll)
+                    budget = item_budget(kind, level, rarity)
+                    spent = st[ST_POWER] + sum(st[5:9])
+                    if kind == KIND_PLATING:
+                        spent += st[ST_HEALTH] / TUNING['HEALTH_PER_POINT']
+                    # every point of the budget is spent, and never one more
+                    assert abs(spent - budget) < 1e-9, (i, level, rarity, roll, st, budget)
+                    carried = [k for k in range(4) if st[5 + k] > 0]
+                    if kind <= KIND_MODULE and budget > 0:
+                        most = 1 if rarity == 1 or maker['style'] == 'single' else 2
+                        assert 1 <= len(carried) <= most, (i, level, rarity, roll, st)
+                        if maker['style'] == 'signature':
+                            own = STAT_KEYS.index(maker['stat'])
+                            # its own stat is always there, and never the smaller of two
+                            assert own in carried and st[5 + own] == max(st[5:9]), (i, st)
+                    if rarity == 0:
+                        assert spent == 0
+                    a = item_augments(i, level, rarity, roll)
+                    if kind > KIND_MODULE and rarity >= 2:
+                        assert (a & 15) < AUGMENTS and ((a >> 4) & 15) < AUGMENTS and (a & 15) != ((a >> 4) & 15), (i, a)
+    # loot: nothing the table forbids ever drops, and the shares come out near the weights
+    counts = [[0] * 4 for _ in LOOT_ROWS]
+    drops = [0] * len(LOOT_ROWS)
+    makers = [0] * MAKERS
+    own = weapons = 0
+    N = 40000
+    for rank in range(len(LOOT_ROWS)):
+        for n in range(N):
+            it = loot_roll(1 + n * 7919, n % 19, 1 + n % 40, 0, rank, 8, 2)
+            if it[0] == 0:
+                continue
+            drops[rank] += 1
+            counts[rank][it[2]] += 1
+            makers[item_maker(it[0])] += 1
+            kind = item_kind(it[0])
+            assert MAKER_ROWS[item_maker(it[0])]['drops'].strip() == 'yes'
+            assert not (kind == KIND_MODULE and it[2] == 0)
+            assert int(LOOT_ROWS[rank][('common', 'fine', 'rare', 'epic')[it[2]]]) > 0 or (kind == KIND_MODULE and it[2] == 1)
+            if kind < WEAPON_KINDS:
+                weapons += 1
+                own += kind == 2
+        assert abs(drops[rank] / N - int(LOOT_ROWS[rank]['chance']) / 100.0) < 0.012, (rank, drops[rank] / N)
+    assert max(makers) < min(m for m in makers[:6]) * 1.08 and makers[6] == 0, makers
+    assert abs(own / weapons - (0.6 + 0.4 / 6)) < 0.02, own / weapons
+    return counts, drops, N
+
+
 def net_checks():
     # a marked player's id survives the trip in place of an aim
     for pid in (0, 1, 7, 255, 31999):
@@ -253,6 +545,7 @@ def net_checks():
 
 if __name__ == '__main__':
     net_checks()
+    item_checks()
     k0 = int.from_bytes(bytes(range(0, 8)), 'little')
     k1 = int.from_bytes(bytes(range(8, 16)), 'little')
 

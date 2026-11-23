@@ -10,7 +10,7 @@ using VRC.Udon;
 /// <summary>
 /// The part of Edenward > Build proving ground that makes the tablet: a board of 1.6 m by 1 m
 /// with the rail of eight pages, laid out on the same 1600 by 1000 grid as the design canvas.
-/// Character, Abilities, Grid and Settings work; the other four pages say what they will hold.
+/// Character, Abilities, Grid, Inventory and Settings work; the other pages say what they will hold.
 /// </summary>
 public static partial class EwProvingGroundBuilder
 {
@@ -81,6 +81,7 @@ public static partial class EwProvingGroundBuilder
         public RectTransform reticlePreviewScale;
         public Text editText, editNote;
         public GridParts grid = new GridParts();
+        public GearParts gear = new GearParts();
         // everything that can be pointed at
         public List<RectTransform> hotSpots = new List<RectTransform>();
         public List<int> hotKinds = new List<int>();
@@ -261,7 +262,7 @@ public static partial class EwProvingGroundBuilder
         CharacterPage(tp.pages[0].transform, font, body, white, tp);
         AbilitiesPage(tp.pages[1].transform, font, white, tp);
         GridPage(tp.pages[2].transform, font, body, white, tp.grid, tp);
-        Later(tp.pages[3].transform, font, "GEAR AND SUPPLIES", "The six gear slots with their trays, and the supplies bag. It comes with items.");
+        GearPage(tp.pages[3].transform, font, body, white, tp);
         Later(tp.pages[4].transform, font, "THE QUEST LOG", "The story, tasks and zone events you are on. It comes with the first quests.");
         Later(tp.pages[5].transform, font, "THE MAP", "The zone as you have explored it, with discoveries and survey points. It comes with the first zone.");
         Later(tp.pages[6].transform, font, "PARTY AND RAID", "Your party of five, ready checks and invites. It comes with sync.");

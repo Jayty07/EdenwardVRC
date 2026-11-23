@@ -36,6 +36,8 @@ public class EwTablet : UdonSharpBehaviour
     public GameObject meterPanel;
     [Tooltip("Edit mode for the display, which the Settings page opens.")]
     public EwHudEdit hudEdit;
+    [Tooltip("The Inventory page: it draws itself and is told what is pointed at and clicked.")]
+    public EwGearPage gear;
     [Tooltip("Written by the builder. If it is not this script's own number, the proving ground was built by an older version.")]
     public int builtVersion;
 
@@ -254,17 +256,22 @@ public class EwTablet : UdonSharpBehaviour
     public const int KindEdit = 14;
     public const int KindSettingsReset = 15;
     public const int KindClass = 16;
+    public const int KindGearSlot = 17;       // the Inventory page: a worn slot, a tray place, a box place, a button
+    public const int KindGearTray = 18;
+    public const int KindGearBox = 19;
+    public const int KindGearButton = 20;
 
     public const int PageCharacter = 0;
     public const int PageAbilities = 1;
     public const int PageGrid = 2;
+    public const int PageInventory = 3;
     public const int PageQuests = 4;
     public const int PageMap = 5;
     public const int PageSettings = 7;
     public const int PageEffects = 8;
 
     /// <summary>Raised whenever the builder has to make the tablet differently.</summary>
-    public const int Version = 28;
+    public const int Version = 29;
 
     private const string KeyMainArm = "ew_main_arm_right";
     private const string KeyPhoto = "ew_photosensitive";
@@ -662,6 +669,7 @@ public class EwTablet : UdonSharpBehaviour
         ShowCard();
         if (pick >= 0 && page == PageAbilities) ShowAbilities();      // the place under a carried ability lights at once
         if (page == PageGrid) ShowGridTip();
+        if (page == PageInventory && gear != null) gear._Hover(kind, value);
     }
 
     /// <summary>VR: the laser came onto, or left, a button. VRChat can send each twice; a repeat changes nothing.</summary>
@@ -957,6 +965,7 @@ public class EwTablet : UdonSharpBehaviour
             else if (kind == KindLoadout) SetLoadout(value);
             else if (kind == KindGridReset) ResetGrid();
             else if (kind == KindClass) ClassClicked(value);
+            else if (kind >= KindGearSlot && kind <= KindGearButton && gear != null) gear._Click(kind, value);
         }
         if (open) Refresh();
     }
@@ -2012,6 +2021,7 @@ public class EwTablet : UdonSharpBehaviour
         else if (page == PageCharacter) ShowCharacter();
         else if (page == PageSettings) ShowSettings();
         else if (page == PageEffects) ShowEffects();
+        else if (page == PageInventory && gear != null) gear._Show();
     }
 
     /// <summary>

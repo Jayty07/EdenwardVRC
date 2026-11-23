@@ -252,4 +252,64 @@ public static class EwTuning
     public const float HANDOFF_PAUSE = 3f;
     // A player's cast is shown to other players when it takes at least this many seconds
     public const float ALLY_CAST_MIN = 0.4f;
+    // An item's fixed value before its level: weapon damage and Armor are this plus ITEM_PER_LEVEL for each item level
+    public const float ITEM_BASE = 10f;
+    // What each item level adds to the fixed value
+    public const float ITEM_PER_LEVEL = 2f;
+    // A Core's Health is the fixed value times this
+    public const float CORE_HEALTH = 10f;
+    // A shield holds the fixed value times this
+    public const float SHIELD_CAPACITY = 6f;
+    // Health bought by one point of an item's budget
+    public const float HEALTH_PER_POINT = 15f;
+    // The most damage that Guard from gear can remove
+    public const float GUARD_CAP = 50f;
+    // Seconds without damage before an Energy shield starts to refill
+    public const float SHIELD_DELAY = 4f;
+    // Share of its capacity an Energy shield refills each second
+    public const float SHIELD_REFILL = 0.25f;
+    // Share of its capacity a Segmented shield refills each second
+    public const float SEGMENT_REFILL = 0.05f;
+    // Share of a hit that a Segmented shield removes before it takes the rest
+    public const float SEGMENT_CUT = 0.25f;
+    // Deep Cell: the share of capacity it adds
+    public const float DEEP_CELL = 0.2f;
+    // Quick Start: seconds off an Energy shield's delay. A Segmented shield refills QUICK_START_SEGMENT faster instead
+    public const float QUICK_START = 1f;
+    // Quick Start on a Segmented shield: the share of refill speed it adds
+    public const float QUICK_START_SEGMENT = 0.2f;
+    // Poise and Brimming: percent of Precision or Tempo while the shield is full. Last Stand: points of Power while it is empty
+    public const float AUGMENT_STAT = 3f;
+    // Patchwork: share of an Energy shield that a kill restores. On a Segmented shield it restores one more segment
+    public const float PATCHWORK = 0.1f;
+    // A house trait's percent of its stat for each Fine or better item worn from that manufacturer
+    public const float HOUSE_STEP = 1.5f;
+    // Steady Hand works at or above this share of health
+    public const float HOUSE_HEALTH_HIGH = 0.8f;
+    // Dig In works below this share of health
+    public const float HOUSE_HEALTH_LOW = 0.5f;
+    // Flying Start lasts this long after a dash
+    public const float HOUSE_DASH_SECONDS = 4f;
+    // Overgrowth: points of Power for each item and each stack
+    public const float OVERGROWTH_STEP = 0.5f;
+    // Overgrowth gains a stack after each of these many seconds in a fight
+    public const float OVERGROWTH_SECONDS = 10f;
+    // The most stacks of Overgrowth
+    public const float OVERGROWTH_MAX = 3f;
+    // Finders Keepers: share of extra Shards for each item
+    public const float FINDERS_STEP = 0.05f;
+    // Chance that a dropped weapon is for the class in play. Otherwise it is for any of the six
+    public const float LOOT_OWN_CLASS = 0.6f;
+    // Chance that a dropped shield is an Energy shield. Otherwise it is Segmented
+    public const float LOOT_ENERGY = 0.6f;
+    // A player in a fight within this many metres of an enemy when it dies rolls its loot without having hit it
+    public const float LOOT_RANGE = 60f;
+    // Metres from a loot beam at which it is picked up
+    public const float LOOT_PICKUP = 1.6f;
+    // A loot beam lasts this long and is then collected for its owner
+    public const float LOOT_SECONDS = 120f;
+    // An item sells for this plus SELL_PER_LEVEL for each item level
+    public const float SELL_BASE = 5f;
+    // Shards each item level adds to an item's price
+    public const float SELL_PER_LEVEL = 2f;
 }

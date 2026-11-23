@@ -1,0 +1,7 @@
+rank,chance,rolls,common,fine,rare,epic,shards,note
+minion,8,1,70,26,4,0,1,Four to six die together so each one drops little
+standard,15,1,60,32,7,1,2,The ordinary open-world enemy
+elite,40,1,35,45,17,3,6,
+champion,100,1,0,55,37,8,15,A rare creature: always one item and never a Common
+boss,100,1,0,40,48,12,40,A boss built for one player or one party
+raid,100,2,0,0,70,30,120,A boss built for ten players or more: two items and nothing below Rare

@@ -5,6 +5,7 @@
 Data/abilities.csv  ->  Assets/Edenward/Scripts/Data/EwAbilityTable.cs
 Data/tuning.csv     ->  Assets/Edenward/Scripts/Data/EwTuning.cs
 Data/enemies.csv and Data/enemy_attacks.csv  ->  Assets/Edenward/Scripts/Data/EwEnemyTable.cs
+Data/manufacturers.csv, items.csv, augments.csv and loot.csv  ->  EwItemTable.cs (by Tools/data/bake_items.py)
 
 Edit the CSV files in a spreadsheet, run this, and Unity picks up the new numbers. The script stops
 with a message when a row breaks a rule, so a typing mistake never reaches the game.
@@ -570,3 +571,5 @@ if __name__ == '__main__':
     print('abilities: %d rows -> EwAbilityTable.cs' % abilities())
     print('tuning: %d numbers -> EwTuning.cs' % tuning())
     print('enemies: %d kinds with %d attacks -> EwEnemyTable.cs' % enemies())
+    import bake_items
+    print('items: %d manufacturers and %d base items -> EwItemTable.cs' % bake_items.items())

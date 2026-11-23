@@ -123,3 +123,33 @@ HIT_RANGE,70,The master ignores a hit report from a player further than this fro
 HIT_CAP,8000,The master ignores the part of one player's report above this much damage to one enemy
 HANDOFF_PAUSE,3,Seconds enemies wait before starting a new attack after the master changes
 ALLY_CAST_MIN,0.4,A player's cast is shown to other players when it takes at least this many seconds
+ITEM_BASE,10,An item's fixed value before its level: weapon damage and Armor are this plus ITEM_PER_LEVEL for each item level
+ITEM_PER_LEVEL,2,What each item level adds to the fixed value
+CORE_HEALTH,10,A Core's Health is the fixed value times this
+SHIELD_CAPACITY,6,A shield holds the fixed value times this
+HEALTH_PER_POINT,15,Health bought by one point of an item's budget
+GUARD_CAP,50,The most damage that Guard from gear can remove, in percent
+SHIELD_DELAY,4,Seconds without damage before an Energy shield starts to refill
+SHIELD_REFILL,0.25,Share of its capacity an Energy shield refills each second
+SEGMENT_REFILL,0.05,Share of its capacity a Segmented shield refills each second, all the time
+SEGMENT_CUT,0.25,Share of a hit that a Segmented shield removes before it takes the rest
+DEEP_CELL,0.2,Deep Cell: the share of capacity it adds, and the share of refill speed it takes away
+QUICK_START,1,Quick Start: seconds off an Energy shield's delay. A Segmented shield refills QUICK_START_SEGMENT faster instead
+QUICK_START_SEGMENT,0.2,Quick Start on a Segmented shield: the share of refill speed it adds
+AUGMENT_STAT,3,"Poise and Brimming: percent of Precision or Tempo while the shield is full. Last Stand: points of Power while it is empty"
+PATCHWORK,0.1,Patchwork: share of an Energy shield that a kill restores. On a Segmented shield it restores one more segment
+HOUSE_STEP,1.5,A house trait's percent of its stat for each Fine or better item worn from that manufacturer
+HOUSE_HEALTH_HIGH,0.8,Steady Hand works at or above this share of health
+HOUSE_HEALTH_LOW,0.5,Dig In works below this share of health
+HOUSE_DASH_SECONDS,4,Flying Start lasts this long after a dash
+OVERGROWTH_STEP,0.5,Overgrowth: points of Power for each item and each stack
+OVERGROWTH_SECONDS,10,Overgrowth gains a stack after each of these many seconds in a fight
+OVERGROWTH_MAX,3,The most stacks of Overgrowth
+FINDERS_STEP,0.05,Finders Keepers: share of extra Shards for each item
+LOOT_OWN_CLASS,0.6,Chance that a dropped weapon is for the class in play. Otherwise it is for any of the six
+LOOT_ENERGY,0.6,Chance that a dropped shield is an Energy shield. Otherwise it is Segmented
+LOOT_RANGE,60,A player in a fight within this many metres of an enemy when it dies rolls its loot without having hit it
+LOOT_PICKUP,1.6,Metres from a loot beam at which it is picked up
+LOOT_SECONDS,120,A loot beam lasts this long and is then collected for its owner
+SELL_BASE,5,An item sells for this plus SELL_PER_LEVEL for each item level, times its rarity's price step
+SELL_PER_LEVEL,2,Shards each item level adds to an item's price

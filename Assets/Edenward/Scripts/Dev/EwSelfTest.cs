@@ -45,6 +45,7 @@ public class EwSelfTest : UdonSharpBehaviour
         _TestGeometry();
         _TestSave();
         _TestNet();
+        _TestItems();
 
         string summary = "[Edenward self-test] " + passed + " passed, " + failed + " failed";
         string timing = _TimeSeal();
@@ -328,6 +329,63 @@ public class EwSelfTest : UdonSharpBehaviour
         _Check("net group pips", EwNet.GroupPips(2, 1) == 0 && EwNet.GroupPips(2, 2) == 1 && EwNet.GroupPips(2, 3) == 2 && EwNet.GroupPips(2, 5) == 2 && EwNet.GroupPips(3, 0) == 0 && EwNet.GroupPips(0, 4) == 0);
         _Check("geo lane box", EwGeo.BoxSide(EwGeo.SHAPE_RECT, 30f, 3f) == 1.5f && EwGeo.BoxLength(EwGeo.SHAPE_RECT, 30f, 3f) == 15f && EwGeo.BoxSide(EwGeo.SHAPE_CIRCLE, 3f, 0f) == 3f && EwGeo.BoxLength(EwGeo.SHAPE_RING, 5f, 16f) == 16f);
         _Check("net phase", EwNet.Phase(1f, 2) == 1 && EwNet.Phase(0.51f, 2) == 1 && EwNet.Phase(0.49f, 2) == 2 && EwNet.Phase(0f, 2) == 2 && EwNet.Phase(0.2f, 1) == 1);
+    }
+
+    // ---------------------------------------------------------------------
+
+    // Items and loot. The expected numbers come from Tools/ew_reference.py, which mirrors EwItem and EwLoot.
+    private void _TestItems()
+    {
+        _Check("item budget", EwItem.Budget(0, 6, EwItem.RARE) == 15 && EwItem.Budget(EwItemTable.KIND_CORE, 6, EwItem.RARE) == 15
+            && EwItem.Budget(EwItemTable.KIND_PLATING, 6, EwItem.RARE) == 11 && EwItem.Budget(EwItemTable.KIND_MODULE, 6, EwItem.RARE) == 8
+            && EwItem.Budget(EwItemTable.KIND_ENERGY, 6, EwItem.RARE) == 0 && EwItem.Budget(0, 6, EwItem.COMMON) == 0);
+        _Check("item roll", EwItem.Take(EwItem.Seed(1, 10, 2, 7), 1000) == 573);
+        // the design document's example: a level 10 Rare pistol deals 33, and 25 points buy 12 Power and 13 secondary points
+        float[] pistol = EwItem.Stats(1, 10, EwItem.RARE, 7);
+        _Check("item pistol", Mathf.Abs(pistol[EwItem.ST_WEAPON] - 33f) < 0.001f && pistol[EwItem.ST_POWER] == 12f && pistol[EwItem.ST_PRECISION] == 9f && pistol[EwItem.ST_GUARD] == 4f
+            && pistol[EwItem.ST_TEMPO] == 0f && pistol[EwItem.ST_FLOW] == 0f);
+        float[] core = EwItem.Stats(47, 6, EwItem.RARE, 2001);
+        _Check("item core, primary style", Mathf.Abs(core[EwItem.ST_HEALTH] - 242f) < 0.001f && core[EwItem.ST_POWER] == 9f && core[EwItem.ST_GUARD] == 3f && core[EwItem.ST_FLOW] == 3f);
+        float[] plating = EwItem.Stats(52, 6, EwItem.RARE, 2002);
+        _Check("item plating", Mathf.Abs(plating[EwItem.ST_HEALTH] - 75f) < 0.001f && Mathf.Abs(plating[EwItem.ST_ARMOR] - 24.2f) < 0.001f && plating[EwItem.ST_GUARD] == 4f && plating[EwItem.ST_FLOW] == 2f);
+        float[] module = EwItem.Stats(62, 6, EwItem.EPIC, 3007);
+        _Check("item module, single style", module[EwItem.ST_TEMPO] == 10f && module[EwItem.ST_PRECISION] + module[EwItem.ST_GUARD] + module[EwItem.ST_FLOW] + module[EwItem.ST_POWER] == 0f);
+        float[] crafted = EwItem.Stats(EwItem.Id(EwItemTable.KIND_FOCUS, EwItemTable.FREEHAND), 12, EwItem.RARE, EwItem.CraftedRoll(3, 2, 0, 0));
+        _Check("item crafted", crafted[EwItem.ST_FLOW] == 8f && crafted[EwItem.ST_GUARD] == 7f && crafted[EwItem.ST_POWER] == 15f);
+        _Check("item shield", Mathf.Abs(EwItem.Stats(EwItem.Id(EwItemTable.KIND_ENERGY, EwItemTable.TIDEWRIGHT), 10, EwItem.RARE, 1)[EwItem.ST_SHIELD] - 198f) < 0.001f
+            && EwItem.Segments(EwItem.Id(EwItemTable.KIND_SEGMENTED, 0), EwItem.EPIC) == 5 && EwItem.Segments(EwItem.Id(EwItemTable.KIND_SEGMENTED, 0), EwItem.FINE) == 3
+            && EwItem.Segments(EwItem.Id(EwItemTable.KIND_ENERGY, 0), EwItem.EPIC) == 0);
+        _Check("item augments", EwItem.Augments(EwItem.Id(EwItemTable.KIND_ENERGY, EwItemTable.TIDEWRIGHT), 6, EwItem.RARE, 2003) == 19
+            && EwItem.Augments(EwItem.Id(EwItemTable.KIND_SEGMENTED, EwItemTable.STONEBRAKE), 6, EwItem.RARE, 3004) == 18
+            && EwItem.Augments(EwItem.Id(EwItemTable.KIND_ENERGY, EwItemTable.MAGPIE), 6, EwItem.FINE, 3005) == 245
+            && EwItem.HasAugment(19, EwItemTable.AUG_QUICK_START) && EwItem.HasAugment(19, EwItemTable.AUG_BRIMMING) && !EwItem.HasAugment(245, EwItemTable.AUG_POISE));
+        _Check("item names", EwItem.Name(1, 10, EwItem.RARE, 7) == "Keen Parlour Pair" && EwItem.Name(52, 6, EwItem.RARE, 2002) == "Buttressed Bulkhead"
+            && EwItem.Name(1, 6, EwItem.COMMON, 5) == "Parlour Pair" && EwItem.Name(0, 6, 2, 1) == "");
+        _Check("item ids", EwItem.Id(EwItemTable.KIND_MODULE, EwItemTable.MAGPIE) == 62 && EwItem.Kind(62) == EwItemTable.KIND_MODULE && EwItem.Maker(62) == EwItemTable.MAGPIE
+            && EwItem.TrayOfKind(EwItem.Kind(62)) == EwItem.TRAY_MODULE && EwItem.TrayOfSlot(EwItem.SLOT_MODULE_B) == EwItem.TRAY_MODULE && !EwItem.Valid(0) && !EwItem.Valid(EwItemTable.ITEMS + 1));
+
+        int[] boss = EwLoot.Roll(123456789, 3, 1, 0, EwItemTable.LOOT_BOSS, 7, 0);
+        _Check("loot boss", boss[0] == 43 && boss[1] == 7 && boss[2] == EwItem.FINE && boss[3] == 25723);
+        int[] raidOne = EwLoot.Roll(123456789, 10, 5, 0, EwItemTable.LOOT_RAID, 8, 4);
+        int[] raidTwo = EwLoot.Roll(123456789, 10, 5, 1, EwItemTable.LOOT_RAID, 8, 4);
+        _Check("loot raid, two rolls", raidOne[0] == 9 && raidOne[2] == EwItem.EPIC && raidOne[3] == 8110 && raidTwo[0] == 74 && raidTwo[2] == EwItem.RARE && raidTwo[3] == 6957);
+        _Check("loot nothing", EwLoot.Roll(42, 0, 1, 0, EwItemTable.LOOT_STANDARD, 6, 0)[0] == 0);
+        _Check("loot shards", EwLoot.Shards(123456789, 10, 5, EwItemTable.LOOT_RAID, 8) == 835);
+        _Check("loot rank", EwLoot.Rank(EwEnemyTable.RANK_BOSS, 20) == EwItemTable.LOOT_RAID && EwLoot.Rank(EwEnemyTable.RANK_BOSS, 1) == EwItemTable.LOOT_BOSS && EwLoot.Rank(EwEnemyTable.RANK_ELITE, 1) == EwItemTable.LOOT_ELITE);
+
+        // the inventory block: an item survives its seven bytes, and what could not exist is cleared
+        byte[] block = new byte[EwSave.INVENTORY_SIZE];
+        int at = EwSave.TrayAt(EwItem.TRAY_PLATING, 8);
+        EwSave.PutItem(block, at, 52, 30, EwItem.EPIC, true, 65535);
+        _Check("item saved", EwSave.ItemId(block, at) == 52 && EwSave.ItemLevel(block, at) == 30 && EwSave.ItemRarity(block, at) == EwItem.EPIC && EwSave.ItemBound(block, at) && EwSave.ItemRoll(block, at) == 65535
+            && at == 42 + (2 * 9 + 8) * 7 && EwSave.BoxAt(9) + EwSave.ITEM_SIZE == EwSave.IV_SHARDS && EwSave.IV_POUCH + 64 == EwSave.INVENTORY_SIZE);
+        EwSave.PutItem(block, EwSave.WornAt(EwItem.SLOT_CORE), 52, 6, EwItem.RARE, true, 1);          // Plating in the Core slot
+        EwSave.PutItem(block, EwSave.TrayAt(EwItem.TRAY_MODULE, 0), 62, 6, EwItem.COMMON, true, 1);    // a Common Module
+        EwSave.PutItem(block, EwSave.BoxAt(0), 9999, 6, EwItem.RARE, true, 1);                         // an id that does not exist
+        EwSave.SwapItems(block, at, EwSave.TrayAt(EwItem.TRAY_PLATING, 0));
+        _Check("inventory cleaned", EwSave.CleanInventory(block, 0) == 3 && EwSave.ItemId(block, EwSave.TrayAt(EwItem.TRAY_PLATING, 0)) == 52 && EwSave.ItemId(block, at) == 0
+            && EwSave.ItemId(block, EwSave.WornAt(EwItem.SLOT_CORE)) == 0 && EwSave.ItemId(block, EwSave.BoxAt(0)) == 0);
+        _Check("item price", EwItem.Price(6, EwItem.COMMON) == 17 && EwItem.Price(6, EwItem.EPIC) == 340);
     }
 
     // ---------------------------------------------------------------------

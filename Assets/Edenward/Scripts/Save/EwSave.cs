@@ -57,6 +57,30 @@ public static class EwSave
     public const int CL_GRID = 18;            // 2 bytes, 3 paths x 4 bits
     // bytes 20 to 23 are reserved
 
+    // ---- the inventory block, offsets from C_INVENTORY (design document, sections 12 and 22) ----
+    // An item is 7 bytes: its id (2), its item level (1), a byte with the rarity in bits 0 and 1 and
+    // Soulbound in bit 2, its roll (2), and the enchant byte that Release 2 fills. An id of 0 is an
+    // empty place. A stack keeps its count where an item keeps its roll.
+    public const int INVENTORY_SIZE = 602;
+    public const int ITEM_SIZE = 7;
+    public const int IT_ID = 0;               // 2 bytes
+    public const int IT_LEVEL = 2;
+    public const int IT_FLAGS = 3;
+    public const int IT_ROLL = 4;             // 2 bytes
+    public const int IT_ENCHANT = 6;
+    public const int WORN = 6;                // Weapon, Core, Plating, Shield, Module A, Module B
+    public const int TRAYS = 5;               // the two Module slots share a tray
+    public const int TRAY_PLACES = 9;
+    public const int SUPPLY_PLACES = 15;
+    public const int BOX_PLACES = 10;
+    public const int IV_WORN = 0;             //  42 bytes: 6 items
+    public const int IV_TRAYS = 42;           // 315 bytes: 5 trays x 9 items
+    public const int IV_SUPPLIES = 357;       // 105 bytes: 15 stacks
+    public const int IV_BOX = 462;            //  70 bytes: the overflow box's 10 items
+    public const int IV_SHARDS = 532;         //   4 bytes
+    public const int IV_TOKENS = 536;         //   2 bytes
+    public const int IV_POUCH = 538;          //  64 bytes: the materials pouch, from Release 2
+
     // ---- account record ----
     public const int ACCT_SIZE = 1024;
     public const int A_ACCOUNT = 12;          //  32 bytes
@@ -365,6 +389,129 @@ public static class EwSave
     public static void SetGridPoints(byte[] c, int cls, int path, int points)
     {
         EwBytes.SetBits(c, ClassOffset(cls) + CL_GRID, path * 4, 4, points);
+    }
+
+    // =====================================================================
+    // items. `at` is where the item starts in the array: a character record's
+    // C_INVENTORY plus one of the offsets below, or the offset alone in an
+    // inventory block held on its own.
+    // =====================================================================
+
+    public static int WornAt(int slot)
+    {
+        return IV_WORN + slot * ITEM_SIZE;
+    }
+
+    public static int TrayAt(int tray, int place)
+    {
+        return IV_TRAYS + (tray * TRAY_PLACES + place) * ITEM_SIZE;
+    }
+
+    public static int BoxAt(int place)
+    {
+        return IV_BOX + place * ITEM_SIZE;
+    }
+
+    public static int ItemId(byte[] b, int at)
+    {
+        return EwBytes.GetU16(b, at + IT_ID);
+    }
+
+    public static int ItemLevel(byte[] b, int at)
+    {
+        return EwBytes.GetU8(b, at + IT_LEVEL);
+    }
+
+    public static int ItemRarity(byte[] b, int at)
+    {
+        return EwBytes.GetU8(b, at + IT_FLAGS) & 3;
+    }
+
+    public static bool ItemBound(byte[] b, int at)
+    {
+        return EwBytes.GetBit(b, at + IT_FLAGS, 2);
+    }
+
+    public static int ItemRoll(byte[] b, int at)
+    {
+        return EwBytes.GetU16(b, at + IT_ROLL);
+    }
+
+    public static void PutItem(byte[] b, int at, int id, int level, int rarity, bool bound, int roll)
+    {
+        EwBytes.PutU16(b, at + IT_ID, id);
+        EwBytes.PutU8(b, at + IT_LEVEL, level);
+        EwBytes.PutU8(b, at + IT_FLAGS, (rarity & 3) | (bound ? 4 : 0));
+        EwBytes.PutU16(b, at + IT_ROLL, roll);
+        EwBytes.PutU8(b, at + IT_ENCHANT, 0);
+    }
+
+    public static void ClearItem(byte[] b, int at)
+    {
+        EwBytes.Clear(b, at, ITEM_SIZE);
+    }
+
+    public static void SwapItems(byte[] b, int one, int other)
+    {
+        for (int i = 0; i < ITEM_SIZE; i++)
+        {
+            byte keep = b[one + i];
+            b[one + i] = b[other + i];
+            b[other + i] = keep;
+        }
+    }
+
+    /// <summary>Whether an item could exist: a known id, a level within the cap, and in a place that takes its kind.</summary>
+    public static bool ItemPlausible(byte[] b, int at, int tray)
+    {
+        int id = ItemId(b, at);
+        if (id == 0) return true;
+        if (!EwItem.Valid(id)) return false;
+        int level = ItemLevel(b, at);
+        if (level < 1 || level > EwXp.LEVEL_CAP) return false;
+        if (tray >= 0 && EwItem.TrayOfKind(EwItem.Kind(id)) != tray) return false;
+        if (EwItem.Kind(id) == EwItemTable.KIND_MODULE && ItemRarity(b, at) == EwItem.COMMON) return false;
+        return true;
+    }
+
+    /// <summary>
+    /// Clears every place of an inventory block that holds something that could not exist. `from`
+    /// is where the block starts. Returns how many places it cleared.
+    /// </summary>
+    public static int CleanInventory(byte[] b, int from)
+    {
+        int cleared = 0;
+        for (int slot = 0; slot < WORN; slot++)
+        {
+            int at = from + WornAt(slot);
+            if (!ItemPlausible(b, at, EwItem.TrayOfSlot(slot)))
+            {
+                ClearItem(b, at);
+                cleared++;
+            }
+        }
+        for (int tray = 0; tray < TRAYS; tray++)
+        {
+            for (int place = 0; place < TRAY_PLACES; place++)
+            {
+                int at = from + TrayAt(tray, place);
+                if (!ItemPlausible(b, at, tray))
+                {
+                    ClearItem(b, at);
+                    cleared++;
+                }
+            }
+        }
+        for (int place = 0; place < BOX_PLACES; place++)
+        {
+            int at = from + BoxAt(place);
+            if (!ItemPlausible(b, at, -1))
+            {
+                ClearItem(b, at);
+                cleared++;
+            }
+        }
+        return cleared;
     }
 
     // First plausibility rules: could this character have been earned at all?

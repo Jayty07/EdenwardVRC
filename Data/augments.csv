@@ -1,0 +1,7 @@
+id,key,name,words
+0,poise,Poise,Adds Precision while the shield is full
+1,brimming,Brimming,Adds Tempo while the shield is full
+2,deep_cell,Deep Cell,Holds 20% more and refills more slowly
+3,quick_start,Quick Start,Starts to refill one second sooner. A Segmented shield refills faster instead
+4,last_stand,Last Stand,Adds Power while the shield is empty
+5,patchwork,Patchwork,A kill restores part of the shield

@@ -36,6 +36,8 @@ public class EwEnemies : UdonSharpBehaviour
 {
     [Header("Parts, set by Edenward > Build proving ground")]
     public EwCombat combat;
+    [Tooltip("The local player's inventory: told when an enemy this player earned falls, so it can roll their loot.")]
+    public EwInventory inventory;
     public EwTelegraphs telegraphs;
     [Tooltip("One for each enemy: its body, its plate, and what the combat manager's hit tests see.")]
     public EwDummy[] views;
@@ -72,6 +74,9 @@ public class EwEnemies : UdonSharpBehaviour
     [UdonSynced] private int[] sStart = new int[0];
     [UdonSynced] private int[] sExposed = new int[0];
     [UdonSynced] private int sMeter;          // the meter of a fight that has one: Erasure, 0 to 100
+    [UdonSynced] private int sLoot;           // the number each player rolls their own loot from: the master draws a new one with every death
+    private int lootSeed = 1;
+    private bool[] tagged;                    // this client: the local player has hit it since it last stood idle
 
     // ---- the enemy table ----
     private string[] tName;
@@ -282,6 +287,7 @@ public class EwEnemies : UdonSharpBehaviour
         tauntUntil = new float[n];
         tauntBy = new int[n];
         outDamage = new float[n];
+        tagged = new bool[n];
         outThreat = new float[n];
         everyone = new VRCPlayerApi[100];
         markTele = new int[everyone.Length];
@@ -665,6 +671,7 @@ public class EwEnemies : UdonSharpBehaviour
     private void Kill(int i, float now)
     {
         state[i] = EwNet.DEAD;
+        lootSeed = Random.Range(1, 2000000000);
         health[i] = 0f;
         cast[i] = 0;
         target[i] = -1;
@@ -1180,6 +1187,7 @@ public class EwEnemies : UdonSharpBehaviour
         for (int i = 0; i < n; i++)
         {
             sMeter = meter;
+            sLoot = lootSeed;
             sA[i] = EwNet.PackA(state[i], pips[i], cast[i], group[i], enrage[i], castYaw[i]);
             sHealth[i] = EwNet.PackHealth(full[i] > 0f ? health[i] / full[i] : 0f, target[i]);
             sPos[i] = EwNet.PackPoint(pos[i].x - origin.x, pos[i].z - origin.z);
@@ -1203,6 +1211,7 @@ public class EwEnemies : UdonSharpBehaviour
     {
         if (!ready || sA == null || sA.Length != n || sHealth.Length != n || sPos.Length != n || sAim.Length != n || sStart.Length != n || sExposed.Length != n) return;
         meter = sMeter;
+        lootSeed = sLoot;
         for (int i = 0; i < n; i++)
         {
             int a = sA[i];
@@ -1580,6 +1589,13 @@ public class EwEnemies : UdonSharpBehaviour
         int st = state[i];
         if (st != shownState[i])
         {
+            // it fell in a fight: a player who hit it, or who is fighting close by, rolls their own loot
+            if (st == EwNet.DEAD && shownState[i] >= 0 && shownState[i] != EwNet.RESET && health[i] <= 0f && inventory != null)
+            {
+                bool near = combat._InFight() && (combat._Feet() - pos[i]).sqrMagnitude < EwTuning.LOOT_RANGE * EwTuning.LOOT_RANGE;
+                if (tagged[i] || near) inventory._Fallen(i, EwLoot.Rank(tRank[kinds[i]], tParty[kinds[i]]), tLevel[kinds[i]], grounded[i], lootSeed);
+            }
+            if (st == EwNet.DEAD || st == EwNet.IDLE) tagged[i] = false;
             // a defeated enemy is put away; one walking back is there to see but cannot be hit
             v._NetAway(st == EwNet.DEAD || st == EwNet.RESET, st == EwNet.DEAD, st == EwNet.RESET ? "Walking back" : "");
             if (st == EwNet.IDLE || shownState[i] == EwNet.DEAD || shownState[i] < 0) v._NetSnap(health[i], full[i]);
@@ -1626,6 +1642,7 @@ public class EwEnemies : UdonSharpBehaviour
     {
         if (!ready || i < 0 || i >= n || dealt <= 0f) return;
         outDamage[i] += dealt;
+        tagged[i] = true;
         outThreat[i] += dealt * combat._ThreatScale();
     }
 

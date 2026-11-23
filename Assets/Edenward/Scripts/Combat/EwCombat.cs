@@ -241,6 +241,14 @@ public class EwCombat : UdonSharpBehaviour
     private float critMassAt = -10f;
     private bool unyieldingUsed;
     private float baseHealth;
+    // from the gear: Guard, the shield and when the last dash was (for a house trait)
+    private float gearGuard;               // percent of a hit that Guard removes, after Armor
+    private int shieldKind;                // 0 none, 1 Energy, 2 Segmented
+    private float shieldMax;
+    private float shield;
+    private int shieldSegments;
+    private int shieldAugments = 255;      // EwItem's packing: 255 is none
+    private float lastDashAt = -100f;
     private bool sureCrit;                 // Dead Centre: the shot being resolved always crits
     // a smooth dash under way
     private float dashUntil;
@@ -730,6 +738,124 @@ public class EwCombat : UdonSharpBehaviour
     public Vector3 _Feet()
     {
         return Feet();
+    }
+
+    // =====================================================================================
+    // gear: what the inventory tells the combat manager, and what it asks
+    // =====================================================================================
+
+    public bool _IsReady()
+    {
+        return ready;
+    }
+
+    /// <summary>
+    /// The worn gear's totals, with the house traits that are running. The three percentages are
+    /// already percentages, not points. Health keeps its share when the total changes.
+    /// </summary>
+    public void _Gear(float weapon, float gearPower, float precisionPercent, float tempoPercent, float flowPercent, float guardPercent, float fullHealth, float gearArmor)
+    {
+        weaponDamage = weapon;
+        power = gearPower;
+        precision = precisionPercent;
+        tempo = tempoPercent;
+        flow = flowPercent;
+        gearGuard = guardPercent;
+        armor = gearArmor;
+        if (fullHealth < 1f) fullHealth = 1f;
+        if (Mathf.Abs(fullHealth - baseHealth) < 0.01f) return;
+        baseHealth = fullHealth;
+        if (ready) ApplyGrid();
+        else maxHealth = fullHealth;
+    }
+
+    /// <summary>
+    /// The worn shield: 0 none, 1 Energy, 2 Segmented, with what it holds, its segments and its
+    /// augments as EwItem packs them. A newly equipped shield starts empty.
+    /// </summary>
+    public void _ShieldGear(int kind, float capacity, int segments, int augments, bool empty)
+    {
+        shieldKind = capacity > 0f ? kind : 0;
+        shieldMax = capacity > 0f ? capacity : 0f;
+        shieldSegments = segments < 1 ? 1 : segments;
+        shieldAugments = augments;
+        if (empty) shield = 0f;
+        if (shield > shieldMax) shield = shieldMax;
+    }
+
+    public float _Shield()
+    {
+        return shield;
+    }
+
+    public float _ShieldMax()
+    {
+        return shieldMax;
+    }
+
+    /// <summary>A kill gives some shield back: a share of an Energy shield, or whole segments of a Segmented one.</summary>
+    public void _ShieldRestore(float share, int segments)
+    {
+        if (shieldKind == 0 || shieldMax <= 0f || downed) return;
+        float add = shieldMax * share;
+        if (shieldKind == 2) add = shieldMax / shieldSegments * segments;
+        shield = Mathf.Min(shieldMax, shield + add);
+    }
+
+    public float _HealthShare()
+    {
+        return maxHealth > 0f ? Mathf.Clamp01(health / maxHealth) : 0f;
+    }
+
+    /// <summary>Seconds the fight has run, or 0 out of one.</summary>
+    public float _FightSeconds()
+    {
+        return inFight ? now - fightStart : 0f;
+    }
+
+    public float _SinceDash()
+    {
+        return now - lastDashAt;
+    }
+
+    /// <summary>
+    /// What is left of a hit for health once the shield has had it. An Energy shield takes the hit
+    /// whole and lets the rest through. A Segmented shield takes a quarter less, loses one segment
+    /// at most, and the rest of the hit is lost.
+    /// </summary>
+    private float ShieldTakes(float dealt)
+    {
+        if (shieldKind == 0 || shield <= 0f || dealt <= 0f) return dealt;
+        if (shieldKind == 2)
+        {
+            float cut = dealt * (1f - EwTuning.SEGMENT_CUT);
+            float segment = shieldMax / shieldSegments;
+            float top = shield - Mathf.Floor((shield - 0.001f) / segment) * segment;      // what the top segment still holds
+            shield -= Mathf.Min(cut, top);
+            if (shield < 0.01f) shield = 0f;
+            return 0f;
+        }
+        float over = dealt - shield;
+        shield = over > 0f ? 0f : shield - dealt;
+        return over > 0f ? over : 0f;
+    }
+
+    /// <summary>An Energy shield refills fast once nothing has hit for a while; a Segmented one refills slowly all the time.</summary>
+    private void ShieldTick(float dt)
+    {
+        if (shieldKind == 0 || shieldMax <= 0f || downed || shield >= shieldMax) return;
+        bool quick = EwItem.HasAugment(shieldAugments, EwItemTable.AUG_QUICK_START);
+        float rate = EwTuning.SHIELD_REFILL;
+        if (shieldKind == 2)
+        {
+            rate = EwTuning.SEGMENT_REFILL * (quick ? 1f + EwTuning.QUICK_START_SEGMENT : 1f);
+        }
+        else if (now - lastHitTakenAt < EwTuning.SHIELD_DELAY - (quick ? EwTuning.QUICK_START : 0f))
+        {
+            return;
+        }
+        if (EwItem.HasAugment(shieldAugments, EwItemTable.AUG_DEEP_CELL)) rate *= 1f - EwTuning.DEEP_CELL;
+        shield = Mathf.Min(shieldMax, shield + shieldMax * rate * dt);
     }
 
     /// <summary>Where the player looks, on the map, in degrees.</summary>
@@ -1442,6 +1568,7 @@ public class EwCombat : UdonSharpBehaviour
             health += maxHealth * EwTuning.HEALTH_REGEN * gridRegen * dt;
             if (health > maxHealth) health = maxHealth;
         }
+        ShieldTick(dt);
 
         if (redlineUntil > 0f && now >= redlineUntil) redlineUntil = -10f;     // its cooldown was set when it started
         if (overdrive)
@@ -2207,6 +2334,7 @@ public class EwCombat : UdonSharpBehaviour
 
         bool wasInside = telegraphs._InsideAny(EwTelegraphs.SOURCE_ENEMY, start, EwTuning.BODY_RADIUS);
         dashCharges -= 1f;
+        lastDashAt = now;
         if (smoothDash && EwTuning.DASH_SMOOTH_SECONDS > 0.01f)
         {
             // the same distance, carried over a moment; the dodge is judged where it ends
@@ -2309,6 +2437,7 @@ public class EwCombat : UdonSharpBehaviour
             return;
         }
         float dealt = EwCombatMath.AfterArmor(raw, armor, attackerLevel);
+        if (gearGuard > 0f) dealt *= 1f - Mathf.Min(gearGuard, EwTuning.GUARD_CAP) * 0.01f;          // Guard from gear
         // the Vanguard's raised blade turns a hit from the front
         if (playerClass == 1 && vanguard != null) dealt *= vanguard._GuardFactor(from);
         bool shade = playerClass == EwClassData.SHADE;
@@ -2324,6 +2453,8 @@ public class EwCombat : UdonSharpBehaviour
         if (InsideDressing()) dealt *= 0.9f;
         if (playerClass == EwClassData.TINKERER) dealt *= 1f - EwTuning.DRONE_WARD;          // the Ward Drone
         dealt *= GridTaken();
+        // the shield takes what Armor and Guard let through, and health takes the rest. A hit that cannot be avoided goes past it
+        if (!sureHit) dealt = ShieldTakes(dealt);
         lastHitTakenAt = now;
         // Unyielding, on the grid: once a fight, a hit that would down the player leaves 1 health
         if (Has(EwGridData.UNYIELDING) && !unyieldingUsed && health > 1f && health - dealt <= 0f)
@@ -3685,6 +3816,7 @@ public class EwCombat : UdonSharpBehaviour
     private void FeedUi()
     {
         ui._Vitals(health, maxHealth, charge, ResourceTop(), dashCharges);
+        ui._Shield(shield, shieldMax, shieldKind == 2 ? shieldSegments : 0);
         ui._Sprint(sprintBar, now - lastCombat < EwTuning.COMBAT_TIMEOUT, sprinting, sprintSpent);
         for (int arm = 0; arm < Arms; arm++)
         {

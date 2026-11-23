@@ -42,7 +42,7 @@
 | `Scripts/Core/EwGeo.cs` | Hit tests for the four telegraph shapes from section 10 |
 | `Scripts/Save/EwSave.cs` | The save record layout from section 22, with its field accessors |
 | `Scripts/Save/EwSaveStore.cs` | Loads, checks and writes the local player's save |
-| `Scripts/Dev/EwSelfTest.cs` | Runs 92 checks inside Udon and times one seal |
+| `Scripts/Dev/EwSelfTest.cs` | Runs 111 checks inside Udon and times one seal |
 | `Scripts/Dev/EwSaveDevPoke.cs` | A throwaway object that adds experience, to test saving |
 | `Scripts/Cutscene/EwCutsceneStationTest.cs` | The milestone 1 test of the dance-world station method |
 | `Scripts/Cutscene/EwCinePlayer.cs` | Plays a blockout cinematic on the cutscene screen, with a live camera on a hidden set, the black room and the fades |
@@ -59,6 +59,12 @@
 | `Scripts/Combat/EwEnemies.cs` | The enemy manager of a zone: the one synced object that carries every enemy. The instance master runs them; everyone else draws them |
 | `Scripts/Combat/EwPlayerState.cs` | Each player's synced state, on a VRChat PlayerObject: health, downed, longer casts, and the heals and revives other players send |
 | `Scripts/Combat/EwYardReset.cs` | The Reset post at the gate of the Warden yard |
+| `Scripts/Core/EwItem.cs` | What an item is: its stats, name, augments and price, all rebuilt from four numbers |
+| `Scripts/Core/EwLoot.cs` | One player's loot roll for one death |
+| `Scripts/Combat/EwInventory.cs` | The local player's gear: worn slots, trays, box, Shards, loot beams, house traits and saving |
+| `Scripts/Interface/EwGearPage.cs` | The tablet's Inventory page |
+| `Scripts/Data/EwItemTable.cs` | Generated: the manufacturers, base items, augments and loot table |
+| `Editor/EwGearBuilder.cs` | Builds the Inventory page, the loot beams and the inventory with its starting kit |
 | `Scripts/Core/EwNet.cs` | How enemy state is packed into six numbers an enemy, and the shapes of an enemy's cast |
 | `Scripts/Data/EwEnemyTable.cs` | The enemy table. Generated from `Data/enemies.csv` and `Data/enemy_attacks.csv`: do not edit by hand |
 | `Editor/EwEnemyBuilder.cs` | The part of the proving ground builder that makes the Warden yard and the PlayerObject template |
@@ -539,6 +545,49 @@ Beside the Granary gate stands a second, darker gate: **the Pattern Store**. Ins
 **Alone** you can read every mechanic but cannot win: two Discharges come every 14 seconds and you have one interrupt every 16, so Erasure climbs to 100% in about two minutes. Things worth checking alone: both doorways and both lifts carry you; the wall gauge fills; `Feedback x1` shows when you break a Discharge and clears on the Print Floor; Corrupt follows you; Unlink sends you down at 40 seconds; and pulling one custodian to the other starts Collision.
 
 **In the game they are fought at the level cap.** Their level 8 here, like the Harvester's, is for the proving ground's level 6 test character.
+
+## Test 9: gear, loot and the seven manufacturers (code drop 36)
+
+Build the proving ground again (the tablet's Version is 29) and open the tablet's **INVENTORY** page.
+
+1. **The kit.** You start in Rare level 6 gear with something from every manufacturer, a weapon for each of the
+   six classes, and a few things in the trays to compare. RESET TEST KIT puts it back.
+2. **The page.** The six worn slots are on the left. Click one to open its tray of nine in the middle. Point at
+   anything to see its card on the right: the manufacturer, the name, what it gives, its house trait, and a
+   table of Worn, This and Change.
+3. **Wearing.** Click a tray item to wear it; what you wore takes its place. Nothing changes in a fight. A weapon
+   for another class changes your class, and changing class on the Character page puts on the best weapon you
+   hold for it.
+4. **Shields.** The blue bar over your health now works. An Energy shield takes hits whole and refills fast after
+   4 seconds without damage. A Segmented shield (there is one in the Shields tray) shows notches, takes a quarter
+   less, loses one segment at most to a hit, and refills slowly all the time. A newly worn shield starts empty.
+5. **Loot.** Kill things in the yard. Each kill gives Shards, and some drop a beam of light in the rarity's colour
+   that only you see: walk through it. A Mower drops 8% of the time, a boss always, and a raid boss drops two
+   items of Rare or better. What does not fit its tray goes to the overflow box, and a full box sells its
+   lowest-rarity item.
+6. **Selling.** SELL COMMONS sells every Common. SELL MODE turns a click on a tray or box item into a sale.
+7. **Saving.** The inventory is kept in one PlayerData key, `ew_pg_inventory`, in the save's own 602-byte layout.
+
+The manufacturers, as Borderlands has them: each one makes every kind of gear in its own style.
+
+| Manufacturer | Its items | House trait, stronger with each Fine or better item worn |
+|---|---|---|
+| Hallowell & Daughters | Always carry Precision | Steady Hand: Precision above 80% health |
+| Kestrel Works | Always carry Tempo | Flying Start: Tempo for 4 seconds after a dash |
+| Stonebrake Heavy Works | Always carry Guard | Dig In: Guard below 50% health |
+| Tidewright Hydraulics | Always carry Flow | High Water: Flow while the shield is full |
+| Eden Initiative | Put 60% into Power or Health | Overgrowth: Power that grows through a fight |
+| Magpie Salvage Co-operative | Put every secondary point into one stat | Finders Keepers: more Shards |
+| Freehand | Crafted: the maker picks the stats | None. It never drops, and nothing makes one yet |
+
+**Changing them.** `Data/manufacturers.csv` holds each one's style, trait, colours, look and naming words.
+`Tools/data/item_lines.py` holds every model's name and writes `Data/items.csv`. `Data/loot.csv` holds what each
+rank drops, and `Data/augments.csv` the shield augments. Run `python3 Tools/data/bake.py` after a change.
+
+**What it leaves out.** Consumables and the supplies page, vendors, loadouts, the bank, Epic perks, Kinetic rigs,
+crafting itself, trading and the 30-minute party window. Guard is new as a number: it removes its percentage of a
+hit after Armor, up to 50%. The proving ground lets any item level be worn, because its test character is level 6
+and its bosses drop level 7 and 8; `levelLock` on the Inventory object turns the real rule on.
 
 ### The display, rebuilt after Borderlands 2 (code drop 35)
 
