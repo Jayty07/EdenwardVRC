@@ -2011,6 +2011,14 @@ public class EwEnemies : UdonSharpBehaviour
         return false;
     }
 
+    /// <summary>The fight's meter as a player standing at a point should see it: 0 to 100, and 0 for anyone who is not in that fight.</summary>
+    public int _MeterAt(Vector3 point)
+    {
+        if (!ready || meterBoss < 0 || meter <= 0) return 0;
+        bool below = printFloor != null && Flat(point, printFloor.position) <= printFloorRadius;
+        return (below || Flat(point, home[meterBoss]) <= EwTuning.RAID_LEASH + 15f) ? meter : 0;
+    }
+
     public bool _FightNear(Vector3 point, float metres)
     {
         if (!ready) return false;

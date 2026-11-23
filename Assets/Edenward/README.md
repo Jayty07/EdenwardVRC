@@ -607,7 +607,7 @@ and its bosses drop level 7 and 8; `levelLock` on the Inventory object turns the
 
 ## Test 10: the Deep Lattice, a raid after WildStar's Datascape (code drop 39)
 
-Build the proving ground again (the tablet's Version is 31). A third gate stands at the end of the yard, west of
+Build the proving ground again (the tablet's Version is 32). A third gate stands at the end of the yard, west of
 the Granary's: **THE DEEP LATTICE**. It leads to the Index, a hub with a door to each room and a red Reset post.
 Every boss is level 8 here for the level 6 test character, sized for 12 to 20 players, and drops a Deep Pattern
 Epic first. None can be beaten alone; set `least` to 1 in `Data/enemies.csv` and bake to watch a fight through.
@@ -634,6 +634,31 @@ rings. The Forecaster's floors do not break and nobody is hooked back. The Unfil
 and the Dry Garden has no maze, wells or tornadoes: both use the Erasure meter instead. PROCTOR's four side rooms
 are sealed frames, its Maze is one room, and its beam does not turn. The three pairs are fixed, not drawn each
 week. The wings between the rooms, their trash and the sixteen mini-bosses are not built.
+
+### Screen effects for the buffs and debuffs that matter most (code drop 40)
+
+A frame of colour round the edge of the view says what state you are in without reading the display. It is two
+layers, each showing the one thing that matters most, and it fades in and out.
+
+| Layer | What | Looks like |
+|---|---|---|
+| Harm, a wide frame that closes in | Downed | Near black, most of the view |
+| | Erasure at 60% or more, in that fight | Pale blue, hatched, closing in and pulsing as it nears 100% |
+| | Health under 30% | Red, beating faster as health falls |
+| | Shredded | Red-orange, hatched |
+| | Feedback | Amber, hatched and flickering |
+| | Overheated or Burned Out | Dull orange |
+| Boon, a thin bright rim | Stealth | Dark indigo that closes in |
+| | Haste | Gold, with streaming lines |
+| | A signature running (Overdrive, Redline, the later classes' surges) | The class's own colour, pulsing |
+| | A guard ability or Brace | Blue |
+
+**How it is made.** This is not Unity's Post Processing package, which I could not see in the project and which
+would stop the build if it were missing. It is two large quads that follow your head with the
+`Edenward/Screen Effect` shader, which draws by each pixel's place on the screen, so it fits any field of view
+and both eyes in VR. Hard bands and a hatch, no soft gradient, like the rest of the interface. The quads are on
+the PlayerLocal layer so mirrors should not show them. With the photosensitivity setting on, nothing pulses. In
+VR the frames are weaker and start further in. `shown` on the ScreenFx object turns them all off.
 
 ### No reprint until a raid encounter is over (code drop 38)
 

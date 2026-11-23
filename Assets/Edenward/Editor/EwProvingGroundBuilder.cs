@@ -405,6 +405,8 @@ public static partial class EwProvingGroundBuilder
             yard.combat = combat;
             EditorUtility.SetDirty(yard);
             combat.raid = deepLattice;
+            // frames of colour round the view for the buffs and debuffs that matter most
+            combat.screenFx = BuildScreenFx(root.transform, telegraphs);
             deepLattice.combat = combat;
             EditorUtility.SetDirty(deepLattice);
             BuildPlayerState(root.transform, font, combat, telegraphs);

@@ -49,6 +49,8 @@ public class EwCombat : UdonSharpBehaviour
     public EwEnemies enemies;
     [Tooltip("A second enemy manager, for a raid with its own sync: the Deep Lattice. The combat manager asks both wherever it asks about enemies.")]
     public EwEnemies raid;
+    [Tooltip("The frames of colour round the view for the buffs and debuffs that matter most.")]
+    public EwScreenFx screenFx;
     [Tooltip("The nearest outpost: where a downed player who was not revived is reprinted. Empty, and they stand up where they fell.")]
     public Transform reprintPoint;
     [Tooltip("Every outpost. A downed player who was not revived returns at the nearest one. Empty, and Reprint Point is used.")]
@@ -616,6 +618,7 @@ public class EwCombat : UdonSharpBehaviour
                 headHps = fightHealing / (now - fightStart);
             }
             ui._MeterHead(headDps, headHps, inFight);
+            FeedScreen();
             ui._Experience(0f, level);
         }
         TickMeter();
@@ -1687,6 +1690,72 @@ public class EwCombat : UdonSharpBehaviour
     {
         if (!ready || !Utilities.IsValid(player) || !player.isLocal) return;
         if (downed && raidHold >= 0) me.TeleportTo(fellAt, fellFacing);
+    }
+
+    /// <summary>
+    /// Picks the one harm and the one boon that matter most right now, for the screen effects.
+    /// Harm, most pressing first: downed, Erasure past three fifths, health under three tenths,
+    /// Shredded, Feedback, and a class that is spent. Boon: stealth, haste, the class's signature,
+    /// then a guard.
+    /// </summary>
+    private void FeedScreen()
+    {
+        if (screenFx == null) return;
+        Vector3 feet = Feet();
+        int erasure = 0;
+        int shredded = 0;
+        int feedback = 0;
+        if (enemies != null)
+        {
+            erasure = enemies._MeterAt(feet);
+            shredded = enemies._Shredded();
+            feedback = enemies._Feedback();
+        }
+        if (raid != null)
+        {
+            erasure = Mathf.Max(erasure, raid._MeterAt(feet));
+            shredded = Mathf.Max(shredded, raid._Shredded());
+            feedback = Mathf.Max(feedback, raid._Feedback());
+        }
+        float share = maxHealth > 0f ? Mathf.Clamp01(health / maxHealth) : 0f;
+        int harm = EwScreenFx.HARM_NONE;
+        float level = 0f;
+        if (downed)
+        {
+            harm = EwScreenFx.HARM_DOWNED;
+            level = 1f;
+        }
+        else if (erasure >= 60)
+        {
+            harm = EwScreenFx.HARM_ERASURE;
+            level = (erasure - 60) / 40f;
+        }
+        else if (share < 0.3f)
+        {
+            harm = EwScreenFx.HARM_LOW_HEALTH;
+            level = 1f - share / 0.3f;
+        }
+        else if (shredded > 0)
+        {
+            harm = EwScreenFx.HARM_SHREDDED;
+            level = shredded / EwTuning.SUNDER_MAX;
+        }
+        else if (feedback > 0)
+        {
+            harm = EwScreenFx.HARM_FEEDBACK;
+            level = feedback / EwTuning.FEEDBACK_MAX;
+        }
+        else if ((playerClass == EwClassData.TINKERER && overheated) || (now < burnedOutUntil && now >= hasteUntil))
+        {
+            harm = EwScreenFx.HARM_SPENT;
+            level = 0.5f;
+        }
+        int boon = EwScreenFx.BOON_NONE;
+        if (stealthed) boon = EwScreenFx.BOON_STEALTH;
+        else if (now < hasteUntil) boon = EwScreenFx.BOON_HASTE;
+        else if (overdrive || (playerClass == 1 && now < redlineUntil) || (now < surgeUntil && playerClass >= EwClassData.MENDER)) boon = EwScreenFx.BOON_SURGE;
+        else if ((now < guardUntil && guardAb > 0) || (playerClass == 1 && now < braceUntil)) boon = EwScreenFx.BOON_GUARD;
+        screenFx._Feed(harm, level, boon, playerClass);
     }
 
     /// <summary>For the display and the tablet: whether the player is downed and held by a raid encounter.</summary>
