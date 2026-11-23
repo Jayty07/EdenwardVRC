@@ -169,6 +169,9 @@ public class EwEnemies : UdonSharpBehaviour
     private bool[] hasErase;          // which enemies have an attack that raises the meter
     [Tooltip("Seconds after its last stack at which Feedback wears off. 0: it lasts until the Print Floor clears it, as in the Pattern Store.")]
     public float feedbackFades = 0f;
+    [Tooltip("On: what is killed stays dead until the Reset post is used, as in a raid. Off: it returns after a minute or two, as in the open world.")]
+    public bool stayDead = false;
+    private bool[] culled;            // this client: too far from the local player to be shown or to draw its casts
     private float feedbackAt;
     private int shownMeter = -1;
     private bool erased;              // this client's player has taken the end of a full meter
@@ -301,6 +304,7 @@ public class EwEnemies : UdonSharpBehaviour
         tauntBy = new int[n];
         outDamage = new float[n];
         tagged = new bool[n];
+        culled = new bool[n];
         topThreat = new float[n];
         myThreat = new float[n];
         outThreat = new float[n];
@@ -417,7 +421,19 @@ public class EwEnemies : UdonSharpBehaviour
                 nextThink[i] = now + EwTuning.ENEMY_THINK;
                 Think(i, now, ms);
             }
-            Simulate(i, dt, ms);
+            // too far from this player to matter: it is not shown and its casts are not drawn. The master still thinks and moves it
+            float dx = pos[i].x - feet.x;
+            float dz = pos[i].z - feet.z;
+            float reach = EwTuning.ENEMY_CULL + (culled[i] ? 0f : EwTuning.ENEMY_CULL_MARGIN);
+            bool far = dx * dx + dz * dz > reach * reach;
+            if (far != culled[i])
+            {
+                culled[i] = far;
+                if (far) Cull(i, ms, feet, down);
+                else shownState[i] = -1;          // seen again: Show puts it back as it now is
+            }
+            if (mine || !far) Simulate(i, dt, ms);
+            if (far) continue;
             Draw(i, ms, feet, down);
             Show(i, dt, now, ms);
         }
@@ -716,7 +732,8 @@ public class EwEnemies : UdonSharpBehaviour
         target[i] = -1;
         exposed[i] = 0;
         ClearThreat(i);
-        respawnAt[i] = reserve[i] ? Never : now + Random.Range(EwTuning.ENEMY_RESPAWN_MIN, EwTuning.ENEMY_RESPAWN_MAX);
+        // a raid boss stays dead until the Reset post is used, wherever it is: doors wait on it
+        respawnAt[i] = (reserve[i] || stayDead || tParty[kinds[i]] >= 10) ? Never : now + Random.Range(EwTuning.ENEMY_RESPAWN_MIN, EwTuning.ENEMY_RESPAWN_MAX);
         urgent = true;
     }
 
@@ -1325,7 +1342,7 @@ public class EwEnemies : UdonSharpBehaviour
             drift[i] = Vector3.zero;
             fightStart[i] = now;
             if (enrage[i] > 0) fightStart[i] = now - EnrageAfter(i) - (enrage[i] - 1) * EwTuning.ENRAGE_EVERY;
-            if (state[i] == EwNet.DEAD) respawnAt[i] = reserve[i] ? Never : now + EwTuning.ENEMY_RESPAWN_MIN;
+            if (state[i] == EwNet.DEAD) respawnAt[i] = (reserve[i] || stayDead || tParty[kinds[i]] >= 10) ? Never : now + EwTuning.ENEMY_RESPAWN_MIN;
             if (state[i] == EwNet.COMBAT && target[i] >= 0) AddThreat(i, target[i], 100f);
         }
         for (int i = 0; i < n; i++)
@@ -1398,6 +1415,21 @@ public class EwEnemies : UdonSharpBehaviour
         if (speed <= 0f || distance <= stop + 0.01f) return;
         float step = Mathf.Min(speed * dt, distance - stop);
         pos[i] += way * (step / distance);
+    }
+
+    /// <summary>Puts an enemy out of sight for this client: its body and plate away, and anything it was drawing cleared without landing.</summary>
+    private void Cull(int i, int ms, Vector3 feet, bool down)
+    {
+        if (markOf == i) EndMarks(i, ms, feet, down);
+        int at = i * MaxShapes;
+        for (int k = 0; k < MaxShapes; k++)
+        {
+            if (tele[at + k] >= 0) telegraphs._Clear(tele[at + k]);
+            tele[at + k] = -1;
+            landed[at + k] = true;
+        }
+        drawn[i] = 0;
+        if (views[i] != null) views[i]._NetCull();
     }
 
     private void Draw(int i, int ms, Vector3 feet, bool down)
@@ -2009,6 +2041,20 @@ public class EwEnemies : UdonSharpBehaviour
             if (packs[i] == pack && state[i] == EwNet.COMBAT) return true;
         }
         return false;
+    }
+
+    /// <summary>Whether a pack is dealt with: every enemy of it that is not held in reserve is dead. A door can wait on this.</summary>
+    public bool _PackCleared(int pack)
+    {
+        if (!ready) return false;
+        bool any = false;
+        for (int i = 0; i < n; i++)
+        {
+            if (packs[i] != pack || reserve[i]) continue;
+            any = true;
+            if (state[i] != EwNet.DEAD) return false;
+        }
+        return any;
     }
 
     /// <summary>The fight's meter as a player standing at a point should see it: 0 to 100, and 0 for anyone who is not in that fight.</summary>

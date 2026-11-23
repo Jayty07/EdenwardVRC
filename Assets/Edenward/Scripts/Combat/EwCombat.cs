@@ -47,8 +47,8 @@ public class EwCombat : UdonSharpBehaviour
     public EwDummy[] dummies;
     [Tooltip("The enemy manager of this zone, which the instance master runs. Empty for a scene with dummies only.")]
     public EwEnemies enemies;
-    [Tooltip("A second enemy manager, for a raid with its own sync: the Deep Lattice. The combat manager asks both wherever it asks about enemies.")]
-    public EwEnemies raid;
+    [Tooltip("More enemy managers, each with its own sync: the Deep Lattice has one for each wing. The combat manager asks them all wherever it asks about enemies.")]
+    public EwEnemies[] raids;
     [Tooltip("The frames of colour round the view for the buffs and debuffs that matter most.")]
     public EwScreenFx screenFx;
     [Tooltip("The nearest outpost: where a downed player who was not revived is reprinted. Empty, and they stand up where they fell.")]
@@ -583,7 +583,13 @@ public class EwCombat : UdonSharpBehaviour
         TickCasts();
         TickDummies();
         if (enemies != null) enemies._Tick(dt);
-        if (raid != null) raid._Tick(dt);
+        if (raids != null)
+        {
+            for (int r = 0; r < raids.Length; r++)
+            {
+                if (raids[r] != null) raids[r]._Tick(dt);
+            }
+        }
         TickRoster();
         TickWheels();
         telegraphs._Tick();
@@ -606,10 +612,14 @@ public class EwCombat : UdonSharpBehaviour
             // whichever manager holds the enemy the player is nearest to pulling
             EwEnemies near = enemies;
             if (enemies != null) enemies._ThreatLook();
-            if (raid != null)
+            if (raids != null)
             {
-                raid._ThreatLook();
-                if (enemies == null || raid._ThreatShare() > enemies._ThreatShare()) near = raid;
+                for (int r = 0; r < raids.Length; r++)
+                {
+                    if (raids[r] == null) continue;
+                    raids[r]._ThreatLook();
+                    if (near == null || raids[r]._ThreatShare() > near._ThreatShare()) near = raids[r];
+                }
             }
             if (near != null) ui._Threat(near._ThreatShare(), near._ThreatAggro(), near._ThreatName());
             if (inFight && now - fightStart > 0.5f)
@@ -1711,11 +1721,15 @@ public class EwCombat : UdonSharpBehaviour
             shredded = enemies._Shredded();
             feedback = enemies._Feedback();
         }
-        if (raid != null)
+        if (raids != null)
         {
-            erasure = Mathf.Max(erasure, raid._MeterAt(feet));
-            shredded = Mathf.Max(shredded, raid._Shredded());
-            feedback = Mathf.Max(feedback, raid._Feedback());
+            for (int r = 0; r < raids.Length; r++)
+            {
+                if (raids[r] == null) continue;
+                erasure = Mathf.Max(erasure, raids[r]._MeterAt(feet));
+                shredded = Mathf.Max(shredded, raids[r]._Shredded());
+                feedback = Mathf.Max(feedback, raids[r]._Feedback());
+            }
         }
         float share = maxHealth > 0f ? Mathf.Clamp01(health / maxHealth) : 0f;
         int harm = EwScreenFx.HARM_NONE;
@@ -1756,6 +1770,16 @@ public class EwCombat : UdonSharpBehaviour
         else if (overdrive || (playerClass == 1 && now < redlineUntil) || (now < surgeUntil && playerClass >= EwClassData.MENDER)) boon = EwScreenFx.BOON_SURGE;
         else if ((now < guardUntil && guardAb > 0) || (playerClass == 1 && now < braceUntil)) boon = EwScreenFx.BOON_GUARD;
         screenFx._Feed(harm, level, boon, playerClass);
+    }
+
+    /// <summary>Tells every raid manager of healing done, as the yard's is told.</summary>
+    private void RaidsHealed(float amount)
+    {
+        if (raids == null) return;
+        for (int r = 0; r < raids.Length; r++)
+        {
+            if (raids[r] != null) raids[r]._ReportHealing(amount);
+        }
     }
 
     /// <summary>For the display and the tablet: whether the player is downed and held by a raid encounter.</summary>
@@ -1856,7 +1880,13 @@ public class EwCombat : UdonSharpBehaviour
     /// <summary>Whether a revive at that point is a battle revive: an enemy is fighting near it.</summary>
     public bool _BattleAt(Vector3 point)
     {
-        if (raid != null && raid._FightNear(point, EwTuning.BATTLE_REVIVE_RANGE)) return true;
+        if (raids != null)
+        {
+            for (int r = 0; r < raids.Length; r++)
+            {
+                if (raids[r] != null && raids[r]._FightNear(point, EwTuning.BATTLE_REVIVE_RANGE)) return true;
+            }
+        }
         return enemies != null && enemies._FightNear(point, EwTuning.BATTLE_REVIVE_RANGE);
     }
 
@@ -2610,10 +2640,14 @@ public class EwCombat : UdonSharpBehaviour
             // in a raid encounter there is no reprint until it is over for everyone in it. Anyone else is reprinted as ever
             raidNet = enemies;
             raidHold = enemies != null ? enemies._RaidPackAt(Feet()) : -1;
-            if (raidHold < 0 && raid != null)
+            if (raids != null)
             {
-                raidNet = raid;
-                raidHold = raid._RaidPackAt(Feet());
+                for (int r = 0; r < raids.Length && raidHold < 0; r++)
+                {
+                    if (raids[r] == null) continue;
+                    raidNet = raids[r];
+                    raidHold = raids[r]._RaidPackAt(Feet());
+                }
             }
             raidHeldAt = now;
             fellAt = me.GetPosition();
@@ -3238,7 +3272,13 @@ public class EwCombat : UdonSharpBehaviour
 
         // what the raid bosses leave on a player, from whichever manager's boss left it
         EwEnemies marks = enemies;
-        if (raid != null && (enemies == null || raid._Shredded() + raid._Feedback() > enemies._Shredded() + enemies._Feedback())) marks = raid;
+        if (raids != null)
+        {
+            for (int r = 0; r < raids.Length; r++)
+            {
+                if (raids[r] != null && (marks == null || raids[r]._Shredded() + raids[r]._Feedback() > marks._Shredded() + marks._Feedback())) marks = raids[r];
+            }
+        }
         if (marks != null)
         {
             int shredded = marks._Shredded();
@@ -3396,7 +3436,7 @@ public class EwCombat : UdonSharpBehaviour
                 fightHealing += given;
                 healingBy[ab] += given;
                 if (enemies != null) enemies._ReportHealing(given);
-                if (raid != null) raid._ReportHealing(given);
+                RaidsHealed(given);
             }
             // The caster is healed by a heal that is placed or that surrounds them, not by a
             // line or a cone that starts at their own feet.
@@ -3411,7 +3451,7 @@ public class EwCombat : UdonSharpBehaviour
                 fightHealing += restored;
                 healingBy[ab] += restored;
                 if (enemies != null) enemies._ReportHealing(restored);
-                if (raid != null) raid._ReportHealing(restored);
+                RaidsHealed(restored);
                 reached++;
             }
         }
@@ -3539,7 +3579,7 @@ public class EwCombat : UdonSharpBehaviour
         fightHealing += restored;
         healingBy[ab] += restored;
         if (enemies != null) enemies._ReportHealing(restored);
-        if (raid != null) raid._ReportHealing(restored);
+        RaidsHealed(restored);
     }
 
     // =====================================================================================

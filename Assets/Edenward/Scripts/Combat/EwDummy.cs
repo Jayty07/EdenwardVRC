@@ -330,6 +330,20 @@ public class EwDummy : UdonSharpBehaviour
     // ---- a view of a networked enemy: what the enemy manager tells it ----
 
     /// <summary>Whether it can be hit, and whether it is shown. A word for the plate, such as "Walking back".</summary>
+    /// <summary>
+    /// From the manager: this client's player is too far away for it to matter. It is put away
+    /// like a defeated enemy until they come near again, when _NetAway shows it as it then is.
+    /// </summary>
+    public void _NetCull()
+    {
+        away = true;
+        hidden = true;
+        casting = false;
+        if (raidHud != null) raidHud._RaidShowAt(raidSlot, false);          // its bar leaves the screen with it
+        if (body != null && body.gameObject.activeSelf) body.gameObject.SetActive(false);
+        if (plateRoot != null && plateRoot != transform && plateRoot.gameObject.activeSelf) plateRoot.gameObject.SetActive(false);
+    }
+
     public void _NetAway(bool cannotBeHit, bool gone, string words)
     {
         away = cannotBeHit;
@@ -338,6 +352,7 @@ public class EwDummy : UdonSharpBehaviour
         if (gone && plateRoot != null && plateRoot != transform && plateRoot.gameObject.activeSelf) plateRoot.gameObject.SetActive(false);
         if (gone)
         {
+            if (raidHud != null) raidHud._RaidShowAt(raidSlot, false);      // a defeated boss's bar does not stay on the screen
             casting = false;
             exposedUntil = -100f;
             taken = 0f;

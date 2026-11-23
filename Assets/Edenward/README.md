@@ -605,12 +605,39 @@ and its bosses drop level 7 and 8; `levelLock` on the Inventory object turns the
   about 7% a step. Your own threat is counted on your client by the master's rules: damage (three times in a tank
   stance) and half of healing, split between the enemies in the fight. A taunt shows once it has worked.
 
-## Test 10: the Deep Lattice, a raid after WildStar's Datascape (code drop 39)
+## Test 10: the Deep Lattice, a raid after WildStar's Datascape (code drops 39 and 41)
 
-Build the proving ground again (the tablet's Version is 32). A third gate stands at the end of the yard, west of
-the Granary's: **THE DEEP LATTICE**. It leads to the Index, a hub with a door to each room and a red Reset post.
-Every boss is level 8 here for the level 6 test character, sized for 12 to 20 players, and drops a Deep Pattern
-Epic first. None can be beaten alone; set `least` to 1 in `Data/enemies.csv` and bake to watch a fight through.
+Build the proving ground again (the tablet's Version is 33). A third gate stands at the end of the yard, west of
+the Granary's: **THE DEEP LATTICE**. It is a raid with an order, and its doors are sealed (red) until what they
+wait for is dead (then cyan). Every boss is level 8 here for the level 6 test character, sized for 12 to 20
+players, and drops a Deep Pattern Epic first.
+
+**Walking it alone.** Nothing here can be beaten alone, so an amber **test key** post stands beside the gate.
+Use it and every sealed door opens for you; use it again to seal them. To watch a boss through, set its `least`
+to 1 in `Data/enemies.csv` and bake. The red **Reset post** in the Index puts the whole raid back.
+
+**The order.** The gate opens once Ledger and Lapse are dead. It leads to the Index, the hub.
+
+| Wing | In order |
+|---|---|
+| Stone (west door) | The Dunes (trash) > the Wellkeeper > the Frozen Stacks (trash and the Frostbinder, a mini-boss) > the Forecaster > the Stormwalk (trash) > Stone and Ember |
+| Tide (east door) | The Card Rows (trash) > the Unfiling > the Cinder Shelves (trash and the Grand Redactor) > Tide and Gale |
+| Bloom (south door) | The Seed Terraces (trash and the Brood Matron) > Rootrot > the Tilted Rooms (trash) > Bloom and Reason |
+| Core (north door, sealed until all six Stewards are dead) | The Upper Ring (trash and a Memory Probe) > PROCTOR |
+
+- A hall's far door opens when its trash and mini-boss are dead, and a boss room's far door when its boss is.
+- The three wings can be done in any order, as the Datascape's could.
+- Every room and hall has an outpost and a door back to the Index. A wipe reprints you in the same room.
+- What is killed stays dead until the Reset post. A raid boss anywhere, the Harvester and the custodians too,
+  now stays dead until its Reset post is used.
+- A mini-boss drops like a boss: always one item, Fine or better.
+
+**Culling (code drop 41).** An enemy more than 150 m from you is not shown and none of its casts are drawn; it
+comes back when you are within 150 m again. The master still runs it. A raid arena is 128 m across, so nothing
+in your own room is ever hidden, and everything in the other rooms always is. `ENEMY_CULL` in `Data/tuning.csv`.
+
+**Four managers.** Each wing and the core has its own enemy manager (`DeepLattice/Enemies_StoneWing` and so on),
+25, 22, 22 and 7 enemies, so a fight in one wing does not pay for the others' sync.
 
 | Door | Datascape | What to look for |
 |---|---|---|
@@ -624,8 +651,7 @@ Epic first. None can be beaten alone; set `least` to 1 in `Data/enemies.csv` and
 Erasure is the whole raid's meter: every failed check raises it by 10, and at 100 everyone in the room is erased
 and the room resets. Breaking a cast gives Feedback, which here wears off after 20 seconds, so breakers take turns.
 
-**How it is built.** The raid has its own enemy manager, `DeepLattice/Enemies`, so its sync is apart from the
-yard's; the combat manager asks both. Its 34 enemies are rows of `Data/enemies.csv` and `Data/enemy_attacks.csv`,
+**How it is built.** Its 76 enemies are rows of `Data/enemies.csv` and `Data/enemy_attacks.csv`,
 and `Editor/EwDeepLatticeBuilder.cs` builds the rooms. A Steward's kit has eight places in a fixed order (tank
 hit, floor, follow-up, at the players, two tricks, Out of Season, Confluence), because a partner mirrors by place.
 
@@ -633,7 +659,7 @@ hit, floor, follow-up, at the players, two tricks, Out of Season, Confluence), b
 rings. The Forecaster's floors do not break and nobody is hooked back. The Unfiling's floor is not taken away,
 and the Dry Garden has no maze, wells or tornadoes: both use the Erasure meter instead. PROCTOR's four side rooms
 are sealed frames, its Maze is one room, and its beam does not turn. The three pairs are fixed, not drawn each
-week. The wings between the rooms, their trash and the sixteen mini-bosses are not built.
+week. The halls are straight, each with two or three packs, and there are four mini-bosses, not sixteen.
 
 ### Screen effects for the buffs and debuffs that matter most (code drop 40)
 

@@ -326,4 +326,8 @@ public static class EwTuning
     public const float RAID_REPRINT = 3f;
     // The longest a raid encounter holds a downed player before they are reprinted anyway
     public const float RAID_HOLD_MAX = 900f;
+    // An enemy further than this from a player is not shown to them and its casts are not drawn. A raid arena is 128 m across
+    public const float ENEMY_CULL = 150f;
+    // An enemy that is shown is put away only this much further off
+    public const float ENEMY_CULL_MARGIN = 20f;
 }

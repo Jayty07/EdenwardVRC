@@ -10,14 +10,22 @@ using VRC.SDKBase;
 public class EwYardReset : UdonSharpBehaviour
 {
     public EwEnemies enemies;
+    [Tooltip("More managers the same post resets: a raid has one for each wing.")]
+    public EwEnemies[] more;
+    public string words = "Reset the Warden yard";
 
     private void Start()
     {
-        InteractionText = "Reset the Warden yard";
+        InteractionText = words;
     }
 
     public override void Interact()
     {
         if (enemies != null) enemies._SendResetAll();
+        if (more == null) return;
+        for (int i = 0; i < more.Length; i++)
+        {
+            if (more[i] != null) more[i]._SendResetAll();
+        }
     }
 }

@@ -379,10 +379,10 @@ public static partial class EwProvingGroundBuilder
             Transform outpost;
             Transform arenaOutpost;
             EwEnemies yard = BuildYard(root.transform, font, telegraphs, out wardenViews, out outpost, out arenaOutpost);
-            // the Deep Lattice: a raid with an enemy manager of its own. Its views join the yard's, so everything below treats them alike
+            // the Deep Lattice: a raid with an enemy manager for each wing. Their views join the yard's, so everything below treats them alike
             EwDummy[] deepViews;
             Transform[] deepOutposts;
-            EwEnemies deepLattice = BuildDeepLattice(root.transform, font, telegraphs, out deepViews, out deepOutposts);
+            EwEnemies[] deepLattice = BuildDeepLattice(root.transform, font, telegraphs, yard, out deepViews, out deepOutposts);
             EwDummy[] everyView = new EwDummy[wardenViews.Length + deepViews.Length];
             for (int i = 0; i < wardenViews.Length; i++) everyView[i] = wardenViews[i];
             for (int i = 0; i < deepViews.Length; i++) everyView[wardenViews.Length + i] = deepViews[i];
@@ -404,11 +404,14 @@ public static partial class EwProvingGroundBuilder
             combat.reprintPoints = reprints;
             yard.combat = combat;
             EditorUtility.SetDirty(yard);
-            combat.raid = deepLattice;
+            combat.raids = deepLattice;
             // frames of colour round the view for the buffs and debuffs that matter most
             combat.screenFx = BuildScreenFx(root.transform, telegraphs);
-            deepLattice.combat = combat;
-            EditorUtility.SetDirty(deepLattice);
+            for (int i = 0; i < deepLattice.Length; i++)
+            {
+                deepLattice[i].combat = combat;
+                EditorUtility.SetDirty(deepLattice[i]);
+            }
             BuildPlayerState(root.transform, font, combat, telegraphs);
             combat.hud = hud.transform;
             combat.barText = barText;
@@ -567,8 +570,11 @@ public static partial class EwProvingGroundBuilder
             WireTablet(tabletObject, tabletPost, tabletParts, combat, ui, telegraphs, mainArm, meterPanel != null ? meterPanel.gameObject : null, hudEdit);
             // the gear: the inventory with its starting kit, the loot beams, and the tablet's Inventory page
             EwInventory inventory = WireGear(root.transform, font, tabletParts, combat, yard, tabletObject.GetComponent<EwTablet>());
-            deepLattice.inventory = inventory;
-            EditorUtility.SetDirty(deepLattice);
+            for (int i = 0; i < deepLattice.Length; i++)
+            {
+                deepLattice[i].inventory = inventory;
+                EditorUtility.SetDirty(deepLattice[i]);
+            }
         }
         catch (System.Exception e)
         {
