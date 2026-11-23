@@ -249,6 +249,8 @@ public class EwCombat : UdonSharpBehaviour
     private int shieldSegments;
     private int shieldAugments = 255;      // EwItem's packing: 255 is none
     private float lastDashAt = -100f;
+    private float headDps;                 // the meter's headline: this fight's, or the last one's
+    private float headHps;
     private bool sureCrit;                 // Dead Centre: the shot being resolved always crits
     // a smooth dash under way
     private float dashUntil;
@@ -590,6 +592,18 @@ public class EwCombat : UdonSharpBehaviour
             }
             int shown = _Effects(hudFxNames, hudFxWords, hudFxLeft, hudFxBad, hudFxSource);
             ui._Effects(shown, hudFxNames, hudFxLeft, hudFxBad);
+            // the threat bar under the meter, and the meter's headline
+            if (enemies != null)
+            {
+                enemies._ThreatLook();
+                ui._Threat(enemies._ThreatShare(), enemies._ThreatAggro(), enemies._ThreatName());
+            }
+            if (inFight && now - fightStart > 0.5f)
+            {
+                headDps = fightDamage / (now - fightStart);
+                headHps = fightHealing / (now - fightStart);
+            }
+            ui._MeterHead(headDps, headHps, inFight);
             ui._Experience(0f, level);
         }
         TickMeter();

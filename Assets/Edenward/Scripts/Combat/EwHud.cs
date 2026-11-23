@@ -30,6 +30,11 @@ public class EwHud : UdonSharpBehaviour
     public float shieldNotchLeft = 88f;
     public float shieldNotchWidth = 230f;
     private int shownSegments = -1;
+    [Tooltip("The meter's headline, and the threat bar under it.")]
+    public Text meterHead;
+    public GameObject threatRoot;
+    public Image threatFill;
+    public Text threatText;
     public Text chargeText;
     [Tooltip("The resource's name beside its bar: CHARGE for the Gunslinger, MOMENTUM for the Vanguard.")]
     public Text chargeLabel;
@@ -721,6 +726,36 @@ public class EwHud : UdonSharpBehaviour
             armedIcons[arm].sprite = icons[ability];
             armedIcons[arm].color = iconColours != null && ability < iconColours.Length ? iconColours[ability] : cream;
         }
+    }
+
+    /// <summary>
+    /// The small threat bar under the meter's headline. share is the player's threat against what
+    /// it takes to pull the enemy named, so a full bar is a pull; aggro says they already hold it.
+    /// It is gold, amber from nine tenths, and red with the word AGGRO once the enemy is theirs.
+    /// </summary>
+    public void _Threat(float share, bool aggro, string onName)
+    {
+        if (threatRoot == null) return;
+        bool show = share > 0f;
+        if (threatRoot.activeSelf != show) threatRoot.SetActive(show);
+        if (!show) return;
+        if (threatFill != null)
+        {
+            threatFill.fillAmount = Mathf.Clamp01(share);
+            threatFill.color = aggro ? new Color(0.91f, 0.224f, 0.184f, 1f) : (share >= 0.9f ? new Color(1f, 0.55f, 0.16f, 1f) : new Color(1f, 0.769f, 0.18f, 1f));
+        }
+        if (threatText != null)
+        {
+            threatText.text = (aggro ? "AGGRO" : "THREAT " + Mathf.RoundToInt(share * 100f).ToString() + "%") + "  " + onName.ToUpper();
+        }
+    }
+
+    /// <summary>The meter's headline: damage and healing a second, for this fight or the last one.</summary>
+    public void _MeterHead(float dps, float hps, bool live)
+    {
+        if (meterHead == null) return;
+        meterHead.text = Mathf.RoundToInt(dps).ToString() + " DPS   " + Mathf.RoundToInt(hps).ToString() + " HPS";
+        meterHead.color = live ? new Color(1f, 0.769f, 0.18f, 1f) : new Color(0.725f, 0.69f, 0.635f, 1f);
     }
 
     /// <summary>The shield bar over the health bar: what it holds of what it can, and its notches for a Segmented shield.</summary>

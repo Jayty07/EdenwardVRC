@@ -74,6 +74,12 @@ public class EwEnemies : UdonSharpBehaviour
     [UdonSynced] private int[] sStart = new int[0];
     [UdonSynced] private int[] sExposed = new int[0];
     [UdonSynced] private int sMeter;          // the meter of a fight that has one: Erasure, 0 to 100
+    [UdonSynced] private byte[] sTop = new byte[0];     // each enemy's target's threat on a log scale, ten steps to a doubling: what a threat meter measures against
+    private float[] topThreat;                // that threat, read back
+    private float[] myThreat;                 // this client: the local player's own threat on each enemy, kept by the master's rules
+    private float threatShare;                // the meter: the largest share of a pull on anything in the fight
+    private bool threatAggro;
+    private int threatOn = -1;
     [UdonSynced] private int sLoot;           // the number each player rolls their own loot from: the master draws a new one with every death
     private int lootSeed = 1;
     private bool[] tagged;                    // this client: the local player has hit it since it last stood idle
@@ -290,6 +296,8 @@ public class EwEnemies : UdonSharpBehaviour
         tauntBy = new int[n];
         outDamage = new float[n];
         tagged = new bool[n];
+        topThreat = new float[n];
+        myThreat = new float[n];
         outThreat = new float[n];
         everyone = new VRCPlayerApi[100];
         markTele = new int[everyone.Length];
@@ -1177,6 +1185,7 @@ public class EwEnemies : UdonSharpBehaviour
 
     private void PackAll()
     {
+        if (sTop.Length != n) sTop = new byte[n];
         if (sA.Length != n)
         {
             sA = new int[n];
@@ -1190,6 +1199,16 @@ public class EwEnemies : UdonSharpBehaviour
         {
             sMeter = meter;
             sLoot = lootSeed;
+            // the threat its target holds, for every client's threat meter
+            float held = 0f;
+            if (target[i] >= 0)
+            {
+                int holder = SlotOf(target[i], false);
+                if (holder >= 0) held = threat[i * Slots + holder];
+            }
+            int step = held <= 0f ? 0 : Mathf.Clamp(Mathf.RoundToInt(10f * Mathf.Log(1f + held, 2f)), 1, 255);
+            sTop[i] = (byte)step;
+            topThreat[i] = step == 0 ? 0f : Mathf.Pow(2f, step * 0.1f) - 1f;
             sA[i] = EwNet.PackA(state[i], pips[i], cast[i], group[i], enrage[i], castYaw[i]);
             sHealth[i] = EwNet.PackHealth(full[i] > 0f ? health[i] / full[i] : 0f, target[i]);
             sPos[i] = EwNet.PackPoint(pos[i].x - origin.x, pos[i].z - origin.z);
@@ -1214,6 +1233,14 @@ public class EwEnemies : UdonSharpBehaviour
         if (!ready || sA == null || sA.Length != n || sHealth.Length != n || sPos.Length != n || sAim.Length != n || sStart.Length != n || sExposed.Length != n) return;
         meter = sMeter;
         lootSeed = sLoot;
+        if (sTop != null && sTop.Length == n)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                int step = sTop[i];
+                topThreat[i] = step == 0 ? 0f : Mathf.Pow(2f, step * 0.1f) - 1f;
+            }
+        }
         for (int i = 0; i < n; i++)
         {
             int a = sA[i];
@@ -1598,6 +1625,7 @@ public class EwEnemies : UdonSharpBehaviour
                 if (tagged[i] || near) inventory._Fallen(i, EwLoot.Rank(tRank[kinds[i]], tParty[kinds[i]]), tLevel[kinds[i]], grounded[i], lootSeed, tLootSet[kinds[i]]);
             }
             if (st == EwNet.DEAD || st == EwNet.IDLE) tagged[i] = false;
+            if (st != EwNet.COMBAT) myThreat[i] = 0f;
             // a defeated enemy is put away; one walking back is there to see but cannot be hit
             v._NetAway(st == EwNet.DEAD || st == EwNet.RESET, st == EwNet.DEAD, st == EwNet.RESET ? "Walking back" : "");
             if (st == EwNet.IDLE || shownState[i] == EwNet.DEAD || shownState[i] < 0) v._NetSnap(health[i], full[i]);
@@ -1645,13 +1673,81 @@ public class EwEnemies : UdonSharpBehaviour
         if (!ready || i < 0 || i >= n || dealt <= 0f) return;
         outDamage[i] += dealt;
         tagged[i] = true;
+        myThreat[i] += dealt * combat._ThreatScale();
         outThreat[i] += dealt * combat._ThreatScale();
+    }
+
+    /// <summary>
+    /// The threat meter, worked out a few times a second: of everything in the fight, the enemy
+    /// the local player is nearest to pulling. The share is their threat against what it takes
+    /// to pull, THREAT_PULL times the target's, so 100% is the moment it turns. A player who
+    /// already holds an enemy has it. The top figure comes from the master on a coarse scale,
+    /// and a taunt is only seen once it has worked, so this is a guide and not a proof.
+    /// </summary>
+    public void _ThreatLook()
+    {
+        threatShare = 0f;
+        threatAggro = false;
+        threatOn = -1;
+        VRCPlayerApi self = Networking.LocalPlayer;
+        if (!ready || !Utilities.IsValid(self)) return;
+        int id = self.playerId;
+        for (int i = 0; i < n; i++)
+        {
+            if (state[i] != EwNet.COMBAT) continue;
+            bool holds = target[i] == id;
+            float share = 1f;
+            if (holds)
+            {
+                if (myThreat[i] < topThreat[i]) myThreat[i] = topThreat[i];      // a taunt, or the master's count ran ahead
+            }
+            else
+            {
+                if (topThreat[i] <= 0f || myThreat[i] <= 0f) continue;
+                share = Mathf.Min(0.99f, myThreat[i] / (topThreat[i] * EwTuning.THREAT_PULL));
+            }
+            if (share > threatShare)
+            {
+                threatShare = share;
+                threatAggro = holds;
+                threatOn = i;
+            }
+        }
+    }
+
+    public float _ThreatShare()
+    {
+        return threatShare;
+    }
+
+    public bool _ThreatAggro()
+    {
+        return threatAggro;
+    }
+
+    public string _ThreatName()
+    {
+        return threatOn >= 0 ? tName[kinds[threatOn]] : "";
     }
 
     /// <summary>From the combat manager: the local player healed this much.</summary>
     public void _ReportHealing(float amount)
     {
-        if (ready && amount > 0f) outHealing += amount;
+        if (!ready || amount <= 0f) return;
+        outHealing += amount;
+        // the meter's own count, by the master's rule: healing is threat on every enemy fighting within reach, split between them
+        Vector3 at = combat._Feet();
+        int fighting = 0;
+        for (int i = 0; i < n; i++)
+        {
+            if (state[i] == EwNet.COMBAT && Flat(at, pos[i]) <= EwTuning.HIT_RANGE) fighting++;
+        }
+        if (fighting == 0) return;
+        float each = Mathf.Min(amount, EwTuning.HIT_CAP) * EwTuning.THREAT_HEAL / fighting;
+        for (int i = 0; i < n; i++)
+        {
+            if (state[i] == EwNet.COMBAT && Flat(at, pos[i]) <= EwTuning.HIT_RANGE) myThreat[i] += each;
+        }
     }
 
     private void Report(float now)

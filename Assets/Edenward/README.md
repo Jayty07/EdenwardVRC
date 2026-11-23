@@ -548,7 +548,7 @@ Beside the Granary gate stands a second, darker gate: **the Pattern Store**. Ins
 
 ## Test 9: gear, loot and the seven manufacturers (code drop 36)
 
-Build the proving ground again (the tablet's Version is 29) and open the tablet's **INVENTORY** page.
+Build the proving ground again (the tablet's Version is 30) and open the tablet's **INVENTORY** page.
 
 1. **The kit.** You start in Rare level 6 gear with something from every manufacturer, a weapon for each of the
    six classes, and a few things in the trays to compare. RESET TEST KIT puts it back.
@@ -592,6 +592,18 @@ rank drops, and `Data/augments.csv` the shield augments. Run `python3 Tools/data
 crafting itself, trading and the 30-minute party window. Guard is new as a number: it removes its percentage of a
 hit after Armor, up to 50%. The proving ground lets any item level be worn, because its test character is level 6
 and its bosses drop level 7 and 8; `levelLock` on the Inventory object turns the real rule on.
+
+### The threat bar, the meter's headline and a narrower display (code drop 37)
+
+- **Narrower.** The display's leaning sides came toward the eye at their outer edges and ran off the screen. Each
+  side now sits 84 layout pixels further in. `SideInset` in `EwProvingGroundBuilder.cs` is the number.
+- **Headline.** The combat meter opens with damage and healing a second, gold in a fight and grey for the last one.
+- **Threat bar.** Under the headline, while you have threat on anything in the fight. It shows the enemy you are
+  nearest to pulling: your threat against 110% of its target's, so a full bar is a pull, and the cream line marks
+  equal threat. It turns amber from 90% and red with AGGRO once the enemy is yours.
+- **How it knows.** The master adds one byte an enemy to what it already sends: its target's threat on a log scale,
+  about 7% a step. Your own threat is counted on your client by the master's rules: damage (three times in a tank
+  stance) and half of healing, split between the enemies in the fight. A taunt shows once it has worked.
 
 ### The display, rebuilt after Borderlands 2 (code drop 35)
 

@@ -51,6 +51,7 @@ public static partial class EwProvingGroundBuilder
     private const int LargeCount = 16;
     private const float LargeReach = 16.2f;        // shapes up to 32 m across, such as a 16 m ring
     private const int ReceivingLayers = (1 << 0) | (1 << 11);     // Default and Environment
+    private const float SideInset = 84f;           // how far each side of the display sits in from the screen's edge, in the layout's pixels
     private const int BodyLayer = 17;              // Walkthrough: drawn as usual, never painted by a projector
 
     [MenuItem("Edenward/Build proving ground")]
@@ -418,6 +419,10 @@ public static partial class EwProvingGroundBuilder
             ui.chargeFill = parts.chargeFill;
             ui.healthText = parts.healthText;
             ui.shieldFill = parts.shieldFill;
+            ui.meterHead = parts.meterHead;
+            ui.threatRoot = parts.threatRoot;
+            ui.threatFill = parts.threatFill;
+            ui.threatText = parts.threatText;
             ui.shieldText = parts.shieldText;
             ui.shieldNotches = parts.shieldNotches;
             ui.chargeText = parts.chargeText;
@@ -905,6 +910,9 @@ public static partial class EwProvingGroundBuilder
         public Text healthText, chargeText, holdName, holdTime, chargeLabel;
         public Image shieldFill;
         public Text shieldText;
+        public Text meterHead, threatText;
+        public GameObject threatRoot;
+        public Image threatFill;
         public RectTransform[] shieldNotches = new RectTransform[4];
         public Image[] dashPips = new Image[2];
         public GameObject holdRoot, actionBar;
@@ -1295,7 +1303,18 @@ public static partial class EwProvingGroundBuilder
         status = Words("Status", centre, font, 460f, 730f, 1000f, 90f, 28, TextAnchor.MiddleCenter, Cream);
         bar = Words("Bar", t, font, 360f, 786f, 1200f, 100f, 20, TextAnchor.LowerCenter, Cream);
         Box("MeterPanel", right, white, 0f, 0f, 300f, 320f, new Color(0.122f, 0.106f, 0.133f, 0.88f));
-        meter = Words("Meter", right, font, 16f, 14f, 268f, 292f, 18, TextAnchor.UpperLeft, Cream);
+        // the headline, damage and healing a second, with the threat bar under it and the breakdown under that
+        parts.meterHead = Words("MeterHead", right, font, 16f, 8f, 268f, 34f, 26, TextAnchor.MiddleLeft, ChargeGold);
+        parts.meterHead.text = "0 DPS   0 HPS";
+        Image threatFrame = Box("Threat", right, white, 14f, 46f, 272f, 24f, Ink);
+        parts.threatRoot = threatFrame.gameObject;
+        Box("Track", threatFrame.transform, white, 2f, 2f, 268f, 20f, new Color(0.082f, 0.071f, 0.09f, 0.9f));
+        parts.threatFill = Fill(Box("Fill", threatFrame.transform, white, 2f, 2f, 268f, 20f, ChargeGold), Image.FillMethod.Horizontal, 0);
+        // a line at ten elevenths of the bar: where the player's threat equals the target's
+        Box("Even", threatFrame.transform, white, 2f + 268f / 1.1f, 2f, 2f, 20f, Cream);
+        parts.threatText = Words("Text", threatFrame.transform, font, 8f, 0f, 260f, 24f, 14, TextAnchor.MiddleLeft, Cream);
+        threatFrame.gameObject.SetActive(false);
+        meter = Words("Meter", right, font, 16f, 78f, 268f, 236f, 16, TextAnchor.UpperLeft, Cream);
         meter.horizontalOverflow = HorizontalWrapMode.Wrap;
 
         // the five parts, each with the box that edit mode outlines and the name on its chip
@@ -1325,6 +1344,15 @@ public static partial class EwProvingGroundBuilder
         res.localRotation = Quaternion.Euler(0f, 14f, 0f);
         right.localRotation = Quaternion.Euler(0f, 10f, 0f);
         buffLayer.localRotation = Quaternion.Euler(0f, 10f, 0f);
+        // the leaning wings come toward the eye at their outer edges, which pushed them off the screen: each side sits further in
+        Vector2 inward = new Vector2(SideInset, 0f);
+        v.anchoredPosition += inward;
+        partyLayer.anchoredPosition += inward;
+        gridLayer.anchoredPosition += inward;
+        debuffLayer.anchoredPosition += inward;
+        res.anchoredPosition -= inward;
+        right.anchoredPosition -= inward;
+        buffLayer.anchoredPosition -= inward;
         parts.leanLeft = new RectTransform[] { v, partyLayer, gridLayer, debuffLayer };
         parts.leanRight = new RectTransform[] { res, right, buffLayer };
         BuildEditUi(rect, font, white, parts);
