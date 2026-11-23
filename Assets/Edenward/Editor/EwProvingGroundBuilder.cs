@@ -379,6 +379,14 @@ public static partial class EwProvingGroundBuilder
             Transform outpost;
             Transform arenaOutpost;
             EwEnemies yard = BuildYard(root.transform, font, telegraphs, out wardenViews, out outpost, out arenaOutpost);
+            // the Deep Lattice: a raid with an enemy manager of its own. Its views join the yard's, so everything below treats them alike
+            EwDummy[] deepViews;
+            Transform[] deepOutposts;
+            EwEnemies deepLattice = BuildDeepLattice(root.transform, font, telegraphs, out deepViews, out deepOutposts);
+            EwDummy[] everyView = new EwDummy[wardenViews.Length + deepViews.Length];
+            for (int i = 0; i < wardenViews.Length; i++) everyView[i] = wardenViews[i];
+            for (int i = 0; i < deepViews.Length; i++) everyView[wardenViews.Length + i] = deepViews[i];
+            wardenViews = everyView;
             EwDummy[] targets = new EwDummy[dummies.Length + wardenViews.Length];
             for (int i = 0; i < dummies.Length; i++) targets[i] = dummies[i];
             for (int i = 0; i < wardenViews.Length; i++) targets[dummies.Length + i] = wardenViews[i];
@@ -388,9 +396,17 @@ public static partial class EwProvingGroundBuilder
             combat.dummies = targets;
             combat.enemies = yard;
             combat.reprintPoint = outpost;
-            combat.reprintPoints = new Transform[] { outpost, arenaOutpost, StoreOutpost };
+            Transform[] reprints = new Transform[3 + deepOutposts.Length];
+            reprints[0] = outpost;
+            reprints[1] = arenaOutpost;
+            reprints[2] = StoreOutpost;
+            for (int i = 0; i < deepOutposts.Length; i++) reprints[3 + i] = deepOutposts[i];
+            combat.reprintPoints = reprints;
             yard.combat = combat;
             EditorUtility.SetDirty(yard);
+            combat.raid = deepLattice;
+            deepLattice.combat = combat;
+            EditorUtility.SetDirty(deepLattice);
             BuildPlayerState(root.transform, font, combat, telegraphs);
             combat.hud = hud.transform;
             combat.barText = barText;
@@ -548,7 +564,9 @@ public static partial class EwProvingGroundBuilder
             }
             WireTablet(tabletObject, tabletPost, tabletParts, combat, ui, telegraphs, mainArm, meterPanel != null ? meterPanel.gameObject : null, hudEdit);
             // the gear: the inventory with its starting kit, the loot beams, and the tablet's Inventory page
-            WireGear(root.transform, font, tabletParts, combat, yard, tabletObject.GetComponent<EwTablet>());
+            EwInventory inventory = WireGear(root.transform, font, tabletParts, combat, yard, tabletObject.GetComponent<EwTablet>());
+            deepLattice.inventory = inventory;
+            EditorUtility.SetDirty(deepLattice);
         }
         catch (System.Exception e)
         {

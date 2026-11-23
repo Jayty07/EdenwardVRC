@@ -605,6 +605,36 @@ and its bosses drop level 7 and 8; `levelLock` on the Inventory object turns the
   about 7% a step. Your own threat is counted on your client by the master's rules: damage (three times in a tank
   stance) and half of healing, split between the enemies in the fight. A taunt shows once it has worked.
 
+## Test 10: the Deep Lattice, a raid after WildStar's Datascape (code drop 39)
+
+Build the proving ground again (the tablet's Version is 31). A third gate stands at the end of the yard, west of
+the Granary's: **THE DEEP LATTICE**. It leads to the Index, a hub with a door to each room and a red Reset post.
+Every boss is level 8 here for the level 6 test character, sized for 12 to 20 players, and drops a Deep Pattern
+Epic first. None can be beaten alone; set `least` to 1 in `Data/enemies.csv` and bake to watch a fight through.
+
+| Door | Datascape | What to look for |
+|---|---|---|
+| Stone and Ember, Tide and Gale, Bloom and Reason | The pairs of Elemental Guardians | Two bars. A Steward answers each of its partner's casts with its own attack of the same kind. Keep them even (Out of Season) and apart (Confluence). Bloom calls Essences and heals unless interrupted; Reason's Disprove raises Erasure unless interrupted |
+| Rootrot | Gloomclaw | Five phases. Interrupt Rupture (three pips for a raid) or Erasure rises. From phase 2 it calls Parasites, a Ravager and Maulers |
+| The Forecaster | The Maelstrom Authority | Three phases: Air, Ice, Lightning. Its Weather Stations cast Accelerate Weather: interrupt or kill them. Shatter is a 16 m circle to leave. The Shock passes to whoever it touches |
+| The Unfiling | The Volatility Lattice | An eye that does not move. A slow circle follows one player. Null and Void starts four pillars counting and brings Devourers: interrupt every one |
+| The Wellkeeper | The Limbo Infomatrix's Keeper of Sands | Interrupt Dessicate. Sand Reapers thrash unless interrupted, and each thrash raises Erasure |
+| PROCTOR | Avatus | Four quarters. Gun grids (a ring on a player, a ring that closes, lanes that fill in), the Obliteration Beam ahead and behind with safety at its sides, Holo Hands whose Crushing Blow is interrupted, and Phase Punch, which sends its target to the Maze |
+
+Erasure is the whole raid's meter: every failed check raises it by 10, and at 100 everyone in the room is erased
+and the room resets. Breaking a cast gives Feedback, which here wears off after 20 seconds, so breakers take turns.
+
+**How it is built.** The raid has its own enemy manager, `DeepLattice/Enemies`, so its sync is apart from the
+yard's; the combat manager asks both. Its 34 enemies are rows of `Data/enemies.csv` and `Data/enemy_attacks.csv`,
+and `Editor/EwDeepLatticeBuilder.cs` builds the rooms. A Steward's kit has eight places in a fixed order (tank
+hit, floor, follow-up, at the players, two tricks, Out of Season, Confluence), because a partner mirrors by place.
+
+**What is not the Datascape yet.** No seed cores to heal in Rootrot's hall, and it does not fall back through the
+rings. The Forecaster's floors do not break and nobody is hooked back. The Unfiling's floor is not taken away,
+and the Dry Garden has no maze, wells or tornadoes: both use the Erasure meter instead. PROCTOR's four side rooms
+are sealed frames, its Maze is one room, and its beam does not turn. The three pairs are fixed, not drawn each
+week. The wings between the rooms, their trash and the sixteen mini-bosses are not built.
+
 ### No reprint until a raid encounter is over (code drop 38)
 
 A player downed in a raid encounter stays where they fell until nothing in that boss's pack is fighting any more,

@@ -164,7 +164,11 @@ public class EwEnemies : UdonSharpBehaviour
     private int markHigh;             // entries in use
     // the meter of a fight that has one, and what goes with it
     private int meter;                // 0 to 100
-    private int meterBoss = -1;       // the first enemy with an attack that raises it, -1 when no fight has a meter
+    private int meterBoss = -1;       // the enemy whose fight the meter belongs to: one with an attack that raises it. -1 when nothing here has one
+    private bool[] hasErase;          // which enemies have an attack that raises the meter
+    [Tooltip("Seconds after its last stack at which Feedback wears off. 0: it lasts until the Print Floor clears it, as in the Pattern Store.")]
+    public float feedbackFades = 0f;
+    private float feedbackAt;
     private int shownMeter = -1;
     private bool erased;              // this client's player has taken the end of a full meter
     private float wipeAt;             // the master: when a full meter ends the fight
@@ -351,13 +355,15 @@ public class EwEnemies : UdonSharpBehaviour
                 if (j != i && packs[j] == packs[i] && tRank[kinds[j]] == EwEnemyTable.RANK_BOSS && tParty[kinds[j]] > 1) twin[i] = j;
             }
         }
-        for (int i = 0; i < n && meterBoss < 0; i++)
+        hasErase = new bool[n];
+        for (int i = 0; i < n; i++)
         {
             int first = tAttackStart[kinds[i]];
             for (int k = 0; k < tAttackCount[kinds[i]]; k++)
             {
-                if ((aFlags[first + k] & EwEnemyTable.FLAG_ERASE) != 0) meterBoss = i;
+                if ((aFlags[first + k] & EwEnemyTable.FLAG_ERASE) != 0) hasErase[i] = true;
             }
+            if (hasErase[i] && meterBoss < 0) meterBoss = i;
         }
         ready = true;
         if (Networking.IsOwner(gameObject))
@@ -406,7 +412,21 @@ public class EwEnemies : UdonSharpBehaviour
             Draw(i, ms, feet, down);
             Show(i, dt, now, ms);
         }
-        if (meterBoss >= 0) TickMeter(dt, now, mine, feet, down);
+        if (meterBoss >= 0)
+        {
+            // a manager with more than one such fight: the meter belongs to whichever is being fought now, and starts from nothing
+            if (state[meterBoss] != EwNet.COMBAT)
+            {
+                for (int i = 0; i < n; i++)
+                {
+                    if (!hasErase[i] || state[i] != EwNet.COMBAT) continue;
+                    if (mine && packs[i] != packs[meterBoss]) meter = 0;
+                    meterBoss = i;
+                    break;
+                }
+            }
+            TickMeter(dt, now, mine, feet, down);
+        }
         if (mine) Flush(now);
         Report(now);
         if (debugText != null && now >= debugAt) DebugLine(now, mine);
@@ -1791,7 +1811,8 @@ public class EwEnemies : UdonSharpBehaviour
             // breaking this cast costs the one who breaks it: more damage taken, so the breakers take turns
             if (feedback < EwTuning.FEEDBACK_MAX) feedback += 1;
             feedbackClear = 0f;
-            combat._Say("Feedback x" + feedback.ToString() + ": you take " + (feedback * EwTuning.FEEDBACK_STEP * 100f).ToString("0") + "% more. The Print Floor clears it");
+            feedbackAt = Time.time;
+            combat._Say("Feedback x" + feedback.ToString() + ": you take " + (feedback * EwTuning.FEEDBACK_STEP * 100f).ToString("0") + "% more. " + (feedbackFades > 0f ? "Let someone else break the next one" : "The Print Floor clears it"));
         }
         if (Networking.IsOwner(gameObject)) ApplyInterrupt(i);
         else SendCustomNetworkEvent(NetworkEventTarget.Owner, nameof(NetInterrupt), i);
@@ -1880,6 +1901,11 @@ public class EwEnemies : UdonSharpBehaviour
         else
         {
             erased = false;
+        }
+        if (feedback > 0 && feedbackFades > 0f && Time.time - feedbackAt >= feedbackFades)
+        {
+            feedback = 0;
+            combat._Say("Feedback has worn off");
         }
         if (feedback > 0 && printFloor != null)
         {

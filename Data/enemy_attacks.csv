@@ -29,3 +29,93 @@ unlink,Unlink,none,0,0,self,110,5,0,60,0,500,0,1,0,0,banish,forget,First 40 s in
 forget,Forget,none,0,0,self,0,2.5,1,0,0,0,0,1,0,0,forget,,It forgets everyone it was angry with: the next to hit it holds it
 reconcile,Reconcile,none,0,0,self,110,2,0.5,5,1.5,30,0,1,0,0,everyone uneven,,Only while it has more health left than its twin by 5%: it hits everyone until the two are even again
 collision,Collision,none,0,0,self,110,1.5,0,2,15,2000,0,1,0,0,everyone near,,Only while its twin is within 15 m: the two write to the same place and everyone is hit very hard. Keep them apart
+out_of_season,Out of Season,none,0,0,self,110,2,0.5,5,1.5,30,0,1,0,0,everyone uneven,,A Steward with 5% more health left than its partner hits everyone until the two are even: bring them down together
+confluence,Confluence,none,0,0,self,110,1.5,0,2,15,2000,0,1,0,0,everyone near,,Only while its partner is within 15 m: the two seasons meet and everyone is hit very hard. Keep them apart
+bloom_sap,Sap,circle,4,0,target,30,2,1,6,2,5,0,1,0,0,,,An Essence's hit: a small circle at its target
+rot_pool,Rot Pool,circle,6,0,target,110,2,0.5,10,4,6,0,1,0,0,,,A pool dropped on its target. The tank steps out of it
+plague_smash,Plague Smash,rect,30,5,self,30,2.4,0.8,14,5,5,0,3,0.3,8,centred still,,Three columns through Rootrot. Face it away from the raid
+rupture,Rupture,none,0,0,self,110,5,0.5,30,3,60,0,1,0,0,everyone erase,,The interrupt check: it hits everyone and if the cast ends Erasure rises. Three armor pips for a full raid
+call_the_rot,Call the Rot,none,0,0,self,110,3,1,40,0,8,2+,1,0,0,summon,,From phase 2: Parasites a Ravager and Maulers join the fight and it calls them again if any have fallen
+infuse,Infuse,none,0,0,self,110,4,1,35,0,5,3+,1,0,0,repair,,From phase 3: if the cast ends its fallen machines stand up and it heals itself
+manifest_rot,Manifest Rot,circle,5,0,players,110,5,0.5,25,3,6,5,1,0,0,,,The last phase: rot rises under every player. Spread out
+caustic_barrage,Caustic Barrage,circle,3,0,target,30,1.6,1,4,1.5,5,0,1,0,0,,,A Parasite's spit: a small circle at its target
+paroxysm,Deranged Paroxysm,cone,7,90,self,7,2,1,8,3,4,0,1,0,0,,paroxysm_ring,A Parasite's cleave and then a circle round it
+paroxysm_ring,Deranged Paroxysm,circle,6,0,self,0,1.6,0.5,0,3,0,0,1,0,0,,,The circle that follows the cleave
+wall_of_rot,Wall of Rot,rect,24,4,self,24,4,1,12,6,5,0,1,0,0,,,A Ravager's long column. Interrupt it or step aside
+mauler_burst,Volatile Burst,circle,7,0,self,6,3,1,8,7,5,0,1,0,0,,,A Mauler runs in and bursts. Kill it on the way or get clear
+pressure_front,Pressure Front,cone,10,80,self,10,2,0.8,6,5,5,0,1,0,0,sunder still,,The Forecaster's tank hit. Two tanks trade it
+shatter,Shatter,circle,16,0,self,110,5,1,50,10,3,0,1,0,0,still,,It breaks the floor it stands on. Everyone leaves the circle
+set_the_weather,Set the Weather,none,0,0,self,110,3,1,45,0,8,0,1,0,0,summon,,Its Weather Stations switch on. Stop each one's cast
+wind_column,Wind Columns,rect,40,4,self,60,2.4,0.5,16,4,5,1,5,0.4,9,centred still,,Air: five columns of wind across the floor
+typhoon,Typhoon,none,0,0,self,110,3,0.5,25,2.5,4,1,1,0,0,everyone,,Air: everyone is thrown about and hit. Heal through it
+ice_breath,Ice Breath,cone,16,70,self,24,3,0.5,16,6,5,2,1,0,0,still,,Ice: a long breath at its target. Tanks point it away from the raid
+freeze,Freeze,circle,5,0,players,110,4,0.5,22,2.5,4,2,1,0,0,,,Ice: a patch freezes under every player. Spread out
+icicle_chain,Icicle Chain,circle,4,0,target,110,2,0.5,12,4,5,2,3,0.3,8,,,Ice: three icicles at its target one after another
+the_shock,The Shock,circle,5,0,mark,110,5,0.5,24,4,5,3,1,0,0,copy,,Lightning: a circle on one marked player. Anyone else it touches carries it next
+static_fallout,Static Fallout,circle,6,0,mark,110,5,0.5,26,3,4,3,1,0,0,,,Lightning: a circle on one marked player whose hit is shared by everyone inside. Stack
+lightning_strike,Lightning Strike,circle,5,0,target,110,1.8,0.5,10,4,5,3,3,0.3,10,,,Lightning: three strikes at its target
+accelerate_weather,Accelerate Weather,none,0,0,self,130,8,2,10,0,5,0,1,0,0,erase,,A Weather Station's only cast. Interrupt it or kill the station: if the cast ends Erasure rises
+strike_out,Strike Out,cone,14,80,self,14,2.2,0.8,7,5,5,0,1,0,0,still,,The Unfiling's hit at whoever holds it
+disintegration,Disintegration Sequence,circle,7,0,mark,130,8,0.5,22,6,6,0,1,0,0,copy,,A slow circle that follows one player. Anyone else it touches is followed next. Carry it away from the raid
+purge_beam,Purge Beam,rect,40,6,self,130,3.5,0.5,26,8,4,0,1,0,0,centred still,,A beam through the middle of the room in front of the eye and behind it
+null_and_void,Null and Void,none,0,0,self,130,3,1,50,0,8,0,1,0,0,summon,,The four filing pillars count down and the Devourers come out. Switch every pillar off
+void_count,Void Count,none,0,0,self,130,10,2,12,0,5,0,1,0,0,erase,,A pillar's countdown. Interrupt it to switch the pillar off: if the count ends Erasure rises
+devour,Devour,none,0,0,self,40,6,1,9,0,5,0,1,0,0,erase,,A Devourer eats the drawer under it. Interrupt it or kill it: if the cast ends Erasure rises
+nullify,Nullify,circle,5,0,target,40,2.2,1,7,3,4,0,1,0,0,,,A Devourer's circle at its target
+keeper_strike,Keeper's Strike,cone,9,80,self,9,2,0.8,6,5,5,0,1,0,0,sunder still,,The Wellkeeper's tank hit. Two tanks trade it
+dessicate,Dessicate,none,0,0,self,110,5,0.5,32,3,60,0,1,0,0,everyone erase,,The interrupt check: three armor pips for a full raid. If the cast ends everyone is hit and Erasure rises
+sand_trap,Sand Trap,circle,5,0,target,110,2.2,0.5,13,4,5,0,3,0.3,9,,,Three pits open at its target one after another
+desert_swarm,Desert Swarm,circle,4,0,players,110,4,0.5,21,2.5,4,0,1,0,0,,,Spread: a swarm follows every player
+call_reapers,Call the Reapers,none,0,0,self,110,3,1,40,0,8,0,1,0,0,summon,,Sand Reapers dig up. Kill them before they thrash
+thrash,Thrash,none,0,0,self,30,4,1,10,0,5,0,1,0,0,erase,,A Sand Reaper's thrash. Interrupt it: each one that ends raises Erasure
+rend,Rend,cone,7,90,self,7,1.8,1,6,3,5,0,1,0,0,,,A Sand Reaper's cleave
+red_pen,Red Pen,cone,10,80,self,10,2,0.8,6,5,5,0,1,0,0,sunder still,,PROCTOR's tank hit. Two tanks trade it
+grid_targeted,Gun Grid: Targeted,ring,3,10,target,110,3,0.5,28,5,4,0,1,0,0,,,A ringed blast on one player. Stand in its middle or leave it
+grid_closing,Gun Grid: Closing,ring,10,16,self,110,3,0,40,5,3,0,1,0,0,still,grid_closing_in,The grid closes on the middle in two steps. Start close and step out behind the ring as it lands
+grid_closing_in,Gun Grid: Closing,circle,10,0,self,0,2.4,0.5,0,5,0,0,1,0,0,still,,The middle
+grid_pattern,Gun Grid: Pattern,rect,40,5,self,110,2.6,0,34,4,3,0,6,0.3,10,centred still,grid_pattern_fill,Six lanes across the floor and then the six between them
+grid_pattern_fill,Gun Grid: Pattern,rect,40,5,self,0,2.2,0.5,0,4,0,0,6,0.3,10,centred offset still,,The lanes between the first six
+obliteration_beam,Obliteration Beam,rect,40,6,self,110,4,1,37,12,4,0,1,0,0,centred still,,Two beams from its cannons: one ahead and one behind. Safety is at its sides
+raise_hands,Holo Hands,none,0,0,self,110,3,1,45,0,8,2+,1,0,0,summon,,From phase 2: its two Holo Hands rise. Tanks pick them up and everyone interrupts Crushing Blow
+support_cannon,Support Cannon,circle,4,0,players,110,3.5,0.5,23,2.5,4,3+,1,0,0,,,From phase 3: a shot at every player. Spread out
+phase_punch,Phase Punch,none,0,0,self,110,4,0,60,0,300,2+,1,0,0,banish,forget,From phase 2: it punches its target out of the hall and into the Maze. Another tank takes it
+mark_down,Mark Down,none,0,0,self,110,4,0.5,30,2.5,40,0,1,0,0,everyone erase,,The interrupt check: three armor pips for a full raid. If the cast ends everyone is hit and Erasure rises
+final_showdown,Final Showdown,none,0,0,self,110,2,0.5,6,2,50,4,1,0,0,everyone,,The last quarter: it hits everyone again and again. Kill it
+crushing_blow,Crushing Blow,circle,8,0,target,30,3,1,8,8,5,0,1,0,0,,,A Holo Hand's slam. Interrupt it
+smack,Smack,cone,6,90,self,6,1.6,1,5,3,4,0,1,0,0,,,A Holo Hand's swipe
+stone_slam,Stone Slam,cone,9,80,self,9,2,0.8,6,5,5,0,1,0,0,sunder still,,"Place 1, the tank hit. Stone's leaves Shredded so two tanks trade it"
+fault_line,Fault Line,rect,40,5,self,60,2.6,0,20,4,4,0,3,0.4,12,centred still,aftershock,"Place 2, the floor: three cracks through the Steward and then three between them"
+aftershock,Aftershock,rect,40,5,self,0,2,0.5,0,4,0,0,3,0.4,12,centred offset still,,"Place 3, what follows the floor attack"
+rockfall,Rockfall,circle,5,0,target,110,2.2,0.5,14,4,5,0,3,0.3,9,,,"Place 4, at the players: three rocks at its target one after another"
+tremor,Tremor,none,0,0,self,110,3,0.5,26,1.5,4,0,1,0,0,everyone,,"Place 5, its own trick: the whole room shakes and everyone is hit"
+landslide,Landslide,ring,6,16,self,18,2.8,0.5,22,4,3,0,1,0,0,still,,Place 6: a wide ring of falling stone. Stand close or far
+ember_lash,Ember Lash,cone,9,80,self,9,2,0.8,6,5,5,0,1,0,0,still,,Ember's tank hit
+flame_wave,Flame Wave,rect,40,6,self,60,2.4,0,22,4,4,0,4,0.6,9,centred still,flame_wave_back,Four waves of flame that land one after another. Step into a wave once it has passed
+flame_wave_back,Flame Wave,rect,40,6,self,0,2,0.5,0,4,0,0,4,0.6,9,centred offset reverse still,,The waves come back over the ground between the first four
+meteor,Meteor,circle,4,0,players,110,3.5,0.5,18,2.5,4,0,1,0,0,,,Spread: a small circle follows every player and a flame falls on each
+heat_stroke,Heat Stroke,none,0,0,self,110,3,0.5,26,1.5,4,0,1,0,0,everyone,,The air burns and everyone is hit
+cinder_ring,Cinder Ring,ring,6,16,self,18,2.8,0.5,22,4,3,0,1,0,0,still,,A wide ring of cinders. Stand close or far
+tide_strike,Tide Strike,cone,9,80,self,9,2,0.8,6,5,5,0,1,0,0,sunder still,,Tide's tank hit. Two tanks trade it
+glacial_ring,Glacial Ring,ring,7,16,self,20,2.8,0,18,4,4,0,1,0,0,still,thaw_burst,In: a ring of ice that leaves the ground beside the Steward safe
+thaw_burst,Thaw Burst,circle,10,0,self,0,2,0.5,0,4,0,0,1,0,0,still,,Out: the middle bursts straight after the ring
+ice_tomb,Ice Tomb,circle,6,0,mark,110,5,0.5,26,3,4,0,1,0,0,,,Stack: one marked player is frozen in. Everyone inside the circle shares the hit and breaks the ice
+flood,Flood,none,0,0,self,110,3,0.5,26,1.5,4,0,1,0,0,everyone,,The room floods and everyone is hit
+frost_grid,Frost Grid,rect,8,8,target,110,2.5,0.5,14,4,3,0,3,0,12,centred,,Three squares of ice at its target
+gale_cut,Gale Cut,cone,9,80,self,9,2,0.8,6,5,5,0,1,0,0,still,,Gale's tank hit
+crosswind,Crosswind,rect,40,5,self,60,2.2,0,20,4,4,0,6,0.4,7,centred still,crosswind_back,Six gusts across the floor from one side to the other
+crosswind_back,Crosswind,rect,40,5,self,0,1.8,0.5,0,4,0,0,6,0.4,7,centred reverse still,,The gusts come back the other way
+twirl,Twirl,circle,5,0,players,110,4,0.5,20,2.5,4,0,1,0,0,,,Spread: every player is caught in a whirl and must not carry it into anyone else
+thunderclap,Thunderclap,none,0,0,self,110,3,0.5,26,1.5,4,0,1,0,0,everyone,,A clap of thunder that hits everyone
+downdraft,Downdraft,circle,5,0,target,110,2.2,0.5,14,4,5,0,3,0.3,9,,,Place 4 for Gale: three downdraughts at its target one after another
+thorn_swipe,Thorn Swipe,cone,9,80,self,9,2,0.8,6,5,5,0,1,0,0,sunder still,,Bloom's tank hit. Two tanks trade it
+briar_ring,Briar Ring,ring,6,16,self,18,2.8,0,18,4,4,0,1,0,0,still,briar_burst,In: a wide ring of briars
+briar_burst,Briar Burst,circle,9,0,self,0,2,0.5,0,4,0,0,1,0,0,still,,Out: the middle bursts straight after the ring
+pollen,Pollen,circle,5,0,players,110,4,0.5,20,2.5,4,0,1,0,0,,,Spread: pollen settles on every player
+essence_of_bloom,Essence of Bloom,none,0,0,self,110,3,1,45,0,6,0,1,0,0,summon,,Its Essences join the fight and it calls them again if any have fallen. Kill them
+regrowth,Regrowth,none,0,0,self,110,6,1,30,0,5,0,1,0,0,repair,,The interrupt check: if the cast ends it heals itself and its fallen Essences stand up
+proof_strike,Proof Strike,cone,9,80,self,9,2,0.8,6,5,5,0,1,0,0,still,,Reason's tank hit
+circuit,Circuit,rect,40,5,self,60,2.4,0,20,4,4,0,5,0.4,9,centred still,circuit_closed,Five lines of a circuit across the floor and then the four between them
+circuit_closed,Circuit,rect,40,5,self,0,2,0.5,0,4,0,0,5,0.4,9,centred offset still,,The lines between the first five
+defragment,Defragment,circle,5,0,players,110,4,0.5,22,2.5,4,0,1,0,0,,,Spread: a circle on every player. Each is hit once for every circle they stand in
+disprove,Disprove,none,0,0,self,110,4,0.5,28,2.5,6,0,1,0,0,everyone erase,,The interrupt check: it hits everyone and if the cast ends Erasure rises
+logic_grid,Logic Grid,rect,8,8,target,110,2.5,0.5,12,4,5,0,3,0,12,centred,,Three squares on the floor at its target

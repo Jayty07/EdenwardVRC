@@ -47,6 +47,8 @@ public class EwCombat : UdonSharpBehaviour
     public EwDummy[] dummies;
     [Tooltip("The enemy manager of this zone, which the instance master runs. Empty for a scene with dummies only.")]
     public EwEnemies enemies;
+    [Tooltip("A second enemy manager, for a raid with its own sync: the Deep Lattice. The combat manager asks both wherever it asks about enemies.")]
+    public EwEnemies raid;
     [Tooltip("The nearest outpost: where a downed player who was not revived is reprinted. Empty, and they stand up where they fell.")]
     public Transform reprintPoint;
     [Tooltip("Every outpost. A downed player who was not revived returns at the nearest one. Empty, and Reprint Point is used.")]
@@ -269,6 +271,7 @@ public class EwCombat : UdonSharpBehaviour
     private int raidHold = -1;             // downed in a raid encounter: its pack. Nobody in it is reprinted until it is over
     private Vector3 fellAt;                // where they fell, in case the game's own Respawn carries them off meanwhile
     private Quaternion fellFacing;
+    private EwEnemies raidNet;             // the manager that encounter belongs to
     private float raidHeldAt;              // when the hold began: it gives way after RAID_HOLD_MAX, so a fight that never ends cannot strand anyone
     // every player's synced state, the local player's among them
     private EwPlayerState[] roster;
@@ -578,6 +581,7 @@ public class EwCombat : UdonSharpBehaviour
         TickCasts();
         TickDummies();
         if (enemies != null) enemies._Tick(dt);
+        if (raid != null) raid._Tick(dt);
         TickRoster();
         TickWheels();
         telegraphs._Tick();
@@ -597,11 +601,15 @@ public class EwCombat : UdonSharpBehaviour
             int shown = _Effects(hudFxNames, hudFxWords, hudFxLeft, hudFxBad, hudFxSource);
             ui._Effects(shown, hudFxNames, hudFxLeft, hudFxBad);
             // the threat bar under the meter, and the meter's headline
-            if (enemies != null)
+            // whichever manager holds the enemy the player is nearest to pulling
+            EwEnemies near = enemies;
+            if (enemies != null) enemies._ThreatLook();
+            if (raid != null)
             {
-                enemies._ThreatLook();
-                ui._Threat(enemies._ThreatShare(), enemies._ThreatAggro(), enemies._ThreatName());
+                raid._ThreatLook();
+                if (enemies == null || raid._ThreatShare() > enemies._ThreatShare()) near = raid;
             }
+            if (near != null) ui._Threat(near._ThreatShare(), near._ThreatAggro(), near._ThreatName());
             if (inFight && now - fightStart > 0.5f)
             {
                 headDps = fightDamage / (now - fightStart);
@@ -1583,7 +1591,7 @@ public class EwCombat : UdonSharpBehaviour
             {
                 // a raid encounter: the downed stay where they fell while anyone is still fighting it. An ally can
                 // still revive them. They are reprinted a moment after it ends, by a kill or by a wipe
-                if (enemies != null && enemies._PackFighting(raidHold) && now - raidHeldAt < EwTuning.RAID_HOLD_MAX)
+                if (raidNet != null && raidNet._PackFighting(raidHold) && now - raidHeldAt < EwTuning.RAID_HOLD_MAX)
                 {
                     if (downedUntil < now + EwTuning.RAID_REPRINT) downedUntil = now + EwTuning.RAID_REPRINT;
                 }
@@ -1779,6 +1787,7 @@ public class EwCombat : UdonSharpBehaviour
     /// <summary>Whether a revive at that point is a battle revive: an enemy is fighting near it.</summary>
     public bool _BattleAt(Vector3 point)
     {
+        if (raid != null && raid._FightNear(point, EwTuning.BATTLE_REVIVE_RANGE)) return true;
         return enemies != null && enemies._FightNear(point, EwTuning.BATTLE_REVIVE_RANGE);
     }
 
@@ -2530,7 +2539,13 @@ public class EwCombat : UdonSharpBehaviour
             downed = true;
             downedUntil = now + EwTuning.DOWNED_SECONDS;
             // in a raid encounter there is no reprint until it is over for everyone in it. Anyone else is reprinted as ever
+            raidNet = enemies;
             raidHold = enemies != null ? enemies._RaidPackAt(Feet()) : -1;
+            if (raidHold < 0 && raid != null)
+            {
+                raidNet = raid;
+                raidHold = raid._RaidPackAt(Feet());
+            }
             raidHeldAt = now;
             fellAt = me.GetPosition();
             fellFacing = me.GetRotation();
@@ -3152,13 +3167,15 @@ public class EwCombat : UdonSharpBehaviour
         if (now < burnedOutUntil && now >= hasteUntil)
             n = Effect(n, names, words, left, harmful, source, "BURNED OUT", "No party haste can reach you until it wears off.", burnedOutUntil - now, true, hasteAb);
 
-        if (enemies != null)
+        // what the raid bosses leave on a player, from whichever manager's boss left it
+        EwEnemies marks = enemies;
+        if (raid != null && (enemies == null || raid._Shredded() + raid._Feedback() > enemies._Shredded() + enemies._Feedback())) marks = raid;
+        if (marks != null)
         {
-            // what the raid bosses leave on a player
-            int shredded = enemies._Shredded();
+            int shredded = marks._Shredded();
             if (shredded > 0)
-                n = Effect(n, names, words, left, harmful, source, "SHREDDED X" + shredded.ToString(), "The next Reap hits you " + Mathf.RoundToInt(shredded * EwTuning.SUNDER_STEP * 100f).ToString() + "% harder. Let another tank take it.", enemies._ShreddedLeft(), true, 0);
-            int feedback = enemies._Feedback();
+                n = Effect(n, names, words, left, harmful, source, "SHREDDED X" + shredded.ToString(), "The next Reap hits you " + Mathf.RoundToInt(shredded * EwTuning.SUNDER_STEP * 100f).ToString() + "% harder. Let another tank take it.", marks._ShreddedLeft(), true, 0);
+            int feedback = marks._Feedback();
             if (feedback > 0)
                 n = Effect(n, names, words, left, harmful, source, "FEEDBACK X" + feedback.ToString(), "You take " + Mathf.RoundToInt(feedback * EwTuning.FEEDBACK_STEP * 100f).ToString() + "% more damage. Fifteen seconds on the Print Floor clears it.", -1f, true, 0);
         }
@@ -3310,6 +3327,7 @@ public class EwCombat : UdonSharpBehaviour
                 fightHealing += given;
                 healingBy[ab] += given;
                 if (enemies != null) enemies._ReportHealing(given);
+                if (raid != null) raid._ReportHealing(given);
             }
             // The caster is healed by a heal that is placed or that surrounds them, not by a
             // line or a cone that starts at their own feet.
@@ -3324,6 +3342,7 @@ public class EwCombat : UdonSharpBehaviour
                 fightHealing += restored;
                 healingBy[ab] += restored;
                 if (enemies != null) enemies._ReportHealing(restored);
+                if (raid != null) raid._ReportHealing(restored);
                 reached++;
             }
         }
@@ -3451,6 +3470,7 @@ public class EwCombat : UdonSharpBehaviour
         fightHealing += restored;
         healingBy[ab] += restored;
         if (enemies != null) enemies._ReportHealing(restored);
+        if (raid != null) raid._ReportHealing(restored);
     }
 
     // =====================================================================================
