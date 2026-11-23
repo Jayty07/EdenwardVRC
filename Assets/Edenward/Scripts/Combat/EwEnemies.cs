@@ -165,6 +165,7 @@ public class EwEnemies : UdonSharpBehaviour
     // the meter of a fight that has one, and what goes with it
     private int meter;                // 0 to 100
     private int meterBoss = -1;       // the enemy whose fight the meter belongs to: one with an attack that raises it. -1 when nothing here has one
+    private bool[] raidPack;          // which enemies share a pack with a boss built for ten or more
     private bool[] hasErase;          // which enemies have an attack that raises the meter
     [Tooltip("Seconds after its last stack at which Feedback wears off. 0: it lasts until the Print Floor clears it, as in the Pattern Store.")]
     public float feedbackFades = 0f;
@@ -345,6 +346,14 @@ public class EwEnemies : UdonSharpBehaviour
             nextThink[i] = EwTuning.ENEMY_THINK * i / n;        // staggered, so no one frame carries every enemy's thinking
         }
         // twins: two bosses built for a group in one pack. They join a fight together and keep one clock
+        raidPack = new bool[n];
+        for (int i = 0; i < n; i++)
+        {
+            for (int j = 0; j < n; j++)
+            {
+                if (packs[j] == packs[i] && tParty[kinds[j]] >= 10) raidPack[i] = true;
+            }
+        }
         twin = new int[n];
         for (int i = 0; i < n; i++)
         {
@@ -875,7 +884,8 @@ public class EwEnemies : UdonSharpBehaviour
     /// <summary>How far from its post an enemy fights before it gives up. A raid boss has the run of its arena.</summary>
     private float LeashOf(int i)
     {
-        return tParty[kinds[i]] >= 10 ? EwTuning.RAID_LEASH : EwTuning.ENEMY_LEASH;
+        // what a raid boss calls fights across the whole arena, as the boss does: a pillar on the far wall still has the tank in reach
+        return (tParty[kinds[i]] >= 10 || (raidPack != null && raidPack[i])) ? EwTuning.RAID_LEASH : EwTuning.ENEMY_LEASH;
     }
 
     /// <summary>The fewest players an enemy is ever sized for: 1 for nearly all, 12 for a raid boss built for twelve or more.</summary>
