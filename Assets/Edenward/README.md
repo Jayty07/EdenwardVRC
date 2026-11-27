@@ -872,29 +872,33 @@ Set `CLASS_JUMP_COST` to 1 to make the class jump cost a dash charge again.
 
 ### Each class's jump
 
-Jump on the ground as before, then press jump again in the air. The meter panel's top lines show the speed, the
-class's jump and what is running (GLIDE, HOVER, PULL, SLAM, SLIDE).
+Jump on the ground as before, then press jump again in the air. Every one of them goes up as well as along. The
+meter panel's top lines show the speed, the class's jump and what is running (GLIDE, CLIMB, HOVER, PULL, SLAM,
+SLIDE).
 
 1. **Gunslinger, Triple Jump.** Two more jumps in the air, the second lower. Each one turns you most of the way
    toward the stick, so you can change direction in the air. Timed at the top, about 4 m in all.
 2. **Vanguard, Catapult Lift.** A rocket burst straight up, about 4 m more, carrying a little extra speed
    forward. Press jump again once you are 1.5 m or more above the ground to **slam** down at 24 m/s: a
    shockwave, a cracked floor and a big thud. The slam does no damage.
-3. **Mender, Burst Glide.** A burst forward, then a glide that sinks no faster than 1.6 m/s and turns toward the
-   stick, for up to 3 s: about 22 m from a run. Press jump again to drop.
+3. **Mender, Burst Glide.** A burst up and forward that rises about 1.8 m, then a glide that sinks no faster than
+   1.6 m/s and turns toward the stick, for up to 3 s: about 22 m from a run. Press jump again to drop.
 4. **Weaver, Thread Pull.** A thread from your off hand (your head on desktop) catches a surface up to 25 m away
-   and pulls you to it at 22 m/s, then flings you up a little as it lets go. Press jump again to let go early.
-   It has a 5 s cooldown; until then the jump is a plain hop.
-5. **Shade, Shadow Blink.** A blink 7 m the way you move (or face), 0.8 m upward, short of any wall. It is always
-   a blink, whatever the dash style.
-6. **Tinkerer, Hover Jets.** A small lift, then the jets hold you still in the air, slow enough to aim the rifle,
-   for up to 3 s. The tank refills in 2 s on the ground. Press jump again to drop.
+   and pulls you to it at 22 m/s. Aim it at a ledge or a wall top: as it lets go it flings you about 1.3 m up, over
+   the edge. Press jump again to let go early. It has a 5 s cooldown; until then the jump is a plain hop.
+5. **Shade, Shadow Blink.** A blink 7 m the way you move (or face), tilted to where you look: look up to blink up,
+   as high as 6 m at 50 degrees, or down by up to 15. It stops short of walls and ceilings and is always a blink,
+   whatever the dash style.
+6. **Tinkerer, Hover Jets.** Hold jump to climb on the jets at 3 m/s, let go to hold still in the air, slow enough
+   to aim the rifle. Press and hold again to climb again; tap jump to drop. The tank holds 3 s of hovering, and
+   climbing burns it half as fast again (about 6 m of climb). It refills in 2 s on the ground.
 
 ### The slide, the ledge jump and landings
 
 - **Slide:** crouch while sprinting: VRChat's crouch key on desktop, a real crouch in VR, as the Settings page's
   crouch detection measures it (off turns the slide off in VR too). It starts at 13 m/s and slows to a run over
-  0.75 s, about 7.5 m. Jump out of it to keep its speed. Sprint for half a second before the next slide.
+  0.75 s, about 7.5 m. Jump out of it to keep its speed and rise about 2.5 m, higher than a standing jump. Sprint
+  for half a second before the next slide.
 - **Ledge jump:** for 0.15 s after running off a ledge, jump is still a jump from the ground.
 - **Landings:** a drop of 4 m/s or more throws up dust; 10 m/s or more is a heavy landing with a thud the others
   see and hear too. There is no fall damage.

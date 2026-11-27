@@ -66,6 +66,8 @@ public static class EwTuning
     public const float SLIDE_SECONDS = 0.75f;
     // Slide: seconds of sprinting before the next slide
     public const float SLIDE_REARM = 0.5f;
+    // Slide: a jump out of it as a multiple of a jump's upward speed. 1.25 rises about 2.5 m
+    public const float SLIDE_JUMP = 1.25f;
     // Gunslinger's Triple Jump: the first jump in the air as a share of a jump's speed. The second is 80% of that
     public const float TRIPLE_JUMP = 0.95f;
     // Gunslinger's Triple Jump: jumps in the air before landing
@@ -84,6 +86,8 @@ public static class EwTuning
     public const float GLIDE_FALL = 1.6f;
     // Mender's Burst Glide: metres a second added forward as it starts
     public const float GLIDE_BURST = 3f;
+    // Mender's Burst Glide: metres a second upward as it starts. It rises about 1.8 m before the glide sinks
+    public const float GLIDE_LIFT = 5.5f;
     // Mender's Burst Glide: degrees a second it turns toward the stick
     public const float GLIDE_TURN = 140f;
     // Weaver's Thread Pull: metres the thread reaches
@@ -92,18 +96,24 @@ public static class EwTuning
     public const float THREAD_SPEED = 22f;
     // Weaver's Thread Pull: seconds before the next thread. Until then the jump is a plain hop
     public const float THREAD_COOLDOWN = 5f;
-    // Weaver's Thread Pull: metres a second upward it lets go with
-    public const float THREAD_FLING = 3f;
+    // Weaver's Thread Pull: metres a second upward it lets go with: about 1.3 m more
+    public const float THREAD_FLING = 6f;
     // Shade's Shadow Blink: metres the blink carries the player
     public const float BLINK_DISTANCE = 7f;
-    // Shade's Shadow Blink: metres it rises
+    // Shade's Shadow Blink: metres it rises on top of where it aims
     public const float BLINK_RISE = 0.8f;
+    // Shade's Shadow Blink: the most degrees above level it follows the head's aim. Looking up blinks up
+    public const float BLINK_UP = 50f;
+    // Shade's Shadow Blink: the most degrees below level it follows the head's aim
+    public const float BLINK_DOWN = 15f;
     // Tinkerer's Hover Jets: seconds of hover a full tank holds
     public const float HOVER_SECONDS = 3f;
     // Tinkerer's Hover Jets: seconds on the ground for an empty tank to fill
     public const float HOVER_REFILL = 2f;
     // Tinkerer's Hover Jets: speed while hovering as a share of the running speed
     public const float HOVER_SPEED = 0.5f;
+    // Tinkerer's Hover Jets: metres a second it climbs while jump is held. Climbing burns the tank half as fast again
+    public const float HOVER_CLIMB = 3f;
     // VR comfort vignette: metres a second at which the edges start to darken
     public const float VIGNETTE_FROM = 8f;
     // VR comfort vignette: metres a second at which it is strongest

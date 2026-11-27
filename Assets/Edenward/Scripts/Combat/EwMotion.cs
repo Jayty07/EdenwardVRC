@@ -8,16 +8,18 @@ using VRC.Udon.Common;
 /// movement pivot of 27 November 2026, after Destiny 2): each class's own jump in the air, the
 /// slide, a jump just after running off a ledge, and landings that are seen and heard.
 ///
+/// Every one of them goes up as well as along (the owner's request of 27 November 2026):
+///
 ///   Gunslinger  Triple Jump    two more jumps in the air, each turning toward the stick
 ///   Vanguard    Catapult Lift  a rocket burst upward; jump again high up to slam down
-///   Mender      Burst Glide    a burst forward, then a slow glide; jump again to drop
-///   Weaver      Thread Pull    a thread from the off hand to a surface pulls the player there
-///   Shade       Shadow Blink   a blink the way the player moves, a little upward
-///   Tinkerer    Hover Jets     holds still in the air to aim; jump again to drop
+///   Mender      Burst Glide    a burst up and forward, then a slow glide; jump again to drop
+///   Weaver      Thread Pull    a thread pulls the player to a surface and flings them up over its edge
+///   Shade       Shadow Blink   a blink along the head's aim: look up to blink up
+///   Tinkerer    Hover Jets     climb while jump is held, hold still when it is let go; tap it to drop
 ///
 /// The slide: crouch while sprinting (VRChat's crouch key on desktop, a real crouch in VR, as the
 /// Settings page's crouch detection measures it). It starts faster than a sprint and slows to a
-/// run, and a jump out of it keeps its speed.
+/// run, and a jump out of it keeps its speed and goes higher than a jump.
 ///
 /// Every move sets the player's velocity with VRChat's SetVelocity, which also lifts the player
 /// off the ground for that frame, so a slide or a glide holds its speed by setting it each frame.
@@ -84,6 +86,9 @@ public class EwMotion : UdonSharpBehaviour
     private float techSpeed;
     private int techMove = -1;           // the effect it left running, to stop
     private float hoverFuel = 1f;
+    private bool hoverClimb;             // jump is held: the jets climb
+    private bool hoverTapDrops;          // a press after the first: a quick tap drops
+    private float hoverPressAt;
     private float threadReadyAt;
     private float sprintFor;             // seconds of sprint since the last slide
     private bool blinkCarry;             // after a blink, its speed is set on the next frame
@@ -124,16 +129,27 @@ public class EwMotion : UdonSharpBehaviour
     /// </summary>
     public override void InputJump(bool value, UdonInputEventArgs args)
     {
-        if (!value || !Usable()) return;
+        if (!Usable()) return;
         now = Time.time;
+        if (!value)
+        {
+            // the Tinkerer's jets stop climbing when jump is let go; a quick tap drops
+            if (tech == TechHover)
+            {
+                hoverClimb = false;
+                if (hoverTapDrops && now - hoverPressAt < 0.22f) EndTech(true);
+            }
+            return;
+        }
         jumpPressAt = now;
         if (tech == TechSlide)
         {
-            // a jump out of a slide keeps its speed: the slide-jump of shooters since Halo
+            // a jump out of a slide keeps its speed and goes higher: the slide-jump of shooters since Halo
             Vector3 carry = techWay * SlideSpeed();
             EndTech(false);
-            me.SetVelocity(new Vector3(carry.x, jumpSpeed, carry.z));
+            me.SetVelocity(new Vector3(carry.x, jumpSpeed * EwTuning.SLIDE_JUMP, carry.z));
             jumpedThisAir = true;
+            comfortKick = 0.6f;
             return;
         }
         // On the ground as of the last frame: VRChat's own jump. This reads the last frame's state,
@@ -209,8 +225,15 @@ public class EwMotion : UdonSharpBehaviour
     private void AirJump()
     {
         int cls = combat._Class();
-        // a second press ends a move that lasts, or turns the Vanguard's lift into a slam
-        if (tech == TechGlide || tech == TechHover || tech == TechPull)
+        // a second press ends a glide or a pull, climbs again on the jets, or turns the Vanguard's lift into a slam
+        if (tech == TechHover)
+        {
+            hoverClimb = true;
+            hoverTapDrops = true;
+            hoverPressAt = now;
+            return;
+        }
+        if (tech == TechGlide || tech == TechPull)
         {
             EndTech(true);
             return;
@@ -270,7 +293,7 @@ public class EwMotion : UdonSharpBehaviour
         StartTech(TechSlam, 4f, EwFxTable.MOVE_SLAM, Feet(), Feet());
     }
 
-    /// <summary>Mender: a burst the way the player moves, then a slow glide that holds its speed and turns toward the stick.</summary>
+    /// <summary>Mender: a burst up and the way the player moves, then a slow glide that holds its speed and turns toward the stick.</summary>
     private void Glide()
     {
         Vector3 v = Velocity();
@@ -279,7 +302,8 @@ public class EwMotion : UdonSharpBehaviour
         if (way.sqrMagnitude < 0.01f) way = flat.sqrMagnitude > 0.25f ? flat.normalized : Facing();
         techSpeed = Mathf.Max(flat.magnitude, runSpeed) + EwTuning.GLIDE_BURST;
         techWay = way;
-        me.SetVelocity(new Vector3(way.x * techSpeed, Mathf.Max(v.y, 0.5f), way.z * techSpeed));
+        // it rises first, as a Warlock's glide started on the way up glides upward, then eases into the sink
+        me.SetVelocity(new Vector3(way.x * techSpeed, Mathf.Max(v.y, EwTuning.GLIDE_LIFT), way.z * techSpeed));
         StartTech(TechGlide, EwTuning.GLIDE_SECONDS, EwFxTable.MOVE_GLIDE, Feet(), Feet());
     }
 
@@ -317,7 +341,11 @@ public class EwMotion : UdonSharpBehaviour
         Show(EwFxTable.MOVE_HOP, true, Feet(), Feet(), 0f);
     }
 
-    /// <summary>Shade: a blink the way the player moves, or faces, a little upward and short of any wall. It keeps a run's speed.</summary>
+    /// <summary>
+    /// Shade: a blink the way the player moves (or faces), tilted to the head's aim, so looking up
+    /// blinks up onto a ledge: from BLINK_DOWN below level to BLINK_UP above. It rises a little
+    /// more on top, stops short of any wall or ceiling, and keeps a run's speed.
+    /// </summary>
     private void Blink()
     {
         Vector3 start = Feet();
@@ -325,19 +353,29 @@ public class EwMotion : UdonSharpBehaviour
         Vector3 v = Velocity();
         Vector3 flat = new Vector3(v.x, 0f, v.z);
         if (way.sqrMagnitude < 0.01f) way = flat.sqrMagnitude > 0.25f ? flat.normalized : Facing();
+        Vector3 look = me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).rotation * Vector3.forward;
+        float pitch = Mathf.Asin(Mathf.Clamp(look.y, -1f, 1f)) * Mathf.Rad2Deg;
+        pitch = Mathf.Clamp(pitch, -EwTuning.BLINK_DOWN, EwTuning.BLINK_UP) * Mathf.Deg2Rad;
+        Vector3 aim = way * Mathf.Cos(pitch) + Vector3.up * Mathf.Sin(pitch);
         float reach = EwTuning.BLINK_DISTANCE;
         RaycastHit hit;
         Vector3 chest = start + Vector3.up;
-        if (Physics.Raycast(chest, way, out hit, reach, groundLayers, QueryTriggerInteraction.Ignore))
+        if (Physics.Raycast(chest, aim, out hit, reach, groundLayers, QueryTriggerInteraction.Ignore))
         {
             reach = Mathf.Max(0f, hit.distance - EwTuning.BODY_RADIUS - 0.2f);
         }
+        Vector3 end = chest + aim * reach;
         float rise = EwTuning.BLINK_RISE;
-        if (Physics.Raycast(chest, Vector3.up, out hit, rise + 1.2f, groundLayers, QueryTriggerInteraction.Ignore))
+        if (Physics.Raycast(end, Vector3.up, out hit, rise + 1.2f, groundLayers, QueryTriggerInteraction.Ignore))
         {
             rise = Mathf.Max(0f, hit.distance - 1.2f);
         }
-        Vector3 landing = start + way * reach + Vector3.up * rise;
+        // the body lands with its feet a metre under the chest's line; never into the floor
+        Vector3 landing = end - Vector3.up + Vector3.up * rise;
+        if (Physics.Raycast(end, Vector3.down, out hit, 1.2f, groundLayers, QueryTriggerInteraction.Ignore))
+        {
+            landing.y = Mathf.Max(landing.y, hit.point.y + 0.05f);
+        }
         me.TeleportTo(landing, me.GetRotation());
         // the speed is set on the next frame, after the teleport has happened
         float keep = Mathf.Max(flat.magnitude, runSpeed);
@@ -346,12 +384,18 @@ public class EwMotion : UdonSharpBehaviour
         Show(EwFxTable.MOVE_BLINK, true, start, landing, 0f);
     }
 
-    /// <summary>Tinkerer: jets that lift a little and then hold the player still in the air, slow enough to aim, while the tank lasts.</summary>
+    /// <summary>
+    /// Tinkerer: jets that climb while jump is held and hold the player still in the air when it is
+    /// let go, slow enough to aim, while the tank lasts. A quick tap of jump drops.
+    /// </summary>
     private void Hover()
     {
         Vector3 v = Velocity();
-        me.SetVelocity(new Vector3(v.x * 0.5f, Mathf.Max(v.y, 1.5f), v.z * 0.5f));
-        StartTech(TechHover, EwTuning.HOVER_SECONDS * hoverFuel + 0.1f, EwFxTable.MOVE_HOVER, Feet(), Feet());
+        hoverClimb = true;                   // the press that lit them is still held
+        hoverTapDrops = false;
+        hoverPressAt = now;
+        me.SetVelocity(new Vector3(v.x * 0.5f, Mathf.Max(v.y, EwTuning.HOVER_CLIMB), v.z * 0.5f));
+        StartTech(TechHover, EwTuning.HOVER_SECONDS * hoverFuel + 0.5f, EwFxTable.MOVE_HOVER, Feet(), Feet());
     }
 
     // =====================================================================================
@@ -432,11 +476,11 @@ public class EwMotion : UdonSharpBehaviour
                 Landed();
                 return;
             }
-            hoverFuel = Mathf.Max(0f, hoverFuel - dt / Mathf.Max(0.1f, EwTuning.HOVER_SECONDS));
+            hoverFuel = Mathf.Max(0f, hoverFuel - dt * (hoverClimb ? 1.5f : 1f) / Mathf.Max(0.1f, EwTuning.HOVER_SECONDS));
             Vector3 want = StickWay() * (runSpeed * EwTuning.HOVER_SPEED);
             Vector3 flat = Vector3.MoveTowards(new Vector3(v.x, 0f, v.z), want, runSpeed * 3f * dt);
-            // a moment of lift, then the jets hold the height
-            float y = Mathf.MoveTowards(v.y, now - techStart < 0.25f ? 1.5f : 0f, gravity * 1.5f * dt);
+            // the jets climb while jump is held and hold the height when it is let go
+            float y = Mathf.MoveTowards(v.y, hoverClimb ? EwTuning.HOVER_CLIMB : 0f, gravity * 1.5f * dt);
             me.SetVelocity(new Vector3(flat.x, y, flat.z));
             if (hoverFuel <= 0f) EndTech(true);
         }
@@ -635,7 +679,7 @@ public class EwMotion : UdonSharpBehaviour
         if (cls == EwClassData.WEAVER && now < threadReadyAt) line += " " + (threadReadyAt - now).ToString("0.0") + " s";
         if (tech == TechSlide) line += "   SLIDE";
         else if (tech == TechGlide) line += "   GLIDE";
-        else if (tech == TechHover) line += "   HOVER";
+        else if (tech == TechHover) line += hoverClimb ? "   CLIMB" : "   HOVER";
         else if (tech == TechPull) line += "   PULL";
         else if (tech == TechSlam) line += "   SLAM";
         return line;
