@@ -14,7 +14,7 @@ using VRC.Udon.Common;
 ///   Vanguard    Catapult Lift  a rocket burst upward; jump again high up to slam down
 ///   Mender      Burst Glide    a burst up and forward, then a slow glide; jump again to drop
 ///   Weaver      Thread Pull    a thread pulls the player to a surface and flings them up over its edge
-///   Shade       Shadow Blink   a blink along the head's aim: look up to blink up
+///   Shade       Shadow Blink   a blink that always angles upward, steeper as the head looks up
 ///   Tinkerer    Hover Jets     climb while jump is held, hold still when it is let go; tap it to drop
 ///
 /// The slide: crouch while sprinting (VRChat's crouch key on desktop, a real crouch in VR, as the
@@ -89,6 +89,7 @@ public class EwMotion : UdonSharpBehaviour
     private bool hoverClimb;             // jump is held: the jets climb
     private bool hoverTapDrops;          // a press after the first: a quick tap drops
     private float hoverPressAt;
+    private float liftAt = -10f;          // when the Vanguard's lift fired
     private float threadReadyAt;
     private float sprintFor;             // seconds of sprint since the last slide
     private bool blinkCarry;             // after a blink, its speed is set on the next frame
@@ -278,6 +279,7 @@ public class EwMotion : UdonSharpBehaviour
         Vector3 flat = new Vector3(v.x, 0f, v.z);
         if (flat.magnitude > cap) flat = flat.normalized * cap;
         me.SetVelocity(new Vector3(flat.x, jumpSpeed * EwTuning.CATAPULT, flat.z));
+        liftAt = now;
         StartTech(TechLift, 0.45f, EwFxTable.MOVE_CATAPULT, Feet(), Feet());
     }
 
@@ -285,6 +287,8 @@ public class EwMotion : UdonSharpBehaviour
     {
         float height = HeightAboveGround();
         if (height < EwTuning.SLAM_HEIGHT) return;
+        // not straight out of the lift: the burst has to carry the Vanguard up first
+        if (now - liftAt < EwTuning.SLAM_AFTER) return;
         if (tech != TechNone) EndTech(false);
         Vector3 v = Velocity();
         me.SetVelocity(new Vector3(v.x * 0.3f, -EwTuning.SLAM_SPEED, v.z * 0.3f));
@@ -314,14 +318,14 @@ public class EwMotion : UdonSharpBehaviour
     /// </summary>
     private void Thread()
     {
-        Vector3 from = combat._AimFromArm(1);
+        Vector3 origin = combat._AimFromArm(1);
         Vector3 way = combat._AimWayArm(1);
         bool caught = false;
         Vector3 point = Vector3.zero;
         if (now >= threadReadyAt && way.sqrMagnitude > 0.5f)
         {
             RaycastHit hit;
-            if (Physics.Raycast(from, way.normalized, out hit, EwTuning.THREAD_RANGE, groundLayers, QueryTriggerInteraction.Ignore))
+            if (Physics.Raycast(origin, way.normalized, out hit, EwTuning.THREAD_RANGE, groundLayers, QueryTriggerInteraction.Ignore))
             {
                 caught = true;
                 point = hit.point;
@@ -342,9 +346,9 @@ public class EwMotion : UdonSharpBehaviour
     }
 
     /// <summary>
-    /// Shade: a blink the way the player moves (or faces), tilted to the head's aim, so looking up
-    /// blinks up onto a ledge: from BLINK_DOWN below level to BLINK_UP above. It rises a little
-    /// more on top, stops short of any wall or ceiling, and keeps a run's speed.
+    /// Shade: a blink the way the player moves (or faces), always angled upward: BLINK_MIN above
+    /// level at the least, and steeper as the head looks up, to BLINK_UP. It rises a little more on
+    /// top, stops short of any wall or ceiling, and keeps a run's speed.
     /// </summary>
     private void Blink()
     {
@@ -355,7 +359,8 @@ public class EwMotion : UdonSharpBehaviour
         if (way.sqrMagnitude < 0.01f) way = flat.sqrMagnitude > 0.25f ? flat.normalized : Facing();
         Vector3 look = me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).rotation * Vector3.forward;
         float pitch = Mathf.Asin(Mathf.Clamp(look.y, -1f, 1f)) * Mathf.Rad2Deg;
-        pitch = Mathf.Clamp(pitch, -EwTuning.BLINK_DOWN, EwTuning.BLINK_UP) * Mathf.Deg2Rad;
+        // always upward at an angle: never flatter than BLINK_MIN, steeper as the head looks up, to BLINK_UP
+        pitch = Mathf.Clamp(pitch, EwTuning.BLINK_MIN, EwTuning.BLINK_UP) * Mathf.Deg2Rad;
         Vector3 aim = way * Mathf.Cos(pitch) + Vector3.up * Mathf.Sin(pitch);
         float reach = EwTuning.BLINK_DISTANCE;
         RaycastHit hit;
@@ -515,7 +520,9 @@ public class EwMotion : UdonSharpBehaviour
                 me.SetVelocity(new Vector3(0f, -4f, 0f));
                 return;
             }
-            me.SetVelocity(new Vector3(v.x, -EwTuning.SLAM_SPEED, v.z));
+            // a breath at the top, then the dive
+            if (now - techStart < EwTuning.SLAM_HANG) me.SetVelocity(new Vector3(v.x * 0.2f, 0f, v.z * 0.2f));
+            else me.SetVelocity(new Vector3(v.x, -EwTuning.SLAM_SPEED, v.z));
         }
         // TechLift only waits for its jets to burn out
     }
@@ -648,16 +655,16 @@ public class EwMotion : UdonSharpBehaviour
             Vector3 kept = flat.normalized * speed;
             return new Vector3(kept.x, v.y, kept.z);
         }
-        Vector3 from = flat.sqrMagnitude > 0.01f ? flat.normalized : want;
-        Vector3 way = Vector3.Slerp(from, want, Mathf.Clamp01(share)).normalized;
+        Vector3 heading = flat.sqrMagnitude > 0.01f ? flat.normalized : want;
+        Vector3 way = Vector3.Slerp(heading, want, Mathf.Clamp01(share)).normalized;
         return new Vector3(way.x * speed, v.y, way.z * speed);
     }
 
     private float HeightAboveGround()
     {
         RaycastHit hit;
-        Vector3 from = Feet() + Vector3.up * 0.1f;
-        if (Physics.Raycast(from, Vector3.down, out hit, 60f, groundLayers, QueryTriggerInteraction.Ignore)) return hit.distance - 0.1f;
+        Vector3 origin = Feet() + Vector3.up * 0.1f;
+        if (Physics.Raycast(origin, Vector3.down, out hit, 60f, groundLayers, QueryTriggerInteraction.Ignore)) return hit.distance - 0.1f;
         return 60f;
     }
 

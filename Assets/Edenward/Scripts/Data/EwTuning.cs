@@ -80,6 +80,10 @@ public static class EwTuning
     public const float SLAM_SPEED = 24f;
     // Vanguard's Slam: metres above the ground the player must be to slam
     public const float SLAM_HEIGHT = 1.5f;
+    // Vanguard's Slam: seconds after the lift before a slam can start
+    public const float SLAM_AFTER = 0.4f;
+    // Vanguard's Slam: seconds it hangs at the top before the dive
+    public const float SLAM_HANG = 0.15f;
     // Mender's Burst Glide: seconds a glide can last
     public const float GLIDE_SECONDS = 3f;
     // Mender's Burst Glide: the fastest it sinks in metres a second
@@ -104,8 +108,8 @@ public static class EwTuning
     public const float BLINK_RISE = 0.8f;
     // Shade's Shadow Blink: the most degrees above level it follows the head's aim. Looking up blinks up
     public const float BLINK_UP = 50f;
-    // Shade's Shadow Blink: the most degrees below level it follows the head's aim
-    public const float BLINK_DOWN = 15f;
+    // Shade's Shadow Blink: it always angles at least this many degrees upward
+    public const float BLINK_MIN = 30f;
     // Tinkerer's Hover Jets: seconds of hover a full tank holds
     public const float HOVER_SECONDS = 3f;
     // Tinkerer's Hover Jets: seconds on the ground for an empty tank to fill
@@ -156,6 +160,10 @@ public static class EwTuning
     public const float SWING_LONGEST = 0.7f;
     // Seconds after a swing before the next counts: the weapon attack's rate
     public const float SWING_RECOVER = 0.45f;
+    // The chainsaw: how many times one swing bites
+    public const float SWING_HITS = 3f;
+    // The chainsaw: seconds between a swing's bites
+    public const float SWING_BITE_GAP = 0.1f;
     // VR: metres the main hand must travel in a swing; less is a flick of the wrist and does not count
     public const float SWING_FLICK = 0.25f;
     // VR: metres of hand travel for full strength and for a full swing

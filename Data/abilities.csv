@@ -1,132 +1,158 @@
-id,key,name,class,slot,group,level,shape,a,b,range,cast,hold,repeat,cooldown,cost,gain,gain_full,power,power_full,pulses,pulse_gap,linger,hits,flags,tier,note
-0,none,None,none,none,none,0,none,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,none,,none,Row 0 means no ability
-1,quick_draw,Quick Draw,gunslinger,weapon,none,1,rect,25,0.6,0,0,0,0.5,0,0,3,3,1,1,0,0,0,first,mend,none,The weapon's own attack on each arm: no cooldown. 2 shots a second while held. 1 shot to the first enemy in the line
-2,line_shot,Line Shot,gunslinger,wheel,assault,1,rect,30,1.2,0,0,3,0,5,0,4,20,2,16,0,0,0,first,mend,damage,The heavy shot. Hold up to 3 s and fire on release. 2 shots on a tap rising to 16 at a full hold. 5 s cooldown from the shot
-3,quickstep,Quickstep,gunslinger,mobility,none,1,none,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,none,dash,none,A 6 m blink that uses one dash charge. 2 s between blinks
-4,scatter_shot,Scatter Shot,gunslinger,wheel,assault,2,cone,12,70,0,0.4,0,0,10,20,0,0,12,12,0,0,0,all,,damage,12 shots to every enemy in a wide cone
-5,mending_rounds,Mending Rounds,gunslinger,wheel,support,3,none,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,none,toggle,healing,Both arms' weapon attack heals allies and stops damaging enemies. 3 s between swaps
-6,jolt_round,Jolt Round,gunslinger,wheel,utility,4,rect,25,2,0,0.2,0,0,16,0,0,0,6,6,0,0,0,first,interrupt,cooldown,An interrupt that also deals 6 shots
-7,overdrive,Overdrive,gunslinger,signature,none,5,none,0,0,0,0,0,0,45,30,0,0,0,0,0,0,0,none,toggle,none,Needs 30 Charge and drains 12 a second. The cooldown starts when it ends
-8,barrage,Barrage,gunslinger,wheel,assault,6,circle,7,0,25,1,0,0,24,30,0,0,5,5,5,0.5,0,all,,damage,Placed up to 25 m away. 5 pulses over 2.5 s of 5 shots each
-9,field_dressing,Field Dressing,gunslinger,wheel,support,8,circle,7,0,20,0.5,0,0,30,25,0,0,1.5,1.5,8,1,8,all,heal,healing,Placed up to 20 m away. Heals allies inside for 1.5 shots a second for 8 s
-10,perimeter,Perimeter,gunslinger,wheel,utility,10,ring,5,10,0,0.6,0,0,25,15,0,0,0,0,0,0,8,none,slow,cooldown,A band around the player that slows enemies by 40% for 8 s. The slow is not built yet
-11,dummy_sweep,Sweep,enemy,enemy,none,1,cone,7,90,0,2.5,0,0,8,0,0,0,1.5,1.5,0,0,0,all,,none,The sparring dummy's cone. Power is in shots at the dummy's own level
-12,dummy_slam,Slam,enemy,enemy,none,1,circle,4,0,0,2,0,0,8,0,0,0,2,2,0,0,0,all,,none,The sparring dummy's circle around itself
-13,fan_fire,Fan Fire,gunslinger,wheel,assault,7,cone,14,50,0,0.2,0,0,12,0,7,7,2,2,3,0.2,0,all,,damage,A builder. Three quick fans of 2 shots that each give 7 Charge when they hit
-14,deadeye,Deadeye,gunslinger,wheel,assault,22,rect,32,2,0,1,0,0,30,30,0,0,24,24,0,0,0,first,,damage,A finisher. A long line of 24 shots after a 1 s aim. Its bonus against low health is not built yet
-15,bullet_storm,Bullet Storm,gunslinger,wheel,assault,28,circle,12,0,0,0.5,0,0,90,0,0,0,5,5,6,0.5,0,all,,damage,The big cooldown. Six pulses of 5 shots over 2.5 s to every enemy within 12 m of where it was fired
-16,suture_spray,Suture Spray,gunslinger,wheel,support,14,cone,12,70,0,0.4,0,0,12,20,0,0,6,6,0,0,0,all,heal,healing,A wide cone that heals every ally in it for 6 shots
-17,adrenal_round,Adrenal Round,gunslinger,wheel,support,11,rect,30,2,0,0.3,0,0,15,20,0,0,12,12,0,0,0,all,heal,healing,A heavy mending shot of 12 shots along a line. Clearing a slow or root is not built yet
-18,second_wind,Second Wind,gunslinger,wheel,support,30,circle,14,0,0,1,0,0,150,0,0,0,16,16,0,0,0,all,heal,healing,The big heal. 16 shots to every ally within 14 m. Reviving a downed ally is not built yet
-19,chain_swing,Chain Swing,vanguard,weapon,none,1,cone,4.375,110,0,0,0,0.45,0,0,6,6,2.5,2.5,0,0,0,all,sword,none,The Vanguard's weapon attack: real swings read by EwVanguard. A Sweep is shown; a Chop and a Thrust are lines. 1 hit is 2.5 shots
-20,arc_shot,Arc Shot,vanguard,weapon,none,1,rect,20,0.6,0,0,0,1.2,0,0,3,3,1.5,1.5,0,0,0,first,cannon,none,The arm cannon's light bolt with nothing picked on the off arm: 0.6 hits to the first foe on the line
-21,ripcord,Ripcord,vanguard,mobility,none,1,none,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,none,dash,none,A 6 m dash with a dash charge. The next swing within 1 s counts as full
-22,redline,Redline,vanguard,signature,none,5,none,0,0,0,0,0,0,50,0,0,0,0,0,0,0,0,none,,none,10 s with the chain flat out: swings 30% harder and Momentum twice as fast. The cooldown starts when it ends
-23,teeth_in,Teeth In,vanguard,wheel,assault,1,cone,4,100,0,0.2,0,0,10,0,25,25,10,10,0,0,0,all,sword,damage,A builder: 4 hits to each foe in a wide cone and 25 Momentum
-24,sawtooth_arc,Sawtooth Arc,vanguard,wheel,assault,3,circle,4,0,0,0.3,0,0,10,30,0,0,15,15,0,0,0,all,sword,damage,A spender: 6 hits to every foe within 4 m
-25,overhead_rip,Overhead Rip,vanguard,wheel,assault,6,rect,7,1.5,0,0.4,0,0,12,35,0,0,22.5,22.5,0,0,0,all,sword,damage,A spender: 9 hits along a 7 m line
-26,plasma_lance,Plasma Lance,vanguard,wheel,assault,8,rect,20,1,0,0.3,0,0,12,30,0,0,17.5,17.5,0,0,0,all,cannon,damage,The cannon's spender: 7 hits to every foe on a 20 m line
-27,bury_the_blade,Bury the Blade,vanguard,wheel,assault,10,rect,4,1,0,0.5,0,0,18,50,0,0,0.625,0.625,0,0,0,first,sword finisher,damage,The finisher: spends all Momentum (at least 50) for 0.25 hits each; double on an Exposed foe or one below 30% health
-28,faultline,Faultline,vanguard,wheel,assault,26,rect,12,3,0,0.8,0,0,60,0,30,30,75,75,0,0,0,all,sword,damage,The big strike: 30 hits along a 12 m by 3 m line after 0.8 s. The knockdown is not built yet
-29,hold_the_line,Hold the Line,vanguard,wheel,support,2,none,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,none,toggle stance,guard,The tank stance: 15% less damage taken and 10% less dealt while on. Triple threat waits for threat. 3 s between swaps
-30,challenge_flare,Challenge Flare,vanguard,wheel,support,5,rect,25,1.5,0,0.2,0,0,12,0,0,0,0,0,0,0,0,first,cannon taunt,duration,The taunt: the first foe on a 25 m line attacks the Vanguard for 4 s
-31,brace,Brace,vanguard,wheel,support,7,none,0,0,0,0,0,0,20,0,0,0,0,0,0,0,0,none,,guard,The guard: 12 s with 40% less damage from every side; each hit taken gives 6 Momentum
-32,snarl,Snarl,vanguard,wheel,support,12,circle,6,0,0,0.2,0,0,10,0,10,10,7.5,7.5,0,0,0,all,sword,damage,3 hits to every foe within 6 m and 10 Momentum. Its 250% threat waits for threat
-33,concussion_round,Concussion Round,vanguard,wheel,utility,4,rect,15,1,0,0.2,0,0,16,0,0,0,5,5,0,0,0,first,cannon interrupt,cooldown,The cannon's interrupt: 2 hits to the first foe on a 15 m line. The stun is not built yet
-34,emitter_pulse,Emitter Pulse,mender,weapon,none,1,cone,10,60,0,0,0,0.3,0,0,0.05,0.05,0.4,0.4,0,0,0,all,,none,"A constant emission: while a trigger is held its emitter holds a cone in front of the Mender that hits every foe in it every 0.3 s, as WildStar's Medic channelled Discharge. Aim both at the same foe and the overlap hits 30% harder. A twentieth of a Cell a hit"
-35,phase_step,Phase Step,mender,mobility,none,1,none,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,none,dash,none,"The Mender's dash, with a dash charge"
-36,full_charge,Full Charge,mender,signature,none,1,none,0,0,0,0,0,0,50,0,0,0,0,0,0,0,0,none,,none,All four Cells at once and 10 s of 20% more healing and damage. The cooldown starts when it ends
-37,arc_discharge,Arc Discharge,mender,wheel,assault,1,cone,12,50,0,0.2,0,0,6,0,1,1,2.5,2.5,3,0.3,0,all,,damage,"Three pulses down a cone, 2.5 shots each, and a Cell back."
-38,static_lance,Static Lance,mender,wheel,assault,3,rect,20,1,0,0.2,0,0,8,1,0,0,9,9,0,0,0,all,,damage,A lance of charge through every foe on the line: 9 shots.
-39,field_burst,Field Burst,mender,wheel,assault,6,circle,5,0,15,0.6,0,0,15,2,0,0,13,13,0,0,0,all,,damage,A placed burst: 13 shots to every foe inside.
-40,overload_field,Overload Field,mender,wheel,assault,8,circle,6,0,0,0.2,0,0,18,1,0,0,3,3,4,1,4,all,,damage,A field round the Mender that pulses 4 times for 3 shots.
-41,collider,Collider,mender,wheel,assault,10,rect,15,1.5,0,0.3,0,0,12,2,0,0,20,20,0,0,0,first,,damage,Two emitters driven into one beam: 20 shots to the first foe.
-42,atomize,Atomize,mender,wheel,assault,14,cone,8,70,0,0.2,0,0,10,0,1,1,4,4,2,0.3,0,all,,damage,"Two wide bursts of 4 shots, and a Cell back."
-43,nullifier,Nullifier,mender,wheel,assault,18,rect,20,1,0,0.2,0,0,16,1,0,0,2,2,6,1,6,first,,damage,A charge on the first foe that pulses 6 times for 2 shots.
-44,annihilation,Annihilation,mender,wheel,assault,26,circle,8,0,20,1,0,0,90,0,0,0,40,40,0,0,0,all,,damage,"After a second, 40 shots to every foe in a placed circle."
-45,mending_emission,Mending Emission,mender,wheel,support,2,cone,12,60,0,0,3,0.3,6,0,0.1,0.1,0.8,0.8,0,0,0,all,heal channel,healing,"Hold it for a constant stream of healing: a cone in front of the Mender heals every ally in it for 0.8 shots every 0.3 s, for up to 3 s, and builds Cells. The cooldown starts when the stream stops."
-46,restorative_field,Restorative Field,mender,wheel,support,5,circle,6,0,15,0.3,0,0,20,1,0,0,2,2,5,1,5,all,heal,healing,A placed field that heals 5 times for 2 shots.
-47,triage_beam,Triage Beam,mender,wheel,support,7,rect,25,1,0,0.2,0,0,8,1,0,0,10,10,0,0,0,first,heal,healing,A beam that heals the first ally for 10 shots.
-48,surge_heal,Surge Heal,mender,wheel,support,12,cone,10,40,0,0.3,0,0,12,2,0,0,18,18,0,0,0,all,heal,healing,A narrow cone that heals every ally in it for 18 shots.
-49,rejuvenator,Rejuvenator,mender,wheel,support,28,circle,12,0,0,0.2,0,0,120,0,0,0,6,6,5,1,5,all,heal,healing,Heals every ally within 12 m 5 times for 6 shots.
-50,full_recovery,Full Recovery,mender,wheel,support,30,circle,14,0,0,0.5,0,0,150,0,0,0,40,40,0,0,0,all,heal,healing,"After half a second, heals every ally within 14 m for 40 shots."
-51,paralyze_pulse,Paralyze Pulse,mender,wheel,utility,4,rect,15,1,0,0.2,0,0,16,0,0,0,2,2,0,0,0,first,interrupt,cooldown,Two shots and an interrupt on the first foe on the line.
-52,repulsor_ring,Repulsor Ring,mender,wheel,utility,13,ring,4,8,0,0.2,0,0,18,1,0,0,3,3,0,0,0,all,slow,cooldown,"A ring from 4 to 8 m: 3 shots, and foes in it are slowed."
-53,cell_shunt,Cell Shunt,mender,wheel,utility,20,none,0,0,0,0,0,0,45,0,2,2,0,0,0,0,0,none,,cooldown,Two Cells at once.
-54,phase_shift,Phase Shift,mender,wheel,utility,22,none,0.4,8,0,0,0,0,30,0,0,0,0,0,0,0,0,none,guard,cooldown,8 s with 40% less damage from everything.
-55,thread_bolt,Thread Bolt,weaver,weapon,none,1,rect,30,1.2,0,0,0,0.9,0,0,0,0,2.2,2.2,0,0,0,first,,none,"A bolt from the focus: its 30 m line fills for 0.45 s, following the aim, then hits the first foe on it. Free: Focus is only for abilities"
-56,unravel,Unravel,weaver,mobility,none,1,none,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,none,dash,none,"The Weaver's dash, with a dash charge"
-57,tapestry,Tapestry,weaver,signature,none,1,none,0,0,0,0,0,0,50,0,0,0,0,0,0,0,0,none,,none,"10 s in which abilities cost no Focus, every line is amplified and everything deals 20% more. The cooldown starts when it ends"
-58,warp_lance,Warp Lance,weaver,wheel,assault,1,rect,30,2,0,0.6,0,0,6,0.15,0,0,7,7,0,0,0,all,,damage,"After 0.6 s, a 30 m lance of warped thread: 7 shots to every foe on it."
-59,twin_weave,Twin Weave,weaver,wheel,assault,3,rect,25,1.5,0,0.5,0,0,10,0.15,0,0,6,6,0,0,0,all,echo,damage,"A line of 6 shots to every foe on it, and the same line again 0.5 s after it lands."
-60,phantom_blades,Phantom Blades,weaver,wheel,assault,6,rect,20,4,0,0.8,0,0,12,0.3,0,0,3,3,4,0.4,2,all,,damage,"After 0.8 s, phantom blades rake a wide 20 m lane 4 times for 3 shots."
-61,sundering_line,Sundering Line,weaver,wheel,assault,8,rect,35,3,0,1,0,0,14,0.3,0,0,16,16,0,0,0,all,,damage,"After a second, 16 shots along a 35 m line 3 m wide."
-62,mind_burst,Mind Burst,weaver,wheel,assault,10,rect,30,2.5,0,1.2,0,0,18,0.3,0,0,22,22,0,0,0,all,,damage,"After 1.2 s, a burst along a 30 m line: 22 shots to every foe on it."
-63,loom_barrage,Loom Barrage,weaver,wheel,assault,14,circle,8,0,25,0.8,0,0,14,0.3,0,0,12,12,0,0,0,all,,damage,A swarm of spectral threads on a placed circle of 8 m: 12 shots to every foe in it.
-64,unravelling_lane,Unravelling Lane,weaver,wheel,assault,18,rect,30,3,0,0.4,0,0,16,0.3,0,0,2.5,2.5,6,1,6,all,,damage,A 30 m lane that stays and hurts every foe in it 6 times for 2.5 shots.
-65,grand_warp,Grand Warp,weaver,wheel,assault,26,rect,40,6,0,1.5,0,0,90,0,0,0,45,45,0,0,0,all,,damage,"After 1.5 s, the world bends along a 40 m line 6 m wide: 45 shots to every foe on it."
-66,mending_line,Mending Line,weaver,wheel,support,2,rect,30,2,0,0.5,0,0,6,0.15,0,0,6,6,0,0,0,all,heal,healing,"After 0.5 s, heals every ally on a 30 m line for 6 shots."
-67,warding_weave,Warding Weave,weaver,wheel,support,5,circle,6,0,20,0.3,0,0,20,0.3,0,0,2,2,5,1,5,all,heal,healing,A placed weave that heals 5 times for 2 shots.
-68,soothing_lane,Soothing Lane,weaver,wheel,support,7,rect,25,3,0,0.3,0,0,12,0.15,0,0,2,2,5,1,5,all,heal,healing,A 25 m lane that stays and heals every ally in it 5 times for 2 shots.
-69,life_weave,Life Weave,weaver,wheel,support,12,rect,30,2.5,0,1,0,0,12,0.3,0,0,18,18,0,0,0,all,heal,healing,"After a second, heals every ally on a 30 m line 2.5 m wide for 18 shots."
-70,mirage_mender,Mirage Mender,weaver,wheel,support,16,circle,5,0,15,0.3,0,0,24,0.3,0,0,2,2,6,1,6,all,heal,healing,"A placed phantasm of the Weaver that heals everyone within 5 m of it 6 times for 2 shots, the Weaver too."
-71,great_mending,Great Mending,weaver,wheel,support,28,circle,14,0,0,0.5,0,0,120,0,0,0,35,35,0,0,0,all,heal,healing,"After half a second, heals every ally within 14 m for 35 shots."
-72,snap,Snap,weaver,wheel,utility,4,rect,20,1.5,0,0.2,0,0,16,0,0,0,2,2,0,0,0,first,interrupt,cooldown,Two shots and an interrupt on the first foe on a 20 m line.
-73,binding_thread,Binding Thread,weaver,wheel,utility,13,rect,25,2,0,0.3,0,0,14,0,0,0,2,2,0,0,0,all,slow,cooldown,"Two shots, and every foe on a 25 m line is slowed."
-74,quickweave,Quickweave,weaver,wheel,utility,20,none,0,0,0,0,0,0,300,0,0,0,0,0,0,0,0,none,haste,cooldown,"30% haste for 40 s, then Burned Out for 10 minutes. Reaches only the Weaver until parties are synced."
-75,veil,Veil,weaver,wheel,utility,22,none,0.4,8,0,0,0,0,30,0,0,0,0,0,0,0,0,none,guard,cooldown,8 s with 40% less damage from everything.
-76,amplify,Amplify,weaver,wheel,utility,24,none,0,0,0,0,0,0,30,0.15,0,0,0,0,0,0,0,none,amplify,cooldown,The next three lines within 15 s reach 50% further and are twice as wide.
-77,claw_strike,Claw Strike,shade,weapon,none,1,rect,3,1.5,0,0,0,0.7,0,0,0.2,0.2,0.8,0.8,0,0,0,first,,none,"Alternating strikes, one claw a trigger, every 0.7 s: half as fast as first built, by the owner. From behind a foe every Shade hit deals 20% more. A fifth of an Edge a hit"
-78,shadowstep,Shadowstep,shade,mobility,none,1,none,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,none,dash,none,"The Shade's dash, with a dash charge"
-79,night_hunt,Night Hunt,shade,signature,none,1,none,0,0,0,0,0,0,50,0,0,0,0,0,0,0,0,none,,none,10 s of Edge built twice as fast and 20% more damage. The cooldown starts when it ends
-80,shred,Shred,shade,wheel,assault,1,cone,4,100,0,0.1,0,0,6,0,1,1,2,2,3,0.25,0,all,,damage,"Three quick rakes, 2 shots each to every foe in front, and an Edge."
-81,impale,Impale,shade,wheel,assault,3,rect,4,1,0,0.1,0,0,8,0,1,1,8,8,0,0,0,first,,damage,One deep strike: 8 shots to the first foe and an Edge.
-82,eviscerate,Eviscerate,shade,wheel,assault,6,rect,4,1,0,0.1,0,0,6,1,0,0,4,4,0,0,0,first,finisher,damage,Spends every Edge: 4 shots an Edge to the first foe.
-83,whirling_claws,Whirling Claws,shade,wheel,assault,8,circle,4,0,0,0.2,0,0,10,2,0,0,10,10,0,0,0,all,,damage,A spin: 10 shots to every foe within 4 m.
-84,rupture,Rupture,shade,wheel,assault,10,rect,4,1,0,0.1,0,0,14,1,0,0,1.2,1.2,5,1,5,first,finisher,damage,Spends every Edge on a wound: 5 pulses of 1.2 shots an Edge.
-85,neutralize,Neutralize,shade,wheel,assault,14,cone,5,120,0,0.2,0,0,12,0,1,1,6,6,0,0,0,all,,damage,"A wide swipe: 6 shots to every foe in front, and an Edge."
-86,ruin,Ruin,shade,wheel,assault,18,rect,5,1,0,0.2,0,0,15,3,0,0,20,20,0,0,0,first,,damage,A heavy strike: 20 shots to the first foe.
-87,phantom_cut,Phantom Cut,shade,wheel,assault,26,rect,10,2,0,0.5,0,0,60,0,0,0,40,40,0,0,0,all,,damage,"After half a second, 40 shots along a line of 10 m."
-88,feral_stance,Feral Stance,shade,wheel,support,2,none,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,none,toggle stance,guard,"The dodge stance: a 20% chance to dodge a hit outright, 10% more after each hit taken until one is dodged, and 10% less dealt while on. Triple threat."
-89,provoking_strike,Provoking Strike,shade,wheel,support,5,rect,15,1,0,0.1,0,0,12,0,0,0,0,0,0,0,0,first,taunt,duration,The first foe on the line attacks the Shade for 4 s.
-90,nano_skin,Nano Skin,shade,wheel,support,7,none,0.4,12,0,0,0,0,20,0,0,0,0,0,0,0,0,none,guard,guard,12 s with 40% less damage from everything.
-91,menacing_swipe,Menacing Swipe,shade,wheel,support,12,circle,6,0,0,0.2,0,0,10,0,1,1,3,3,0,0,0,all,,damage,"3 shots to every foe within 6 m, and an Edge. Its extra threat waits for threat."
-92,evasion,Evasion,shade,wheel,support,16,none,0.6,6,0,0,0,0,30,0,0,0,0,0,0,0,0,none,guard,guard,"6 s with a 60% chance to dodge every hit, timed to a big one."
-93,stagger,Stagger,shade,wheel,utility,4,cone,4,90,0,0.1,0,0,16,0,0,0,2,2,0,0,0,all,interrupt,cooldown,Two shots and an interrupt on every foe in front.
-94,hamstring,Hamstring,shade,wheel,utility,13,rect,6,1.5,0,0.1,0,0,14,0,0,0,2,2,0,0,0,first,slow,cooldown,"Two shots, and the first foe is slowed."
-95,hunting_frenzy,Hunting Frenzy,shade,wheel,utility,20,none,0,0,0,0,0,0,300,0,0,0,0,0,0,0,0,none,haste,cooldown,"30% haste for 40 s, then Burned Out for 10 minutes. Reaches only the Shade until parties are synced."
-96,smoke_veil,Smoke Veil,shade,wheel,utility,22,none,0,0,0,0,0,0,40,0,0,0,0,0,0,0,0,none,stealth,cooldown,Vanish even in combat: stealth until the next attack.
-97,adrenaline,Adrenaline,shade,wheel,utility,24,none,0,0,0,0,0,0,45,0,3,3,0,0,0,0,0,none,,cooldown,Three Edge at once.
-98,rifle_shot,Rifle Shot,tinkerer,weapon,none,1,rect,30,0.6,0,0,0,0.5,0,0,3,3,1.2,1.2,0,0,0,first,,none,"The rifle, on the main trigger. Without the off hand on it, shots stray up to 5 degrees and the reticle widens. 3 Heat a hit"
-99,rocket_hop,Rocket Hop,tinkerer,mobility,none,1,none,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,none,dash,none,"The Tinkerer's dash, with a dash charge"
-100,exo_surge,Exo Surge,tinkerer,signature,none,1,none,0,0,0,0,0,0,50,0,0,0,0,0,0,0,0,none,,none,10 s with Heat held in the middle band and 20% more damage. The cooldown starts when it ends
-101,pulse_shot,Pulse Shot,tinkerer,wheel,assault,1,rect,30,1,0,0.2,0,0,6,0,15,15,6,6,0,0,0,first,,damage,"A charged round: 6 shots to the first foe, and 15 Heat."
-102,bolt_caster,Bolt Caster,tinkerer,wheel,assault,3,rect,25,1,0,0.2,0,0,8,25,0,0,12,12,0,0,0,all,,damage,Vents 25 Heat as a bolt through every foe on the line: 12 shots.
-103,artillery_bot,Artillery Bot,tinkerer,wheel,assault,6,circle,5,0,25,0.3,0,0,20,0,10,10,3,3,8,1.5,12,all,summon,damage,"Summons an artillery bot for 12 s. It flies with you and shells a 5 m circle on the mark, or on the nearest foe within 25 m, 8 times for 3 shots. 10 Heat."
-104,shock_pulse,Shock Pulse,tinkerer,wheel,assault,8,cone,10,70,0,0.2,0,0,10,20,0,0,10,10,0,0,0,all,,damage,Vents 20 Heat in a cone: 10 shots to every foe in it.
-105,electrocute,Electrocute,tinkerer,wheel,assault,10,rect,20,1,0,0.2,0,0,14,30,0,0,4,4,4,0.5,2,first,,damage,Vents 30 Heat into the first foe: 4 shocks of 4 shots.
-106,mortar_strike,Mortar Strike,tinkerer,wheel,assault,14,circle,6,0,25,1,0,0,12,0,20,20,14,14,0,0,0,all,,damage,"A shell on a placed circle after a second: 14 shots, and 20 Heat."
-107,flak_bot,Flak Bot,tinkerer,wheel,assault,18,circle,4,0,15,0.3,0,0,18,15,0,0,2.5,2.5,10,1,10,all,summon,damage,"Summons a flak bot for 10 s that hits a 4 m circle on the mark, or on the nearest foe within 15 m, 10 times for 2.5 shots. Vents 15 Heat."
-108,obliterator,Obliterator,tinkerer,wheel,assault,26,rect,30,2,0,1,0,0,90,0,0,0,40,40,0,0,0,all,,damage,"After a second, 40 shots along a 30 m line."
-109,bulwark_mode,Bulwark Mode,tinkerer,wheel,support,2,none,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,none,toggle stance,guard,The tank stance: 15% less damage taken and 10% less dealt while on. Triple threat waits for threat.
-110,code_red,Code Red,tinkerer,wheel,support,5,rect,25,1.5,0,0.1,0,0,12,0,0,0,0,0,0,0,0,first,taunt,duration,The first foe on the line attacks the Tinkerer for 4 s.
-111,plating,Plating,tinkerer,wheel,support,7,none,0.4,12,0,0,0,0,20,0,0,0,0,0,0,0,0,none,guard,guard,12 s with 40% less damage from everything.
-112,bruiser_bot,Bruiser Bot,tinkerer,wheel,support,12,circle,5,0,12,0.3,0,0,20,0,10,10,2,2,8,1,8,all,summon,damage,"Summons a bruiser bot for 8 s that brawls with the mark, or the nearest foe within 12 m: 2 shots to every foe within 5 m of it, 8 times. 10 Heat. Its threat waits for threat."
-113,repair_bot,Repair Bot,tinkerer,wheel,support,16,circle,6,0,0,0.3,0,0,30,0,0,0,2.5,2.5,8,1,8,all,heal summon,healing,"Summons a repair bot for 8 s that follows you and heals everyone within 6 m of you 8 times for 2.5 shots, you too."
-114,zap,Zap,tinkerer,wheel,utility,4,rect,20,1,0,0.2,0,0,16,0,0,0,2,2,0,0,0,first,interrupt,cooldown,Two shots and an interrupt on the first foe on the line.
-115,tether_mine,Tether Mine,tinkerer,wheel,utility,13,circle,5,0,15,0.3,0,0,18,0,0,0,2,2,3,1,3,all,slow,cooldown,A placed mine that hits a 5 m circle 3 times for 2 shots and slows.
-116,overclock_pulse,Overclock Pulse,tinkerer,wheel,utility,20,none,0,0,0,0,0,0,300,0,0,0,0,0,0,0,0,none,haste,cooldown,"30% haste for 40 s, then Burned Out for 10 minutes. Reaches only the Tinkerer until parties are synced."
-117,personal_defense_unit,Personal Defense Unit,tinkerer,wheel,utility,22,none,0.4,8,0,0,0,0,40,0,0,0,0,0,0,0,0,none,guard,cooldown,8 s with 40% less damage from everything.
-118,coolant_flush,Coolant Flush,tinkerer,wheel,utility,24,none,0,0,0,0,0,0,45,40,0,0,0,0,0,0,0,none,,cooldown,Vents 40 Heat at once.
-119,marking_dart,Marking Dart,tinkerer,weapon,none,1,rect,25,0.4,0,0,0,0.8,0,0,0,0,0.3,0.3,0,0,0,first,,none,The off hand: a dart that marks the first foe for 15 s. Bots and placed commands go to the mark and follow it
-120,rending_flurry,Rending Flurry,shade,none,none,1,cone,4,100,0,0,0,0,0,0,1,1,2.4,2.4,0,0,0,all,,none,"Desktop: the fifth hit of the claw combo. A flurry in a 100-degree cone of 4 m: 2.4 shots to every foe in it, and a whole Edge"
-121,backstep,Backstep,gunslinger,wheel,utility,19,cone,8,60,8,0,0,0,10,0,0,0,2.5,2.5,0,0,0,all,move back,cooldown,An 8 m blink backwards that leaves a Scatter Shot where you stood: 2.5 shots to every foe in a 60-degree cone of 8 m.
-122,slipgate,Slipgate,gunslinger,wheel,utility,12,none,0,0,15,0,0,0,14,0,0,0,0,0,0,0,0,none,move,cooldown,"Opens a gate and steps through it: 15 m the way you aim, in an instant."
-123,skyfall_leap,Skyfall Leap,vanguard,wheel,utility,9,circle,5,0,20,0,0,0,15,0,10,10,3,3,0,0,0,all,move,cooldown,Leaps 20 m the way you aim and lands in a 5 m circle: 3 hits to every foe in it. 10 Momentum.
-124,bull_rush,Bull Rush,vanguard,wheel,utility,15,rect,12,3,12,0,0,0,12,0,5,5,2,2,0,0,0,all,move,cooldown,Charges 12 m the way you aim: 2 hits to every foe in the path. 5 Momentum.
-125,urgent_surge,Urgent Surge,mender,wheel,utility,9,rect,12,3,12,0,0,0,14,0,0,0,3,3,0,0,0,all,move heal,cooldown,Surges 12 m the way you aim and heals every ally in the path for 3 shots.
-126,restraint_grid,Restraint Grid,mender,wheel,utility,15,circle,6,0,10,0,0,0,16,0,0,0,0.5,0.5,4,1,4,all,move back slow,cooldown,Springs 10 m backwards and leaves a 6 m grid where you stood: foes in it are slowed and take 0.5 shots 4 times.
-127,fade_step,Fade Step,weaver,wheel,utility,9,none,0.25,8,12,0,0,0,20,0.15,0,0,0,0,0,0,0,none,move back guard,cooldown,Leaps 12 m backwards and fades: for 8 s you take 25% less damage.
-128,lunge,Lunge,shade,wheel,utility,9,circle,5,0,15,0,0,0,12,0,0,0,1.5,1.5,0,0,0,all,move seek slow,cooldown,"Leaps onto the nearest foe within 15 m: 1.5 shots to every foe within 5 m of where you land, and they are slowed."
-129,vanishing_flip,Vanishing Flip,shade,wheel,utility,15,none,0,0,6,0,0,0,20,0,0,0,0,0,0,0,0,none,move back stealth,cooldown,"Flips 6 m backwards into stealth, until your next attack."
-130,recoil_jets,Recoil Jets,tinkerer,wheel,utility,9,none,0,0,8,0,0,0,8,0,0,0,0,0,0,0,0,none,move back,cooldown,Fires the jets and throws you 8 m backwards. Builds no Heat.
+id,key,name,class,slot,group,level,shape,a,b,range,cast,hold,repeat,cooldown,cost,gain,gain_full,power,power_full,pulses,pulse_gap,linger,hits,flags,tier,extra,extra_seconds,note
+0,none,None,none,none,none,0,none,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,none,,none,0,0,Row 0 means no ability
+1,quick_draw,Quick Draw,gunslinger,weapon,none,1,rect,25,0.6,0,0,0,0.5,0,0,3,3,1,1,0,0,0,first,mend,none,0,0,The weapon's own attack on each arm: no cooldown. 2 shots a second while held. 1 shot to the first enemy in the line
+2,line_shot,Line Shot,gunslinger,wheel,assault,1,rect,30,1.2,0,0,3,0,5,0,4,20,2,16,0,0,0,first,mend,damage,0,0,The heavy shot. Hold up to 3 s and fire on release. 2 shots on a tap rising to 16 at a full hold. 5 s cooldown from the shot
+3,quickstep,Quickstep,gunslinger,mobility,none,1,none,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,none,dash,none,0,0,A 6 m blink that uses one dash charge. 2 s between blinks
+4,scatter_shot,Scatter Shot,gunslinger,wheel,assault,2,cone,12,70,0,0.4,0,0,10,20,0,0,25.6,25.6,0,0,0,all,,damage,0,0,12 shots to every enemy in a wide cone
+5,mending_rounds,Mending Rounds,gunslinger,wheel,support,3,none,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,none,toggle,healing,0,0,Both arms' weapon attack heals allies and stops damaging enemies. 3 s between swaps
+6,jolt_round,Jolt Round,gunslinger,wheel,utility,4,rect,25,2,0,0.2,0,0,16,0,0,0,4.27,4.27,0,0,0,first,interrupt,cooldown,0,0,An interrupt that also deals 6 shots
+7,overdrive,Overdrive,gunslinger,signature,none,5,none,0,0,0,0,0,0,45,30,0,0,0,0,0,0,0,none,toggle,none,0,0,Needs 30 Charge and drains 12 a second. The cooldown starts when it ends
+8,barrage,Barrage,gunslinger,wheel,assault,6,circle,7,0,25,1,0,0,24,30,0,0,10.7,10.7,5,0.5,0,all,,damage,0,0,Placed up to 25 m away. 5 pulses over 2.5 s of 5 shots each
+9,field_dressing,Field Dressing,gunslinger,wheel,support,8,circle,7,0,20,0.5,0,0,30,25,0,0,1.5,1.5,8,1,8,all,heal,healing,0,0,Placed up to 20 m away. Heals allies inside for 1.5 shots a second for 8 s
+10,perimeter,Perimeter,gunslinger,wheel,utility,10,ring,5,10,0,0.6,0,0,25,15,0,0,0,0,0,0,8,none,slow,cooldown,0,0,A band around the player that slows enemies by 40% for 8 s. The slow is not built yet
+11,dummy_sweep,Sweep,enemy,enemy,none,1,cone,7,90,0,2.5,0,0,8,0,0,0,1.5,1.5,0,0,0,all,,none,0,0,The sparring dummy's cone. Power is in shots at the dummy's own level
+12,dummy_slam,Slam,enemy,enemy,none,1,circle,4,0,0,2,0,0,8,0,0,0,2,2,0,0,0,all,,none,0,0,The sparring dummy's circle around itself
+13,fan_fire,Fan Fire,gunslinger,wheel,assault,7,cone,14,50,0,0.2,0,0,12,0,7,7,4.27,4.27,3,0.2,0,all,,damage,0,0,A builder. Three quick fans of 2 shots that each give 7 Charge when they hit
+14,deadeye,Deadeye,gunslinger,wheel,assault,22,rect,32,2,0,1,0,0,30,30,0,0,17.1,17.1,0,0,0,first,,damage,0,0,A finisher. A long line of 24 shots after a 1 s aim. Its bonus against low health is not built yet
+15,bullet_storm,Bullet Storm,gunslinger,wheel,assault,28,circle,12,0,0,0.5,0,0,90,0,0,0,10.7,10.7,6,0.5,0,all,,damage,0,0,The big cooldown. Six pulses of 5 shots over 2.5 s to every enemy within 12 m of where it was fired
+16,suture_spray,Suture Spray,gunslinger,wheel,support,14,cone,12,70,0,0.4,0,0,12,20,0,0,6,6,0,0,0,all,heal,healing,0,0,A wide cone that heals every ally in it for 6 shots
+17,adrenal_round,Adrenal Round,gunslinger,wheel,support,11,rect,30,2,0,0.3,0,0,15,20,0,0,12,12,0,0,0,all,heal,healing,0,0,A heavy mending shot of 12 shots along a line. Clearing a slow or root is not built yet
+18,second_wind,Second Wind,gunslinger,wheel,support,30,circle,14,0,0,1,0,0,150,0,0,0,16,16,0,0,0,all,heal,healing,0,0,The big heal. 16 shots to every ally within 14 m. Reviving a downed ally is not built yet
+19,chain_swing,Chain Swing,vanguard,weapon,none,1,cone,4.375,110,0,0,0,0.45,0,0,6,6,2.5,2.5,0,0,0,all,sword,none,0,0,The Vanguard's weapon attack: real swings read by EwVanguard. A Sweep is shown; a Chop and a Thrust are lines. 1 hit is 2.5 shots
+20,arc_shot,Arc Shot,vanguard,weapon,none,1,rect,20,0.6,0,0,0,1.2,0,0,3,3,1.5,1.5,0,0,0,first,cannon,none,0,0,The arm cannon's light bolt with nothing picked on the off arm: 0.6 hits to the first foe on the line
+21,ripcord,Ripcord,vanguard,mobility,none,1,none,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,none,dash,none,0,0,A 6 m dash with a dash charge. The next swing within 1 s counts as full
+22,redline,Redline,vanguard,signature,none,5,none,0,0,0,0,0,0,50,0,0,0,0,0,0,0,0,none,,none,0,0,10 s with the chain flat out: swings 30% harder and Momentum twice as fast. The cooldown starts when it ends
+23,teeth_in,Teeth In,vanguard,wheel,assault,1,cone,4,100,0,0.2,0,0,10,0,6.25,6.25,1.24,1.24,4,0.12,0,all,sword,damage,0,0,A builder: 4 hits to each foe in a wide cone and 25 Momentum
+24,sawtooth_arc,Sawtooth Arc,vanguard,wheel,assault,3,circle,4,0,0,0.3,0,0,10,30,0,0,1.49,1.49,5,0.12,0,all,sword,damage,0,0,A spender: 6 hits to every foe within 4 m
+25,overhead_rip,Overhead Rip,vanguard,wheel,assault,6,rect,7,1.5,0,0.4,0,0,12,35,0,0,3.73,3.73,3,0.15,0,all,sword,damage,0,0,A spender: 9 hits along a 7 m line
+26,plasma_lance,Plasma Lance,vanguard,wheel,assault,8,rect,20,1,0,0.3,0,0,12,30,0,0,2.18,2.18,4,0.1,0,all,cannon,damage,0,0,The cannon's spender: 7 hits to every foe on a 20 m line
+27,bury_the_blade,Bury the Blade,vanguard,wheel,assault,10,rect,4,1,0,0.5,0,0,18,50,0,0,0.0881,0.0881,4,0.12,0,first,sword finisher,damage,0,0,The finisher: spends all Momentum (at least 50) for 0.25 hits each; double on an Exposed foe or one below 30% health
+28,faultline,Faultline,vanguard,wheel,assault,26,rect,12,3,0,0.8,0,0,60,0,6,6,7.47,7.47,5,0.16,0,all,sword,damage,0,0,The big strike: 30 hits along a 12 m by 3 m line after 0.8 s. The knockdown is not built yet
+29,hold_the_line,Hold the Line,vanguard,wheel,support,2,none,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,none,toggle stance,guard,0,0,The tank stance: 15% less damage taken and 10% less dealt while on. Triple threat waits for threat. 3 s between swaps
+30,challenge_flare,Challenge Flare,vanguard,wheel,support,5,rect,25,1.5,0,0.2,0,0,12,0,0,0,0,0,0,0,0,first,cannon taunt,duration,0,0,The taunt: the first foe on a 25 m line attacks the Vanguard for 4 s
+31,brace,Brace,vanguard,wheel,support,7,none,0,0,0,0,0,0,20,0,0,0,0,0,0,0,0,none,,guard,0,0,The guard: 12 s with 40% less damage from every side; each hit taken gives 6 Momentum
+32,snarl,Snarl,vanguard,wheel,support,12,circle,6,0,0,0.2,0,0,10,0,3.3333,3.3333,1.24,1.24,3,0.12,0,all,sword,damage,0,0,3 hits to every foe within 6 m and 10 Momentum. Its 250% threat waits for threat
+33,concussion_round,Concussion Round,vanguard,wheel,utility,4,rect,15,1,0,0.2,0,0,16,0,0,0,2.82,2.82,0,0,0,first,cannon interrupt,cooldown,0,0,The cannon's interrupt: 2 hits to the first foe on a 15 m line. The stun is not built yet
+34,emitter_pulse,Emitter Pulse,mender,weapon,none,1,cone,10,60,0,0,0,0.3,0,0,0.05,0.05,0.4,0.4,0,0,0,all,,none,0,0,"A constant emission: while a trigger is held its emitter holds a cone in front of the Mender that hits every foe in it every 0.3 s, as WildStar's Medic channelled Discharge. Aim both at the same foe and the overlap hits 30% harder. A twentieth of a Cell a hit"
+35,phase_step,Phase Step,mender,mobility,none,1,none,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,none,dash,none,0,0,"The Mender's dash, with a dash charge"
+36,full_charge,Full Charge,mender,signature,none,1,none,0,0,0,0,0,0,50,0,0,0,0,0,0,0,0,none,,none,0,0,All four Cells at once and 10 s of 20% more healing and damage. The cooldown starts when it ends
+37,arc_discharge,Arc Discharge,mender,wheel,assault,1,cone,12,50,0,0.2,0,0,6,0,1,1,2.87,2.87,3,0.3,0,all,,damage,0,0,"Three pulses down a cone, 2.5 shots each, and a Cell back."
+38,static_lance,Static Lance,mender,wheel,assault,3,rect,20,1,0,0.2,0,0,8,1,0,0,10.3,10.3,0,0,0,all,,damage,0,0,A lance of charge through every foe on the line: 9 shots.
+39,field_burst,Field Burst,mender,wheel,assault,6,circle,5,0,15,0.6,0,0,15,2,0,0,14.9,14.9,0,0,0,all,,damage,0,0,A placed burst: 13 shots to every foe inside.
+40,overload_field,Overload Field,mender,wheel,assault,8,circle,6,0,0,0.2,0,0,18,1,0,0,3.44,3.44,4,1,4,all,,damage,0,0,A field round the Mender that pulses 4 times for 3 shots.
+41,collider,Collider,mender,wheel,assault,10,rect,15,1.5,0,0.3,0,0,12,2,0,0,30.3,30.3,0,0,0,first,,damage,0,0,Two emitters driven into one beam: 20 shots to the first foe.
+42,atomize,Atomize,mender,wheel,assault,14,cone,8,70,0,0.2,0,0,10,0,1,1,4.59,4.59,2,0.3,0,all,,damage,0,0,"Two wide bursts of 4 shots, and a Cell back."
+43,nullifier,Nullifier,mender,wheel,assault,18,rect,20,1,0,0.2,0,0,16,1,0,0,3.03,3.03,6,1,6,first,,damage,0,0,A charge on the first foe that pulses 6 times for 2 shots.
+44,annihilation,Annihilation,mender,wheel,assault,26,circle,8,0,20,1,0,0,90,0,0,0,45.9,45.9,0,0,0,all,,damage,0,0,"After a second, 40 shots to every foe in a placed circle."
+45,mending_emission,Mending Emission,mender,wheel,support,2,cone,12,60,0,0,3,0.3,0,0,0.1,0.1,0.64,0.64,0,0,0,all,heal channel,healing,0,0,"Hold it for a constant stream of healing: a cone in front of the Mender heals every ally in it for 0.64 shots every 0.3 s, for up to 3 s, and builds Cells. No cooldown: hold it again at once."
+46,restorative_field,Restorative Field,mender,wheel,support,5,circle,6,0,15,0.3,0,0,20,1,0,0,2,2,5,1,5,all,heal,healing,0,0,A placed field that heals 5 times for 2 shots.
+47,triage_beam,Triage Beam,mender,wheel,support,7,rect,25,1,0,0.2,0,0,8,1,0,0,10,10,0,0,0,first,heal,healing,0,0,A beam that heals the first ally for 10 shots.
+48,surge_heal,Surge Heal,mender,wheel,support,12,cone,10,40,0,0.3,0,0,12,2,0,0,18,18,0,0,0,all,heal,healing,0,0,A narrow cone that heals every ally in it for 18 shots.
+49,rejuvenator,Rejuvenator,mender,wheel,support,28,circle,12,0,0,0.2,0,0,120,0,0,0,6,6,5,1,5,all,heal,healing,0,0,Heals every ally within 12 m 5 times for 6 shots.
+50,full_recovery,Full Recovery,mender,wheel,support,30,circle,14,0,0,0.5,0,0,150,0,0,0,40,40,0,0,0,all,heal,healing,0,0,"After half a second, heals every ally within 14 m for 40 shots."
+51,paralyze_pulse,Paralyze Pulse,mender,wheel,utility,4,rect,15,1,0,0.2,0,0,16,0,0,0,3.03,3.03,0,0,0,first,interrupt,cooldown,0,0,Two shots and an interrupt on the first foe on the line.
+52,repulsor_ring,Repulsor Ring,mender,wheel,utility,13,ring,4,8,0,0.2,0,0,18,1,0,0,3.44,3.44,0,0,0,all,slow,cooldown,0,0,"A ring from 4 to 8 m: 3 shots, and foes in it are slowed."
+53,cell_shunt,Cell Shunt,mender,wheel,utility,20,none,0,0,0,0,0,0,45,0,2,2,0,0,0,0,0,none,,cooldown,0,0,Two Cells at once.
+54,phase_shift,Phase Shift,mender,wheel,utility,22,none,0.4,8,0,0,0,0,30,0,0,0,0,0,0,0,0,none,guard,cooldown,0,0,8 s with 40% less damage from everything.
+55,thread_bolt,Thread Bolt,weaver,weapon,none,1,rect,30,1.2,0,0,0,0.9,0,0,0,0,2.91,2.91,0,0,0,first,,none,0,0,"A bolt from the focus: its 30 m line fills for 0.45 s, following the aim, then hits the first foe on it. Free: Focus is only for abilities"
+56,unravel,Unravel,weaver,mobility,none,1,none,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,none,dash,none,0,0,"The Weaver's dash, with a dash charge"
+57,tapestry,Tapestry,weaver,signature,none,1,none,0,0,0,0,0,0,50,0,0,0,0,0,0,0,0,none,,none,0,0,"10 s in which abilities cost no Focus, every line is amplified and everything deals 20% more. The cooldown starts when it ends"
+58,warp_lance,Warp Lance,weaver,wheel,assault,1,rect,30,2,0,0.6,0,0,6,0.15,0,0,6.37,6.37,0,0,0,all,,damage,0,0,"After 0.6 s, a 30 m lance of warped thread: 7 shots to every foe on it."
+59,twin_weave,Twin Weave,weaver,wheel,assault,3,rect,25,1.5,0,0.5,0,0,10,0.15,0,0,5.46,5.46,0,0,0,all,echo,damage,0,0,"A line of 6 shots to every foe on it, and the same line again 0.5 s after it lands."
+60,phantom_blades,Phantom Blades,weaver,wheel,assault,6,rect,20,4,0,0.8,0,0,12,0.3,0,0,2.73,2.73,4,0.4,2,all,,damage,0,0,"After 0.8 s, phantom blades rake a wide 20 m lane 4 times for 3 shots."
+61,sundering_line,Sundering Line,weaver,wheel,assault,8,rect,35,3,0,1,0,0,14,0.3,0,0,14.6,14.6,0,0,0,all,,damage,0,0,"After a second, 16 shots along a 35 m line 3 m wide."
+62,mind_burst,Mind Burst,weaver,wheel,assault,10,rect,30,2.5,0,1.2,0,0,18,0.3,0,0,20,20,0,0,0,all,,damage,0,0,"After 1.2 s, a burst along a 30 m line: 22 shots to every foe on it."
+63,loom_barrage,Loom Barrage,weaver,wheel,assault,14,circle,8,0,25,0.8,0,0,14,0.3,0,0,10.9,10.9,0,0,0,all,,damage,0,0,A swarm of spectral threads on a placed circle of 8 m: 12 shots to every foe in it.
+64,unravelling_lane,Unravelling Lane,weaver,wheel,assault,18,rect,30,3,0,0.4,0,0,16,0.3,0,0,2.28,2.28,6,1,6,all,,damage,0,0,A 30 m lane that stays and hurts every foe in it 6 times for 2.5 shots.
+65,grand_warp,Grand Warp,weaver,wheel,assault,26,rect,40,6,0,1.5,0,0,90,0,0,0,41,41,0,0,0,all,,damage,0,0,"After 1.5 s, the world bends along a 40 m line 6 m wide: 45 shots to every foe on it."
+66,mending_line,Mending Line,weaver,wheel,support,2,rect,30,2,0,0.5,0,0,6,0.15,0,0,6,6,0,0,0,all,heal,healing,0,0,"After 0.5 s, heals every ally on a 30 m line for 6 shots."
+67,warding_weave,Warding Weave,weaver,wheel,support,5,circle,6,0,20,0.3,0,0,20,0.3,0,0,2,2,5,1,5,all,heal,healing,0,0,A placed weave that heals 5 times for 2 shots.
+68,soothing_lane,Soothing Lane,weaver,wheel,support,7,rect,25,3,0,0.3,0,0,12,0.15,0,0,2,2,5,1,5,all,heal,healing,0,0,A 25 m lane that stays and heals every ally in it 5 times for 2 shots.
+69,life_weave,Life Weave,weaver,wheel,support,12,rect,30,2.5,0,1,0,0,12,0.3,0,0,18,18,0,0,0,all,heal,healing,0,0,"After a second, heals every ally on a 30 m line 2.5 m wide for 18 shots."
+70,mirage_mender,Mirage Mender,weaver,wheel,support,16,circle,5,0,15,0.3,0,0,24,0.3,0,0,2,2,6,1,6,all,heal,healing,0,0,"A placed phantasm of the Weaver that heals everyone within 5 m of it 6 times for 2 shots, the Weaver too."
+71,great_mending,Great Mending,weaver,wheel,support,28,circle,14,0,0,0.5,0,0,120,0,0,0,35,35,0,0,0,all,heal,healing,0,0,"After half a second, heals every ally within 14 m for 35 shots."
+72,snap,Snap,weaver,wheel,utility,4,rect,20,1.5,0,0.2,0,0,16,0,0,0,2.65,2.65,0,0,0,first,interrupt,cooldown,0,0,Two shots and an interrupt on the first foe on a 20 m line.
+73,binding_thread,Binding Thread,weaver,wheel,utility,13,rect,25,2,0,0.3,0,0,14,0,0,0,1.82,1.82,0,0,0,all,slow,cooldown,0,0,"Two shots, and every foe on a 25 m line is slowed."
+74,quickweave,Quickweave,weaver,wheel,utility,20,none,0,0,0,0,0,0,300,0,0,0,0,0,0,0,0,none,haste,cooldown,0,0,"30% haste for 40 s, then Burned Out for 10 minutes. Reaches only the Weaver until parties are synced."
+75,veil,Veil,weaver,wheel,utility,22,none,0.4,8,0,0,0,0,30,0,0,0,0,0,0,0,0,none,guard,cooldown,0,0,8 s with 40% less damage from everything.
+76,amplify,Amplify,weaver,wheel,utility,24,none,0,0,0,0,0,0,30,0.15,0,0,0,0,0,0,0,none,amplify,cooldown,0,0,The next three lines within 15 s reach 50% further and are twice as wide.
+77,claw_strike,Claw Strike,shade,weapon,none,1,rect,3,1.5,0,0,0,0.7,0,0,0.2,0.2,0.8,0.8,0,0,0,first,,none,0,0,"Alternating strikes, one claw a trigger, every 0.7 s: half as fast as first built, by the owner. From behind a foe every Shade hit deals 20% more. A fifth of an Edge a hit"
+78,shadowstep,Shadowstep,shade,mobility,none,1,none,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,none,dash,none,0,0,"The Shade's dash, with a dash charge"
+79,night_hunt,Night Hunt,shade,signature,none,1,none,0,0,0,0,0,0,50,0,0,0,0,0,0,0,0,none,,none,0,0,10 s of Edge built twice as fast and 20% more damage. The cooldown starts when it ends
+80,shred,Shred,shade,wheel,assault,1,cone,4,100,0,0.1,0,0,6,0,1,1,3.98,3.98,3,0.25,0,all,,damage,0,0,"Three quick rakes, 2 shots each to every foe in front, and an Edge."
+81,impale,Impale,shade,wheel,assault,3,rect,4,1,0,0.1,0,0,8,0,1,1,5.3,5.3,0,0,0,first,,damage,0,0,One deep strike: 8 shots to the first foe and an Edge.
+82,eviscerate,Eviscerate,shade,wheel,assault,6,rect,4,1,0,0.1,0,0,6,1,0,0,2.65,2.65,0,0,0,first,finisher,damage,0,0,Spends every Edge: 4 shots an Edge to the first foe.
+83,whirling_claws,Whirling Claws,shade,wheel,assault,8,circle,4,0,0,0.2,0,0,10,2,0,0,19.9,19.9,0,0,0,all,,damage,0,0,A spin: 10 shots to every foe within 4 m.
+84,rupture,Rupture,shade,wheel,assault,10,rect,4,1,0,0.1,0,0,14,1,0,0,0.796,0.796,5,1,5,first,finisher,damage,0,0,Spends every Edge on a wound: 5 pulses of 1.2 shots an Edge.
+85,neutralize,Neutralize,shade,wheel,assault,14,cone,5,120,0,0.2,0,0,12,0,1,1,11.9,11.9,0,0,0,all,,damage,0,0,"A wide swipe: 6 shots to every foe in front, and an Edge."
+86,ruin,Ruin,shade,wheel,assault,18,rect,5,1,0,0.2,0,0,15,3,0,0,13.3,13.3,0,0,0,first,,damage,0,0,A heavy strike: 20 shots to the first foe.
+87,phantom_cut,Phantom Cut,shade,wheel,assault,26,rect,10,2,0,0.5,0,0,60,0,0,0,79.5,79.5,0,0,0,all,,damage,0,0,"After half a second, 40 shots along a line of 10 m."
+88,feral_stance,Feral Stance,shade,wheel,support,2,none,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,none,toggle stance,guard,0,0,"The dodge stance: a 20% chance to dodge a hit outright, 10% more after each hit taken until one is dodged, and 10% less dealt while on. Triple threat."
+89,provoking_strike,Provoking Strike,shade,wheel,support,5,rect,15,1,0,0.1,0,0,12,0,0,0,0,0,0,0,0,first,taunt,duration,0,0,The first foe on the line attacks the Shade for 4 s.
+90,nano_skin,Nano Skin,shade,wheel,support,7,none,0.4,12,0,0,0,0,20,0,0,0,0,0,0,0,0,none,guard,guard,0,0,12 s with 40% less damage from everything.
+91,menacing_swipe,Menacing Swipe,shade,wheel,support,12,circle,6,0,0,0.2,0,0,10,0,1,1,5.97,5.97,0,0,0,all,,damage,0,0,"3 shots to every foe within 6 m, and an Edge. Its extra threat waits for threat."
+92,evasion,Evasion,shade,wheel,support,16,none,0.6,6,0,0,0,0,30,0,0,0,0,0,0,0,0,none,guard,guard,0,0,"6 s with a 60% chance to dodge every hit, timed to a big one."
+93,stagger,Stagger,shade,wheel,utility,4,cone,4,90,0,0.1,0,0,16,0,0,0,3.98,3.98,0,0,0,all,interrupt,cooldown,0,0,Two shots and an interrupt on every foe in front.
+94,hamstring,Hamstring,shade,wheel,utility,13,rect,6,1.5,0,0.1,0,0,14,0,0,0,1.33,1.33,0,0,0,first,slow,cooldown,0,0,"Two shots, and the first foe is slowed."
+95,hunting_frenzy,Hunting Frenzy,shade,wheel,utility,20,none,0,0,0,0,0,0,300,0,0,0,0,0,0,0,0,none,haste,cooldown,0,0,"30% haste for 40 s, then Burned Out for 10 minutes. Reaches only the Shade until parties are synced."
+96,smoke_veil,Smoke Veil,shade,wheel,utility,22,none,0,0,0,0,0,0,40,0,0,0,0,0,0,0,0,none,stealth,cooldown,0,0,Vanish even in combat: stealth until the next attack.
+97,adrenaline,Adrenaline,shade,wheel,utility,24,none,0,0,0,0,0,0,45,0,3,3,0,0,0,0,0,none,,cooldown,0,0,Three Edge at once.
+98,rifle_shot,Rifle Shot,tinkerer,weapon,none,1,rect,30,0.6,0,0,0,0.5,0,0,3,3,1.2,1.2,0,0,0,first,,none,0,0,"The rifle, on the main trigger. Without the off hand on it, shots stray up to 5 degrees and the reticle widens. 3 Heat a hit"
+99,rocket_hop,Rocket Hop,tinkerer,mobility,none,1,none,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,none,dash,none,0,0,"The Tinkerer's dash, with a dash charge"
+100,exo_surge,Exo Surge,tinkerer,signature,none,1,none,0,0,0,0,0,0,50,0,0,0,0,0,0,0,0,none,,none,0,0,10 s with Heat held in the middle band and 20% more damage. The cooldown starts when it ends
+101,pulse_shot,Pulse Shot,tinkerer,wheel,assault,1,rect,30,1,0,0.2,0,0,6,0,15,15,5.27,5.27,0,0,0,first,,damage,0,0,"A charged round: 6 shots to the first foe, and 15 Heat."
+102,bolt_caster,Bolt Caster,tinkerer,wheel,assault,3,rect,25,1,0,0.2,0,0,8,25,0,0,10.1,10.1,0,0,0,all,,damage,0,0,Vents 25 Heat as a bolt through every foe on the line: 12 shots.
+103,artillery_bot,Artillery Bot,tinkerer,wheel,assault,6,circle,5,0,25,0.3,0,0,20,0,10,10,2.53,2.53,8,1.5,12,all,summon,damage,0,0,"Summons an artillery bot for 12 s. It flies with you and shells a 5 m circle on the mark, or on the nearest foe within 25 m, 8 times for 3 shots. 10 Heat."
+104,shock_pulse,Shock Pulse,tinkerer,wheel,assault,8,cone,10,70,0,0.2,0,0,10,20,0,0,8.45,8.45,0,0,0,all,,damage,0,0,Vents 20 Heat in a cone: 10 shots to every foe in it.
+105,electrocute,Electrocute,tinkerer,wheel,assault,10,rect,20,1,0,0.2,0,0,14,30,0,0,3.51,3.51,4,0.5,2,first,,damage,0,0,Vents 30 Heat into the first foe: 4 shocks of 4 shots.
+106,mortar_strike,Mortar Strike,tinkerer,wheel,assault,14,circle,6,0,25,1,0,0,12,0,20,20,11.8,11.8,0,0,0,all,,damage,0,0,"A shell on a placed circle after a second: 14 shots, and 20 Heat."
+107,flak_bot,Flak Bot,tinkerer,wheel,assault,18,circle,4,0,15,0.3,0,0,18,15,0,0,2.11,2.11,10,1,10,all,summon,damage,0,0,"Summons a flak bot for 10 s that hits a 4 m circle on the mark, or on the nearest foe within 15 m, 10 times for 2.5 shots. Vents 15 Heat."
+108,obliterator,Obliterator,tinkerer,wheel,assault,26,rect,30,2,0,1,0,0,90,0,0,0,33.8,33.8,0,0,0,all,,damage,0,0,"After a second, 40 shots along a 30 m line."
+109,bulwark_mode,Bulwark Mode,tinkerer,wheel,support,2,none,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,none,toggle stance,guard,0,0,The tank stance: 15% less damage taken and 10% less dealt while on. Triple threat waits for threat.
+110,code_red,Code Red,tinkerer,wheel,support,5,rect,25,1.5,0,0.1,0,0,12,0,0,0,0,0,0,0,0,first,taunt,duration,0,0,The first foe on the line attacks the Tinkerer for 4 s.
+111,plating,Plating,tinkerer,wheel,support,7,none,0.4,12,0,0,0,0,20,0,0,0,0,0,0,0,0,none,guard,guard,0,0,12 s with 40% less damage from everything.
+112,bruiser_bot,Bruiser Bot,tinkerer,wheel,support,12,circle,5,0,12,0.3,0,0,20,0,10,10,1.69,1.69,8,1,8,all,summon,damage,0,0,"Summons a bruiser bot for 8 s that brawls with the mark, or the nearest foe within 12 m: 2 shots to every foe within 5 m of it, 8 times. 10 Heat. Its threat waits for threat."
+113,repair_bot,Repair Bot,tinkerer,wheel,support,16,circle,6,0,0,0.3,0,0,30,0,0,0,2.5,2.5,8,1,8,all,heal summon,healing,0,0,"Summons a repair bot for 8 s that follows you and heals everyone within 6 m of you 8 times for 2.5 shots, you too."
+114,zap,Zap,tinkerer,wheel,utility,4,rect,20,1,0,0.2,0,0,16,0,0,0,1.76,1.76,0,0,0,first,interrupt,cooldown,0,0,Two shots and an interrupt on the first foe on the line.
+115,tether_mine,Tether Mine,tinkerer,wheel,utility,13,circle,5,0,15,0.3,0,0,18,0,0,0,1.69,1.69,3,1,3,all,slow,cooldown,0,0,A placed mine that hits a 5 m circle 3 times for 2 shots and slows.
+116,overclock_pulse,Overclock Pulse,tinkerer,wheel,utility,20,none,0,0,0,0,0,0,300,0,0,0,0,0,0,0,0,none,haste,cooldown,0,0,"30% haste for 40 s, then Burned Out for 10 minutes. Reaches only the Tinkerer until parties are synced."
+117,personal_defense_unit,Personal Defense Unit,tinkerer,wheel,utility,22,none,0.4,8,0,0,0,0,40,0,0,0,0,0,0,0,0,none,guard,cooldown,0,0,8 s with 40% less damage from everything.
+118,coolant_flush,Coolant Flush,tinkerer,wheel,utility,24,none,0,0,0,0,0,0,45,40,0,0,0,0,0,0,0,none,,cooldown,0,0,Vents 40 Heat at once.
+119,marking_dart,Marking Dart,tinkerer,weapon,none,1,rect,25,0.4,0,0,0,0.8,0,0,0,0,0.3,0.3,0,0,0,first,,none,0,0,The off hand: a dart that marks the first foe for 15 s. Bots and placed commands go to the mark and follow it
+120,rending_flurry,Rending Flurry,shade,none,none,1,cone,4,100,0,0,0,0,0,0,1,1,2.4,2.4,0,0,0,all,,none,0,0,"Desktop: the fifth hit of the claw combo. A flurry in a 100-degree cone of 4 m: 2.4 shots to every foe in it, and a whole Edge"
+121,backstep,Backstep,gunslinger,wheel,utility,19,cone,8,60,8,0,0,0,10,0,0,0,5.34,5.34,0,0,0,all,move back,cooldown,0,0,An 8 m blink backwards that leaves a Scatter Shot where you stood: 2.5 shots to every foe in a 60-degree cone of 8 m.
+122,slipgate,Slipgate,gunslinger,wheel,utility,12,none,0,0,15,0,0,0,14,0,0,0,0,0,0,0,0,none,move,cooldown,0,0,"Opens a gate and steps through it: 15 m the way you aim, in an instant."
+123,skyfall_leap,Skyfall Leap,vanguard,wheel,utility,9,circle,5,0,20,0,0,0,15,0,10,10,1.49,1.49,0,0,0,all,move,cooldown,0,0,Leaps 20 m the way you aim and lands in a 5 m circle: 3 hits to every foe in it. 10 Momentum.
+124,bull_rush,Bull Rush,vanguard,wheel,utility,15,rect,12,3,12,0,0,0,12,0,5,5,0.996,0.996,0,0,0,all,move,cooldown,0,0,Charges 12 m the way you aim: 2 hits to every foe in the path. 5 Momentum.
+125,urgent_surge,Urgent Surge,mender,wheel,utility,9,rect,12,3,12,0,0,0,14,0,0,0,3,3,0,0,0,all,move heal,cooldown,0,0,Surges 12 m the way you aim and heals every ally in the path for 3 shots.
+126,restraint_grid,Restraint Grid,mender,wheel,utility,15,circle,6,0,10,0,0,0,16,0,0,0,0.574,0.574,4,1,4,all,move back slow,cooldown,0,0,Springs 10 m backwards and leaves a 6 m grid where you stood: foes in it are slowed and take 0.5 shots 4 times.
+127,fade_step,Fade Step,weaver,wheel,utility,9,none,0.25,8,12,0,0,0,20,0.15,0,0,0,0,0,0,0,none,move back guard,cooldown,0,0,Leaps 12 m backwards and fades: for 8 s you take 25% less damage.
+128,lunge,Lunge,shade,wheel,utility,9,circle,5,0,15,0,0,0,12,0,0,0,2.98,2.98,0,0,0,all,move seek slow,cooldown,0,0,"Leaps onto the nearest foe within 15 m: 1.5 shots to every foe within 5 m of where you land, and they are slowed."
+129,vanishing_flip,Vanishing Flip,shade,wheel,utility,15,none,0,0,6,0,0,0,20,0,0,0,0,0,0,0,0,none,move back stealth,cooldown,0,0,"Flips 6 m backwards into stealth, until your next attack."
+130,recoil_jets,Recoil Jets,tinkerer,wheel,utility,9,none,0,0,8,0,0,0,8,0,0,0,0,0,0,0,0,none,move back,cooldown,0,0,Fires the jets and throws you 8 m backwards. Builds no Heat.
+131,barrier_field,Barrier Field,mender,wheel,support,16,circle,6,0,15,0.3,0,0,30,2,0,0,0,0,0,0,0,none,barrier,shield,0.1,12,A placed field that shields allies inside for 10% of their health for 12 s.
+132,stasis_shell,Stasis Shell,mender,wheel,utility,26,none,0.5,8,0,0,0,0,120,0,0,0,0,0,0,0,0,none,guard,guard,0,0,"The big defensive: the actuators lock into a shell, and for 8 s the Mender takes 50% less damage from everything."
+133,protection_probes,Protection Probes,mender,wheel,utility,24,circle,10,0,0,0.2,0,0,60,1,0,0,0,0,0,0,0,none,barrier,cooldown,0.08,12,Probes that shield every ally within 10 m for 8% of their health for 12 s.
+134,woven_shield,Woven Shield,weaver,wheel,support,30,circle,14,0,0,0.2,0,0,150,0,0,0,0,0,0,0,0,none,barrier,shield,0.2,16,Shields every ally within 14 m for 20% of their health for 16 s.
+135,phantom_refuge,Phantom Refuge,weaver,wheel,utility,26,none,0.5,8,0,0,0,0,120,0,0,0,0,0,0,0,0,none,guard,guard,0,0,"The big defensive: phantasms crowd round the Weaver and take the blows, and for 8 s it takes 50% less damage from everything."
+136,decoy_field,Decoy Field,shade,wheel,support,28,circle,6,0,0,0.2,0,0,90,0,0,0,0,0,0,0,20,none,cover,guard,0.2,20,A field of decoys: allies inside take 20% less damage for 20 s.
+137,last_breath,Last Breath,shade,wheel,support,30,none,0.4,16,0,0,0,0,120,0,0,0,0,0,0,0,0,none,guard laststand,guard,0,0,"16 s with 40% less damage, and health cannot fall below 1."
+138,shield_wall_bot,Shield Wall Bot,tinkerer,wheel,support,28,circle,6,0,10,0.3,0,0,90,0,0,0,0,0,0,0,20,none,cover,guard,0.2,20,Summons a bot whose field cuts allies' damage taken by 20% for 20 s.
+139,hardlight_bastion,Hardlight Bastion,tinkerer,wheel,support,30,none,0.4,16,0,0,0,0,120,0,0,0,0,0,0,0,0,none,guard laststand,guard,0,0,"16 s with 40% less damage, and health cannot fall below 1."
+140,ricochet_round,Ricochet Round,gunslinger,wheel,assault,13,rect,30,2,0,0.3,0,0,15,15,0,0,4.27,4.27,0,0,0,first,ricochet,damage,2.14,0,"6 shots to the first enemy on the line, then 3 shots to two more enemies within 8 m of it"
+141,burning_round,Burning Round,gunslinger,wheel,assault,16,rect,30,2,0,0.3,0,0,18,20,0,0,1.42,1.42,0,0,0,first,dot,damage,8.55,8,"2 shots to the first enemy on the line, then 12 more over 8 seconds"
+142,slow_drip,Slow Drip,gunslinger,wheel,support,18,rect,30,2,0,0.3,0,0,18,10,0,0,0,0,0,0,0,all,heal hot,healing,12,10,Each ally on the line regains 12 shots over 10 seconds
+143,kevlar_mist,Kevlar Mist,gunslinger,wheel,support,24,circle,7,0,20,0.3,0,0,45,25,0,0,0,0,0,0,12,none,cover,shield,0.2,12,A circle placed up to 20 m away. Allies inside take 20% less damage for 12 seconds
+144,smoke_shell,Smoke Shell,gunslinger,wheel,utility,9,circle,6,0,0,0,0,0,40,0,0,0,0,0,0,0,12,none,cover own,cooldown,0.3,12,Smoke at your feet for 12 seconds. You take 30% less damage while you stand in it
+145,bounty_mark,Bounty Mark,gunslinger,wheel,utility,20,rect,30,2,0,0.3,0,0,45,0,0,0,0,0,0,0,0,first,mark,cooldown,0.1,10,Marks the first enemy on the line. The party deals 10% more damage to it for 10 seconds
+146,hot_reload,Hot Reload,gunslinger,wheel,utility,26,none,0,0,0,0,0,0,60,0,40,40,0,0,0,0,0,none,,cooldown,0,0,Gives 40 Charge at once
+147,spellward,Spellward,gunslinger,wheel,utility,22,none,0.5,8,0,0,0,0,120,0,0,0,0,0,0,0,0,none,guard,guard,0,0,"The big defensive: a ward of spent shells, and for 8 s the Gunslinger takes 50% less damage from everything"
+148,revving_slash,Revving Slash,vanguard,wheel,assault,14,rect,6,1.5,0,0.2,0,0,12,0,4.17,4.17,1.88,1.88,6,0.2,0,first,sword,damage,0,0,"Revs the chain into the first foe on a 6 m line: 6 hits over 1.2 s, 20 shots in all, and 25 Momentum"
+149,serrate,Serrate,vanguard,wheel,assault,18,cone,4,100,0,0.2,0,0,16,20,0,0,1.41,1.41,2,0.15,0,first,sword dot,damage,16.9,8,"Two quick hits to the first foe, then Rend: 12 hits over 8 seconds"
+150,grit,Grit,vanguard,wheel,support,16,none,0,0,0,0,0,0,15,30,0,0,0,0,0,0,0,none,barrier,shield,0.15,16,A barrier that absorbs 15% of health for 16 seconds
+151,steel_curtain,Steel Curtain,vanguard,wheel,support,28,circle,6,0,0,0.2,0,0,90,0,0,0,0,0,0,0,20,none,cover,guard,0.2,20,A field at the feet for 20 seconds. Allies inside take 20% less damage
+152,unbroken,Unbroken,vanguard,wheel,support,30,none,0.4,16,0,0,0,0,120,0,0,0,0,0,0,0,0,none,guard laststand,guard,0,0,"The big defensive: 16 seconds with 40% less damage, and health cannot fall below 1"
+153,tether_shot,Tether Shot,vanguard,wheel,utility,13,rect,15,1,0,0.2,0,0,14,0,0,0,1.41,1.41,0,0,0,first,cannon slow,cooldown,0,0,"From the arm cannon. 1 hit, and slows by 40% for 4 seconds (the slow waits for slows)"
+154,prime_the_engine,Prime the Engine,vanguard,wheel,utility,20,none,0,0,0,0,0,0,45,0,40,40,0,0,0,0,0,none,,cooldown,0,0,40 Momentum at once
+155,break_free,Break Free,vanguard,wheel,utility,22,none,0.2,6,0,0,0,0,30,0,0,0,0,0,0,0,0,none,guard,cooldown,0,0,"Shrugs off control: 6 seconds with 20% less damage, and immune to slows and roots once enemies have them"
+156,marking_flare,Marking Flare,vanguard,wheel,utility,24,rect,25,1.5,0,0.2,0,0,45,0,0,0,0,0,0,0,0,first,cannon mark,cooldown,0.08,12,From the arm cannon. The foe hit takes 8% more damage from the whole party for 12 seconds

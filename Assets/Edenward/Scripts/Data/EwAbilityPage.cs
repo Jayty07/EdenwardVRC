@@ -6,7 +6,7 @@
 
 public static class EwAbilityPage
 {
-    public const int COUNT = 130;
+    public const int COUNT = 133;
 
     /// <summary>The ability's key, as in its icon's file name.</summary>
     public static string[] Key()
@@ -33,6 +33,7 @@ public static class EwAbilityPage
             "perimeter",
             "bounty_mark",
             "hot_reload",
+            "spellward",
             "backstep",
             "slipgate",
             "teeth_in",
@@ -76,6 +77,7 @@ public static class EwAbilityPage
             "repulsor_ring",
             "cell_shunt",
             "phase_shift",
+            "stasis_shell",
             "protection_probes",
             "urgent_surge",
             "restraint_grid",
@@ -98,6 +100,7 @@ public static class EwAbilityPage
             "binding_thread",
             "quickweave",
             "veil",
+            "phantom_refuge",
             "amplify",
             "fade_step",
             "shred",
@@ -171,6 +174,7 @@ public static class EwAbilityPage
             "PERIMETER",
             "BOUNTY MARK",
             "HOT RELOAD",
+            "SPELLWARD",
             "BACKSTEP",
             "SLIPGATE",
             "TEETH IN",
@@ -214,6 +218,7 @@ public static class EwAbilityPage
             "REPULSOR RING",
             "CELL SHUNT",
             "PHASE SHIFT",
+            "STASIS SHELL",
             "PROTECTION PROBES",
             "URGENT SURGE",
             "RESTRAINT GRID",
@@ -236,6 +241,7 @@ public static class EwAbilityPage
             "BINDING THREAD",
             "QUICKWEAVE",
             "VEIL",
+            "PHANTOM REFUGE",
             "AMPLIFY",
             "FADE STEP",
             "SHRED",
@@ -289,7 +295,7 @@ public static class EwAbilityPage
     {
         return new int[]
         {
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5
         };
     }
 
@@ -298,7 +304,7 @@ public static class EwAbilityPage
     {
         return new int[]
         {
-            0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2
+            0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2
         };
     }
 
@@ -307,7 +313,7 @@ public static class EwAbilityPage
     {
         return new int[]
         {
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 2, 1, 1, 1, 1, 0, 2, 0, 1, 0, 0, 0, 2, 2, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 1, 1, 1, 2, 1, 0, 2, 0, 2, 2, 2, 0, 1, 2, 0, 0, 0, 0
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 2, 1, 1, 1, 1, 0, 2, 0, 1, 0, 0, 0, 2, 2, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 1, 1, 1, 2, 1, 0, 2, 0, 2, 2, 2, 0, 1, 2, 0, 0, 0, 0
         };
     }
 
@@ -336,6 +342,7 @@ public static class EwAbilityPage
             "CONTROL",
             "CONTROL",
             "CHARGE",
+            "PROTECTION",
             "MOVEMENT",
             "MOVEMENT",
             "DAMAGE",
@@ -380,6 +387,7 @@ public static class EwAbilityPage
             "CHARGE",
             "PROTECTION",
             "PROTECTION",
+            "PROTECTION",
             "MOVEMENT",
             "MOVEMENT",
             "DAMAGE",
@@ -400,6 +408,7 @@ public static class EwAbilityPage
             "CONTROL",
             "CONTROL",
             "CONTROL",
+            "PROTECTION",
             "PROTECTION",
             "CONTROL",
             "MOVEMENT",
@@ -474,6 +483,7 @@ public static class EwAbilityPage
             "SLOW",
             "PARTY MARK",
             "RESOURCE",
+            "BIG DEFENSIVE",
             "MOVEMENT",
             "MOVEMENT",
             "BUILDER",
@@ -517,6 +527,7 @@ public static class EwAbilityPage
             "SLOW",
             "RESOURCE",
             "SELF-DEFENCE",
+            "BIG DEFENSIVE",
             "PARTY SHIELD",
             "MOVEMENT",
             "MOVEMENT",
@@ -539,6 +550,7 @@ public static class EwAbilityPage
             "SLOW",
             "PARTY HASTE",
             "SELF-DEFENCE",
+            "BIG DEFENSIVE",
             "LINE SUPPORT",
             "MOVEMENT",
             "BUILDER",
@@ -592,7 +604,7 @@ public static class EwAbilityPage
     {
         return new int[]
         {
-            1, 2, 6, 7, 13, 16, 22, 28, 3, 8, 11, 14, 18, 24, 30, 4, 9, 10, 20, 26, 19, 12, 1, 3, 6, 8, 10, 14, 18, 26, 2, 5, 7, 12, 16, 28, 30, 4, 13, 20, 22, 24, 9, 15, 1, 3, 6, 8, 10, 14, 18, 26, 2, 5, 7, 12, 16, 28, 30, 4, 13, 20, 22, 24, 9, 15, 1, 3, 6, 8, 10, 14, 18, 26, 2, 5, 7, 12, 16, 28, 30, 4, 13, 20, 22, 24, 9, 1, 3, 6, 8, 10, 14, 18, 26, 2, 5, 7, 12, 16, 28, 30, 4, 13, 20, 22, 24, 9, 15, 1, 3, 6, 8, 10, 14, 18, 26, 2, 5, 7, 12, 16, 28, 30, 4, 13, 20, 22, 24, 9
+            1, 2, 6, 7, 13, 16, 22, 28, 3, 8, 11, 14, 18, 24, 30, 4, 9, 10, 20, 26, 22, 19, 12, 1, 3, 6, 8, 10, 14, 18, 26, 2, 5, 7, 12, 16, 28, 30, 4, 13, 20, 22, 24, 9, 15, 1, 3, 6, 8, 10, 14, 18, 26, 2, 5, 7, 12, 16, 28, 30, 4, 13, 20, 22, 26, 24, 9, 15, 1, 3, 6, 8, 10, 14, 18, 26, 2, 5, 7, 12, 16, 28, 30, 4, 13, 20, 22, 26, 24, 9, 1, 3, 6, 8, 10, 14, 18, 26, 2, 5, 7, 12, 16, 28, 30, 4, 13, 20, 22, 24, 9, 15, 1, 3, 6, 8, 10, 14, 18, 26, 2, 5, 7, 12, 16, 28, 30, 4, 13, 20, 22, 24, 9
         };
     }
 
@@ -621,27 +633,28 @@ public static class EwAbilityPage
             "A ring around you for 8 seconds. Enemies inside it are slowed by 40%.",
             "Marks the first enemy on the line. The party deals 10% more damage to it for 10 seconds.",
             "Gives 40 Charge at once.",
+            "The big defensive: a ward of spent shells, and for 8 s you take 50% less damage from everything.",
             "An 8 m blink backwards that leaves a Scatter Shot where you stood: 2.5 shots to every foe in a 60-degree cone of 8 m.",
             "Opens a gate and steps through it: 15 m the way you aim, in an instant.",
-            "A wide rip of the chain. 4 hits to each foe in the cone.",
-            "The blade spun all the way round. 6 hits to each foe near the Vanguard.",
-            "Brought down from overhead. 9 hits along the line.",
-            "From the arm cannon. 7 hits to every foe on the line.",
-            "Spends all Momentum: 0.25 hits for each point, double on an Exposed foe or one below 30% health.",
-            "Hold for up to 2 seconds, then let go. 2 to 8 hits to the first foe on the line.",
-            "2 hits, then Rend: 12 hits over 8 seconds.",
-            "The blade driven into the ground. After 0.8 s, 30 hits along a wide line, and foes are knocked down for 1 s.",
-            "The tank stance. While on: triple threat, 15% less damage taken, 10% less dealt.",
+            "A wide rip of the chain: it bites 4 times in half a second, 4 hits in all to each foe in the cone.",
+            "The blade spun all the way round, biting 5 times: 6 hits in all to each foe near the Vanguard.",
+            "Brought down from overhead and dragged through: 3 bites, 9 hits in all along the line.",
+            "From the arm cannon: a beam that burns for 0.4 s, 7 hits in all to every foe on the line.",
+            "Spends all Momentum: the blade buried and revved, 4 bites, 0.25 hits in all for each point, double on an Exposed foe or one below 30% health.",
+            "Revs the chain into the first foe on a 6 m line: 6 bites over 1.2 s, 8 hits in all, and 25 Momentum.",
+            "Two quick bites to the first foe, then Rend: 12 hits over 8 seconds.",
+            "The blade driven into the ground. After 0.8 s it tears along a wide line in 5 bites: 30 hits in all.",
+            "The tank stance, on and off at will. While on: triple threat, 15% less damage taken, 10% less dealt.",
             "From the arm cannon. The first foe hit attacks the Vanguard for 4 seconds.",
             "12 seconds with 40% less damage from every side. Each hit taken gives 6 Momentum.",
-            "3 hits and 250% threat on each foe near the Vanguard.",
+            "3 bites, 3 hits in all, and 250% threat on each foe near the Vanguard.",
             "A barrier that absorbs 15% of health for 16 seconds.",
             "A field at the feet for 20 seconds. Allies inside take 20% less damage.",
             "16 seconds with 40% less damage, and health cannot fall below 1.",
             "From the arm cannon. 2 hits and an interrupt; a foe with no armor pips left is also stunned for 2 seconds.",
-            "From the arm cannon. 1 hit, and slows by 40% for 4 seconds.",
+            "From the arm cannon. 1 hit, and slows by 40% for 4 seconds once enemies can be slowed.",
             "40 Momentum at once.",
-            "Removes slows and roots, and gives immunity to them for 6 seconds.",
+            "Shrugs off control: 6 seconds with 20% less damage, and immune to slows and roots once enemies have them.",
             "From the arm cannon. The foe hit takes 8% more damage from the whole party for 12 seconds.",
             "Leaps 20 m the way you aim and lands in a 5 m circle: 3 hits to every foe in it. 10 Momentum.",
             "Charges 12 m the way you aim: 2 hits to every foe in the path. 5 Momentum.",
@@ -653,18 +666,19 @@ public static class EwAbilityPage
             "Two wide bursts of 4 shots, and a Cell back.",
             "A charge on the first foe that pulses 6 times for 2 shots.",
             "After a second, 40 shots to every foe in a placed circle.",
-            "Hold it for a constant stream of healing: a cone in front of the Mender heals every ally in it for 0.8 shots every 0.3 s, for up to 3 s, and builds Cells. The cooldown starts when the stream stops.",
+            "Hold it for a constant stream of healing: a cone in front of the Mender heals every ally in it for 0.64 shots every 0.3 s, for up to 3 s, and builds Cells. No cooldown: hold it again at once.",
             "A placed field that heals 5 times for 2 shots.",
             "A beam that heals the first ally for 10 shots.",
             "A narrow cone that heals every ally in it for 18 shots.",
-            "A placed field that shields allies inside for 10% of their health.",
+            "A placed field that shields allies inside for 10% of their health for 12 s.",
             "Heals every ally within 12 m 5 times for 6 shots.",
             "After half a second, heals every ally within 14 m for 40 shots.",
             "Two shots and an interrupt on the first foe on the line.",
             "A ring from 4 to 8 m: 3 shots, and foes in it are slowed.",
             "Two Cells at once.",
             "8 s with 40% less damage from everything.",
-            "Probes that shield every ally within 10 m for 8% of their health.",
+            "The big defensive: the actuators lock into a shell, and for 8 s the Mender takes 50% less damage from everything.",
+            "Probes that shield every ally within 10 m for 8% of their health for 12 s.",
             "Surges 12 m the way you aim and heals every ally in the path for 3 shots.",
             "Springs 10 m backwards and leaves a 6 m grid where you stood: foes in it are slowed and take 0.5 shots 4 times.",
             "After 0.6 s, a 30 m lance of warped thread: 7 shots to every foe on it.",
@@ -686,6 +700,7 @@ public static class EwAbilityPage
             "Two shots, and every foe on a 25 m line is slowed.",
             "30% haste for 40 s, then Burned Out for 10 minutes. Reaches only the Weaver until parties are synced.",
             "8 s with 40% less damage from everything.",
+            "The big defensive: phantasms crowd round the Weaver and take the blows, and for 8 s it takes 50% less damage from everything.",
             "The next three lines within 15 s reach 50% further and are twice as wide.",
             "Leaps 12 m backwards and fades: for 8 s you take 25% less damage.",
             "Three quick rakes, 2 shots each to every foe in front, and an Edge.",
@@ -759,6 +774,7 @@ public static class EwAbilityPage
             "25 S",
             "45 S",
             "60 S",
+            "120 S",
             "10 S",
             "14 S",
             "10 S",
@@ -769,7 +785,7 @@ public static class EwAbilityPage
             "12 S",
             "16 S",
             "60 S",
-            "3 S",
+            "NONE",
             "12 S",
             "20 S",
             "10 S",
@@ -791,7 +807,7 @@ public static class EwAbilityPage
             "10 S",
             "16 S",
             "90 S",
-            "6 S",
+            "NONE",
             "20 S",
             "8 S",
             "12 S",
@@ -802,6 +818,7 @@ public static class EwAbilityPage
             "18 S",
             "45 S",
             "30 S",
+            "120 S",
             "60 S",
             "14 S",
             "16 S",
@@ -824,6 +841,7 @@ public static class EwAbilityPage
             "14 S",
             "300 S",
             "30 S",
+            "120 S",
             "30 S",
             "20 S",
             "6 S",
@@ -834,7 +852,7 @@ public static class EwAbilityPage
             "12 S",
             "15 S",
             "60 S",
-            "3 S",
+            "NONE",
             "12 S",
             "20 S",
             "10 S",
@@ -856,7 +874,7 @@ public static class EwAbilityPage
             "12 S",
             "18 S",
             "90 S",
-            "3 S",
+            "NONE",
             "12 S",
             "20 S",
             "20 S",
@@ -899,12 +917,13 @@ public static class EwAbilityPage
             "+40",
             "NONE",
             "NONE",
+            "NONE",
             "+25",
             "COSTS 30",
             "COSTS 35",
             "COSTS 30",
             "ALL, AT LEAST 50",
-            "+15 TO +30",
+            "+25",
             "COSTS 20",
             "+30",
             "NONE",
@@ -940,6 +959,7 @@ public static class EwAbilityPage
             "COSTS 1",
             "+2",
             "NONE",
+            "NONE",
             "COSTS 1",
             "NONE",
             "NONE",
@@ -956,6 +976,7 @@ public static class EwAbilityPage
             "COSTS 0.15",
             "COSTS 0.3",
             "COSTS 0.3",
+            "NONE",
             "NONE",
             "NONE",
             "NONE",
@@ -1035,6 +1056,7 @@ public static class EwAbilityPage
             "RING, 5 TO 10 M",
             "LINE, 30 M",
             "NONE",
+            "NONE",
             "CONE, 8 M",
             "NONE",
             "CONE, 4 M",
@@ -1078,6 +1100,7 @@ public static class EwAbilityPage
             "RING, 4 TO 8 M",
             "NONE",
             "NONE",
+            "NONE",
             "CIRCLE, 10 M",
             "LINE, 12 M",
             "CIRCLE, 6 M",
@@ -1098,6 +1121,7 @@ public static class EwAbilityPage
             "CIRCLE, 14 M",
             "LINE, 20 M",
             "LINE, 25 M",
+            "NONE",
             "NONE",
             "NONE",
             "NONE",
@@ -1173,6 +1197,7 @@ public static class EwAbilityPage
             "Also deals 0.5 shots a second to enemies in the band",
             "",
             "",
+            "Lasts 10 s",
             "Foes in the cone are slowed by 30% for 2 s",
             "Reaches 20 m",
             "Builds 10 more Momentum",
@@ -1180,7 +1205,7 @@ public static class EwAbilityPage
             "Removes an interrupt armor pip",
             "The line burns: 4 hits over 4 s",
             "Refunds 20 Momentum if it kills",
-            "A full hold hits every foe on the line",
+            "Every foe on the line",
             "Rend spreads to one nearby foe",
             "The wind-up is 0.5 s",
             "Swings build 2 more Momentum while it is on",
@@ -1216,6 +1241,7 @@ public static class EwAbilityPage
             "Roots for 1 s first",
             "Three Cells",
             "Lasts 12 s",
+            "Lasts 10 s",
             "Probes follow each ally for 16 s",
             "Reaches 16 m",
             "Six pulses",
@@ -1238,6 +1264,7 @@ public static class EwAbilityPage
             "Roots for 1.5 s first",
             "",
             "Lasts 12 s",
+            "Lasts 10 s",
             "Four lines",
             "Reaches 16 m",
             "Two Edge from behind",
@@ -1311,6 +1338,7 @@ public static class EwAbilityPage
             "Roots each enemy for 1.5 s the first time it enters",
             "",
             "",
+            "Ends with 30 Charge",
             "Gives back a dash charge",
             "The next Quick Draw shot within 2 s hits twice",
             "Double against an Exposed foe",
@@ -1318,7 +1346,7 @@ public static class EwAbilityPage
             "The line deals 3 more hits 1 s later",
             "Hits Exposed foes for double",
             "Passes through to a second foe",
-            "A full hold readies Teeth In",
+            "Readies Teeth In",
             "A Rended foe takes 10% more from swings",
             "The line burns: 10 hits over 5 s",
             "A guarded hit heals 1% of health",
@@ -1354,6 +1382,7 @@ public static class EwAbilityPage
             "Pushes foes 3 m out",
             "The next spender costs nothing",
             "Also a 3 m dash",
+            "Ends with every Cell refilled",
             "The shield is 12%",
             "Allies in the path take 10% less damage for 8 s",
             "Roots for 1 s first",
@@ -1376,6 +1405,7 @@ public static class EwAbilityPage
             "The line is 3 m wide",
             "",
             "Also clears slows",
+            "Restores 20 Focus",
             "Amplified lines deal 10% more",
             "Also clears slows",
             "A fourth rake",
@@ -1429,7 +1459,7 @@ public static class EwAbilityPage
     {
         return new int[]
         {
-            3, 2, 2, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+            3, 2, 2, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
         };
     }
 
@@ -1438,7 +1468,7 @@ public static class EwAbilityPage
     {
         return new int[]
         {
-            1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 2, 6, 6, 6, 6, 6, 6, 6, 1, 1, 1, 1, 1, 1, 1, 1, 4, 5, 4, 1, 3, 4, 4, 6, 6, 6, 6, 6, 6, 6, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 2, 2, 6, 6, 6, 6, 6, 6, 6, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 6, 6, 6, 6, 6, 6, 1, 1, 1, 1, 1, 1, 1, 1, 4, 5, 4, 1, 4, 4, 4, 6, 6, 6, 6, 6, 6, 6, 1, 1, 1, 1, 1, 1, 1, 1, 4, 5, 4, 1, 2, 4, 4, 6, 6, 6, 6, 6, 6
+            1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 2, 6, 6, 6, 6, 6, 4, 6, 6, 1, 1, 1, 1, 1, 1, 1, 1, 4, 5, 4, 1, 3, 4, 4, 6, 6, 6, 6, 6, 6, 6, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 2, 2, 6, 6, 6, 6, 4, 6, 6, 6, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 6, 6, 6, 6, 4, 6, 6, 1, 1, 1, 1, 1, 1, 1, 1, 4, 5, 4, 1, 4, 4, 4, 6, 6, 6, 6, 6, 6, 6, 1, 1, 1, 1, 1, 1, 1, 1, 4, 5, 4, 1, 2, 4, 4, 6, 6, 6, 6, 6, 6
         };
     }
 
@@ -1447,7 +1477,7 @@ public static class EwAbilityPage
     {
         return new int[]
         {
-            0, 1, 3, 1, 0, 0, 0, 2, 5, 3, 0, 1, 0, 3, 2, 0, 2, 4, 0, 5, 1, 5, 1, 2, 0, 0, 0, 0, 1, 0, 5, 0, 5, 2, 5, 3, 5, 0, 0, 5, 5, 0, 2, 0, 1, 0, 3, 2, 0, 1, 0, 3, 1, 3, 0, 1, 3, 2, 2, 0, 4, 5, 5, 2, 0, 2, 0, 0, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 3, 2, 2, 0, 0, 5, 5, 5, 5, 1, 0, 0, 2, 0, 1, 0, 0, 5, 0, 5, 2, 5, 2, 5, 1, 0, 5, 5, 5, 2, 5, 0, 0, 3, 1, 0, 3, 3, 0, 5, 0, 5, 3, 2, 3, 5, 0, 3, 5, 5, 5, 5
+            0, 1, 3, 1, 0, 0, 0, 2, 5, 3, 0, 1, 0, 3, 2, 0, 2, 4, 0, 5, 5, 1, 5, 1, 2, 0, 0, 0, 0, 1, 0, 5, 0, 5, 2, 5, 3, 5, 0, 0, 5, 5, 0, 2, 0, 1, 0, 3, 2, 0, 1, 0, 3, 1, 3, 0, 1, 3, 2, 2, 0, 4, 5, 5, 5, 2, 0, 2, 0, 0, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 3, 2, 2, 0, 0, 5, 5, 5, 5, 5, 1, 0, 0, 2, 0, 1, 0, 0, 5, 0, 5, 2, 5, 2, 5, 1, 0, 5, 5, 5, 2, 5, 0, 0, 3, 1, 0, 3, 3, 0, 5, 0, 5, 3, 2, 3, 5, 0, 3, 5, 5, 5, 5
         };
     }
 }

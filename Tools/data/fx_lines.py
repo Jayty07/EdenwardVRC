@@ -887,6 +887,138 @@ A('recoil_jets',
   snd=dict(fire=Q(X(('whoosh', dict(dur=0.45, f0=250, f1=2000, q=1.2, body=1.0)), ('boom', dict(weight=0.6, dur=0.3, crunch=0.4), 0.7), ('laser', dict(f0=400, f1=900, dur=0.2, weight=0.3), 0.4)), F, 0.75)))
 
 # =============================================================================================
+# the rest of each kit (code drop 44): the abilities the design document listed and the game did
+# not have, and a big defensive for every class. Protection is ice blue, marks violet or the
+# class's own colour, healing green.
+# =============================================================================================
+
+# ---- Gunslinger ----
+A('ricochet_round',
+  fire=[L('muzzle_flash', H, GOLD, AMBER)],
+  land=[L('tracer', B, GOLD, AMBER, 0.06)],
+  hit=[L('hit_spark', T, GOLD, AMBER)],
+  snd=dict(fire=Q(X(('shot', dict(weight=0.6, crack=0.7, zing=2200, tail=0.12)), ('pulse', dict(f=1760, dur=0.12, chirp=0.6, air=0.4), 0.4, 0.08),
+                    ('pulse', dict(f=1480, dur=0.1, chirp=0.6, air=0.4), 0.3, 0.16)), H, 0.8)))
+A('burning_round',
+  fire=[L('muzzle_flash', H, AMBER, GOLD)],
+  land=[L('tracer', B, AMBER, GOLD, 0.06)],
+  hit=[L('hit_spark', T, AMBER, GOLD, 0.8)],
+  snd=dict(fire=Q(X(('shot', dict(weight=0.55, crack=0.6, zing=1400, tail=0.15)), ('zap', dict(dur=0.25, f=120, harsh=0.4), 0.4, 0.04)), H, 0.75)))
+A('slow_drip',
+  fire=[L('muzzle_small', H, GREEN, MINT)],
+  land=[L('tracer', B, GREEN, MINT, 0.06)],
+  snd=dict(fire=Q(X(('shot', dict(weight=0.25, crack=0.3, zing=2600, tail=0.05)), ('chime', dict(root=659, notes=(0, 7), step=0.12, dur=0.6, bright=0.2), 0.6, 0.03)), H, 0.6)))
+A('kevlar_mist',
+  fire=[L('muzzle_small', H, ICE, SKY)],
+  land=[L('pulse_soft', G, ICE, SKY), L('smoke_bomb', G, ICE, WHITE, 0.8)],
+  hold=[L('field_heal', G, ICE, SKY)],
+  snd=dict(land=Q(X(('whoosh', dict(dur=0.45, f0=4000, f1=900, q=1.0, body=0.2)), ('shield', dict(dur=0.5, root=440), 0.7, 0.05)), G, 0.7),
+           hold=Q(X(('hum', dict(dur=2.0, f=147, kind='cold'))), G, 0.18, 0.0, 0.0, 1)))
+A('smoke_shell',
+  land=[L('smoke_bomb', G, GREY, ICE)],
+  hold=[L('field_heal', G, GREY, ICE, 0.9)],
+  snd=dict(land=Q(X(('whoosh', dict(dur=0.5, f0=3000, f1=400, q=0.9, body=0.6)), ('thud', dict(weight=0.4, f=120), 0.5)), G, 0.65),
+           hold=Q(X(('rush', dict(dur=1.0, kind='wind'))), G, 0.15, 0.0, 0.0, 1)))
+A('bounty_mark',
+  fire=[L('muzzle_small', H, VIOLET)],
+  land=[L('tracer', B, VIOLET, GOLD, 0.05)],
+  hit=[L('mark_tag', T, VIOLET, GOLD)],
+  snd=dict(fire=Q(X(('shot', dict(weight=0.3, crack=0.4, zing=2000, tail=0.06)), ('beep', dict(f=1568, n=2, gap=0.07, dur=0.05), 0.6, 0.05)), H, 0.65)))
+A('hot_reload',
+  fire=[L('gather', H, GOLD, AMBER)],
+  snd=dict(fire=Q(X(('servo', dict(dur=0.3, f0=500, f1=1200, steps=6)), ('snap', dict(f=1320), 0.6, 0.3), ('shot', dict(weight=0.2, crack=0.5, zing=0, tail=0.05), 0.4, 0.34)), H, 0.7)))
+A('spellward',
+  fire=[L('nova', S, ICE, SKY, 0.6), L('gather', H, ICE, WHITE)],
+  hold=[L('aura_guard', S, ICE, SKY)],
+  snd=dict(fire=Q(X(('shield', dict(dur=0.7, root=392)), ('stinger', dict(root=196, kind='power', dur=0.6, weight=0.6), 0.5)), S, 0.8)))
+
+# ---- Vanguard: everything that lands several times bites with the chain ----
+A('revving_slash',
+  land=[L('slash_line', G, STEEL, AMBER)],
+  pulse=[L('slash_line', G, AMBER, STEEL, 0.9)],
+  hit=[L('hit_slash', T, AMBER, STEEL, 0.8)],
+  snd=dict(fire=Q(X(('rev', dict(dur=0.5, rpm0=70, rpm1=150))), H, 0.6),
+           land=Q(X(('blade', dict(weight=0.5, dur=0.14, ring=0.3, rev=0.6))), G, 0.6, 0.06),
+           pulse=Q(X(('blade', dict(weight=0.4, dur=0.1, ring=0.2, rev=0.7))), G, 0.45, 0.08)))
+A('serrate',
+  land=[L('claw_swipe', G, STEEL, ROSE)],
+  hit=[L('hit_slash', T, ROSE, STEEL)],
+  snd=dict(land=Q(X(('blade', dict(weight=0.6, dur=0.16, ring=0.4, rev=0.5)), ('rev', dict(dur=0.25, rpm0=90, rpm1=140), 0.4)), G, 0.7, 0.05)))
+A('grit',
+  fire=[L('nova', S, STEEL, ICE, 0.5)],
+  hold=[L('aura_guard', S, STEEL, ICE)],
+  snd=dict(fire=Q(X(('shield', dict(dur=0.5, root=330)), ('thud', dict(weight=0.6, f=110), 0.6)), S, 0.7)))
+A('steel_curtain',
+  land=[L('pulse_soft', G, STEEL, ICE), L('nova', G, STEEL, AMBER, 0.6)],
+  hold=[L('field_heal', G, STEEL, ICE)],
+  snd=dict(land=Q(X(('boom', dict(weight=0.6, dur=0.4, crunch=0.4)), ('shield', dict(dur=0.6, root=262), 0.7, 0.05)), G, 0.8),
+           hold=Q(X(('hum', dict(dur=2.0, f=98, kind='warm'))), G, 0.18, 0.0, 0.0, 1)))
+A('unbroken',
+  fire=[L('nova', S, STEEL, AMBER, 0.8), L('gather', C, AMBER, STEEL)],
+  hold=[L('aura_stance', S, AMBER, STEEL)],
+  snd=dict(fire=Q(X(('stinger', dict(root=147, kind='power', dur=0.9, weight=0.9)), ('boom', dict(weight=0.7, dur=0.5, crunch=0.5), 0.6)), S, 0.9)))
+A('tether_shot',
+  fire=[L('muzzle_cannon', H, STEEL, VIOLET)],
+  land=[L('bolt_line', B, VIOLET, STEEL, 0.18)],
+  hit=[L('hit_shock', T, VIOLET, STEEL)],
+  snd=dict(fire=Q(X(('plasma', dict(weight=0.5, f0=700, f1=180, dur=0.25)), ('zap', dict(dur=0.15, f=200, harsh=0.5), 0.5)), H, 0.7)))
+A('prime_the_engine',
+  fire=[L('gather', H, AMBER, STEEL)],
+  snd=dict(fire=Q(X(('rev', dict(dur=0.7, rpm0=40, rpm1=160)), ('riser', dict(dur=0.5, f0=200, f1=800, air=0.3, trem=12, wave='saw', grit=0.3), 0.4)), H, 0.7)))
+A('break_free',
+  fire=[L('blink_pop', S, STEEL, WHITE)],
+  hold=[L('aura_haste', S, STEEL, AMBER)],
+  snd=dict(fire=Q(X(('swish', dict(dur=0.2, f=3000, n=2, gap=0.08)), ('thud', dict(weight=0.6, f=120), 0.6)), S, 0.7)))
+A('marking_flare',
+  fire=[L('muzzle_cannon', H, AMBER, STEEL)],
+  land=[L('tracer', B, AMBER, STEEL, 0.08)],
+  hit=[L('mark_tag', T, AMBER, VIOLET)],
+  snd=dict(fire=Q(X(('whoosh', dict(dur=0.35, f0=500, f1=3000, q=2.0, body=0.3)), ('beep', dict(f=1175, n=3, gap=0.06, dur=0.05), 0.5, 0.1)), H, 0.7)))
+
+# ---- Mender ----
+A('barrier_field',
+  land=[L('burst_heal', G, ICE, AQUA)],
+  snd=dict(land=Q(X(('shield', dict(dur=0.6, root=523)), ('pulse', dict(f=1047, dur=0.2, chirp=1.2, air=0.3), 0.5)), G, 0.75)))
+A('protection_probes',
+  land=[L('pulse_soft', G, ICE, AQUA), L('summon_pop', S, AQUA, ICE, 0.7)],
+  snd=dict(land=Q(X(('beep', dict(f=1319, n=3, gap=0.06, dur=0.05)), ('shield', dict(dur=0.5, root=659), 0.7, 0.1)), S, 0.7)))
+A('stasis_shell',
+  fire=[L('nova', S, AQUA, ICE, 0.6)],
+  hold=[L('aura_guard', S, AQUA, ICE)],
+  snd=dict(fire=Q(X(('servo', dict(dur=0.25, f0=900, f1=300, steps=4)), ('shield', dict(dur=0.7, root=440), 0.8, 0.1)), S, 0.8)))
+
+# ---- Weaver ----
+A('woven_shield',
+  land=[L('burst_heal', G, ICE, VIOLET)],
+  snd=dict(land=Q(X(('pluck', dict(root=392, notes=(0, 7, 12, 19), step=0.05, dur=0.8, damp=0.4)), ('shield', dict(dur=0.7, root=392), 0.6, 0.1)), G, 0.8)))
+A('phantom_refuge',
+  fire=[L('smoke_bomb', S, VIOLET, INDIGO, 0.8)],
+  hold=[L('aura_stealth', S, VIOLET, ICE)],
+  snd=dict(fire=Q(X(('pluck', dict(root=294, notes=(0, -5, -12), step=0.06, dur=0.6, damp=0.5)), ('dark', dict(dur=0.5, f=75), 0.5), ('shield', dict(dur=0.5, root=294), 0.4, 0.1)), S, 0.8)))
+
+# ---- Shade ----
+A('decoy_field',
+  land=[L('smoke_bomb', G, INDIGO, GREY), L('pulse_soft', G, INDIGO, ICE)],
+  hold=[L('field_heal', G, INDIGO, ICE)],
+  snd=dict(land=Q(X(('dark', dict(dur=0.5, f=70)), ('swish', dict(dur=0.15, f=3500, n=3, gap=0.07), 0.6)), G, 0.7),
+           hold=Q(X(('hum', dict(dur=2.0, f=110, kind='cold'))), G, 0.15, 0.0, 0.0, 1)))
+A('last_breath',
+  fire=[L('nova', S, ROSE, INDIGO, 0.8)],
+  hold=[L('aura_stance', S, ROSE, INDIGO)],
+  snd=dict(fire=Q(X(('stinger', dict(root=131, kind='power', dur=0.9, weight=0.8)), ('dark', dict(dur=0.6, f=60), 0.6)), S, 0.85)))
+
+# ---- Tinkerer ----
+A('shield_wall_bot',
+  land=[L('summon_pop', G, SKY, ICE), L('pulse_soft', G, SKY, ICE)],
+  hold=[L('field_heal', G, SKY, ICE)],
+  snd=dict(land=Q(X(('servo', dict(dur=0.3, f0=300, f1=900, steps=5)), ('shield', dict(dur=0.6, root=349), 0.7, 0.1)), G, 0.75),
+           hold=Q(X(('hum', dict(dur=1.5, f=110, kind='buzz'))), G, 0.15, 0.0, 0.0, 1)))
+A('hardlight_bastion',
+  fire=[L('nova', S, SKY, VOLT, 0.8)],
+  hold=[L('aura_guard', S, SKY, ICE)],
+  snd=dict(fire=Q(X(('shield', dict(dur=0.8, root=262)), ('boom', dict(weight=0.6, dur=0.5, crunch=0.4), 0.6), ('servo', dict(dur=0.3, f0=300, f1=1200, steps=6), 0.4)), S, 0.9)))
+
+# =============================================================================================
 # enemies: the sparring dummy's two attacks, and what any enemy attack lands with, by shape.
 # Red and orange are theirs alone.
 # =============================================================================================

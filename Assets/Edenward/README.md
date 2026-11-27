@@ -920,6 +920,98 @@ Settings page.
 - Another player's class jump shows where they were when they sent it, so it may appear a moment ahead of their
   avatar.
 
+## Test 13: balance, big defensives and the rest of each kit (code drop 44)
+
+Pull, let Unity import the 33 new sounds in `Assets/Edenward/Audio/Fx` and the three new icons in
+`Assets/Edenward/Art/UI`, then build the proving ground again (the tablet's Version is 36). The effects pool is
+still 603 particle systems. None of this has been compiled, run in Unity or tried in a headset, and nobody has
+heard the new sounds.
+
+### Damage
+
+Every class page is now fully built: 26 new abilities, so the simulator's every-ability rotation includes them.
+`python3 Tools/data/sim_classes.py` runs five minutes on the training dummy, every damaging ability on cooldown:
+
+| Class | One target, before | One target, now | Pack of five, before | Pack of five, now |
+|---|---|---|---|---|
+| Vanguard (melee) | 658 | 420 | 2,251 | 1,504 |
+| Shade (melee) | 378 | 425 | 872 | 1,418 |
+| Gunslinger | 300 | 397 | 730 | 1,314 |
+| Mender | 320 | 389 | 1,231 | 1,405 |
+| Weaver | 381 | 389 | 1,499 | 1,407 |
+| Tinkerer | 448 | 390 | 1,637 | 1,393 |
+
+The goal was melee 420 and 1,500, ranged about 7% lower (390 and 1,395). The Gunslinger and the Shade are mostly
+single-target kits: reaching the pack number would have cut their single-target abilities to between a fifth and
+a half, so no class's area abilities were moved more than three times as far as its single-target ones. That
+leaves them about 6% short in packs. Quick Draw (the unit every power is measured in), Line Shot (it heals too),
+the other weapons and all healing stayed as they were, except the Weaver's Thread Bolt, which went up a third
+because the Weaver has almost no other single-target damage. The Gunslinger and Vanguard powers are in
+`Data/abilities.csv`; the other four classes' are in `BALANCE` at the top of `Tools/data/class_kits.py`.
+
+### Tank stances and big defensives
+
+- **Stances:** Hold the Line, Feral Stance and Bulwark Mode have no cooldown. Switch as often as you like.
+- **Last stands** (tanks, 120 s cooldown): Unbroken (Vanguard), Last Breath (Shade) and Hardlight Bastion
+  (Tinkerer). 40% less damage for 16 s, and while one runs your health cannot fall below 1. The Effects page shows
+  LAST STAND.
+- **Big defensives** for the others (120 s cooldown): Spellward (Gunslinger), Stasis Shell (Mender) and Phantom
+  Refuge (Weaver). 50% less damage for 8 s. All three are additions; the design document did not list
+  them.
+
+### Vanguard
+
+- **Chainsaw swing:** each swing now bites three times, 0.1 s apart, for the same total damage. Only the first
+  bite flashes and goes over the network; the chain keeps revving through the other two.
+- **Abilities that saw:** each one lands several times over a short animation, with the chain revving the whole
+  way:
+
+  | Ability | Bites | Over |
+  |---|---|---|
+  | Teeth In | 4 | 0.36 s |
+  | Sawtooth Arc | 5 | 0.48 s |
+  | Overhead Rip | 3 | 0.3 s |
+  | Plasma Lance | 4 | 0.3 s |
+  | Bury the Blade | 4 | 0.36 s |
+  | Faultline | 5 | 0.64 s |
+  | Snarl | 3 | 0.24 s |
+  | Revving Slash | 6 | 1 s |
+  | Serrate | 2 | 0.15 s |
+
+  Momentum comes in a little with every bite.
+- **Slam:** you must have left the ground at least 0.4 s before the slam, and it hangs for 0.15 s before it
+  drops (`SLAM_AFTER`, `SLAM_HANG`).
+
+### Mender and Shade
+
+- **Mending Emission** has no cooldown and heals 20% less (power 0.8 to 0.64).
+- **Shadow Blink** always angles upward: between 30 degrees (looking level or down) and 50 degrees (looking up),
+  about 4 to 6 m high (`BLINK_MIN`, `BLINK_UP`).
+
+### The rest of each kit
+
+| Class | New abilities | What to check |
+|---|---|---|
+| Gunslinger | Ricochet Round, Burning Round, Slow Drip, Kevlar Mist, Smoke Shell, Bounty Mark, Hot Reload, Spellward | Ricochet hits two more foes within 8 m; Burning Round ticks for 8 s; Slow Drip heals over 10 s; Kevlar Mist is a 20% cover field for 12 s; Smoke Shell covers only you (30%); Bounty Mark makes a foe take 10% more from the party for 10 s; Hot Reload gives 40 Charge |
+| Vanguard | Revving Slash, Serrate, Grit, Steel Curtain, Unbroken, Tether Shot, Prime the Engine, Break Free, Marking Flare | Serrate bleeds for 8 s; Grit is a barrier of 15% of your health for 16 s; Steel Curtain is a 20% cover field for 20 s; Prime the Engine gives 40 Momentum; Break Free is 20% less damage for 6 s; Marking Flare is an 8% mark for 12 s |
+| Mender | Barrier Field, Protection Probes, Stasis Shell | barriers of 10% and 8% of health for 12 s to the players in the circle |
+| Weaver | Woven Shield, Phantom Refuge | Woven Shield is a 20% barrier for 16 s to everyone within 14 m |
+| Shade | Decoy Field, Last Breath | Decoy Field is a 20% cover field for 20 s |
+| Tinkerer | Shield Wall Bot, Hardlight Bastion | Shield Wall Bot is a 20% cover field for 20 s |
+
+Barriers soak damage before your shield does and show as BARRIER on the Effects page; cover fields show as
+COVER while you stand in one. Everything new has its own look and sound, and a placeholder icon.
+
+### What this drop leaves out
+
+- There is no system for slowing, rooting or knocking down enemies, or for cleansing players. Tether Shot does
+  its damage without the slow, Break Free does not break roots (it gives 20% less damage instead), and
+  Perimeter still has no slow. Second Wind heals but does not revive.
+- The new abilities' tier 2 and tier 4 effects are page text only, as for the earlier kits.
+- Barriers and cover fields protect players, not the friendly training dummies.
+- A mark is sent as the foe's place in the arena's dummy list, so it relies on every client having the same list.
+- The simulator counts a mark's bonus on your own damage only, and leaves out barriers and cover.
+
 ## The save layout
 
 Four fixed-size records, each in its own PlayerData key as a byte array. Each starts with a 12-byte header (kind, version, write counter, time of the last write) and ends with a 16-byte seal.

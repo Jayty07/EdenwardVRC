@@ -37,6 +37,8 @@ CATAPULT,1.6,Vanguard's Catapult Lift: upward speed as a share of a jump's. 1.6 
 CATAPULT_PUSH,1.15,Vanguard's Catapult Lift: the speed it carries forward, as a multiple of the speed it started with
 SLAM_SPEED,24,Vanguard's Slam: metres a second straight down
 SLAM_HEIGHT,1.5,Vanguard's Slam: metres above the ground the player must be to slam
+SLAM_AFTER,0.4,Vanguard's Slam: seconds after the lift before a slam can start, so it cannot follow the jump at once
+SLAM_HANG,0.15,Vanguard's Slam: seconds it hangs at the top before the dive
 GLIDE_SECONDS,3,Mender's Burst Glide: seconds a glide can last
 GLIDE_FALL,1.6,Mender's Burst Glide: the fastest it sinks in metres a second
 GLIDE_BURST,3,Mender's Burst Glide: metres a second added forward as it starts
@@ -49,7 +51,7 @@ THREAD_FLING,6,Weaver's Thread Pull: metres a second upward it lets go with: abo
 BLINK_DISTANCE,7,Shade's Shadow Blink: metres the blink carries the player
 BLINK_RISE,0.8,Shade's Shadow Blink: metres it rises on top of where it aims
 BLINK_UP,50,Shade's Shadow Blink: the most degrees above level it follows the head's aim. Looking up blinks up
-BLINK_DOWN,15,Shade's Shadow Blink: the most degrees below level it follows the head's aim
+BLINK_MIN,30,Shade's Shadow Blink: it always angles at least this many degrees upward, however level the head
 HOVER_SECONDS,3,Tinkerer's Hover Jets: seconds of hover a full tank holds
 HOVER_REFILL,2,Tinkerer's Hover Jets: seconds on the ground for an empty tank to fill
 HOVER_SPEED,0.5,Tinkerer's Hover Jets: speed while hovering as a share of the running speed
@@ -75,6 +77,8 @@ SWING_START,2.5,VR: metres a second the blade tip must pass for a swing to start
 SWING_END,1.2,VR: a swing ends when the tip slows below this many metres a second
 SWING_LONGEST,0.7,VR: a swing ends after this many seconds however fast it still is
 SWING_RECOVER,0.45,Seconds after a swing before the next counts: the weapon attack's rate
+SWING_HITS,3,The chainsaw: how many times one swing bites, each a share of the swing's damage (the owner's request of 27 November 2026)
+SWING_BITE_GAP,0.1,The chainsaw: seconds between a swing's bites
 SWING_FLICK,0.25,VR: metres the main hand must travel in a swing; less is a flick of the wrist and does not count
 SWING_FULL_TRAVEL,0.6,VR: metres of hand travel for full strength and for a full swing
 SWING_FULL_ARC,100,VR: degrees the blade must sweep through for a full swing

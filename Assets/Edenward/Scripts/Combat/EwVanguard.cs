@@ -27,6 +27,9 @@ using VRC.SDKBase;
 ///               grip opens no wheel. Desktop: the number keys use them at once.
 ///   Ripcord     the mobility: a dash, and the next swing within RIPCORD_WINDOW counts as full.
 ///   Redline     the signature: swings REDLINE_BONUS harder, Momentum twice as fast, no overheating.
+///   chainsaw    every swing bites SWING_HITS times (3) over SWING_BITE_GAP seconds each, a third of
+///               its damage a bite, and the abilities that land several times rev and bite the
+///               chain for as long as they last (code drop 44, at the owner's request).
 ///
 /// Threat comes later: Hold the Line and Snarl say so, and Challenge Flare provokes a dummy.
 /// </summary>
@@ -88,6 +91,14 @@ public class EwVanguard : UdonSharpBehaviour
     private float guardSteadySince = -1f;
     private float arcShotAt;
     private float flashUntil;
+
+    // the chainsaw: the swing's later bites, and how long the chain is to rev and bite for an ability
+    private int sawLeft;
+    private float sawNext;
+    private int sawKind;
+    private float sawYaw;
+    private float sawEach;
+    private float sawUntil = -10f;
 
     // desktop
     private float pressAt = -1f;
@@ -182,6 +193,23 @@ public class EwVanguard : UdonSharpBehaviour
         }
         // the cannon: a held off trigger keeps firing at its rate
         if (offTrigger && !combat.uiOpen && now >= arcShotAt) ArcShot();
+        // the swing's later bites
+        if (sawLeft > 0 && now >= sawNext)
+        {
+            sawLeft -= 1;
+            sawNext += EwTuning.SWING_BITE_GAP;
+            combat.meleeBite = true;
+            SwingHit(sawKind, combat._Feet(), sawYaw, sawEach);
+            combat.meleeBite = false;
+        }
+    }
+
+    /// <summary>From EwCombat: an ability that lands several times is under way, so the chain revs and bites for seconds.</summary>
+    public void _Saw(float seconds)
+    {
+        float until = Time.time + seconds;
+        if (until > sawUntil) sawUntil = until;
+        if (chain != null) chain._Kick();
     }
 
     public override void PostLateUpdate()
@@ -442,11 +470,19 @@ public class EwVanguard : UdonSharpBehaviour
         if (twoHands) scale *= 1f + EwTuning.TWO_HAND_BONUS;
         if (combat._Redline()) scale *= 1f + EwTuning.REDLINE_BONUS;
         Vector3 at = combat._Feet();
-        int swing = EwAbilityTable.CHAIN_SWING;
-        int reached;
-        if (kind == Chop) reached = combat._MeleeShape(swing, EwGeo.SHAPE_RECT, at, yaw, EwTuning.SWING_CHOP_LENGTH, 1.2f, 1.5f * scale, 0);
-        else if (kind == Sweep) reached = combat._MeleeShape(swing, EwGeo.SHAPE_CONE, at, yaw, EwTuning.SWING_SWEEP_RADIUS, 110f, 1f * scale, 0);
-        else reached = combat._MeleeShape(swing, EwGeo.SHAPE_RECT, at, yaw, EwTuning.SWING_THRUST_LENGTH, 0.8f, 1.2f * scale, 2);
+        // a chainsaw: the swing bites SWING_HITS times, a share of its damage each; Momentum comes with the first
+        int bites = Mathf.Max(1, Mathf.RoundToInt(EwTuning.SWING_HITS));
+        float each = scale / bites;
+        int reached = SwingHit(kind, at, yaw, each);
+        if (bites > 1)
+        {
+            sawKind = kind;
+            sawYaw = yaw;
+            sawEach = each;
+            sawLeft = bites - 1;
+            sawNext = now + EwTuning.SWING_BITE_GAP;
+            _Saw(EwTuning.SWING_BITE_GAP * bites + 0.05f);
+        }
         if (reached > 0)
         {
             float momentum = Mathf.Min(reached, 3) * EwTuning.SWING_MOMENTUM;
@@ -460,6 +496,18 @@ public class EwVanguard : UdonSharpBehaviour
         else if (comboFinisher && reached > 0) combat._Word(at + Vector3.up * 1.6f + EwGeo.Forward(yaw) * 1.2f, "COMBO", true);
     }
 
+    /// <summary>One bite of a swing: the shape of a Chop, a Sweep or a Thrust at scale. Returns how many foes it reached.</summary>
+    private int SwingHit(int kind, Vector3 at, float yaw, float scale)
+    {
+        int swing = EwAbilityTable.CHAIN_SWING;
+        int reached;
+        if (kind == Chop) reached = combat._MeleeShape(swing, EwGeo.SHAPE_RECT, at, yaw, EwTuning.SWING_CHOP_LENGTH, 1.2f, 1.5f * scale, 0);
+        else if (kind == Sweep) reached = combat._MeleeShape(swing, EwGeo.SHAPE_CONE, at, yaw, EwTuning.SWING_SWEEP_RADIUS, 110f, 1f * scale, 0);
+        else reached = combat._MeleeShape(swing, EwGeo.SHAPE_RECT, at, yaw, EwTuning.SWING_THRUST_LENGTH, 0.8f, 1.2f * scale, 2);
+        if (reached > 0 && chain != null) chain._Kick();
+        return reached;
+    }
+
     /// <summary>
     /// The grind: the trigger revs the chain, and a revving blade pressed into an enemy deals
     /// hits and builds Momentum on a beat, until it overheats and must cool.
@@ -468,7 +516,8 @@ public class EwVanguard : UdonSharpBehaviour
     {
         bool revving = mainTrigger && !combat.uiOpen && now >= overheatUntil;
         EwDummy bitten = revving ? BladeIn(root, along) : null;
-        if (chain != null) chain._Rev(revving, bitten != null);
+        bool sawing = now < sawUntil;                      // a several-hit ability or a swing's bites
+        if (chain != null) chain._Rev(revving || sawing, bitten != null || sawing);
         if (bitten == null)
         {
             grindHeat = Mathf.Max(0f, grindHeat - Time.deltaTime);

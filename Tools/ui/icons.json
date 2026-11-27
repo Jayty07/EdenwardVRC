@@ -662,5 +662,17 @@
  "recoil_jets": {
   "d": "M4 12h14M13 6l6 6-6 6",
   "colour": "#f3ead8"
+ },
+ "spellward": {
+  "d": "M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z",
+  "colour": "#8fd0ff"
+ },
+ "stasis_shell": {
+  "d": "M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM4 21h.01",
+  "colour": "#8fd0ff"
+ },
+ "phantom_refuge": {
+  "d": "M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM4 21h.01",
+  "colour": "#8fd0ff"
  }
 }

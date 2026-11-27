@@ -42,7 +42,13 @@ Columns of abilities.csv:
                later), amplify (the next three lines are 50% longer and twice as wide), move (carries the player
                range metres the way they aim), back (a move goes backwards), seek (a move goes to the nearest foe
                within range), summon (a bot that flies with the player for its pulses and lands them at the mark
-               or the nearest foe within range). Separate with spaces
+               or the nearest foe within range), barrier (a shield of extra x full health for extra_seconds: the
+               caster's with no shape, else every ally inside), cover (a field: allies inside take extra less for
+               extra_seconds), own (a cover field for the caster alone), laststand (with guard: health cannot fall
+               below 1), dot (the foe hit takes extra shots over extra_seconds), hot (each ally hit regains extra
+               shots over extra_seconds), mark (the foe hit takes extra more damage from the whole party for
+               extra_seconds), ricochet (extra shots to two more foes within 8 m of the first). Separate with spaces
+  extra, extra_seconds   the second number some flags need, and how long it lasts
   tier         for a wheel ability, the number its tiers 1 and 3 each raise by 10%: damage, healing, shield (the size
                of a shield), guard (the share of damage a guard or stance cuts), duration (how long its effect lasts)
                or cooldown (10% shorter). An attack raises damage, a heal healing, a utility ability its cooldown.
@@ -122,10 +128,11 @@ SLOTS = ['none', 'weapon', 'wheel', 'mobility', 'signature', 'enemy']
 GROUPS = ['none', 'assault', 'support', 'utility']
 SHAPES = ['circle', 'cone', 'rect', 'ring']                                       # EwGeo's shape numbers
 HITS = ['none', 'first', 'all']
-FLAGS = ['mend', 'heal', 'interrupt', 'toggle', 'dash', 'slow', 'taunt', 'sword', 'cannon', 'finisher', 'stance', 'guard', 'haste', 'stealth', 'channel', 'echo', 'amplify', 'move', 'back', 'seek', 'summon']
+FLAGS = ['mend', 'heal', 'interrupt', 'toggle', 'dash', 'slow', 'taunt', 'sword', 'cannon', 'finisher', 'stance', 'guard', 'haste', 'stealth', 'channel', 'echo', 'amplify', 'move', 'back', 'seek', 'summon',
+         'barrier', 'cover', 'own', 'laststand', 'dot', 'hot', 'mark', 'ricochet']
 TIERS = ['none', 'damage', 'healing', 'shield', 'guard', 'duration', 'cooldown']
 NUMBERS = ['a', 'b', 'range', 'cast', 'hold', 'repeat', 'cooldown', 'cost', 'gain', 'gain_full', 'power', 'power_full',
-           'pulse_gap', 'linger']
+           'pulse_gap', 'linger', 'extra', 'extra_seconds']
 
 
 def fail(message):
@@ -188,6 +195,9 @@ def abilities():
             fail('%s: tiers that raise damage need an ability that deals damage.' % where)
         if r['tier'] == 'healing' and 'heal' not in r['flags'].split() and 'mend' not in r['flags'].split() and r['key'] != 'mending_rounds':
             fail('%s: tiers that raise healing need an ability that heals.' % where)
+        for col in ('extra', 'extra_seconds'):
+            if not (r.get(col) or '').strip():
+                r[col] = '0'
         for col in NUMBERS:
             try:
                 v = float(r[col])
@@ -213,8 +223,14 @@ def abilities():
             fail('%s: a weapon attack has no cooldown, so it needs a repeat: the shortest time between two shots.' % where)
         if int(r['pulses']) > 1 and float(r['pulse_gap']) <= 0:
             fail('%s: several pulses need a pulse_gap.' % where)
-        if r['slot'] in ('wheel', 'mobility', 'signature') and float(r['cooldown']) <= 0:
-            fail('%s: every ability has a cooldown. Only the weapon attack has none.' % where)
+        free = 'stance' in r['flags'].split() or 'channel' in r['flags'].split()
+        if r['slot'] in ('wheel', 'mobility', 'signature') and float(r['cooldown']) <= 0 and not free:
+            fail('%s: every ability has a cooldown. Only the weapon attack, a tank stance and a stream have none.' % where)
+        for flag, need in (('barrier', 'extra (a share of full health) and extra_seconds'), ('cover', 'extra (the share cut) and extra_seconds'),
+                           ('dot', 'extra (shots over the time) and extra_seconds'), ('hot', 'extra (shots over the time) and extra_seconds'),
+                           ('mark', 'extra (the share more) and extra_seconds'), ('ricochet', 'extra (shots to each of two more foes)')):
+            if flag in r['flags'].split() and (float(r['extra']) <= 0 or (flag != 'ricochet' and float(r['extra_seconds']) <= 0)):
+                fail('%s: the %s flag needs %s.' % (where, flag, need))
         if float(r['power_full']) < float(r['power']) or float(r['gain_full']) < float(r['gain']):
             fail('%s: the full-hold values must not be smaller than the tap values.' % where)
 
@@ -255,9 +271,13 @@ def abilities():
              'channel': 'held: lands every repeat seconds for up to hold seconds',
              'echo': 'lands again 0.5 s after it lands', 'amplify': 'makes the next three lines bigger',
              'move': 'carries the player range metres the way they aim', 'back': 'a move goes backwards from the aim',
-             'seek': 'a move goes to the nearest foe within range', 'summon': 'a bot that flies with the player and pulses at the mark or the nearest foe'}
+             'seek': 'a move goes to the nearest foe within range', 'summon': 'a bot that flies with the player and pulses at the mark or the nearest foe',
+             'barrier': 'a shield of extra x full health for extra_seconds', 'cover': 'a field: allies inside take extra less',
+             'own': 'a cover field for the caster alone', 'laststand': 'with guard: health cannot fall below 1',
+             'dot': 'the foe hit takes extra shots over extra_seconds', 'hot': 'each ally hit regains extra shots over extra_seconds',
+             'mark': 'the foe hit takes extra more from the party', 'ricochet': 'extra shots to two more foes within 8 m'}
     for n, fl in enumerate(FLAGS):
-        L.append('    public const int FLAG_%s = %d;%s// %s' % (fl.upper(), 1 << n, ' ' * (12 - len(fl) - len(str(1 << n))), notes[fl]))
+        L.append('    public const int FLAG_%s = %d;%s// %s' % (fl.upper(), 1 << n, ' ' * max(1, 12 - len(fl) - len(str(1 << n))), notes[fl]))
     L += ['', '    // What tiers 1 and 3 of a wheel ability each raise by 10%, in TierKind().']
     for n, t in enumerate(TIERS):
         L.append('    public const int TIER_%s = %d;' % (t.upper(), n))
@@ -284,6 +304,8 @@ def abilities():
     L += array('int', 'Pulses', [r['pulses'].strip() for r in rows], 'How many times it lands. 0 and 1 both mean once.')
     L += array('float', 'PulseGap', [f(r['pulse_gap']) for r in rows], 'Seconds between pulses.')
     L += array('float', 'Linger', [f(r['linger']) for r in rows], 'Seconds the telegraph stays after it first lands.')
+    L += array('float', 'Extra', [f(r['extra']) for r in rows], 'A second number: a shield or cover share, damage or healing over time in shots, a mark\'s share, a ricochet\'s shots.')
+    L += array('float', 'ExtraSeconds', [f(r['extra_seconds']) for r in rows], 'How long the second number lasts, in seconds.')
     L += array('int', 'Hits', [str(HITS.index(r['hits'])) for r in rows], 'What it hits: one of the HITS_ constants.')
     L += array('int', 'Flags', [flags(r) for r in rows], 'The FLAG_ constants that apply, added together.')
     L += array('int', 'TierKind', [str(TIERS.index(r['tier'])) for r in rows], 'What tiers 1 and 3 raise: one of the TIER_ constants.')

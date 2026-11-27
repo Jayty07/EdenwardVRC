@@ -34,6 +34,10 @@ using VRC.Udon.Common.Interfaces;
 ///   - A class jump, a slide or a heavy landing is one NetFx too, with its own kind. What it left
 ///     running (a glide, a hover, a slide) is stopped by a second message.
 ///
+/// Protection and marks (code drop 44): a barrier is sent to the player it reaches as a share of their
+/// own full health (NetBarrier); a cover field and a party mark are sent by their caster to everyone
+/// (NetField, NetMark), and each client tests its own player and its own copy of the foe.
+///
 /// It has no Update of its own. The local combat manager calls _Tick once a frame.
 /// </summary>
 [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
@@ -447,6 +451,59 @@ public class EwPlayerState : UdonSharpBehaviour
         if (healOut <= 0f) healAt = Time.time + 0.25f;       // heals are batched: four sends a second at most
         healOut += got;
         return got;
+    }
+
+    /// <summary>
+    /// On another player's copy: the local player's barrier reaches them. A share of their own full health,
+    /// which their own client turns into an amount (code drop 44).
+    /// </summary>
+    public void _BarrierFrom(float share, float seconds, int ab)
+    {
+        if (mine || !ready || _Downed() || share <= 0f) return;
+        SendCustomNetworkEvent(NetworkEventTarget.Owner, nameof(NetBarrier), share, seconds, ab);
+    }
+
+    [NetworkCallable(maxEventsPerSecond: 4)]
+    public void NetBarrier(float share, float seconds, int ab)
+    {
+        if (!mine || combat == null) return;
+        VRCPlayerApi from = NetworkCalling.CallingPlayer;
+        if (!Utilities.IsValid(from)) return;
+        combat._Barrier(share, seconds, ab);
+    }
+
+    /// <summary>On the owner's own copy: a cover field they placed, for every other client to test its own player against.</summary>
+    public void _Field(Vector3 at, float radius, float cut, float seconds, int ab)
+    {
+        if (!mine) return;
+        SendCustomNetworkEvent(NetworkEventTarget.Others, nameof(NetField), at, radius, cut, seconds, ab);
+    }
+
+    [NetworkCallable(maxEventsPerSecond: 2)]
+    public void NetField(Vector3 at, float radius, float cut, float seconds, int ab)
+    {
+        if (mine || !ready || combat == null || !Utilities.IsValid(owner)) return;
+        VRCPlayerApi from = NetworkCalling.CallingPlayer;
+        if (!Utilities.IsValid(from) || from.playerId != owner.playerId) return;
+        Vector3 gap = at - owner.GetPosition();
+        if (gap.sqrMagnitude > 40f * 40f) return;
+        combat._Field(at, radius, cut, seconds, ab);
+    }
+
+    /// <summary>On the owner's own copy: a party mark on the foe at this place in the list of foes, for every other client.</summary>
+    public void _Mark(int index, float share, float seconds)
+    {
+        if (!mine) return;
+        SendCustomNetworkEvent(NetworkEventTarget.Others, nameof(NetMark), index, share, seconds);
+    }
+
+    [NetworkCallable(maxEventsPerSecond: 2)]
+    public void NetMark(int index, float share, float seconds)
+    {
+        if (mine || !ready || combat == null || !Utilities.IsValid(owner)) return;
+        VRCPlayerApi from = NetworkCalling.CallingPlayer;
+        if (!Utilities.IsValid(from) || from.playerId != owner.playerId) return;
+        combat._MarkFoe(index, share, seconds);
     }
 
     [NetworkCallable(maxEventsPerSecond: 10)]

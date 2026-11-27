@@ -53,6 +53,7 @@ public class EwCombat : UdonSharpBehaviour
     public EwScreenFx screenFx;
     [Tooltip("What abilities look and sound like. Empty: abilities are telegraphs and numbers alone.")]
     public EwFx fx;
+    [HideInInspector] public bool meleeBite;     // EwVanguard: the swing being landed is a later bite of the same swing
     [Tooltip("Class jumps, the slide and landings (EwMotion), built with the proving ground.")]
     public EwMotion motion;
     [Tooltip("The nearest outpost: where a downed player who was not revived is reprinted. Empty, and they stand up where they fell.")]
@@ -183,6 +184,8 @@ public class EwCombat : UdonSharpBehaviour
     private int[] abPulses;
     private float[] abPulseGap;
     private float[] abLinger;
+    private float[] abExtra;
+    private float[] abExtraSeconds;
     private int[] abHits;
     private int[] abFlags;
     private int[] abTierKind;                 // what tiers 1 and 3 raise: EwAbilityTable's TIER_ constants
@@ -206,6 +209,34 @@ public class EwCombat : UdonSharpBehaviour
     private int stanceAb;                     // the tank stance in use, of whichever class
     private float hasteUntil = -10f;          // party haste, and Burned Out after it
     private float burnedOutUntil = -10f;
+
+    // ---- shields, cover, last stands, damage and healing over time, party marks (code drop 44) ----
+    private float barrier;                    // what the barrier still absorbs
+    private float barrierUntil = -10f;
+    private int barrierAb;                    // the ability that gave it, for the Effects page
+    private float floorUntil = -10f;          // a last stand: health cannot fall below 1
+    private const int MaxFields = 6;          // cover fields: allies inside take less damage
+    private Vector3[] fieldAt;
+    private float[] fieldRadius;
+    private float[] fieldCut;
+    private float[] fieldUntil;
+    private bool[] fieldOwn;                  // only the local player made it, and only for themselves
+    private int[] fieldAb;
+    private const int MaxDots = 12;           // damage over time on foes
+    private EwDummy[] dotTarget;
+    private int[] dotAb;
+    private float[] dotSize;
+    private float[] dotNext;
+    private int[] dotLeft;
+    private const int MaxHots = 12;           // healing over time on allies: a friendly dummy, another player or the caster
+    private EwDummy[] hotDummy;
+    private EwPlayerState[] hotOther;
+    private bool[] hotSelf;
+    private int[] hotAb;
+    private float[] hotSize;
+    private float[] hotNext;
+    private int[] hotLeft;
+    private bool ticking;                     // a tick over time is landing: it applies nothing new
     private bool stealthed;                   // the Shade, crouched or veiled
     private float crouchSince = -1f;
     private float vanishReadyAt = -10f;
@@ -438,6 +469,8 @@ public class EwCombat : UdonSharpBehaviour
         abPulses = EwAbilityTable.Pulses();
         abPulseGap = EwAbilityTable.PulseGap();
         abLinger = EwAbilityTable.Linger();
+        abExtra = EwAbilityTable.Extra();
+        abExtraSeconds = EwAbilityTable.ExtraSeconds();
         abHits = EwAbilityTable.Hits();
         abFlags = EwAbilityTable.Flags();
         abTierKind = EwAbilityTable.TierKind();
@@ -523,6 +556,25 @@ public class EwCombat : UdonSharpBehaviour
         castMarked = new bool[MaxCasts];
         castSummon = new bool[MaxCasts];
         castSize = new float[MaxCasts * 2];
+        fieldAt = new Vector3[MaxFields];
+        fieldRadius = new float[MaxFields];
+        fieldCut = new float[MaxFields];
+        fieldUntil = new float[MaxFields];
+        fieldOwn = new bool[MaxFields];
+        fieldAb = new int[MaxFields];
+        for (int i = 0; i < MaxFields; i++) fieldUntil[i] = -10f;
+        dotTarget = new EwDummy[MaxDots];
+        dotAb = new int[MaxDots];
+        dotSize = new float[MaxDots];
+        dotNext = new float[MaxDots];
+        dotLeft = new int[MaxDots];
+        hotDummy = new EwDummy[MaxHots];
+        hotOther = new EwPlayerState[MaxHots];
+        hotSelf = new bool[MaxHots];
+        hotAb = new int[MaxHots];
+        hotSize = new float[MaxHots];
+        hotNext = new float[MaxHots];
+        hotLeft = new int[MaxHots];
         emitTelegraph = new int[Arms];
         emitTelegraph[0] = -1;
         emitTelegraph[1] = -1;
@@ -983,8 +1035,13 @@ public class EwCombat : UdonSharpBehaviour
     public int _MeleeShape(int ab, int shape, Vector3 at, float yaw, float a, float b, float hits, int most)
     {
         int t = telegraphs != null ? telegraphs._Show(EwTelegraphs.SOURCE_OWN, shape, at, yaw, a, b) : -1;
-        if (t >= 0) telegraphs._Land(t);
-        if (fx != null && ab > 0 && ab < abilities)
+        // a later bite of the same chainsaw swing lands quietly: no flash, no second effect, nothing sent
+        if (t >= 0)
+        {
+            if (meleeBite) telegraphs._LandQuiet(t);
+            else telegraphs._Land(t);
+        }
+        if (fx != null && ab > 0 && ab < abilities && !meleeBite)
         {
             // a Chop and a Thrust are lines, but the swing's effect is drawn for the ability's own shape
             bool own = shape == abShape[ab];
@@ -1681,6 +1738,7 @@ public class EwCombat : UdonSharpBehaviour
         }
         TickClass(dt);
         TickBots(dt);
+        TickOverTime();
 
         TickSprint(dt, inCombat);
         TickDash();
@@ -2136,6 +2194,7 @@ public class EwCombat : UdonSharpBehaviour
         if ((abFlags[ab] & EwAbilityTable.FLAG_CHANNEL) != 0) return channelAb == ab;
         if ((abFlags[ab] & EwAbilityTable.FLAG_AMPLIFY) != 0) return amplifyLeft > 0 && now < amplifyUntil;
         if ((abFlags[ab] & EwAbilityTable.FLAG_GUARD) != 0) return now < guardUntil && ab == guardAb;
+        if ((abFlags[ab] & EwAbilityTable.FLAG_BARRIER) != 0 && abShape[ab] < 0) return barrier > 0f && now < barrierUntil && ab == barrierAb;
         if ((abFlags[ab] & EwAbilityTable.FLAG_HASTE) != 0) return now < hasteUntil;
         if ((abFlags[ab] & EwAbilityTable.FLAG_STEALTH) != 0) return stealthed;
         if (ab == signature && playerClass >= EwClassData.MENDER) return now < surgeUntil;
@@ -2144,7 +2203,7 @@ public class EwCombat : UdonSharpBehaviour
         return false;
     }
 
-    /// <summary>Hold the Line, the tank stance: on and off, with 3 s between swaps.</summary>
+    /// <summary>A tank stance: on and off at will, with no cooldown since code drop 44.</summary>
     private bool ToggleStance(int ab)
     {
         stanceAb = ab;
@@ -2247,6 +2306,16 @@ public class EwCombat : UdonSharpBehaviour
         {
             stealthed = true;
             Say(abName[ab] + ": stealth until your next attack");
+        }
+        if ((flags & EwAbilityTable.FLAG_LASTSTAND) != 0)
+        {
+            floorUntil = now + abB[ab] * TierScale(ab, EwAbilityTable.TIER_DURATION);
+            Say(abName[ab] + ": health cannot fall below 1 for " + abB[ab].ToString("0") + " s");
+        }
+        if ((flags & EwAbilityTable.FLAG_BARRIER) != 0)
+        {
+            GiveBarrier(abExtra[ab] * TierScale(ab, EwAbilityTable.TIER_SHIELD) * SupportScale() * maxHealth, abExtraSeconds[ab], ab);
+            Say(abName[ab] + ": a barrier of " + Mathf.RoundToInt(barrier).ToString() + " for " + abExtraSeconds[ab].ToString("0") + " s");
         }
         charge -= abCost[ab];
         if (abGain[ab] > 0f) AddCharge(abGain[ab]);
@@ -2574,6 +2643,286 @@ public class EwCombat : UdonSharpBehaviour
         dashFromDanger = false;
     }
 
+    // ---- shields, cover, last stands, damage and healing over time, party marks (code drop 44) ----
+
+    /// <summary>A barrier absorbs amount of damage before the shield and health, for seconds. A bigger one replaces a smaller.</summary>
+    private void GiveBarrier(float amount, float seconds, int ab)
+    {
+        if (amount <= 0f || seconds <= 0f) return;
+        if (now >= barrierUntil) barrier = 0f;
+        if (amount >= barrier)
+        {
+            barrier = amount;
+            barrierAb = ab;
+        }
+        if (now + seconds > barrierUntil) barrierUntil = now + seconds;
+    }
+
+    /// <summary>From another player's barrier, through the player object: a share of this player's full health.</summary>
+    public void _Barrier(float share, float seconds, int ab)
+    {
+        if (!ready || downed) return;
+        if (ab <= 0 || ab >= abilities) ab = 0;
+        GiveBarrier(Mathf.Clamp(share, 0f, 0.5f) * maxHealth, Mathf.Clamp(seconds, 0f, 30f), ab);
+        Say((ab > 0 ? abName[ab] : "A barrier") + ": " + Mathf.RoundToInt(barrier).ToString() + " absorbed for " + seconds.ToString("0") + " s");
+    }
+
+    /// <summary>
+    /// A landing that protects: a cover field, where allies inside take less damage while they stand in it
+    /// (the caster alone with the own flag), and a barrier on every ally inside the shape. A cover field is
+    /// sent to the other players, whose clients each test their own player against it.
+    /// </summary>
+    private void Protect(int ab, Vector3 at, float yaw)
+    {
+        int flags = abFlags[ab];
+        float seconds = abExtraSeconds[ab] * TierScale(ab, EwAbilityTable.TIER_DURATION);
+        if ((flags & EwAbilityTable.FLAG_COVER) != 0)
+        {
+            float cut = abExtra[ab] * TierScale(ab, EwAbilityTable.TIER_GUARD) * TierScale(ab, EwAbilityTable.TIER_SHIELD) * SupportScale();
+            bool own = (flags & EwAbilityTable.FLAG_OWN) != 0;
+            AddField(at, abA[ab], cut, seconds, own, ab);
+            if (!own && myState != null) myState._Field(at, abA[ab], cut, seconds, ab);
+            Say(abName[ab] + ": " + Mathf.RoundToInt(Mathf.Min(cut, 0.5f) * 100f).ToString() + "% less damage inside for " + seconds.ToString("0") + " s");
+        }
+        if ((flags & EwAbilityTable.FLAG_BARRIER) != 0)
+        {
+            float share = abExtra[ab] * TierScale(ab, EwAbilityTable.TIER_SHIELD) * SupportScale();
+            int shape = abShape[ab];
+            if (!downed && EwGeo.Contains(shape, Feet(), at, yaw, abA[ab], abB[ab], EwTuning.BODY_RADIUS)) GiveBarrier(share * maxHealth, seconds, ab);
+            for (int k = 0; k < rosterCount; k++)
+            {
+                EwPlayerState other = roster[k];
+                if (other == null || other == myState || !other._Valid() || other._Downed()) continue;
+                if (!EwGeo.Contains(shape, other._Position(), at, yaw, abA[ab], abB[ab], EwTuning.BODY_RADIUS)) continue;
+                other._BarrierFrom(share, seconds, ab);
+            }
+        }
+    }
+
+    private void AddField(Vector3 at, float radius, float cut, float seconds, bool own, int ab)
+    {
+        int slot = 0;
+        float soonest = float.MaxValue;
+        for (int i = 0; i < MaxFields; i++)
+        {
+            if (fieldUntil[i] < now)
+            {
+                slot = i;
+                break;
+            }
+            if (fieldUntil[i] < soonest)
+            {
+                soonest = fieldUntil[i];
+                slot = i;
+            }
+        }
+        fieldAt[slot] = at;
+        fieldRadius[slot] = radius;
+        fieldCut[slot] = cut;
+        fieldUntil[slot] = now + seconds;
+        fieldOwn[slot] = own;
+        fieldAb[slot] = ab;
+    }
+
+    /// <summary>From another player's cover field, through the player object: the local player is covered while inside it.</summary>
+    public void _Field(Vector3 at, float radius, float cut, float seconds, int ab)
+    {
+        if (!ready) return;
+        if (ab <= 0 || ab >= abilities) ab = 0;
+        AddField(at, Mathf.Clamp(radius, 0f, 15f), Mathf.Clamp(cut, 0f, 0.5f), Mathf.Clamp(seconds, 0f, 30f), false, ab);
+    }
+
+    /// <summary>The largest share cut by a cover field the player stands in. Fields do not add up, and none cuts more than half.</summary>
+    private float CoverCut()
+    {
+        if (fieldUntil == null) return 0f;
+        float best = 0f;
+        Vector3 feet = Feet();
+        for (int i = 0; i < MaxFields; i++)
+        {
+            if (now >= fieldUntil[i]) continue;
+            float dx = feet.x - fieldAt[i].x;
+            float dz = feet.z - fieldAt[i].z;
+            float r = fieldRadius[i] + EwTuning.BODY_RADIUS;
+            if (dx * dx + dz * dz <= r * r && fieldCut[i] > best) best = fieldCut[i];
+        }
+        return Mathf.Min(best, 0.5f);
+    }
+
+    /// <summary>Damage over time on the foe hit: extra shots over extra_seconds, a tick a second. Hitting it again starts it over.</summary>
+    private void AddDot(int ab, EwDummy d)
+    {
+        if (d == null || d.disposition == EwDummy.Friendly) return;
+        int ticks = Mathf.Max(1, Mathf.RoundToInt(abExtraSeconds[ab]));
+        float size = EwCombatMath.HitSize(weaponDamage, power, abExtra[ab] / ticks) * TierPower(ab) * gridDamage;
+        if (stance) size *= EwTuning.STANCE_DEALT;
+        int slot = -1;
+        for (int i = 0; i < MaxDots; i++)
+        {
+            if (dotLeft[i] > 0 && dotTarget[i] == d && dotAb[i] == ab)
+            {
+                slot = i;
+                break;
+            }
+        }
+        for (int i = 0; i < MaxDots && slot < 0; i++)
+        {
+            if (dotLeft[i] <= 0) slot = i;
+        }
+        if (slot < 0) return;
+        dotTarget[slot] = d;
+        dotAb[slot] = ab;
+        dotSize[slot] = size;
+        dotLeft[slot] = ticks;
+        dotNext[slot] = now + 1f;
+    }
+
+    /// <summary>Healing over time on an ally: a friendly dummy, another player, or the caster. extra shots over extra_seconds.</summary>
+    private void AddHot(int ab, EwDummy d, EwPlayerState other, bool onSelf)
+    {
+        int ticks = Mathf.Max(1, Mathf.RoundToInt(abExtraSeconds[ab]));
+        float size = EwCombatMath.HitSize(weaponDamage, power, abExtra[ab] / ticks) * TierPower(ab) * SupportScale();
+        if (now < surgeUntil && playerClass >= EwClassData.MENDER) size *= 1.2f;
+        int slot = -1;
+        for (int i = 0; i < MaxHots; i++)
+        {
+            if (hotLeft[i] > 0 && hotAb[i] == ab && hotDummy[i] == d && hotOther[i] == other && hotSelf[i] == onSelf)
+            {
+                slot = i;
+                break;
+            }
+        }
+        for (int i = 0; i < MaxHots && slot < 0; i++)
+        {
+            if (hotLeft[i] <= 0) slot = i;
+        }
+        if (slot < 0) return;
+        hotDummy[slot] = d;
+        hotOther[slot] = other;
+        hotSelf[slot] = onSelf;
+        hotAb[slot] = ab;
+        hotSize[slot] = size;
+        hotLeft[slot] = ticks;
+        hotNext[slot] = now + 1f;
+    }
+
+    /// <summary>Once a frame: the ticks of damage and healing over time that are due.</summary>
+    private void TickOverTime()
+    {
+        for (int i = 0; i < MaxDots; i++)
+        {
+            if (dotLeft[i] <= 0 || now < dotNext[i]) continue;
+            EwDummy d = dotTarget[i];
+            if (d == null || d.away)
+            {
+                dotLeft[i] = 0;
+                continue;
+            }
+            dotLeft[i] -= 1;
+            dotNext[i] += 1f;
+            ticking = true;
+            Strike(d, dotAb[i], dotSize[i], false);
+            ticking = false;
+        }
+        for (int i = 0; i < MaxHots; i++)
+        {
+            if (hotLeft[i] <= 0 || now < hotNext[i]) continue;
+            hotLeft[i] -= 1;
+            hotNext[i] += 1f;
+            int ab = hotAb[i];
+            float size = hotSize[i];
+            if (hotSelf[i])
+            {
+                if (downed || health >= maxHealth) continue;
+                float restored = Mathf.Min(size, maxHealth - health);
+                health += restored;
+                fightHealing += restored;
+                healingBy[ab] += restored;
+                if (enemies != null) enemies._ReportHealing(restored);
+                RaidsHealed(restored);
+            }
+            else if (hotDummy[i] != null)
+            {
+                ticking = true;
+                Mend(hotDummy[i], ab, size);
+                ticking = false;
+            }
+            else if (hotOther[i] != null)
+            {
+                EwPlayerState other = hotOther[i];
+                if (!other._Valid() || other._Downed())
+                {
+                    hotLeft[i] = 0;
+                    continue;
+                }
+                float given = other._HealFrom(size);
+                if (given <= 0f) continue;
+                fightHealing += given;
+                healingBy[ab] += given;
+                if (enemies != null) enemies._ReportHealing(given);
+                RaidsHealed(given);
+            }
+        }
+    }
+
+    /// <summary>Ricochet Round: the shot goes on to the two nearest other foes within 8 m of the first, for extra shots each.</summary>
+    private int Ricochet(int ab, EwDummy first, float firstSize)
+    {
+        if (dummies == null || abPower[ab] <= 0f) return 0;
+        float size = firstSize * abExtra[ab] / abPower[ab];
+        Vector3 centre = first.transform.position;
+        EwDummy last = null;
+        int hit = 0;
+        for (int n = 0; n < 2; n++)
+        {
+            EwDummy best = null;
+            float bestDistance = 64f;
+            for (int i = 0; i < dummies.Length; i++)
+            {
+                EwDummy d = dummies[i];
+                if (d == null || d == first || d == last || d.away || d.disposition == EwDummy.Friendly) continue;
+                Vector3 p = d.transform.position;
+                float dx = p.x - centre.x;
+                float dz = p.z - centre.z;
+                float distance = dx * dx + dz * dz;
+                if (distance > bestDistance) continue;
+                best = d;
+                bestDistance = distance;
+            }
+            if (best == null) break;
+            Strike(best, ab, size, false);
+            last = best;
+            hit++;
+        }
+        return hit;
+    }
+
+    /// <summary>A party mark: the foe takes extra more damage from the whole party for extra_seconds. Sent to the others by its place in the list of foes.</summary>
+    private void MarkFoe(int ab, EwDummy d)
+    {
+        if (d == null || d.disposition == EwDummy.Friendly) return;
+        float share = abExtra[ab];
+        float seconds = abExtraSeconds[ab] * TierScale(ab, EwAbilityTable.TIER_DURATION);
+        d.markedUntil = Time.time + seconds;
+        d.markedShare = share;
+        Say(d.title + " is marked: " + Mathf.RoundToInt(share * 100f).ToString() + "% more damage from the party for " + seconds.ToString("0") + " s");
+        if (myState == null || dummies == null) return;
+        for (int i = 0; i < dummies.Length; i++)
+        {
+            if (dummies[i] != d) continue;
+            myState._Mark(i, share, seconds);
+            break;
+        }
+    }
+
+    /// <summary>From another player's mark, through the player object.</summary>
+    public void _MarkFoe(int index, float share, float seconds)
+    {
+        if (!ready || dummies == null || index < 0 || index >= dummies.Length || dummies[index] == null) return;
+        dummies[index].markedUntil = Time.time + Mathf.Clamp(seconds, 0f, 20f);
+        dummies[index].markedShare = Mathf.Clamp(share, 0f, 0.25f);
+    }
+
     /// <summary>Field Dressing, tier 2: allies inside it take 10% less damage. True when the player stands in a landed one.</summary>
     private bool InsideDressing()
     {
@@ -2650,9 +2999,18 @@ public class EwCombat : UdonSharpBehaviour
             AddCharge(EwTuning.BRACE_MOMENTUM);
         }
         if (InsideDressing()) dealt *= 0.9f;
+        dealt *= 1f - CoverCut();                                                           // a cover field: Kevlar Mist, Steel Curtain and the rest
         if (playerClass == EwClassData.TINKERER) dealt *= 1f - EwTuning.DRONE_WARD;          // the Ward Drone
         dealt *= GridTaken();
-        // the shield takes what Armor and Guard let through, and health takes the rest. A hit that cannot be avoided goes past it
+        // an ability's barrier takes it first, then the shield takes what Armor and Guard let through, and health takes
+        // the rest. A hit that cannot be avoided goes past both
+        if (!sureHit && barrier > 0f && now < barrierUntil)
+        {
+            float soaked = dealt < barrier ? dealt : barrier;
+            barrier -= soaked;
+            dealt -= soaked;
+            fightBlocked += soaked;
+        }
         if (!sureHit) dealt = ShieldTakes(dealt);
         lastHitTakenAt = now;
         // Unyielding, on the grid: once a fight, a hit that would down the player leaves 1 health
@@ -2662,6 +3020,8 @@ public class EwCombat : UdonSharpBehaviour
             unyieldingUsed = true;
             Say("Unyielding: still standing");
         }
+        // a last stand: health cannot fall below 1 while it lasts
+        if (now < floorUntil && health - dealt < 1f) dealt = Mathf.Max(0f, health - 1f);
         // Steadfast, on the grid: a hit below half health readies the mobility ability sooner
         if (Has(EwGridData.STEADFAST) && health - dealt < maxHealth * 0.5f && now >= steadfastAt && mobility > 0 && mobility < abilities)
         {
@@ -3087,6 +3447,7 @@ public class EwCombat : UdonSharpBehaviour
         if (finisher) castScale[c] = spent;            // a finisher's power is per point spent
         castSize[c * 2] = sizeA;
         castSize[c * 2 + 1] = sizeB;
+        if (playerClass == 1 && vanguard != null && pulses > 1) vanguard._Saw(castTime + (pulses - 1) * abPulseGap[ab] + 0.1f);
         if ((abFlags[ab] & EwAbilityTable.FLAG_ECHO) != 0)
         {
             // Twin Weave: the same line again, 0.5 s after it lands, as big as it was
@@ -3351,6 +3712,13 @@ public class EwCombat : UdonSharpBehaviour
                 n = Effect(n, names, words, left, harmful, source, "FEEDBACK X" + feedback.ToString(), "You take " + Mathf.RoundToInt(feedback * EwTuning.FEEDBACK_STEP * 100f).ToString() + "% more damage. Fifteen seconds on the Print Floor clears it.", -1f, true, 0);
         }
 
+        if (barrier > 0f && now < barrierUntil)
+            n = Effect(n, names, words, left, harmful, source, "BARRIER", "Absorbs the next " + Mathf.RoundToInt(barrier).ToString() + " damage.", barrierUntil - now, false, barrierAb);
+        if (now < floorUntil)
+            n = Effect(n, names, words, left, harmful, source, "LAST STAND", "Your health cannot fall below 1.", floorUntil - now, false, guardAb);
+        float cover = CoverCut();
+        if (cover > 0f)
+            n = Effect(n, names, words, left, harmful, source, "COVER", Mathf.RoundToInt(cover * 100f).ToString() + "% less damage while you stand in the field.", -1f, false, 0);
         if (now < guardUntil && guardAb > 0)
             n = Effect(n, names, words, left, harmful, source, abName[guardAb].ToUpper(), Mathf.RoundToInt((1f - GuardLets(guardAb, guardCut)) * 100f).ToString() + (playerClass == EwClassData.SHADE && guardAb == EwAbilityTable.EVASION ? "% chance to dodge every hit." : "% less damage from everything."), guardUntil - now, false, guardAb);
         if (playerClass == 1 && now < braceUntil)
@@ -3465,6 +3833,7 @@ public class EwCombat : UdonSharpBehaviour
     private int Resolve(int ab, Vector3 at, float yaw, float heldFor, bool heals)
     {
         FxLand(ab, at, yaw, heals);
+        if (!resolveEcho && (abFlags[ab] & (EwAbilityTable.FLAG_BARRIER | EwAbilityTable.FLAG_COVER)) != 0) Protect(ab, at, yaw);
         int mode = abHits[ab];
         if (mode == EwAbilityTable.HITS_NONE || dummies == null) return 0;
         // Line Shot, tier 2: it pierces every enemy in the line
@@ -3491,6 +3860,7 @@ public class EwCombat : UdonSharpBehaviour
                 if (d == null || d.away || d.disposition != EwDummy.Friendly) continue;
                 if (!EwGeo.Contains(shape, d.transform.position, at, yaw, a, b, d.radius)) continue;
                 Mend(d, ab, size);
+                if ((abFlags[ab] & EwAbilityTable.FLAG_HOT) != 0) AddHot(ab, d, null, false);
                 reached++;
             }
             // and every other player in the shape: the healer works it out and the healed player's own client applies it
@@ -3500,6 +3870,7 @@ public class EwCombat : UdonSharpBehaviour
                 if (other == null || other == myState || !other._Valid() || other._Downed()) continue;
                 Vector3 spot = other._Position();
                 if (!EwGeo.Contains(shape, spot, at, yaw, a, b, EwTuning.BODY_RADIUS)) continue;
+                if ((abFlags[ab] & EwAbilityTable.FLAG_HOT) != 0) AddHot(ab, null, other, false);
                 float given = other._HealFrom(size);
                 reached++;
                 if (given <= 0f) continue;
@@ -3514,7 +3885,9 @@ public class EwCombat : UdonSharpBehaviour
             // The caster is healed by a heal that is placed or that surrounds them, not by a
             // line or a cone that starts at their own feet.
             bool around = abRange[ab] > 0f || shape == EwGeo.SHAPE_CIRCLE || shape == EwGeo.SHAPE_RING;
-            if (around && !downed && health < maxHealth
+            if (around && !downed && (abFlags[ab] & EwAbilityTable.FLAG_HOT) != 0
+                && EwGeo.Contains(shape, Feet(), at, yaw, a, b, EwTuning.BODY_RADIUS)) AddHot(ab, null, null, true);
+            if (around && !downed && health < maxHealth && size > 0f
                 && EwGeo.Contains(shape, Feet(), at, yaw, a, b, EwTuning.BODY_RADIUS))
             {
                 float room = maxHealth - health;
@@ -3552,6 +3925,7 @@ public class EwCombat : UdonSharpBehaviour
             {
                 Strike(nearest, ab, size, interrupts);
                 reached = 1;
+                if ((abFlags[ab] & EwAbilityTable.FLAG_RICOCHET) != 0 && !resolveEcho) reached += Ricochet(ab, nearest, size);
             }
         }
         else
@@ -3590,6 +3964,10 @@ public class EwCombat : UdonSharpBehaviour
         // Bury the Blade: double on an Exposed foe or one low on health
         if ((flags & EwAbilityTable.FLAG_FINISHER) != 0
             && (Time.time < d.exposedUntil || (d.maxHealth > 0f && d.health < d.maxHealth * FinisherLow()))) size *= 2f;
+        // Deadeye: half as much again to a foe below 30% health
+        if (ab == EwAbilityTable.DEADEYE && d.maxHealth > 0f && d.health < d.maxHealth * 0.3f) size *= 1.5f;
+        // a party mark: the whole party deals more to it
+        if (Time.time < d.markedUntil) size *= 1f + d.markedShare;
         if (size > 0f)
         {
             size *= AmpDamage(ab, d) * ClassDamage(ab, d);
@@ -3617,6 +3995,8 @@ public class EwCombat : UdonSharpBehaviour
         }
         FxHit(ab, d, false);
         InCombat();
+        if (!ticking && (flags & EwAbilityTable.FLAG_DOT) != 0) AddDot(ab, d);
+        if (!ticking && (flags & EwAbilityTable.FLAG_MARK) != 0) MarkFoe(ab, d);
         if ((flags & EwAbilityTable.FLAG_TAUNT) != 0)
         {
             // Challenge Flare. There is no threat table yet, so a taunted dummy is provoked and fights back

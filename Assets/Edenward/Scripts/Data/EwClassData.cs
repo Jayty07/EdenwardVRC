@@ -39,7 +39,7 @@ public static class EwClassData
             "A rocket burst 4 m upward. Jump again high up to slam into the ground",
             "A burst up and forward, then a slow glide for up to 3 seconds. Jump again to drop",
             "A thread from the off hand pulls you to a surface up to 25 m away and flings you up over its edge. Every 5 seconds",
-            "A blink 7 m along your aim: look up to blink up, as high as 6 m",
+            "A blink 7 m that always angles upward, steeper as you look up: 4 to 6 m high",
             "Hold jump to climb on the jets, let go to hold still and aim, tap it to drop. Up to 3 seconds",
         };
     }

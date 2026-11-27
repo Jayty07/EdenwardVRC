@@ -66,7 +66,8 @@ def page(cls, heal):
     for r in ROWS:
         if r['class'] != cls or r['slot'] not in ('wheel',) or r['shape'] == 'none':
             continue
-        if float(r['power']) <= 0 and float(r['power_full']) <= 0:
+        fl = r['flags'].split()
+        if float(r['power']) <= 0 and float(r['power_full']) <= 0 and 'mark' not in fl and 'hot' not in fl:
             continue
         heals = 'heal' in r['flags'].split()
         if heal and cls == 'gunslinger' and 'mend' in r['flags'].split():
@@ -85,7 +86,7 @@ def run(cls, targets, heal=False, arm_use=ARM_USE):
     count_weapon = (not heal) or mending
     cd = {k: 0.0 for k in used}
     extras = {}
-    for k in ('cell_shunt', 'adrenaline', 'coolant_flush'):
+    for k in ('cell_shunt', 'adrenaline', 'coolant_flush', 'hot_reload', 'prime_the_engine'):
         if AB[k]['class'] == cls:
             extras[k] = 0.0
     arm_busy = [0.0, 0.0]
@@ -123,8 +124,12 @@ def run(cls, targets, heal=False, arm_use=ARM_USE):
             overheat_until = t + 3.0
             stats['overheats'] += 1
 
+    marked_until = [-1.0, 0.0]                            # a party mark on the target: until, share
+
     def mult(key, weapon=False, both=False):
         m = CRIT
+        if t < marked_until[0] and not heal:
+            m *= 1.0 + marked_until[1]
         if t < sig_until and cls in ('mender', 'weaver', 'shade', 'tinkerer'):
             m *= 1.2                                      # a later class's signature
         if cls == 'tinkerer' and not heal:
@@ -138,11 +143,24 @@ def run(cls, targets, heal=False, arm_use=ARM_USE):
     def reach(key):
         return targets if (AB[key]['hits'] == 'all' or heal) else 1
 
-    def land(key, shots, give, echo=False):
+    def land(key, shots, give, echo=False, first=False):
         hit = shots * SHOT * reach(key)
         credit(key, hit)
         if not echo:
             gain(give)
+        fl = flags(key)
+        if not first:
+            return
+        # what the first landing leaves: a ricochet, damage or healing over time, a party mark
+        if 'ricochet' in fl and targets > 1:
+            credit(key, f(key, 'extra') * SHOT * mult(key) * min(2, targets - 1))
+        if 'dot' in fl or 'hot' in fl:
+            ticks = max(1, int(round(f(key, 'extra_seconds'))))
+            for i in range(ticks):
+                pending.append((t + 1.0 + i, key, f(key, 'extra') / ticks, 0.0, True, False))
+        if 'mark' in fl:
+            marked_until[0] = t + f(key, 'extra_seconds')
+            marked_until[1] = f(key, 'extra')
 
     while t < SECONDS:
         h = 1.3 if t < haste_until else 1.0
@@ -188,6 +206,10 @@ def run(cls, targets, heal=False, arm_use=ARM_USE):
         if 'coolant_flush' in extras and extras['coolant_flush'] <= 0 and res >= 85:
             res -= f('coolant_flush', 'cost')
             extras['coolant_flush'] = f('coolant_flush', 'cooldown')
+        for k in ('hot_reload', 'prime_the_engine'):
+            if k in extras and extras[k] <= 0 and res <= top - f(k, 'gain') and not od:
+                gain(f(k, 'gain'))
+                extras[k] = f(k, 'cooldown')
 
         # a held shot lets go; a channel ticks
         if hold_key and t >= hold_end:
@@ -222,7 +244,11 @@ def run(cls, targets, heal=False, arm_use=ARM_USE):
                     continue
                 if 'channel' in flags(k) and channel:
                     continue
-                shots = max(f(k, 'power'), f(k, 'power_full')) * max(1, int(f(k, 'pulses')))
+                shots = max(f(k, 'power'), f(k, 'power_full')) * max(1, int(f(k, 'pulses'))) + f(k, 'extra') * ('dot' in flags(k) or 'hot' in flags(k))
+                if 'mark' in flags(k):
+                    shots = 50.0                                 # a mark goes out as soon as it is ready
+                if 'ricochet' in flags(k):
+                    shots += f(k, 'extra') * min(2, targets - 1)
                 if finisher:
                     shots *= res
                 if 'echo' in flags(k):
@@ -255,16 +281,16 @@ def run(cls, targets, heal=False, arm_use=ARM_USE):
             when = t + arm_use + f(k, 'cast') / h
             per = f(k, 'power') * (spent if 'finisher' in flags(k) else 1.0)
             for i in range(max(1, int(f(k, 'pulses')))):
-                pending.append((when + i * f(k, 'pulse_gap'), k, per, f(k, 'gain'), False))
+                pending.append((when + i * f(k, 'pulse_gap'), k, per, f(k, 'gain'), False, i == 0))
             if 'echo' in flags(k):
-                pending.append((when + 0.5, k, per, 0.0, True))
+                pending.append((when + 0.5, k, per, 0.0, True, False))
 
         # pulses land
         if pending:
             keep = []
             for p in pending:
                 if p[0] <= t:
-                    land(p[1], p[2] * mult(p[1]), p[3], p[4])
+                    land(p[1], p[2] * mult(p[1]), p[3], p[4], p[5])
                 else:
                     keep.append(p)
             pending = keep
