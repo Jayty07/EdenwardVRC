@@ -837,7 +837,7 @@ public static partial class EwProvingGroundBuilder
         Plain("KitName", page, font, c0 + 20f, 458f, 300f, 26f, 22, TextAnchor.UpperLeft, Cream).text = "ORIGIN KIT: FLEET";
         Plain("KitLater", page, font, c0 + 230f, 462f, W - 250f, 20f, 15, TextAnchor.UpperRight, ChargeGold).text = "NOT BUILT YET";
         Plain("PassiveWord", page, font, c0 + 20f, 494f, W - 40f, 18f, 15, TextAnchor.UpperLeft, Mute).text = "PASSIVE, OUT OF COMBAT";
-        Wrapped("Passive", page, body, c0 + 20f, 514f, W - 40f, 24f, 17, TextAnchor.UpperLeft, Cream).text = "Sprint starts 1 second sooner.";
+        Wrapped("Passive", page, body, c0 + 20f, 514f, W - 40f, 24f, 17, TextAnchor.UpperLeft, Cream).text = "Sprint starts at once.";
         Plain("AbilityWord", page, font, c0 + 20f, 548f, W - 40f, 18f, 15, TextAnchor.UpperLeft, Mute).text = "ABILITY, 3 MINUTE COOLDOWN";
         Wrapped("Ability", page, body, c0 + 20f, 568f, W - 40f, 24f, 17, TextAnchor.UpperLeft, Cream).text = "Both dash charges refill at once.";
         Wrapped("KitNote", page, body, c0 + 20f, 604f, W - 40f, 60f, 15, TextAnchor.UpperLeft, Mute).text =

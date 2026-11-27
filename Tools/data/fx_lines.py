@@ -899,6 +899,85 @@ ENEMY['cone'] = dict(layers=[L('burst_cone', G, RED, ORANGE)])
 ENEMY['rect'] = dict(layers=[L('burst_lane', G, RED, ORANGE)])
 ENEMY['ring'] = dict(layers=[L('burst_ring', G, RED, ORANGE)])
 
+# =============================================================================================
+# movement (EwMotion, the movement pivot of 27 November 2026): each class's jump in the air, the
+# slide and landings. A move has a fire stage, the moment it starts, and a hold stage, what runs
+# on the player while it lasts. A class's move is in that class's movement colours; the slide
+# and landings are cream, the colour of movement on the icons.
+# =============================================================================================
+MOVES = OrderedDict()
+
+
+def M(key, fire=None, hold=None, snd=None):
+    assert key not in MOVES, key
+    cues = {}
+    for stage, value in (snd or {}).items():
+        assert stage in ('fire', 'hold'), (key, stage)
+        cues[stage] = value if isinstance(value, list) and value and isinstance(value[0], dict) else [value]
+    MOVES[key] = dict(stages=dict(fire=fire or [], hold=hold or []), cues=cues)
+
+
+# Gunslinger, Triple Jump: a crack of air under the boots
+M('triple',
+  fire=[L('boot_pop', S, GOLD, CREAM)],
+  snd=dict(fire=Q(X(('whoosh', dict(dur=0.18, f0=500, f1=2600, q=2.5, body=0.2)), ('shot', dict(weight=0.15, crack=0.3, zing=2900, tail=0.05), 0.35)), S, 0.5, 0.06)))
+# Vanguard, Catapult Lift: a rocket burst and jets for a moment
+M('catapult',
+  fire=[L('jet_burst', S, STEEL, AMBER, 1.2), L('boot_pop', S, AMBER, STEEL, 1.3)],
+  hold=[L('jet_trail', S, STEEL, AMBER)],
+  snd=dict(fire=Q(X(('boom', dict(weight=0.6, dur=0.35, crunch=0.4)), ('whoosh', dict(dur=0.5, f0=180, f1=1600, q=1.0, body=1.0), 0.8),
+                    ('rev', dict(dur=0.3, rpm0=60, rpm1=140), 0.4)), S, 0.8),
+           hold=Q(X(('rush', dict(dur=1.0, kind='jet'))), S, 0.35, 0.0, 0.0, 1)))
+# the Vanguard's slam: the dive, then the ground breaks
+M('slam',
+  fire=[L('boot_pop', S, AMBER, STEEL, 0.8)],
+  hold=[L('jet_trail', S, AMBER, STEEL, 0.8)],
+  snd=dict(fire=Q(X(('whoosh', dict(dur=0.5, f0=2400, f1=200, q=1.2, body=0.8)), ('rev', dict(dur=0.25, rpm0=120, rpm1=60), 0.3)), S, 0.7)))
+M('impact',
+  fire=[L('slam_wave', S, STEEL, AMBER)],
+  snd=dict(fire=Q(X(('boom', dict(weight=1.0, dur=0.7, crunch=0.8)), ('thud', dict(weight=1.0, f=70), 0.9),
+                    ('blade', dict(weight=0.3, dur=0.2, ring=0.6, rev=0.0), 0.3, 0.02)), S, 0.95)))
+# Mender, Burst Glide: a soft burst and a trail of motes and petals
+M('glide',
+  fire=[L('boot_pop', S, AQUA, MINT, 1.2)],
+  hold=[L('glide_trail', S, AQUA, MINT)],
+  snd=dict(fire=Q(X(('whoosh', dict(dur=0.35, f0=300, f1=2400, q=1.5, body=0.3)), ('pulse', dict(f=880, dur=0.2, chirp=1.5, air=0.5), 0.5)), S, 0.6),
+           hold=Q(X(('rush', dict(dur=1.0, kind='wind'))), S, 0.3, 0.0, 0.0, 1)))
+# Weaver, Thread Pull: the thread snaps taut from the hand to where it caught, and pulls
+M('thread',
+  fire=[L('thread_line', B, VIOLET, CREAM, 0.12), L('hit_thread', E, VIOLET, CREAM)],
+  hold=[L('glide_trail', S, VIOLET, CREAM, 0.8)],
+  snd=dict(fire=Q(X(('snap', dict(f=990)), ('pluck', dict(root=294, notes=(0, 7, 12), step=0.02, dur=0.5, damp=0.4), 0.7),
+                    ('whoosh', dict(dur=0.3, f0=600, f1=3000, q=2.0, body=0.0), 0.4)), H, 0.7),
+           hold=Q(X(('hum', dict(dur=1.0, f=147, kind='thread'))), S, 0.25, 0.0, 0.0, 1)))
+# the Weaver's plain hop, when the thread is on cooldown or catches nothing
+M('hop',
+  fire=[L('boot_pop', S, VIOLET, CREAM, 0.8)],
+  snd=dict(fire=Q(X(('pluck', dict(root=392, notes=(0, 7), step=0.03, dur=0.3, damp=0.6)), ('whoosh', dict(dur=0.15, f0=600, f1=2400, q=2.0, body=0.0), 0.4)), S, 0.45)))
+# Shade, Shadow Blink: gone in smoke, back a few metres on
+M('blink',
+  fire=[L('blink_pop', F, INDIGO, ROSE, 0.9), L('dash_trail', PA, INDIGO, ROSE, 0.5), L('blink_pop', E, ROSE, INDIGO, 0.8, 0.03)],
+  snd=dict(fire=Q(X(('gate', dict(dur=0.2, up=True)), ('dark', dict(dur=0.25, f=80), 0.5), ('swish', dict(dur=0.1, f=4200, n=1, gap=0.0), 0.6)), S, 0.6)))
+# Tinkerer, Hover Jets: twin jets that hold the player up
+M('hover',
+  fire=[L('jet_burst', S, SKY, VOLT)],
+  hold=[L('jet_trail', S, SKY, VOLT)],
+  snd=dict(fire=Q(X(('servo', dict(dur=0.2, f0=400, f1=1000, steps=4)), ('whoosh', dict(dur=0.4, f0=200, f1=1400, q=1.2, body=0.8), 0.8)), S, 0.55),
+           hold=Q(X(('rush', dict(dur=1.0, kind='jet'))), S, 0.3, 0.0, 0.0, 1)))
+# the slide, for every class
+M('slide',
+  fire=[L('land_dust', S, CREAM, GREY, 0.8)],
+  hold=[L('slide_dust', S, CREAM, GREY)],
+  snd=dict(fire=Q(X(('swish', dict(dur=0.2, f=2500, n=1, gap=0.0)), ('thud', dict(weight=0.3, f=150), 0.5)), S, 0.5),
+           hold=Q(X(('rush', dict(dur=1.0, kind='scrape'))), S, 0.3, 0.0, 0.0, 1)))
+# landings: dust for any drop worth seeing, a heavier ring and thud from high up
+M('land',
+  fire=[L('land_dust', S, CREAM, GREY, 0.8)],
+  snd=dict(fire=Q(X(('thud', dict(weight=0.4, f=140)), ('swish', dict(dur=0.08, f=2000, n=1, gap=0.0), 0.3)), S, 0.35, 0.08)))
+M('land_hard',
+  fire=[L('land_dust', S, CREAM, GREY, 1.4)],
+  snd=dict(fire=Q(X(('thud', dict(weight=0.9, f=90)), ('boom', dict(weight=0.4, dur=0.3, crunch=0.5), 0.5)), S, 0.7, 0.06)))
+
 
 def abilities():
     with open(os.path.join(DATA, 'abilities.csv'), newline='') as f:
@@ -964,6 +1043,54 @@ def check():
 check()
 
 
+def check_moves():
+    for key, mv in MOVES.items():
+        for layer in mv['stages']['fire']:
+            assert not LOOKS[layer['look']]['loop'], (key, layer['look'], 'a looping look in a one-off stage')
+        for layer in mv['stages']['hold']:
+            assert LOOKS[layer['look']]['loop'], (key, layer['look'], 'only a looping look can stay')
+            assert layer['anchor'] in (H, S, C), (key, layer['look'], 'what lasts rides on the player')
+        assert 'fire' in mv['cues'], key + ' makes no sound when it starts'
+        for c in mv['cues'].get('hold', []):
+            assert c['loop'], key + ': what lasts loops its sound'
+        for c in mv['cues'].get('fire', []):
+            assert not c['loop'], key + ': a one-off sound'
+
+
+check_moves()
+
+
+def move_cue_lists(key):
+    """Each stage's sound cues for one move, with the name of its clip."""
+    out = OrderedDict((stage, []) for stage in STAGES)
+    for stage in ('fire', 'hold'):
+        for i, cue in enumerate(MOVES[key]['cues'].get(stage, [])):
+            c = dict(cue)
+            if isinstance(c['spec'], str):
+                assert c['spec'] in SHARED, (key, c['spec'])
+                c['clip'] = c['spec']
+            else:
+                c['clip'] = c['name'] or ('move_' + key + '_' + stage + ('' if i == 0 else '_' + str(i + 1)))
+            out[stage].append(c)
+    return out
+
+
+def move_budget(key):
+    """Particles at the busiest moment of a move: its start, or while it lasts. Own and everyone else's."""
+    stages = MOVES[key]['stages']
+    out = []
+    for tier in (1, 0):
+        worst = 0.0
+        for name in ('fire', 'hold'):
+            total = 0.0
+            for layer in stages[name]:
+                lite, full = particle_counts(LOOKS[layer['look']])
+                total += full if tier == 1 else lite
+            worst = max(worst, total)
+        out.append(worst)
+    return out[0], out[1]
+
+
 def cue_lists(row):
     """Every stage's sound cues for one ability, each with the name of its clip, and the defaults added:
     the class's hit confirm on anything that deals damage, and the class's rising sound on a short cast."""
@@ -996,6 +1123,13 @@ def all_clips():
         clips[name] = dict(spec=spec, loop=0)
     for row in abilities()[1:]:
         for stage, cues in cue_lists(row).items():
+            for c in cues:
+                if isinstance(c['spec'], str):
+                    continue
+                assert c['clip'] not in clips, c['clip']
+                clips[c['clip']] = dict(spec=c['spec'], loop=c['loop'])
+    for key in MOVES:
+        for stage, cues in move_cue_lists(key).items():
             for c in cues:
                 if isinstance(c['spec'], str):
                     continue
@@ -1039,3 +1173,6 @@ if __name__ == '__main__':
         layers = sum(len(v or []) for v in FX[key]['stages'].values())
         print('%-22s layers %2d  particles: own %3d, party %3d, others %3d' % (key, layers, own, party, others))
     print(len(FX), 'abilities. The most particles: own %d, party %d, others %d (the budget is 150, 60, 20)' % worst)
+    for key in MOVES:
+        own, others = move_budget(key)
+        print('move %-17s particles: own %3d, others %3d' % (key, own, others))

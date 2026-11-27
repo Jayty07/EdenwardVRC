@@ -31,6 +31,8 @@ using VRC.Udon.Common.Interfaces;
 ///     plays the weapon's effect on its own beat for as long as the bit is set.
 ///   - What stays on a player (a stance, a guard, a signature) is 16 more bits in sInfo, one for
 ///     each of the class's lasting abilities, so it is synced state and a late joiner sees it.
+///   - A class jump, a slide or a heavy landing is one NetFx too, with its own kind. What it left
+///     running (a glide, a hover, a slide) is stopped by a second message.
 ///
 /// It has no Update of its own. The local combat manager calls _Tick once a frame.
 /// </summary>
@@ -88,6 +90,7 @@ public class EwPlayerState : UdonSharpBehaviour
     private const int FxKindLand = 0;
     private const int FxKindSelf = 1;
     private const int FxKindMove = 2;
+    private const int FxKindTravel = 3;      // a class jump, a slide or a landing (EwMotion)
     private int seenBits;
     private int seenClass = -1;
     private float[] shotAt;
@@ -197,6 +200,17 @@ public class EwPlayerState : UdonSharpBehaviour
     {
         if (!mine || ab <= 0 || ab > 255) return;
         SendCustomNetworkEvent(NetworkEventTarget.Others, nameof(NetFx), ab | (FxKindMove << 8) | ((arm & 1) << 10), start, landing, 0f);
+    }
+
+    /// <summary>
+    /// From the owner's EwMotion: a class jump, a slide or a heavy landing starts (on), or what it
+    /// left running stops. move is one of EwFxTable's MOVE_ numbers, in the ability's 8 bits.
+    /// </summary>
+    public void _FxTravel(int move, bool on, Vector3 at, Vector3 to, float seconds)
+    {
+        if (!mine || move < 0 || move > 255) return;
+        // the last number, an ability's facing, carries how long what it leaves running may last
+        SendCustomNetworkEvent(NetworkEventTarget.Others, nameof(NetFx), move | (FxKindTravel << 8) | (on ? 1 << 10 : 0), at, to, seconds);
     }
 
     // =====================================================================================
@@ -458,12 +472,19 @@ public class EwPlayerState : UdonSharpBehaviour
         int ab = packed & 255;
         int kind = (packed >> 8) & 3;
         int arm = (packed >> 10) & 1;
-        if (ab <= 0 || ab >= EwFxTable.ABILITIES) return;
         Vector3 gap = at - owner.GetPosition();
         if (gap.sqrMagnitude > 70f * 70f) return;
         gap = to - owner.GetPosition();
         if (gap.sqrMagnitude > 70f * 70f) return;
         EwFx fx = combat.fx;
+        if (kind == FxKindTravel)
+        {
+            // a class jump, a slide or a landing: its number in place of an ability's
+            if (ab >= EwFxTable.MOVES) return;
+            if (!_Hidden() || arm == 0) fx._Travel(owner, ab, arm != 0, at, to, Mathf.Clamp(yaw, 0f, 6f));
+            return;
+        }
+        if (ab <= 0 || ab >= EwFxTable.ABILITIES) return;
         if (kind == FxKindSelf)
         {
             if (!_Hidden()) fx._Self(owner, ab, arm);

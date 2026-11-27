@@ -92,6 +92,13 @@ public static class EwCine01Builder
             EwCineSkipButton button = skipButton.AddUdonSharpComponent<EwCineSkipButton>();
             button.player = player;
             EditorUtility.SetDirty(button);
+            // the class jumps leave jump alone while the cinematic plays, so it only skips
+            EwMotion motion = Object.FindObjectOfType<EwMotion>();
+            if (motion != null)
+            {
+                motion.cine = player;
+                EditorUtility.SetDirty(motion);
+            }
         }
         catch (System.Exception e)
         {

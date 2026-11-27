@@ -290,3 +290,20 @@ lunge,land,lunge_land,shape,0.85,0.04,0.0,0
 lunge,hit,hit_shade,target,0.34,0.09,0.0,0
 vanishing_flip,fire,vanishing_flip_fire,from,0.7,0.04,0.0,0
 recoil_jets,fire,recoil_jets_fire,from,0.75,0.04,0.0,0
+move triple,fire,move_triple_fire,self,0.5,0.06,0.0,0
+move catapult,fire,move_catapult_fire,self,0.8,0.04,0.0,0
+move catapult,hold,move_catapult_hold,self,0.35,0.0,0.0,1
+move slam,fire,move_slam_fire,self,0.7,0.04,0.0,0
+move impact,fire,move_impact_fire,self,0.95,0.04,0.0,0
+move glide,fire,move_glide_fire,self,0.6,0.04,0.0,0
+move glide,hold,move_glide_hold,self,0.3,0.0,0.0,1
+move thread,fire,move_thread_fire,hand,0.7,0.04,0.0,0
+move thread,hold,move_thread_hold,self,0.25,0.0,0.0,1
+move hop,fire,move_hop_fire,self,0.45,0.04,0.0,0
+move blink,fire,move_blink_fire,self,0.6,0.04,0.0,0
+move hover,fire,move_hover_fire,self,0.55,0.04,0.0,0
+move hover,hold,move_hover_hold,self,0.3,0.0,0.0,1
+move slide,fire,move_slide_fire,self,0.5,0.04,0.0,0
+move slide,hold,move_slide_hold,self,0.3,0.0,0.0,1
+move land,fire,move_land_fire,self,0.35,0.08,0.0,0
+move land_hard,fire,move_land_hard_fire,self,0.7,0.06,0.0,0

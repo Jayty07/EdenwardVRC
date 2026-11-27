@@ -22,6 +22,28 @@ public static class EwClassData
         return new string[] { "Twin spell pistols", "Chain-greatsword and arm cannon", "Twin emitters", "A focus, worn on the hands", "Twin claws", "Rifle and bots" };
     }
 
+    /// <summary>
+    /// Each class's own jump in the air, after Destiny 2's class jumps (the movement pivot of
+    /// 27 November 2026). EwMotion does them; the numbers are in the tuning table.
+    /// </summary>
+    public static string[] JumpName()
+    {
+        return new string[] { "Triple Jump", "Catapult Lift", "Burst Glide", "Thread Pull", "Shadow Blink", "Hover Jets" };
+    }
+
+    public static string[] JumpWords()
+    {
+        return new string[]
+        {
+            "Two more jumps in the air, each one turning you toward the stick",
+            "A rocket burst upward. Jump again high up to slam into the ground",
+            "A burst forward, then a slow glide for up to 3 seconds. Jump again to drop",
+            "A thread from the off hand to a surface up to 25 m away pulls you to it. Every 5 seconds",
+            "A blink 7 m the way you move, a little upward",
+            "Hold still in the air for up to 3 seconds to aim. Jump again to drop",
+        };
+    }
+
     /// <summary>The second role: true for a tank class, false for a healer class. Every class also deals damage.</summary>
     public static bool[] Tank()
     {

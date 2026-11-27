@@ -14,8 +14,10 @@ public static class EwTuning
     public const float OVERDRIVE_QUICK_DRAW_REPEAT = 0.3333f;
     // Seconds for a full Line Shot hold in Overdrive: half the usual 3
     public const float OVERDRIVE_LINE_SHOT_HOLD = 1.5f;
-    // Movement speed as a multiple of the world's own walk run and strafe speeds: 1.5 is 50% faster
-    public const float MOVE_SPEED = 1.5f;
+    // Movement speed as a multiple of the world's own walk and run speeds: VRChat's 2 and 4 m a second become 3.5 and 7. Destiny 2's guardians run at about 5 to 5.6
+    public const float MOVE_SPEED = 1.75f;
+    // Sideways speed as a share of the running speed: 5.6 m a second at a run of 7
+    public const float STRAFE_SPEED = 0.8f;
     // How a held shot grows from its tap value to its full value: 1 is a straight line and 2 rises slowly at first and fastest at the end so that a full hold is the best use
     public const float HOLD_CURVE = 2f;
     // While a held shot such as Line Shot is on cooldown its trigger fires the main attack from the second pistol. This is that pistol's rate as a multiple of the first's: 1 doubles the fire with both triggers held and 0 switches it off
@@ -32,22 +34,80 @@ public static class EwTuning
     public const float DASH_CHARGES = 2f;
     // Seconds for one dash charge to return
     public const float DASH_RECHARGE = 6f;
-    // Jump height as a multiple of the world's own: 2 is twice as high. The double jump goes as high as a jump
-    public const float JUMP_HEIGHT = 2f;
-    // Sprint speed as a multiple of the running speed
-    public const float SPRINT_SPEED = 1.4f;
-    // Seconds of moving forward before sprint starts by itself. The Fleet origin starts it 1 second sooner
-    public const float SPRINT_DELAY = 1f;
+    // How high a standing jump rises in metres. VRChat's own is about 0.46
+    public const float JUMP_METRES = 1.6f;
+    // Gravity on the player as a multiple of the world's: heavier
+    public const float GRAVITY = 1.4f;
+    // Sprint speed as a multiple of the running speed: 10.5 m a second. Destiny 2's sprint is about 8.3 to 9
+    public const float SPRINT_SPEED = 1.5f;
+    // Seconds of moving forward before sprint starts by itself. The Fleet origin starts it at once
+    public const float SPRINT_DELAY = 0.5f;
     // Degrees either side of where the player faces that still count as moving forward
     public const float SPRINT_ANGLE = 45f;
     // In combat: seconds of sprint a full sprint bar holds. Out of combat sprint is unlimited
-    public const float SPRINT_SECONDS = 6f;
+    public const float SPRINT_SECONDS = 8f;
     // Seconds for an empty sprint bar to fill again while not sprinting
     public const float SPRINT_REFILL = 3f;
     // In combat: an emptied sprint bar must fill back to this share before sprint starts again
     public const float SPRINT_RESUME = 0.25f;
-    // A double jump's upward speed as a share of the world's jump impulse. It uses one dash charge
-    public const float DOUBLE_JUMP = 1f;
+    // Dash charges a class jump uses: 0 makes it free as Destiny 2's are. 1 puts back the old double jump's cost
+    public const float CLASS_JUMP_COST = 0f;
+    // Seconds after running off a ledge in which jump is still a jump from the ground
+    public const float COYOTE_SECONDS = 0.15f;
+    // A class jump turns the player's speed toward the stick: 0 keeps the old heading and 1 turns it all the way
+    public const float AIR_STEER = 0.6f;
+    // Metres a second of falling that makes a landing throw up dust
+    public const float LAND_SOFT = 4f;
+    // Metres a second of falling that makes a heavy landing: a ring of dust and a thud the others see and hear too
+    public const float LAND_HARD = 10f;
+    // Slide: the speed it starts at as a multiple of sprint speed. It slows to a run by its end
+    public const float SLIDE_BOOST = 1.25f;
+    // Slide: how long it lasts
+    public const float SLIDE_SECONDS = 0.75f;
+    // Slide: seconds of sprinting before the next slide
+    public const float SLIDE_REARM = 0.5f;
+    // Gunslinger's Triple Jump: the first jump in the air as a share of a jump's speed. The second is 80% of that
+    public const float TRIPLE_JUMP = 0.95f;
+    // Gunslinger's Triple Jump: jumps in the air before landing
+    public const float TRIPLE_JUMPS = 2f;
+    // Vanguard's Catapult Lift: upward speed as a share of a jump's. 1.6 rises about 4 m more
+    public const float CATAPULT = 1.6f;
+    // Vanguard's Catapult Lift: the speed it carries forward
+    public const float CATAPULT_PUSH = 1.15f;
+    // Vanguard's Slam: metres a second straight down
+    public const float SLAM_SPEED = 24f;
+    // Vanguard's Slam: metres above the ground the player must be to slam
+    public const float SLAM_HEIGHT = 1.5f;
+    // Mender's Burst Glide: seconds a glide can last
+    public const float GLIDE_SECONDS = 3f;
+    // Mender's Burst Glide: the fastest it sinks in metres a second
+    public const float GLIDE_FALL = 1.6f;
+    // Mender's Burst Glide: metres a second added forward as it starts
+    public const float GLIDE_BURST = 3f;
+    // Mender's Burst Glide: degrees a second it turns toward the stick
+    public const float GLIDE_TURN = 140f;
+    // Weaver's Thread Pull: metres the thread reaches
+    public const float THREAD_RANGE = 25f;
+    // Weaver's Thread Pull: metres a second it pulls the player
+    public const float THREAD_SPEED = 22f;
+    // Weaver's Thread Pull: seconds before the next thread. Until then the jump is a plain hop
+    public const float THREAD_COOLDOWN = 5f;
+    // Weaver's Thread Pull: metres a second upward it lets go with
+    public const float THREAD_FLING = 3f;
+    // Shade's Shadow Blink: metres the blink carries the player
+    public const float BLINK_DISTANCE = 7f;
+    // Shade's Shadow Blink: metres it rises
+    public const float BLINK_RISE = 0.8f;
+    // Tinkerer's Hover Jets: seconds of hover a full tank holds
+    public const float HOVER_SECONDS = 3f;
+    // Tinkerer's Hover Jets: seconds on the ground for an empty tank to fill
+    public const float HOVER_REFILL = 2f;
+    // Tinkerer's Hover Jets: speed while hovering as a share of the running speed
+    public const float HOVER_SPEED = 0.5f;
+    // VR comfort vignette: metres a second at which the edges start to darken
+    public const float VIGNETTE_FROM = 8f;
+    // VR comfort vignette: metres a second at which it is strongest
+    public const float VIGNETTE_FULL = 18f;
     // VR: seconds between two flicks of the movement stick the same way for a Quickstep that way
     public const float STICK_DASH_TAP = 0.3f;
     // VR: how far the movement stick must be pushed to count as a flick (0 to 1)

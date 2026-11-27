@@ -482,6 +482,29 @@ def g_hum(rng, dur=1.0, f=110.0, kind='warm'):
     return y / len(recipes) * 1.6 + air
 
 
+
+def g_rush(rng, dur=1.0, kind='wind'):
+    """Air or friction that loops without a seam: filtered noise whose end is faded into its start,
+    with any slow swell turning a whole number of times. wind for a glide, jet for jets, scrape for a slide."""
+    n = int(dur * SR)
+    lap = SR // 8
+    z = np.arange(n) / SR
+    raw = rng.standard_normal(n + lap)
+    if kind == 'wind':
+        y = bp(raw, 400.0, 2600.0) * 0.8 + bp(raw, 2600.0, 7000.0) * 0.25
+        swell = 1.0 - 0.35 * (0.5 + 0.5 * np.sin(2 * np.pi * round(1.5 * dur) / dur * z))
+    elif kind == 'jet':
+        y = lp(raw, 300.0) * 1.6 + bp(raw, 300.0, 2200.0) * 0.7 + hp(raw, 4000.0) * 0.12
+        swell = 1.0 - 0.12 * (0.5 + 0.5 * np.sin(2 * np.pi * round(9.0 * dur) / dur * z))
+    else:
+        grit = np.abs(lp(rng.standard_normal(n + lap), 40.0))
+        y = bp(raw, 900.0, 5000.0) * (0.4 + 1.6 * grit / (np.max(grit) + 1e-9)) + lp(raw, 200.0) * 0.4
+        swell = np.ones(n)
+    seam = np.linspace(0.0, 1.0, lap)
+    y = np.concatenate([y[lap:n], y[n:n + lap] * (1.0 - seam) + y[:lap] * seam])
+    return y * swell
+
+
 GEN = {k[2:]: v for k, v in dict(globals()).items() if k.startswith('g_')}
 
 

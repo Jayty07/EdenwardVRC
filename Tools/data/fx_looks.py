@@ -505,6 +505,50 @@ LOOK('summon_pop', 'point', 3, [
 ])
 
 
+# ---- movement (EwMotion): the class jumps, the slide and landings -----------------------------
+# a kick off the air: a ring under the feet and a spit of sparks downward
+LOOK('boot_pop', 'point', 4, [
+    flat('ring', 1.1, 0.2, szo='swell', alo='flash'),
+    sparks((6, 8), (2, 5), (0.15, 0.3), shape='cone', ang=35, srot=(90.0, 0.0, 0.0), grav=0.6, tint='b'),
+    motes((6, 8), (0.25, 0.4), shape='disc', r=0.25, speed=(1.0, 2.0), drag=3.0, tint='b'),
+])
+# jets under the feet while they burn, thrown into the world so they trail behind
+LOOK('jet_trail', 'point', 3, [
+    P('flame', rate=14, space='world', size=(0.22, 0.36), life=(0.14, 0.24), rot=(170, 190), shape='cone', ang=10,
+      srot=(90.0, 0.0, 0.0), speed=(4, 7), szo='shrink', alo='fade'),
+    puffs(0, (0.25, 0.4), (0.5, 0.8), rate=6, shape='sphere', r=0.15, vel=(0.0, -0.4, 0.0), tint='w'),
+    sparks(0, (3, 6), (0.2, 0.35), rate=10, shape='cone', ang=25, srot=(90.0, 0.0, 0.0), grav=0.6, tint='b'),
+], loop=1)
+# a glide or a pull leaves a soft trail of motes and petals
+LOOK('glide_trail', 'point', 3, [
+    motes(0, (0.6, 0.9), rate=10, tier=0, shape='sphere', r=0.3, spos=(0.0, 0.7, 0.0)),
+    P('petal', rate=6, space='world', size=(0.08, 0.14), life=(0.6, 1.0), rot=(0, 360), spin=(-180, 180),
+      shape='edge', r=0.5, spos=(0.0, 0.3, 0.0), vel=(0.0, -0.3, 0.0), alo='inout', tint='b', tier=1),
+    P('streak', rate=8, space='world', render='stretch', stretch=(1.5, 0.0), size=(0.04, 0.06), life=(0.2, 0.3),
+      shape='sphere', r=0.5, spos=(0.0, 0.9, 0.0), vel=(0.0, 0.0, -0.5), alo='fade', tint='w', tier=1, gain=0.5),
+], loop=1)
+# a slide kicks up dust and grit behind it
+LOOK('slide_dust', 'point', 3, [
+    puffs(0, (0.25, 0.4), (0.4, 0.6), rate=12, tier=0, shape='disc', r=0.25, vel=(0.0, 0.6, 0.0), tint='a'),
+    sparks(0, (1, 3), (0.15, 0.3), rate=14, shape='disc', r=0.2, grav=1.5, vel=(0.0, 1.5, 0.0), tint='b'),
+], loop=1)
+# dust thrown out round the feet when they land; bigger for a harder landing
+LOOK('land_dust', 'point', 4, [
+    flat('ring', 1.6, 0.25, szo='swell', alo='fade'),
+    puffs(6, (0.25, 0.4), (0.4, 0.7), shape='edge', r=0.35, speed=(1.5, 2.5), drag=3.0),
+    chips((3, 4), (2, 3), shape='edge', r=0.3, size=(0.05, 0.1)),
+])
+# the Vanguard's slam: a shockwave, a cracked floor and debris
+LOOK('slam_wave', 'point', 2, [
+    flat('ringb', 4.0, 0.35, szo='swell', alo='fade'),
+    sprite('disc', 1.4, 0.1, alo='flash', tint='w', gain=0.8),
+    flat('crack', 3.0, 0.9, blend='cut', alo='hold', tint='b', tier=1),
+    chips(8, (3, 6), shape='edge', r=0.6),
+    puffs(8, (0.4, 0.7), (0.6, 1.0), shape='edge', r=0.8, speed=(2, 4), drag=2.5),
+    sparks((10, 12), (4, 8), (0.2, 0.4), shape='hemi', r=0.3, grav=1.4, tint='b'),
+])
+
+
 def particle_counts(look):
     """The most particles a look can have alive at once: (lite, full)."""
     lite = 0.0

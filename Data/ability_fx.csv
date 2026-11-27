@@ -497,6 +497,28 @@ vanishing_flip,hold,aura_stealth,self,indigo,grey,1.0,0.0
 recoil_jets,fire,jet_burst,from,sky,white,1.3,0.0
 recoil_jets,fire,dash_trail,path,sky,volt,0.6,0.0
 recoil_jets,fire,smoke_bomb,from,grey,white,0.5,0.0
+move triple,fire,boot_pop,self,gold,cream,1.0,0.0
+move catapult,fire,jet_burst,self,steel,amber,1.2,0.0
+move catapult,fire,boot_pop,self,amber,steel,1.3,0.0
+move catapult,hold,jet_trail,self,steel,amber,1.0,0.0
+move slam,fire,boot_pop,self,amber,steel,0.8,0.0
+move slam,hold,jet_trail,self,amber,steel,0.8,0.0
+move impact,fire,slam_wave,self,steel,amber,1.0,0.0
+move glide,fire,boot_pop,self,aqua,mint,1.2,0.0
+move glide,hold,glide_trail,self,aqua,mint,1.0,0.0
+move thread,fire,thread_line,beam,violet,cream,0.12,0.0
+move thread,fire,hit_thread,end,violet,cream,1.0,0.0
+move thread,hold,glide_trail,self,violet,cream,0.8,0.0
+move hop,fire,boot_pop,self,violet,cream,0.8,0.0
+move blink,fire,blink_pop,from,indigo,rose,0.9,0.0
+move blink,fire,dash_trail,path,indigo,rose,0.5,0.0
+move blink,fire,blink_pop,end,rose,indigo,0.8,0.03
+move hover,fire,jet_burst,self,sky,volt,1.0,0.0
+move hover,hold,jet_trail,self,sky,volt,1.0,0.0
+move slide,fire,land_dust,self,cream,grey,0.8,0.0
+move slide,hold,slide_dust,self,cream,grey,1.0,0.0
+move land,fire,land_dust,self,cream,grey,0.8,0.0
+move land_hard,fire,land_dust,self,cream,grey,1.4,0.0
 enemy circle,land,burst_circle,shape,red,orange,1.0,0.0
 enemy circle,land,explosion,shape,orange,red,0.6,0.03
 enemy cone,land,burst_cone,shape,red,orange,1.0,0.0

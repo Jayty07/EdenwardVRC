@@ -74,6 +74,7 @@
 | `Editor/EwCine01Builder.cs` | The menu item that builds the cinematic prototype in the open scene |
 | `Editor/EwCine01Build.cs` | The blockout sets as lists. Generated: do not edit by hand |
 | `Editor/EwProgramAssets.cs` | The menu item that creates missing Udon program assets |
+| `Scripts/Combat/EwMotion.cs` | Each class's jump in the air, the slide, the jump just after a ledge, landings and the VR comfort vignette |
 | `Scripts/Combat/EwFx.cs` | Plays what an ability looks and sounds like: moves a built look into place, colours it and starts it, and plays the sound cues |
 | `Scripts/Data/EwFxTable.cs` | Generated: for each ability's six stages, its layers and its sound cues |
 | `Editor/EwFxBuilder.cs`, `Editor/EwFxLookTable.cs` | Builds every particle look as real particle systems, and the voices. The table is generated |
@@ -614,7 +615,7 @@ and its bosses drop level 7 and 8; `levelLock` on the Inventory object turns the
 
 ## Test 10: the Deep Lattice, a raid after WildStar's Datascape (code drops 39 and 41)
 
-Build the proving ground again (the tablet's Version is 34). A third gate stands at the end of the yard, west of
+Build the proving ground again (the tablet's Version is 35). A third gate stands at the end of the yard, west of
 the Granary's: **THE DEEP LATTICE**. It is a raid with an order, and its doors are sealed (red) until what they
 wait for is dead (then cyan). Every boss is level 8 here for the level 6 test character, sized for 12 to 20
 players, and drops a Deep Pattern Epic first.
@@ -681,7 +682,7 @@ layers, each showing the one thing that matters most, and it fades in and out.
 | | Health under 30% | Red, beating faster as health falls |
 | | Shredded | Red-orange, hatched |
 | | Feedback | Amber, hatched and flickering |
-| | Overheated or Burned Out | Dull orange |
+| | Overheated (Tinkerer) | Dull orange. Burned Out, after party haste, has no frame since code drop 43 |
 | Boon, a thin bright rim | Stealth | Dark indigo that closes in |
 | | Haste | Gold, with streaming lines |
 | | A signature running (Overdrive, Redline, the later classes' surges) | The class's own colour, pulsing |
@@ -729,7 +730,7 @@ A raid boss always follows the player with the most threat against it (a taunt a
 ## Test 11: what abilities look and sound like, the tablet as a hologram, and raid trash (code drop 42)
 
 Pull, let Unity finish importing `Assets/Edenward/Art/Fx` (30 textures) and `Assets/Edenward/Audio/Fx`
-(209 sounds), then build the proving ground again (the tablet's Version is 34). None of this has been compiled,
+(209 sounds), then build the proving ground again (the tablet's Version is 35). None of this has been compiled,
 run in Unity or tried in a headset, and the sounds were made without anyone hearing them: they are checked by
 number only (length, loudness, where their power sits, how fast they start).
 
@@ -846,6 +847,74 @@ All of it is about 20 minutes of trash for the whole raid. Every number is in `D
 - Section 18 asks ability flashes to light the ground; they do not yet.
 - The tablet makes no sound, and the wrist display and the drawn display are not holograms.
 - The ally telegraphs are not yet hidden in raids, where section 10 says only the particles show.
+
+## Test 12: faster movement and a jump for each class (code drop 43)
+
+Pull, let Unity import the 17 new sounds in `Assets/Edenward/Audio/Fx`, then build the proving ground again (the
+tablet's Version is 35; the effects pool grew to 603 particle systems, so an old build warns in the Console).
+None of this has been compiled, run in Unity or tried in a headset, and nobody has heard the new sounds.
+
+### The base numbers
+
+| | Before | Now | Destiny 2, for comparison |
+|---|---|---|---|
+| Run | 6 m/s | 7 m/s | about 5 to 5.6 |
+| Sideways | 3 m/s | 5.6 m/s | close to the run |
+| Sprint | 8.4 m/s after 1 s | 10.5 m/s after 0.5 s | about 8.3 to 9 |
+| In-combat sprint bar | 6 s | 8 s | none |
+| Standing jump | about 0.9 m | 1.6 m, back down in about 1 s | |
+| Gravity | the world's | 1.4 times the world's | |
+| Jump in the air | double jump, one dash charge | the class's own jump, free | free |
+
+Every number is a row of `Data/tuning.csv` (`MOVE_SPEED`, `STRAFE_SPEED`, `SPRINT_SPEED`, `SPRINT_DELAY`,
+`SPRINT_SECONDS`, `JUMP_METRES`, `GRAVITY`, `CLASS_JUMP_COST`). Run `python3 Tools/data/bake.py` after a change.
+Set `CLASS_JUMP_COST` to 1 to make the class jump cost a dash charge again.
+
+### Each class's jump
+
+Jump on the ground as before, then press jump again in the air. The meter panel's top lines show the speed, the
+class's jump and what is running (GLIDE, HOVER, PULL, SLAM, SLIDE).
+
+1. **Gunslinger, Triple Jump.** Two more jumps in the air, the second lower. Each one turns you most of the way
+   toward the stick, so you can change direction in the air. Timed at the top, about 4 m in all.
+2. **Vanguard, Catapult Lift.** A rocket burst straight up, about 4 m more, carrying a little extra speed
+   forward. Press jump again once you are 1.5 m or more above the ground to **slam** down at 24 m/s: a
+   shockwave, a cracked floor and a big thud. The slam does no damage.
+3. **Mender, Burst Glide.** A burst forward, then a glide that sinks no faster than 1.6 m/s and turns toward the
+   stick, for up to 3 s: about 22 m from a run. Press jump again to drop.
+4. **Weaver, Thread Pull.** A thread from your off hand (your head on desktop) catches a surface up to 25 m away
+   and pulls you to it at 22 m/s, then flings you up a little as it lets go. Press jump again to let go early.
+   It has a 5 s cooldown; until then the jump is a plain hop.
+5. **Shade, Shadow Blink.** A blink 7 m the way you move (or face), 0.8 m upward, short of any wall. It is always
+   a blink, whatever the dash style.
+6. **Tinkerer, Hover Jets.** A small lift, then the jets hold you still in the air, slow enough to aim the rifle,
+   for up to 3 s. The tank refills in 2 s on the ground. Press jump again to drop.
+
+### The slide, the ledge jump and landings
+
+- **Slide:** crouch while sprinting: VRChat's crouch key on desktop, a real crouch in VR, as the Settings page's
+  crouch detection measures it (off turns the slide off in VR too). It starts at 13 m/s and slows to a run over
+  0.75 s, about 7.5 m. Jump out of it to keep its speed. Sprint for half a second before the next slide.
+- **Ledge jump:** for 0.15 s after running off a ledge, jump is still a jump from the ground.
+- **Landings:** a drop of 4 m/s or more throws up dust; 10 m/s or more is a heavy landing with a thud the others
+  see and hear too. There is no fall damage.
+- **Air dash:** Quickstep in the air now keeps your height instead of dropping you to the ground.
+
+### The VR comfort vignette
+
+The Settings page's Vignette now works. In VR the edges of the view darken from 8 m/s and most at 18 m/s, and
+for a moment at each burst (a class jump, a slide, a slam). It is not drawn on desktop. Turn it off on the
+Settings page.
+
+### What this drop leaves out
+
+- The class jumps have no icon or bar on the display; the Tinkerer's tank and the Weaver's cooldown show only on
+  the meter panel's line.
+- The slam is a look and a sound only: it does not hit enemies.
+- Ground telegraphs still hit a player in the air, as in WildStar; hovering over one does not dodge it.
+- Enemies move at 3.5 to 5 m/s, so a sprinting player outruns all of them out of combat.
+- Another player's class jump shows where they were when they sent it, so it may appear a moment ahead of their
+  avatar.
 
 ## The save layout
 

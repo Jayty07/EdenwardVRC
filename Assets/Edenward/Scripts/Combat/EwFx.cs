@@ -13,6 +13,8 @@ using VRC.SDKBase;
 ///
 /// What plays is in EwFxTable (baked from Tools/data/fx_lines.py): for each ability, six stages
 /// (wind, fire, land, pulse, hit, hold), each a run of layers and a run of sound cues.
+/// EwMotion's moves (each class's jump in the air, the slide and landings) are rows after the
+/// abilities' and play the same way, through _Travel.
 ///
 /// The rules it keeps, from the design document:
 ///   - Section 18's budget. The player's own ability shows every part; a party member's shows the
@@ -398,6 +400,56 @@ public class EwFx : UdonSharpBehaviour
         Sound(big ? EwFxTable.ENEMY_CLIP_BIG : EwFxTable.ENEMY_CLIP, at, big ? 0.9f : 0.6f, 0.06f);
     }
 
+    /// <summary>
+    /// A move of EwMotion's: a class jump, the slide or a landing (the movement pivot of 27 November
+    /// 2026). on: its start at once, and what it leaves running on the player for up to seconds;
+    /// off: what it left running stops. at is where it starts and to where it ends, the far end of
+    /// a blink or of a thread. A move's stages are the table's rows after the abilities'.
+    /// </summary>
+    public void _Travel(VRCPlayerApi who, int move, bool on, Vector3 at, Vector3 to, float seconds)
+    {
+        if (!ready || !Utilities.IsValid(who) || move < 0 || move >= EwFxTable.MOVES) return;
+        int row = EwFxTable.ABILITIES + move;
+        StopLoops(who.playerId, row, EwFxTable.HOLD, -1);
+        if (!on) return;
+        now = Time.time;
+        cWho = who;
+        cMine = who.isLocal;
+        cAb = row;
+        cArm = 1;                                   // a thread leaves the off hand
+        healA = -1;
+        if (cMine) cTier = TierOwn;
+        else
+        {
+            if (othersFx == 2) return;
+            Vector3 gap = who.GetPosition() - me.GetPosition();
+            if (gap.sqrMagnitude > EwTuning.FX_CULL * EwTuning.FX_CULL) return;
+            cTier = TierOther;
+        }
+        Body(who, cArm);
+        cFeet = at;
+        cFrom = at;
+        cTo = to;
+        cAt = at;
+        cEnd = to;
+        cTarget = to;
+        cShape = -1;
+        cA = 1f;
+        cB = 1f;
+        Vector3 way = to - at;
+        way.y = 0f;
+        if (way.sqrMagnitude > 0.0001f) cYaw = Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg;
+        // movement is not a flash: it never counts toward the flash cap
+        Dim(0, false);
+        cExact = true;
+        Stage(row, EwFxTable.FIRE);
+        if (seconds > 0.05f) StartLoops(row, EwFxTable.HOLD, seconds, true);
+        cExact = false;
+    }
+
+    // a move's thread runs to exactly where it caught, not to a body's height over a point on the ground
+    private bool cExact;
+
     public override void OnPlayerLeft(VRCPlayerApi player)
     {
         if (Utilities.IsValid(player)) _Gone(player.playerId);
@@ -518,6 +570,7 @@ public class EwFx : UdonSharpBehaviour
         cAb = ab;
         cArm = arm;
         healA = -1;
+        cExact = false;
         if (cMine) cTier = TierOwn;
         else
         {
@@ -823,7 +876,7 @@ public class EwFx : UdonSharpBehaviour
         if (fit == EwFxTable.FIT_BEAM)
         {
             Vector3 start = cHand;
-            Vector3 end = cEnd + Vector3.up * (cShape == EwGeo.SHAPE_CIRCLE || cShape == EwGeo.SHAPE_RING ? 0.2f : 1f);
+            Vector3 end = cExact ? cEnd : cEnd + Vector3.up * (cShape == EwGeo.SHAPE_CIRCLE || cShape == EwGeo.SHAPE_RING ? 0.2f : 1f);
             if (anchor == EwFxTable.ANCHOR_PATH)
             {
                 start = cFrom + Vector3.up * 0.9f;

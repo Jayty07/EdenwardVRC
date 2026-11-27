@@ -58,6 +58,8 @@ public static partial class EwProvingGroundBuilder
         // the harm layer lies a little further off, so the boon's thin rim is drawn over it
         fx.harmQuad = ScreenQuad(holder.transform, "Harm", material, 0.5f);
         fx.boonQuad = ScreenQuad(holder.transform, "Boon", material, 0.49f);
+        // the comfort vignette lies furthest off, so every other frame is drawn over it
+        fx.comfortQuad = ScreenQuad(holder.transform, "Comfort", material, 0.51f);
         fx.telegraphs = telegraphs;
         EditorUtility.SetDirty(fx);
         return fx;

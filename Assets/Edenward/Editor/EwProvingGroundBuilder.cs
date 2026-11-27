@@ -409,6 +409,18 @@ public static partial class EwProvingGroundBuilder
             combat.screenFx = BuildScreenFx(root.transform, telegraphs);
             // what every ability looks and sounds like: the particle looks and the voices
             combat.fx = BuildFx(root.transform, combat);
+            // each class's jump in the air, the slide and landings (EwMotion, the movement pivot)
+            EwProgramAssets.Ensure(typeof(EwMotion));
+            GameObject motionObject = new GameObject("Motion");
+            motionObject.transform.SetParent(root.transform, false);
+            EwMotion motion = motionObject.AddUdonSharpComponent<EwMotion>();
+            motion.combat = combat;
+            motion.fx = combat.fx;
+            motion.screenFx = combat.screenFx;
+            motion.groundLayers = ReceivingLayers;
+            motion.cine = Object.FindObjectOfType<EwCinePlayer>();
+            EditorUtility.SetDirty(motion);
+            combat.motion = motion;
             for (int i = 0; i < deepLattice.Length; i++)
             {
                 deepLattice[i].combat = combat;

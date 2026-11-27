@@ -112,7 +112,7 @@ public static class EwSettingsData
     {
         return new bool[]
         {
-            true, true, false, false, true, true, true, false,
+            true, true, true, false, true, true, true, false,
             true, true, false, false, false, false, false,
             true, true, false, false, true, true, true, true, true
         };
@@ -122,7 +122,7 @@ public static class EwSettingsData
     {
         return new string[]
         {
-            "", "", "COMES WITH THE VR COMFORT PASS", "COMES WITH THE VR COMFORT PASS", "", "", "", "COMES WITH SYNC",
+            "", "", "", "COMES WITH THE VR COMFORT PASS", "", "", "", "COMES WITH SYNC",
             "", "", "COMES WITH FACTIONS", "COMES WITH THE INTERFACE TEXT PASS", "COMES WITH SOUND", "COMES WITH THE CINEMATIC SCREEN", "COMES WITH THE CINEMATIC SCREEN",
             "", "", "COMES WITH SYNC", "COMES WITH ORIGINS", "", "", "", "", ""
         };

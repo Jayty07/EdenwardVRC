@@ -278,7 +278,7 @@ public class EwTablet : UdonSharpBehaviour
     public const int PageEffects = 8;
 
     /// <summary>Raised whenever the builder has to make the tablet differently.</summary>
-    public const int Version = 34;
+    public const int Version = 35;
 
     private const string KeyMainArm = "ew_main_arm_right";
     private const string KeyPhoto = "ew_photosensitive";
@@ -1885,6 +1885,10 @@ public class EwTablet : UdonSharpBehaviour
         else if (k == EwSettingsData.DASH)
         {
             if (combat != null) combat.smoothDash = c == 1;
+        }
+        else if (k == EwSettingsData.VIGNETTE)
+        {
+            if (combat != null && combat.motion != null) combat.motion.comfortOn = c == 0;
         }
         else if (k == EwSettingsData.NUMBERS)
         {

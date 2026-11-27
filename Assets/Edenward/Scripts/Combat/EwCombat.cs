@@ -53,6 +53,8 @@ public class EwCombat : UdonSharpBehaviour
     public EwScreenFx screenFx;
     [Tooltip("What abilities look and sound like. Empty: abilities are telegraphs and numbers alone.")]
     public EwFx fx;
+    [Tooltip("Class jumps, the slide and landings (EwMotion), built with the proving ground.")]
+    public EwMotion motion;
     [Tooltip("The nearest outpost: where a downed player who was not revived is reprinted. Empty, and they stand up where they fell.")]
     public Transform reprintPoint;
     [Tooltip("Every outpost. A downed player who was not revived returns at the nearest one. Empty, and Reprint Point is used.")]
@@ -313,8 +315,6 @@ public class EwCombat : UdonSharpBehaviour
     private Vector3[] wheelStart;     // where the hand was when the grip closed
     private int[] wheelPick;          // the place the hand is over, -1 for none
     private float signatureAt = -10f;
-    private float lastJumpAt = -10f;
-    private bool doubleJumped;        // the double jump is spent until the player lands
 
     // ---- a held shot ----
     private bool holding;
@@ -550,8 +550,10 @@ public class EwCombat : UdonSharpBehaviour
 
     /// <summary>
     /// Reads the speeds the world gave the player and raises them by the game's own factor.
-    /// VRChat's own speeds are 2 m a second walking, 4 running and 2 sideways, so a factor of
-    /// 1.5 gives 3, 6 and 3. Every later change, such as Line Shot's slow, starts from these.
+    /// VRChat's own speeds are 2 m a second walking and 4 running, so a factor of 1.75 gives 3.5
+    /// and 7; sideways is a share of the run, 5.6. Every later change, such as Line Shot's slow,
+    /// starts from these. Gravity is heavier than the world's and the jump is set in metres, so a
+    /// jump of 1.6 m still lands in about a second (the movement pivot of 27 November 2026).
     /// </summary>
     public void _ReadSpeeds()
     {
@@ -559,11 +561,13 @@ public class EwCombat : UdonSharpBehaviour
         speedsSet = true;
         walkSpeed = me.GetWalkSpeed() * EwTuning.MOVE_SPEED;
         runSpeed = me.GetRunSpeed() * EwTuning.MOVE_SPEED;
-        strafeSpeed = me.GetStrafeSpeed() * EwTuning.MOVE_SPEED;
+        strafeSpeed = runSpeed * EwTuning.STRAFE_SPEED;
         ApplySpeeds();
-        // a jump rises to v squared over 2g, so the impulse grows by the square root of the height
-        float jump = me.GetJumpImpulse() * Mathf.Sqrt(EwTuning.JUMP_HEIGHT);
+        me.SetGravityStrength(EwTuning.GRAVITY);
+        // a jump rises to v squared over 2g, so the speed it leaves the ground with is the root of 2gh
+        float jump = Mathf.Sqrt(2f * 9.81f * EwTuning.GRAVITY * EwTuning.JUMP_METRES);
         me.SetJumpImpulse(jump);
+        if (motion != null) motion._Speeds(runSpeed, runSpeed * EwTuning.SPRINT_SPEED, jump, 9.81f * EwTuning.GRAVITY);
         Debug.Log("[EwCombat] Movement speed: walk " + walkSpeed.ToString("0.0") + ", run " + runSpeed.ToString("0.0")
             + ", sideways " + strafeSpeed.ToString("0.0") + " m a second. Jump impulse " + me.GetJumpImpulse().ToString("0.0") + ".");
     }
@@ -579,6 +583,7 @@ public class EwCombat : UdonSharpBehaviour
 
         if (!inVR) ReadDesktop();
         TickPlayer(dt);
+        if (motion != null) motion._Tick(dt);
         TickHeld();
         TickEmitters();
         TickChannel();
@@ -749,7 +754,48 @@ public class EwCombat : UdonSharpBehaviour
         Color barColour = new Color(colours[next * 3], colours[next * 3 + 1], colours[next * 3 + 2], 1f);
         if (ui != null) ui._Resource(EwClassData.ResourceName()[next], barColour);
         string[] names = EwClassData.Name();
-        Say(names[next].Substring(0, 1) + names[next].Substring(1).ToLower() + ": " + EwClassData.Weapon()[next].ToLower());
+        Say(names[next].Substring(0, 1) + names[next].Substring(1).ToLower() + ": " + EwClassData.Weapon()[next].ToLower()
+            + ". Jump in the air: " + EwClassData.JumpName()[next]);
+        if (motion != null) motion._Cut();
+    }
+
+    // ---- for EwMotion ----
+
+    /// <summary>Whether sprint is on now.</summary>
+    public bool _Sprinting()
+    {
+        return sprinting;
+    }
+
+    /// <summary>Whether a smooth dash or a smooth movement ability is carrying the player.</summary>
+    public bool _Dashing()
+    {
+        return dashUntil > 0f;
+    }
+
+    /// <summary>The Settings page's crouch detection as a share of standing eye height, or 0 when it is off.</summary>
+    public float _CrouchShare()
+    {
+        return crouchOn ? crouchShare : 0f;
+    }
+
+    /// <summary>A class jump that costs a dash charge (CLASS_JUMP_COST above 0): true when there was one to spend.</summary>
+    public bool _SpendDash(float cost)
+    {
+        if (cost <= 0f) return true;
+        if (dashCharges < cost)
+        {
+            Say("No dash charge for a jump");
+            return false;
+        }
+        dashCharges -= cost;
+        return true;
+    }
+
+    /// <summary>A class jump, a slide or a heavy landing, for the other players to see and hear.</summary>
+    public void _SendTravel(int move, bool on, Vector3 at, Vector3 to, float seconds)
+    {
+        if (myState != null) myState._FxTravel(move, on, at, to, seconds);
     }
 
     /// <summary>The class in play, by the save's numbers: 0 Gunslinger to 5 Tinkerer.</summary>
@@ -1225,17 +1271,9 @@ public class EwCombat : UdonSharpBehaviour
         OpenWheel(arm);
     }
 
-    /// <summary>
-    /// Jump. On the ground it is VRChat's own jump. In the air it is a double jump, once a jump,
-    /// which uses a dash charge. The Quickstep has its own input: Shift on desktop, and in VR two
-    /// flicks of the movement stick the same way, as WildStar's double-tap dash.
-    /// </summary>
-    public override void InputJump(bool value, UdonInputEventArgs args)
-    {
-        if (!ready || !value) return;
-        lastJumpAt = Time.time;
-        if (!me.IsPlayerGrounded()) DoubleJump();
-    }
+    // Jump is EwMotion's: on the ground it is VRChat's own jump, and in the air it is the class's
+    // own jump (section 10, the movement pivot). The Quickstep has its own input: Shift on desktop,
+    // and in VR two flicks of the movement stick the same way, as WildStar's double-tap dash.
 
     public override void InputMoveHorizontal(float value, UdonInputEventArgs args)
     {
@@ -1280,27 +1318,6 @@ public class EwCombat : UdonSharpBehaviour
         }
         flickAt = t;
         flickWay = way;
-    }
-
-    /// <summary>A second jump in the air: once until the player lands, and it uses one dash charge.</summary>
-    private void DoubleJump()
-    {
-        if (downed || doubleJumped) return;
-        if (dashCharges < 1f)
-        {
-            Say("No dash charge for a double jump");
-            return;
-        }
-        float up = me.GetJumpImpulse() * EwTuning.DOUBLE_JUMP;
-        if (up <= 0f) return;
-        dashCharges -= 1f;
-        doubleJumped = true;
-        lastJumpAt = -10f;
-        // keep the way the player is moving: the larger of VRChat's own velocity and the measured one
-        Vector3 velocity = me.GetVelocity();
-        velocity.y = 0f;
-        if (moving.sqrMagnitude > velocity.sqrMagnitude) velocity = moving;
-        me.SetVelocity(new Vector3(velocity.x, up, velocity.z));
     }
 
     private void Signature()
@@ -1665,7 +1682,6 @@ public class EwCombat : UdonSharpBehaviour
         TickClass(dt);
         TickBots(dt);
 
-        if (doubleJumped && me.IsPlayerGrounded()) doubleJumped = false;
         TickSprint(dt, inCombat);
         TickDash();
         TickStick();
@@ -1725,7 +1741,7 @@ public class EwCombat : UdonSharpBehaviour
     /// <summary>
     /// Picks the one harm and the one boon that matter most right now, for the screen effects.
     /// Harm, most pressing first: downed, Erasure past three fifths, health under three tenths,
-    /// Shredded, Feedback, and a class that is spent. Boon: stealth, haste, the class's signature,
+    /// Shredded, Feedback, and an overheated Tinkerer. Boon: stealth, haste, the class's signature,
     /// then a guard.
     /// </summary>
     private void FeedScreen()
@@ -1779,8 +1795,10 @@ public class EwCombat : UdonSharpBehaviour
             harm = EwScreenFx.HARM_FEEDBACK;
             level = feedback / EwTuning.FEEDBACK_MAX;
         }
-        else if ((playerClass == EwClassData.TINKERER && overheated) || (now < burnedOutUntil && now >= hasteUntil))
+        else if (playerClass == EwClassData.TINKERER && overheated)
         {
+            // Burned Out, the ten minutes after party haste, has no frame (the owner's request of
+            // 27 November 2026): it lasts too long to sit round the view. The Effects page lists it.
             harm = EwScreenFx.HARM_SPENT;
             level = 0.5f;
         }
@@ -2500,6 +2518,7 @@ public class EwCombat : UdonSharpBehaviour
             return false;
         }
         readyAt[ab] = now + CooldownOf(ab);
+        if (motion != null) motion._Cut();
         Vector3 start = Feet();
         // the way the player is moving, measured each frame, or else the way they face
         Vector3 direction = new Vector3(moving.x, 0f, moving.z);
@@ -2507,7 +2526,9 @@ public class EwCombat : UdonSharpBehaviour
         else if (direction.sqrMagnitude > 0.25f) direction = direction.normalized;
         else direction = EwGeo.Forward(AimYaw(0));
         Vector3 landing = start + direction * EwTuning.QUICKSTEP_DISTANCE * (Has(EwGridData.LONG_STEP) ? 1.25f : 1f);
-        landing.y = GroundHeight(landing, start.y);
+        // on the ground it follows the ground; in the air it is an air dash and keeps its height
+        if (me.IsPlayerGrounded()) landing.y = GroundHeight(landing, start.y);
+        else landing = ClearPath(start, landing);
 
         bool wasInside = telegraphs._InsideAny(EwTelegraphs.SOURCE_ENEMY, start, EwTuning.BODY_RADIUS);
         dashCharges -= 1f;
@@ -3133,6 +3154,7 @@ public class EwCombat : UdonSharpBehaviour
         charge -= abCost[ab];
         if (abGain[ab] > 0f) AddCharge(abGain[ab]);
         readyAt[ab] = now + CooldownOf(ab);
+        if (motion != null) motion._Cut();
 
         FxMove(ab, arm, start, landing);
         Vector3 trip = landing - start;
@@ -4122,6 +4144,7 @@ public class EwCombat : UdonSharpBehaviour
             if (words.Length == 0) words = "Combat meter\nHit a dummy to start a fight.";
             // a test readout for movement, above the meter: ground speed and whether sprint is on
             string move = "Moving " + moving.magnitude.ToString("0.0") + " m/s" + (sprinting ? "   SPRINT" : "");
+            if (motion != null) move += "\n" + motion._Line();
             meterText.text = move + "\n\n" + words;
         }
     }

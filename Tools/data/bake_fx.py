@@ -60,16 +60,23 @@ def fx():
     anchors = fx_lines.ANCHORS
     palette = fx_lines.PALETTE
 
+    moves = list(fx_lines.MOVES.keys())
+    rows_all = count + len(moves)          # the moves follow the abilities, one row each
+
     # ---- the budget ----
     for row in rows[1:]:
         own, party, others = fx_lines.budget(row['key'])
         if own > 150 or party > 60 or others > 20:
             fail('%s is over the particle budget: own %d of 150, party %d of 60, others %d of 20' % (row['key'], own, party, others))
+    for key in moves:
+        own, others = fx_lines.move_budget(key)
+        if own > 150 or others > 20:
+            fail('move %s is over the particle budget: own %d of 150, others %d of 20' % (key, own, others))
 
     # ---- layers ----
     layer = dict(look=[], anchor=[], a=[], b=[], scale=[], delay=[])
-    stage_first = [0] * (count * len(stages))
-    stage_count = [0] * (count * len(stages))
+    stage_first = [0] * (rows_all * len(stages))
+    stage_count = [0] * (rows_all * len(stages))
     table_rows = []
 
     def add_layers(layers, owner, stage):
@@ -99,6 +106,13 @@ def fx():
             pulse = i * len(stages) + stages.index('pulse')
             stage_first[pulse] = stage_first[land]
             stage_count[pulse] = stage_count[land]
+    for m, key in enumerate(moves):
+        i = count + m
+        for stage in ('fire', 'hold'):
+            s = stages.index(stage)
+            first, n = add_layers(fx_lines.MOVES[key]['stages'][stage], 'move ' + key, stage)
+            stage_first[i * len(stages) + s] = first
+            stage_count[i * len(stages) + s] = n
     enemy_first = []
     enemy_count = []
     for shape in SHAPES:
@@ -111,8 +125,8 @@ def fx():
     clip_names = list(clips.keys())
     clip_index = {name: i for i, name in enumerate(clip_names)}
     cue = dict(clip=[], anchor=[], vol=[], jitter=[], delay=[], loop=[])
-    cue_first = [0] * (count * len(stages))
-    cue_count = [0] * (count * len(stages))
+    cue_first = [0] * (rows_all * len(stages))
+    cue_count = [0] * (rows_all * len(stages))
     sound_rows = []
     for i, row in enumerate(rows):
         if i == 0:
@@ -140,6 +154,22 @@ def fx():
                 cue['delay'].append(c['delay'])
                 cue['loop'].append(c['loop'])
                 sound_rows.append([row['key'], stage, c['clip'], c['anchor'], c['vol'], c['jitter'], c['delay'], c['loop']])
+
+    for m, key in enumerate(moves):
+        i = count + m
+        lists = fx_lines.move_cue_lists(key)
+        for s, stage in enumerate(stages):
+            cues = lists[stage]
+            cue_first[i * len(stages) + s] = len(cue['clip'])
+            cue_count[i * len(stages) + s] = len(cues)
+            for c in cues:
+                cue['clip'].append(clip_index[c['clip']])
+                cue['anchor'].append(anchors.index(c['anchor']))
+                cue['vol'].append(c['vol'])
+                cue['jitter'].append(c['jitter'])
+                cue['delay'].append(c['delay'])
+                cue['loop'].append(c['loop'])
+                sound_rows.append(['move ' + key, stage, c['clip'], c['anchor'], c['vol'], c['jitter'], c['delay'], c['loop']])
 
     # ---- auras: the abilities of each class that stay on the caster while they are on ----
     aura_first = []
@@ -204,6 +234,11 @@ def fx():
         L.append('    public const int FIT_%s = %d;' % (fit.upper(), k))
     L += ['',
           '    public const int ABILITIES = %d;' % count,
+          '    // the moves of EwMotion: class jumps, the slide and landings. Their stages are the rows after',
+          '    // the abilities\' (ABILITIES + move); each has a fire stage and a hold stage.',
+          '    public const int MOVES = %d;' % len(moves)] + [
+          '    public const int MOVE_%s = %d;' % (key.upper(), m) for m, key in enumerate(moves)] + [
+          '',
           '    public const int LOOKS = %d;' % len(look_names),
           '    public const int INSTANCES = %d;      // every copy of every look' % instances,
           '    public const int SYSTEMS = %d;        // every particle system of every copy' % systems,
@@ -237,7 +272,7 @@ def fx():
     L += array('int', 'LookLite', [str(x) for x in look_lite], 'How many of them, the first ones, everyone sees. The rest are for the caster.', 30)
     L += array('float', 'LookSeconds', [f(x) for x in look_seconds], 'How long a look that does not loop takes.', 14)
     L += array('int', 'LookTints', [str(x) for x in look_tints], 'Which colour each part takes, two bits a part: 0 the first, 1 the second, 2 white.', 20)
-    L += array('int', 'StageFirst', [str(x) for x in stage_first], 'The first layer of each stage of each ability: ability x STAGES + stage.', 24)
+    L += array('int', 'StageFirst', [str(x) for x in stage_first], 'The first layer of each stage of each ability: ability x STAGES + stage. The moves follow.', 24)
     L += array('int', 'StageCount', [str(x) for x in stage_count], 'How many layers it has.', 36)
     L += array('int', 'LayerLook', [str(x) for x in layer['look']], 'Each layer\'s look.', 30)
     L += array('int', 'LayerAnchor', [str(x) for x in layer['anchor']], 'Where it plays: one of the ANCHOR_ constants.', 40)

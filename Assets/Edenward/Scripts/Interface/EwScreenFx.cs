@@ -8,12 +8,17 @@ using VRC.SDKBase;
 ///
 /// There are two layers. The harm layer is a wide frame that closes in: black when downed,
 /// pale and hatched as Erasure nears its end, red and beating at low health, red-orange for
-/// Shredded, amber for Feedback, dull orange when a class is spent. The boon layer is a thin
+/// Shredded, amber for Feedback, dull orange for an overheated Tinkerer (Burned Out, after party
+/// haste, has none). The boon layer is a thin
 /// bright rim: gold and streaming for haste, the class's own colour for its signature, blue
 /// for a guard, and a dark indigo that closes in for stealth. Each layer shows the one thing
 /// that matters most, and the combat manager decides which.
 ///
-/// It is two large quads that follow the head, with a shader that draws from where each pixel
+/// A third layer is for comfort, not news: in VR, with the Settings page's vignette on, the edges
+/// of the view darken as the player moves fast (EwMotion decides how much), so less of the world
+/// rushes past at the sides.
+///
+/// It is large quads that follow the head, with a shader that draws from where each pixel
 /// is on the screen. Nothing is synced, and they sit on the PlayerLocal layer so that mirrors
 /// do not show them. In VR the frames start further in, where the lenses can see them, and are
 /// weaker. With the photosensitivity setting on, nothing pulses.
@@ -23,6 +28,8 @@ public class EwScreenFx : UdonSharpBehaviour
 {
     public MeshRenderer harmQuad;
     public MeshRenderer boonQuad;
+    [Tooltip("The VR comfort vignette, darkest at the edges in fast movement.")]
+    public MeshRenderer comfortQuad;
     [Tooltip("For the photosensitivity setting: with it on, the frames hold steady.")]
     public EwTelegraphs telegraphs;
     [Tooltip("Off hides every screen effect.")]
@@ -50,6 +57,9 @@ public class EwScreenFx : UdonSharpBehaviour
     private bool started;
     private MaterialPropertyBlock harmBlock;
     private MaterialPropertyBlock boonBlock;
+    private MaterialPropertyBlock comfortBlock;
+    private float comfortWant;
+    private float comfortNow;
     private int harm;
     private float harmLevel;
     private int boon;
@@ -75,7 +85,9 @@ public class EwScreenFx : UdonSharpBehaviour
         inVR = Utilities.IsValid(me) && me.IsUserInVR();
         harmBlock = new MaterialPropertyBlock();
         boonBlock = new MaterialPropertyBlock();
+        comfortBlock = new MaterialPropertyBlock();
         classColours = EwClassData.ResourceColour();
+        if (comfortQuad != null) comfortQuad.enabled = false;
         if (harmQuad != null) harmQuad.enabled = false;
         if (boonQuad != null) boonQuad.enabled = false;
         started = true;
@@ -93,6 +105,12 @@ public class EwScreenFx : UdonSharpBehaviour
         boonClass = playerClass;
     }
 
+    /// <summary>From EwMotion, once a frame: how far the comfort vignette closes in, 0 to 1. It is 0 on desktop and with the setting off.</summary>
+    public void _Comfort(float level)
+    {
+        comfortWant = Mathf.Clamp01(level);
+    }
+
     private void Update()
     {
         if (!started || !Utilities.IsValid(me)) return;
@@ -100,6 +118,23 @@ public class EwScreenFx : UdonSharpBehaviour
         transform.SetPositionAndRotation(head.position, head.rotation);
         float dt = Time.deltaTime;
         bool steady = telegraphs != null && telegraphs.photosensitive;
+
+        // ---- the comfort layer: it closes quickly and opens gently ----
+        comfortNow = Mathf.MoveTowards(comfortNow, comfortWant, dt * (comfortWant > comfortNow ? 4f : 1.5f));
+        if (comfortQuad != null)
+        {
+            if (comfortNow <= 0.003f)
+            {
+                if (comfortQuad.enabled) comfortQuad.enabled = false;
+            }
+            else
+            {
+                comfortBlock.SetColor("_Color", new Color(0f, 0f, 0f, 0.92f * comfortNow));
+                comfortBlock.SetVector("_Shape", new Vector4(Mathf.Lerp(0.75f, 0.32f, comfortNow), 5f, 0f, 0f));
+                comfortQuad.SetPropertyBlock(comfortBlock);
+                if (!comfortQuad.enabled) comfortQuad.enabled = true;
+            }
+        }
 
         // ---- the harm layer ----
         if (harm != HARM_NONE && shown)

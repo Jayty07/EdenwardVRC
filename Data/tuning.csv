@@ -4,7 +4,8 @@ CHARGE_FADE,5,Charge lost each second out of combat
 OVERDRIVE_DRAIN,12,Charge drained each second while Overdrive is on
 OVERDRIVE_QUICK_DRAW_REPEAT,0.3333,Seconds between Quick Draw shots in Overdrive: 3 shots a second
 OVERDRIVE_LINE_SHOT_HOLD,1.5,Seconds for a full Line Shot hold in Overdrive: half the usual 3
-MOVE_SPEED,1.5,Movement speed as a multiple of the world's own walk run and strafe speeds: 1.5 is 50% faster
+MOVE_SPEED,1.75,Movement speed as a multiple of the world's own walk and run speeds: VRChat's 2 and 4 m a second become 3.5 and 7. Destiny 2's guardians run at about 5 to 5.6
+STRAFE_SPEED,0.8,Sideways speed as a share of the running speed: 5.6 m a second at a run of 7
 HOLD_CURVE,2,How a held shot grows from its tap value to its full value: 1 is a straight line and 2 rises slowly at first and fastest at the end so that a full hold is the best use
 SECOND_PISTOL_RATE,1,While a held shot such as Line Shot is on cooldown its trigger fires the main attack from the second pistol. This is that pistol's rate as a multiple of the first's: 1 doubles the fire with both triggers held and 0 switches it off
 LINE_SHOT_SLOW,0.3,Share of movement speed lost while Line Shot is held
@@ -13,14 +14,43 @@ QUICKSTEP_BONUS,10,Charge gained when a Quickstep carries the player out of an e
 DASH_SMOOTH_SECONDS,0.15,Seconds a Quickstep takes with the Smooth dash style; the Blink style is instant
 DASH_CHARGES,2,Dash charges a player holds
 DASH_RECHARGE,6,Seconds for one dash charge to return
-JUMP_HEIGHT,2,Jump height as a multiple of the world's own: 2 is twice as high. The double jump goes as high as a jump
-SPRINT_SPEED,1.4,Sprint speed as a multiple of the running speed
-SPRINT_DELAY,1,Seconds of moving forward before sprint starts by itself. The Fleet origin starts it 1 second sooner, so at once
+JUMP_METRES,1.6,How high a standing jump rises in metres. VRChat's own is about 0.46
+GRAVITY,1.4,Gravity on the player as a multiple of the world's: heavier, so a higher jump still lands in about a second
+SPRINT_SPEED,1.5,Sprint speed as a multiple of the running speed: 10.5 m a second. Destiny 2's sprint is about 8.3 to 9
+SPRINT_DELAY,0.5,Seconds of moving forward before sprint starts by itself. The Fleet origin starts it at once
 SPRINT_ANGLE,45,Degrees either side of where the player faces that still count as moving forward
-SPRINT_SECONDS,6,In combat: seconds of sprint a full sprint bar holds. Out of combat sprint is unlimited
+SPRINT_SECONDS,8,In combat: seconds of sprint a full sprint bar holds. Out of combat sprint is unlimited
 SPRINT_REFILL,3,Seconds for an empty sprint bar to fill again while not sprinting
 SPRINT_RESUME,0.25,In combat: an emptied sprint bar must fill back to this share before sprint starts again
-DOUBLE_JUMP,1,A double jump's upward speed as a share of the world's jump impulse. It uses one dash charge
+CLASS_JUMP_COST,0,Dash charges a class jump uses: 0 makes it free as Destiny 2's are. 1 puts back the old double jump's cost
+COYOTE_SECONDS,0.15,Seconds after running off a ledge in which jump is still a jump from the ground
+AIR_STEER,0.6,A class jump turns the player's speed toward the stick: 0 keeps the old heading and 1 turns it all the way
+LAND_SOFT,4,Metres a second of falling that makes a landing throw up dust
+LAND_HARD,10,Metres a second of falling that makes a heavy landing: a ring of dust and a thud the others see and hear too
+SLIDE_BOOST,1.25,Slide: the speed it starts at as a multiple of sprint speed. It slows to a run by its end
+SLIDE_SECONDS,0.75,Slide: how long it lasts
+SLIDE_REARM,0.5,Slide: seconds of sprinting before the next slide
+TRIPLE_JUMP,0.95,Gunslinger's Triple Jump: the first jump in the air as a share of a jump's speed. The second is 80% of that
+TRIPLE_JUMPS,2,Gunslinger's Triple Jump: jumps in the air before landing
+CATAPULT,1.6,Vanguard's Catapult Lift: upward speed as a share of a jump's. 1.6 rises about 4 m more
+CATAPULT_PUSH,1.15,Vanguard's Catapult Lift: the speed it carries forward, as a multiple of the speed it started with
+SLAM_SPEED,24,Vanguard's Slam: metres a second straight down
+SLAM_HEIGHT,1.5,Vanguard's Slam: metres above the ground the player must be to slam
+GLIDE_SECONDS,3,Mender's Burst Glide: seconds a glide can last
+GLIDE_FALL,1.6,Mender's Burst Glide: the fastest it sinks in metres a second
+GLIDE_BURST,3,Mender's Burst Glide: metres a second added forward as it starts
+GLIDE_TURN,140,Mender's Burst Glide: degrees a second it turns toward the stick
+THREAD_RANGE,25,Weaver's Thread Pull: metres the thread reaches
+THREAD_SPEED,22,Weaver's Thread Pull: metres a second it pulls the player
+THREAD_COOLDOWN,5,Weaver's Thread Pull: seconds before the next thread. Until then the jump is a plain hop
+THREAD_FLING,3,Weaver's Thread Pull: metres a second upward it lets go with
+BLINK_DISTANCE,7,Shade's Shadow Blink: metres the blink carries the player
+BLINK_RISE,0.8,Shade's Shadow Blink: metres it rises
+HOVER_SECONDS,3,Tinkerer's Hover Jets: seconds of hover a full tank holds
+HOVER_REFILL,2,Tinkerer's Hover Jets: seconds on the ground for an empty tank to fill
+HOVER_SPEED,0.5,Tinkerer's Hover Jets: speed while hovering as a share of the running speed
+VIGNETTE_FROM,8,VR comfort vignette: metres a second at which the edges start to darken
+VIGNETTE_FULL,18,VR comfort vignette: metres a second at which it is strongest
 STICK_DASH_TAP,0.3,VR: seconds between two flicks of the movement stick the same way for a Quickstep that way
 STICK_FLICK,0.8,VR: how far the movement stick must be pushed to count as a flick (0 to 1)
 EXPOSED_SECONDS,4,How long an enemy stays Exposed after its cast is broken

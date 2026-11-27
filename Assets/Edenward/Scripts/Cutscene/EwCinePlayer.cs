@@ -618,6 +618,12 @@ public class EwCinePlayer : UdonSharpBehaviour
         Finish(false);
     }
 
+    /// <summary>True from the fade out until the cinematic is over: EwMotion leaves jump alone meanwhile, so it only skips.</summary>
+    public bool _Busy()
+    {
+        return phase != 0;
+    }
+
     /// <summary>Jump skips, on the second press. One stray press does not end the cinematic.</summary>
     public override void InputJump(bool value, UdonInputEventArgs args)
     {
