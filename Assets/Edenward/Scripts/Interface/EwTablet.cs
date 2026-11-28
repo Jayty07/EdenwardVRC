@@ -44,6 +44,7 @@ public class EwTablet : UdonSharpBehaviour
     public EwQuests quests;
     public EwMapPage map;
     public EwCharacters characters;
+    [HideInInspector] public int slot;         // the character in play, set by the character board: its tiers, grid and wheels have their own keys
     [Header("The hologram, set by the builder")]
     [Tooltip("The glass the board's pictures are drawn in, the text's own material, and the projector's light. With the photosensitivity setting on, nothing on them moves.")]
     public Material holoPanel;

@@ -2908,8 +2908,8 @@ public class EwCombat : UdonSharpBehaviour
         if (d == null || d.disposition == EwDummy.Friendly) return;
         float share = abExtra[ab];
         float seconds = abExtraSeconds[ab] * TierScale(ab, EwAbilityTable.TIER_DURATION);
-        d.markedUntil = Time.time + seconds;
-        d.markedShare = share;
+        d.partyMarkUntil = Time.time + seconds;
+        d.partyMarkShare = share;
         Say(d.title + " is marked: " + Mathf.RoundToInt(share * 100f).ToString() + "% more damage from the party for " + seconds.ToString("0") + " s");
         if (myState == null || dummies == null) return;
         for (int i = 0; i < dummies.Length; i++)
@@ -2924,8 +2924,8 @@ public class EwCombat : UdonSharpBehaviour
     public void _MarkFoe(int index, float share, float seconds)
     {
         if (!ready || dummies == null || index < 0 || index >= dummies.Length || dummies[index] == null) return;
-        dummies[index].markedUntil = Time.time + Mathf.Clamp(seconds, 0f, 20f);
-        dummies[index].markedShare = Mathf.Clamp(share, 0f, 0.25f);
+        dummies[index].partyMarkUntil = Time.time + Mathf.Clamp(seconds, 0f, 20f);
+        dummies[index].partyMarkShare = Mathf.Clamp(share, 0f, 0.25f);
     }
 
     /// <summary>Field Dressing, tier 2: allies inside it take 10% less damage. True when the player stands in a landed one.</summary>
@@ -3973,7 +3973,7 @@ public class EwCombat : UdonSharpBehaviour
         // Deadeye: half as much again to a foe below 30% health
         if (ab == EwAbilityTable.DEADEYE && d.maxHealth > 0f && d.health < d.maxHealth * 0.3f) size *= 1.5f;
         // a party mark: the whole party deals more to it
-        if (Time.time < d.markedUntil) size *= 1f + d.markedShare;
+        if (Time.time < d.partyMarkUntil) size *= 1f + d.partyMarkShare;
         if (size > 0f)
         {
             size *= AmpDamage(ab, d) * ClassDamage(ab, d);

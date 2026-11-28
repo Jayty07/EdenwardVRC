@@ -103,8 +103,8 @@ public class EwDummy : UdonSharpBehaviour
     // ---- state the combat manager reads ----
     [HideInInspector] public float health;
     [HideInInspector] public float exposedUntil;      // Exposed until this time: it takes more damage
-    [HideInInspector] public float markedUntil;       // a party mark (Bounty Mark, Marking Flare): it takes markedShare more from every player
-    [HideInInspector] public float markedShare;
+    [HideInInspector] public float partyMarkUntil;    // a party mark (Bounty Mark, Marking Flare): it takes partyMarkShare more from every player
+    [HideInInspector] public float partyMarkShare;
     [HideInInspector] public bool casting;
     [HideInInspector] public float castEnd;
     [HideInInspector] public float nextAttack;
