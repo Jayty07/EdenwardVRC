@@ -422,4 +422,48 @@ public static class EwTuning
     public const float FX_FLASH_DIM = 0.35f;
     // With the photosensitivity setting on every ability effect is drawn at this share of full brightness
     public const float FX_PHOTO_DIM = 0.35f;
+    // Design section 12: each kind of consumable stacks to this many in one supplies place
+    public const float SUPPLY_STACK = 20f;
+    // Design section 12: the Tonic and the Spark cell share a cooldown of this many seconds
+    public const float SUPPLY_COOLDOWN = 60f;
+    // Design section 12: a Tonic restores this share of full health ...
+    public const float TONIC_HEAL = 0.3f;
+    // ... over this many seconds
+    public const float TONIC_SECONDS = 5f;
+    // Design section 12: a Spark cell adds this share of the class resource's top
+    public const float SPARK_SHARE = 0.3f;
+    // Design section 12: a Trail ration gives this much more Power ...
+    public const float RATION_POWER = 0.05f;
+    // ... for this many minutes; eaten out of combat
+    public const float RATION_MINUTES = 30f;
+    // Shards a vendor asks for a Tonic (first answer)
+    public const float TONIC_PRICE = 25f;
+    // Shards a vendor asks for a Spark cell (first answer)
+    public const float SPARK_PRICE = 25f;
+    // Shards a vendor asks for a Trail ration (first answer)
+    public const float RATION_PRICE = 15f;
+    // A consumable sells back for this share of its price (first answer)
+    public const float SUPPLY_SELL_SHARE = 0.25f;
+    // A vendor sells gear for this many times what the same item would sell for (first answer)
+    public const float VENDOR_MARKUP = 4f;
+    // Design canvas: Buy back holds the last this many things sold until the player leaves the instance
+    public const float BUYBACK_PLACES = 10f;
+    // Owner's request for a bank as big as is reasonable: Destiny 2's vault size; 4.9 KB of PlayerData at 7 bytes an item
+    public const float BANK_PLACES = 700f;
+    // Bank places shown on one tab of the bank page
+    public const float BANK_TAB = 50f;
+    // The postmaster holds this many lost items for each character; when full the oldest is sold for its Shards (after Destiny 2)
+    public const float POST_PLACES = 21f;
+    // A vendor's bank's or postmaster's page closes when the player walks this many metres from where it was opened
+    public const float STATION_REACH = 8f;
+    // Design canvas: Delete on the character board is held this many seconds
+    public const float CHAR_DELETE_HOLD = 3f;
+    // Design canvas: a deleted character can be brought back within this many days (first answer)
+    public const float CHAR_RESTORE_DAYS = 7f;
+    // Design section 13: up to this many active quests
+    public const float QUEST_ACTIVE = 10f;
+    // Design section 13: party members within this many metres share quest credit
+    public const float QUEST_SHARE_METRES = 60f;
+    // Metres on a side of one map cell that the Map page marks as walked
+    public const float MAP_CELL = 8f;
 }

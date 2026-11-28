@@ -19,7 +19,7 @@ public static partial class EwProvingGroundBuilder
     {
         public GameObject canvas, backdrop, card;
         public Text title, vitals;
-        public GameObject[] pages = new GameObject[9];
+        public GameObject[] pages = new GameObject[15];
         public Image[] tabFrames = new Image[9];
         public Text[] tabTexts = new Text[9];
         // the Effects page
@@ -256,7 +256,7 @@ public static partial class EwProvingGroundBuilder
         Plain("Text", close.transform, font, 0f, 0f, 156f, 58f, 24, TextAnchor.MiddleCenter, Cream).text = "CLOSE  I";
         Hot(tp, close, EwTablet.KindClose, 0, true);
 
-        for (int i = 0; i < names.Length; i++)
+        for (int i = 0; i < tp.pages.Length; i++)
         {
             RectTransform page = Group("Page" + i, rect, new Vector2(0f, 1f), Vector2.zero, new Vector2(1600f, 1000f));
             tp.pages[i] = page.gameObject;
@@ -265,11 +265,18 @@ public static partial class EwProvingGroundBuilder
         AbilitiesPage(tp.pages[1].transform, font, white, tp);
         GridPage(tp.pages[2].transform, font, body, white, tp.grid, tp);
         GearPage(tp.pages[3].transform, font, body, white, tp);
-        Later(tp.pages[4].transform, font, "THE QUEST LOG", "The story, tasks and zone events you are on. It comes with the first quests.");
-        Later(tp.pages[5].transform, font, "THE MAP", "The zone as you have explored it, with discoveries and survey points. It comes with the first zone.");
+        QuestsPage(tp.pages[EwTablet.PageQuests].transform, font, body, white, tp);
+        MapPage(tp.pages[EwTablet.PageMap].transform, font, body, white, tp);
         Later(tp.pages[6].transform, font, "PARTY AND RAID", "Your party of five, ready checks and invites. It comes with sync.");
         SettingsPage(tp.pages[7].transform, font, body, white, tp);
         EffectsPage(tp.pages[8].transform, font, body, white, tp);
+        // code drop 45: the Supplies page, then the pages the stations in the world open
+        SuppliesPage(tp.pages[EwTablet.PageSupplies].transform, font, body, white, tp);
+        VendorPage(tp.pages[EwTablet.PageVendor].transform, font, body, white, tp);
+        BankPage(tp.pages[EwTablet.PageBank].transform, font, body, white, tp);
+        PostPage(tp.pages[EwTablet.PagePost].transform, font, body, white, tp);
+        BoardPage(tp.pages[EwTablet.PageBoard].transform, font, body, white, tp);
+        KioskPage(tp.pages[EwTablet.PageKiosk].transform, font, body, white, tp);
 
         // over every page: the hover card, then the icon that follows the pointer during a drag.
         // Both are measured from the board's middle, and nothing on them takes the pointer.

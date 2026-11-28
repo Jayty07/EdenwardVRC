@@ -57,6 +57,7 @@ public static partial class EwProvingGroundBuilder
     [MenuItem("Edenward/Build proving ground")]
     public static void Build()
     {
+        menu = null;
         Vector3 at = Vector3.zero;
         Quaternion facing = Quaternion.identity;
         GameObject old = GameObject.Find(RootName);
@@ -584,6 +585,8 @@ public static partial class EwProvingGroundBuilder
             WireTablet(tabletObject, tabletPost, tabletParts, combat, ui, telegraphs, mainArm, meterPanel != null ? meterPanel.gameObject : null, hudEdit);
             // the gear: the inventory with its starting kit, the loot beams, and the tablet's Inventory page
             EwInventory inventory = WireGear(root.transform, font, tabletParts, combat, yard, tabletObject.GetComponent<EwTablet>());
+            // code drop 45: supplies, the vendor, bank and postmaster, quests, the map and the character board
+            WireMenus(root.transform, font, tabletParts, tabletObject.GetComponent<EwTablet>(), combat, inventory, yard, deepLattice);
             for (int i = 0; i < deepLattice.Length; i++)
             {
                 deepLattice[i].inventory = inventory;
@@ -962,17 +965,17 @@ public static partial class EwProvingGroundBuilder
         public Image reticleDot, reticleRing;
         public Image[] reticleCross = new Image[2];
         // edit mode
-        public RectTransform[] editParts = new RectTransform[12];
-        public Vector2[] editHalf = new Vector2[12];
-        public string[] editNames = new string[12];
-        public GameObject[] editFrames = new GameObject[12];
+        public RectTransform[] editParts = new RectTransform[14];
+        public Vector2[] editHalf = new Vector2[14];
+        public string[] editNames = new string[14];
+        public GameObject[] editFrames = new GameObject[14];
         public GameObject[] buffRows = new GameObject[6], debuffRows = new GameObject[6];
         public Text[] buffNames = new Text[6], buffTimes = new Text[6], debuffNames = new Text[6], debuffTimes = new Text[6];
         public Image xpFill;
         public Text xpLevel, xpNext;
         public RectTransform[] leanLeft, leanRight;
-        public Image[] editEdges = new Image[48];
-        public Text[] editLabels = new Text[12];
+        public Image[] editEdges = new Image[56];
+        public Text[] editLabels = new Text[14];
         // party and raid frames
         public GameObject partyRoot, raidGridRoot;
         public GameObject[] partyFrames = new GameObject[4];
@@ -1181,6 +1184,10 @@ public static partial class EwProvingGroundBuilder
         RectTransform xpLayer = Group("Experience", rect, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(1920f, 1080f));
         RectTransform buffLayer = Group("Buffs", rect, new Vector2(1f, 1f), Vector2.zero, new Vector2(1920f, 1080f));
         RectTransform debuffLayer = Group("Debuffs", rect, new Vector2(0f, 1f), Vector2.zero, new Vector2(1920f, 1080f));
+        // code drop 45: the quick slots by the action bar and the quest tracker under the buffs
+        RectTransform quickLayer = Group("QuickSlots", rect, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(1920f, 1080f));
+        RectTransform questLayer = Group("QuestTracker", rect, new Vector2(1f, 1f), Vector2.zero, new Vector2(1920f, 1080f));
+        MenuHud(quickLayer, questLayer, font, white);
         RectTransform actionRect = Group("ActionBar", rect, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(1920f, 1080f));
         RectTransform holdLayer = Group("HoldBar", rect, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1920f, 1080f));
         RectTransform messages = Group("Messages", rect, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1920f, 1080f));
@@ -1358,13 +1365,14 @@ public static partial class EwProvingGroundBuilder
         meter.horizontalOverflow = HorizontalWrapMode.Wrap;
 
         // the five parts, each with the box that edit mode outlines and the name on its chip
-        // The first eight keep their numbers, so a layout saved before the rebuild still fits; the last four are new
-        RectTransform[] layers = { v, actionRect, holdLayer, messages, right, raidLayer, partyLayer, gridLayer, res, xpLayer, buffLayer, debuffLayer };
-        string[] names = { "VITALS", "ACTION BAR", "HOLD BAR", "MESSAGES", "COMBAT METER", "RAID BOSS", "PARTY FRAMES", "RAID FRAMES", "RESOURCE", "EXPERIENCE", "BUFFS", "DEBUFFS" };
+        // The parts keep their numbers, so a layout saved before a rebuild still fits; new parts go on the end
+        RectTransform[] layers = { v, actionRect, holdLayer, messages, right, raidLayer, partyLayer, gridLayer, res, xpLayer, buffLayer, debuffLayer, quickLayer, questLayer };
+        string[] names = { "VITALS", "ACTION BAR", "HOLD BAR", "MESSAGES", "COMBAT METER", "RAID BOSS", "PARTY FRAMES", "RAID FRAMES", "RESOURCE", "EXPERIENCE", "BUFFS", "DEBUFFS", "QUICK SLOTS", "QUEST TRACKER" };
         float[,] boxes = { { 36f, 866f, 484f, 160f }, { 396f, 948f, 1128f, 108f }, { 790f, 668f, 340f, 64f }, { 460f, 730f, 1000f, 90f }, { 0f, 0f, 300f, 320f },
             { 470f, 90f, 980f, 266f }, { 20f, 292f, 308f, 296f }, { 20f, 596f, 308f, 186f },
-            { 1400f, 936f, 484f, 110f }, { 530f, 1046f, 860f, 30f }, { 1584f, 34f, 312f, 208f }, { 24f, 34f, 312f, 208f } };
-        for (int i = 0; i < 12; i++)
+            { 1400f, 936f, 484f, 110f }, { 530f, 1046f, 860f, 30f }, { 1584f, 34f, 312f, 208f }, { 24f, 34f, 312f, 208f },
+            { 1296f, 836f, 224f, 96f }, { 1584f, 250f, 312f, 170f } };
+        for (int i = 0; i < layers.Length; i++)
         {
             RectTransform layer = layers[i];
             float bx = boxes[i, 0], by = boxes[i, 1], bw = boxes[i, 2], bh = boxes[i, 3];
@@ -1384,6 +1392,7 @@ public static partial class EwProvingGroundBuilder
         res.localRotation = Quaternion.Euler(0f, 14f, 0f);
         right.localRotation = Quaternion.Euler(0f, 10f, 0f);
         buffLayer.localRotation = Quaternion.Euler(0f, 10f, 0f);
+        questLayer.localRotation = Quaternion.Euler(0f, 10f, 0f);
         // the leaning wings come toward the eye at their outer edges, which pushed them off the screen: each side sits further in
         Vector2 inward = new Vector2(SideInset, 0f);
         v.anchoredPosition += inward;
@@ -1393,8 +1402,9 @@ public static partial class EwProvingGroundBuilder
         res.anchoredPosition -= inward;
         right.anchoredPosition -= inward;
         buffLayer.anchoredPosition -= inward;
+        questLayer.anchoredPosition -= inward;
         parts.leanLeft = new RectTransform[] { v, partyLayer, gridLayer, debuffLayer };
-        parts.leanRight = new RectTransform[] { res, right, buffLayer };
+        parts.leanRight = new RectTransform[] { res, right, buffLayer, questLayer };
         BuildEditUi(rect, font, white, parts);
         // the display draws over everything, so the sword, the revolvers or a wall never hide it
         Material hudOnTop = OnTop();

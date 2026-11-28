@@ -90,26 +90,52 @@ public static partial class EwProvingGroundBuilder
         raid.gameObject.SetActive(false);
         OnTopAll(inner, onTop);
 
-        // outer wrist: the two quick slots, empty until supplies exist
+        // outer wrist: the two quick slots, touched with the other hand's index finger (code drop 45)
         RectTransform outer = WristCanvas("OuterWrist", holder.transform, 240f, 136f);
+        Menu().wristNames = new Text[2];
+        Menu().wristCounts = new Text[2];
+        Menu().wristFills = new Image[2];
+        Menu().wristSpots = new Transform[2];
         for (int q = 0; q < 2; q++)
         {
             float x = 16f + q * 120f;
-            Box("SlotEdge" + q, outer, disc, x, 8f, 88f, 88f, Cream);
+            Image edge = Box("SlotEdge" + q, outer, disc, x, 8f, 88f, 88f, Cream);
             Box("Slot" + q, outer, disc, x + 3f, 11f, 82f, 82f, Ink2);
-            Plain("Empty" + q, outer, font, x, 8f, 88f, 88f, 16, TextAnchor.MiddleCenter, Mute).text = "EMPTY";
+            // the cooldown the Tonic and the Spark cell share, drawn as a shade that drains round the slot
+            Image wait = Box("Wait" + q, outer, disc, x + 3f, 11f, 82f, 82f, new Color(0f, 0f, 0f, 0.55f));
+            wait.type = Image.Type.Filled;
+            wait.fillMethod = Image.FillMethod.Radial360;
+            wait.fillOrigin = 2;
+            wait.fillAmount = 0f;
+            Menu().wristFills[q] = wait;
+            Text n = Plain("Name" + q, outer, font, x + 4f, 26f, 80f, 40f, 14, TextAnchor.MiddleCenter, Cream);
+            n.horizontalOverflow = HorizontalWrapMode.Wrap;
+            n.text = q == 0 ? "TONIC" : "SPARK CELL";
+            Menu().wristNames[q] = n;
+            Text c = Plain("Count" + q, outer, font, x, 62f, 88f, 26f, 20, TextAnchor.MiddleCenter, ChargeGold);
+            Menu().wristCounts[q] = c;
+            // the point a finger touches: the slot's middle, since a box is placed by its top left corner
+            GameObject touch = new GameObject("Touch", typeof(RectTransform));
+            RectTransform touchRect = touch.GetComponent<RectTransform>();
+            touchRect.SetParent(edge.transform, false);
+            touchRect.anchorMin = new Vector2(0.5f, 0.5f);
+            touchRect.anchorMax = new Vector2(0.5f, 0.5f);
+            touchRect.anchoredPosition = Vector2.zero;
+            touchRect.sizeDelta = Vector2.zero;
+            Menu().wristSpots[q] = touchRect;
         }
-        Plain("Waits", outer, font, 0f, 104f, 240f, 24f, 15, TextAnchor.MiddleCenter, Cream).text = "QUICK SLOTS COME WITH SUPPLIES";
+        Plain("Help", outer, font, 0f, 104f, 240f, 24f, 15, TextAnchor.MiddleCenter, Cream).text = "TOUCH A SLOT TO USE IT";
         OnTopAll(outer, onTop);
 
-        // palm up: the quest tracker, empty until quests exist
+        // palm up: the quest tracker (code drop 45)
         RectTransform palm = WristCanvas("Palm", holder.transform, 260f, 104f);
         Box("Edge", palm, white, 0f, 0f, 260f, 104f, Ink);
         Box("Panel", palm, white, 2f, 2f, 256f, 100f, panel);
-        Plain("Title", palm, font, 14f, 12f, 232f, 26f, 20, TextAnchor.UpperLeft, ChargeGold).text = "NO QUESTS YET";
-        Text later = Plain("Later", palm, body, 14f, 44f, 232f, 50f, 15, TextAnchor.UpperLeft, Cream);
-        later.horizontalOverflow = HorizontalWrapMode.Wrap;
-        later.text = "The quest tracker fills in with the first quests.";
+        Text tracker = Plain("Tracker", palm, body, 12f, 8f, 236f, 90f, 13, TextAnchor.UpperLeft, Cream);
+        tracker.horizontalOverflow = HorizontalWrapMode.Wrap;
+        tracker.verticalOverflow = VerticalWrapMode.Truncate;
+        tracker.text = "No tracked quests";
+        Menu().wristTracker = tracker;
         OnTopAll(palm, onTop);
 
         EwWrist wrist = holder.AddUdonSharpComponent<EwWrist>();

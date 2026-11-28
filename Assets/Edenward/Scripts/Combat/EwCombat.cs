@@ -83,6 +83,8 @@ public class EwCombat : UdonSharpBehaviour
     public float weaponDamage = 24f;
     [Tooltip("Each point raises damage and healing by 1%.")]
     public float power = 15f;
+    [Tooltip("The quests, told when an ability lands on a foe or an ally (design section 13, use an ability on a target).")]
+    public EwQuests quests;
     [Tooltip("Critical hit chance, in percent.")]
     public float precision = 12f;
     [Tooltip("Shortens cooldowns, in percent.")]
@@ -195,6 +197,8 @@ public class EwCombat : UdonSharpBehaviour
     // ---- the player ----
     private float health;
     private float charge;
+    private float gearPowerBase = -1f;          // Power from gear, before a Trail ration
+    private float powerBoost = 1f;              // a Trail ration's share more Power
     private float dashCharges;
     private bool overdrive;
     private bool mending;
@@ -897,7 +901,8 @@ public class EwCombat : UdonSharpBehaviour
     public void _Gear(float weapon, float gearPower, float precisionPercent, float tempoPercent, float flowPercent, float guardPercent, float fullHealth, float gearArmor)
     {
         weaponDamage = weapon;
-        power = gearPower;
+        gearPowerBase = gearPower;
+        power = gearPower * powerBoost;
         precision = precisionPercent;
         tempo = tempoPercent;
         flow = flowPercent;
@@ -3960,6 +3965,7 @@ public class EwCombat : UdonSharpBehaviour
     private void Strike(EwDummy d, int ab, float size, bool interrupts)
     {
         int flags = abFlags[ab];
+        if (quests != null && !ticking) quests._Used(ab, true);
         if (ab == EwAbilityTable.MARKING_DART) Mark(d);
         // Bury the Blade: double on an Exposed foe or one low on health
         if ((flags & EwAbilityTable.FLAG_FINISHER) != 0
@@ -4025,6 +4031,7 @@ public class EwCombat : UdonSharpBehaviour
 
     private void Mend(EwDummy d, int ab, float size)
     {
+        if (quests != null && !ticking) quests._Used(ab, false);
         bool crit = sureCrit || Random.value * 100f < precision + gridCrit;
         if (crit) size *= 1f + EwTuning.CRIT_BONUS + gridSeverity;
         float restored = d._Heal(size);
@@ -4210,6 +4217,37 @@ public class EwCombat : UdonSharpBehaviour
         if (Has(EwGridData.GUARDIAN) && now < guardianUntil) k *= 1f - 0.05f * guardianStacks;
         if (Has(EwGridData.EQUILIBRIUM) && charge >= 30f && charge <= 70f) k *= 0.92f;
         return k;
+    }
+
+    // ---- what supplies ask for (design section 12, Consumables) ----
+
+    /// <summary>A Tonic's heal: health, up to full, counted as the player's own healing.</summary>
+    public void _Restore(float amount)
+    {
+        HealSelf(amount);
+    }
+
+    /// <summary>A Spark cell: a share of the class resource's top, at once and untouched by Flow.</summary>
+    public void _AddResourceShare(float share)
+    {
+        float top = ResourceTop();
+        charge += top * share;
+        if (charge > top) charge = top;
+    }
+
+    /// <summary>A Trail ration: Power from gear times this, 1 for none.</summary>
+    public void _SetPowerBoost(float k)
+    {
+        powerBoost = k > 0f ? k : 1f;
+        if (gearPowerBase >= 0f) power = gearPowerBase * powerBoost;
+    }
+
+    /// <summary>The ability in one of a class's eight places, in play or not: the tablet keeps a copy of the starting wheels.</summary>
+    public int _ClassPlace(int cls, int index)
+    {
+        if (cls < 0 || cls >= EwClassData.Count || index < 0 || index >= Arms * WheelSize) return 0;
+        ClassArrays();
+        return allWheels[cls * Arms * WheelSize + index];
     }
 
     /// <summary>Heals the player, up to full health.</summary>

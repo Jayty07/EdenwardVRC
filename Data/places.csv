@@ -1,0 +1,17 @@
+key,name,kind,x,z,radius,discovery,note
+vendor,Vendor,station,8,-6,2.5,0,Buy Sell and Buy back (design canvas: Vendor)
+bank,Bank,station,11,-6,2.5,0,The account's bank: 700 places in tabs of 50
+postmaster,Postmaster,station,14,-6,2.5,0,Lost items for each character: what did not fit in a tray or the box
+characters,Character board,station,17,-6,2.5,0,The three character slots and the kiosks for a new one
+drillmaster,Drillmaster Oro,giver,9,3,3,0,The proving ground's quest giver: story steps hand in here
+task_board,Task board,board,12,3,3,0,Tasks are taken here and complete remotely
+crate_1,Supply crate,crate,-15,6,1.6,0,A pickup for the supply task; each player has their own
+crate_2,Supply crate,crate,-7,15,1.6,0,
+crate_3,Supply crate,crate,-22,9,1.6,0,
+dummy_field,The dummy field,place,-12,12,10,1,Where the sparring dummies stand
+hill,The hill,place,14,10,6,1,The sparring dummy on the hills
+slope,The slope,place,-10,33,8,1,The sparring dummy on the slope
+yard_gate,The Warden yard,place,0,-34,10,1,The gate into the Warden yard
+granary_gate,The Granary's gate,place,0,-172,10,1,The end of the yard; the raid gates stand here
+pattern_gate,The Pattern Store's gate,gate,18,-172,6,0,
+deep_gate,The Deep Lattice's gate,gate,-18,-172,6,0,

@@ -34,8 +34,17 @@ public class EwInventory : UdonSharpBehaviour
     [Tooltip("Gives a new character the proving ground's kit: Rare gear at this level, a weapon for every class and a few things to compare.")]
     public bool starterKit = true;
     public int starterLevel = 6;
+    [Tooltip("The postmaster, which takes what does not fit, and the vendor's Buy back, which keeps what is sold.")]
+    public EwStorage storage;
+    [Tooltip("The consumables, kept in this block's supplies places.")]
+    public EwSupplies supplies;
+    [Tooltip("The tablet, told when a gear loadout switches the grid's split.")]
+    public EwTablet tablet;
+    [HideInInspector] public int slot;           // the character in play, set by the character board
 
     private const string Key = "ew_pg_inventory";
+    private const string KeyLoadout = "ew_pg_gearlo_";     // a gear loadout: the class, then each worn item's id, level and roll
+    private const int LoadoutBytes = 1 + EwSave.WORN * 5;
     private const int ShardCap = 999999;
 
     private VRCPlayerApi me;
@@ -92,9 +101,10 @@ public class EwInventory : UdonSharpBehaviour
         if (!Utilities.IsValid(player) || !player.isLocal) return;
         Init();
         byte[] saved;
-        if (!PlayerData.TryGetBytes(player, Key, out saved) || saved == null || saved.Length != EwSave.INVENTORY_SIZE) return;
+        if (!PlayerData.TryGetBytes(player, SlotKey(Key), out saved) || saved == null || saved.Length != EwSave.INVENTORY_SIZE) return;
         for (int i = 0; i < EwSave.INVENTORY_SIZE; i++) block[i] = saved[i];
         EwSave.CleanInventory(block, 0);
+        CleanSupplies();
         if (starterKit && EwSave.ItemId(block, EwSave.WornAt(EwItem.SLOT_WEAPON)) == 0 && EwSave.ItemId(block, EwSave.WornAt(EwItem.SLOT_CORE)) == 0) GiveStarter();
         shieldShown = -1;
         Recount();
@@ -176,7 +186,7 @@ public class EwInventory : UdonSharpBehaviour
         if (saveAt >= 0f && now >= saveAt)
         {
             saveAt = -1f;
-            PlayerData.SetBytes(Key, block);
+            PlayerData.SetBytes(SlotKey(Key), block);
         }
     }
 
@@ -406,6 +416,7 @@ public class EwInventory : UdonSharpBehaviour
         if (went == 0) combat._Say("Picked up " + name);
         else if (went == 1) combat._Say("Picked up " + name + ". Its tray is full, so it is in the box");
         else if (went == 2) combat._Say("Picked up " + name + ". The box was full, so its lowest item was sold");
+        else if (went == 4) combat._Say(name + ": the box is full, so it went to the postmaster");
         else combat._Say(name + " was sold: the box is full of better things");
     }
 
@@ -455,6 +466,15 @@ public class EwInventory : UdonSharpBehaviour
                 lowestValue = value;
                 lowest = place;
             }
+        }
+        // the box is full: the new item waits at the postmaster, which sells only when it too is full
+        if (storage != null)
+        {
+            byte[] one = new byte[EwSave.ITEM_SIZE];
+            EwSave.PutItem(one, 0, id, level, rarity, true, roll);
+            storage._PostFrom(one, 0);
+            Touch();
+            return 4;
         }
         if (lowest < 0 || rarity * 1000 + level <= lowestValue)
         {
@@ -545,6 +565,7 @@ public class EwInventory : UdonSharpBehaviour
         if (EwSave.ItemId(block, at) == 0) return;
         int price = EwItem.Price(EwSave.ItemLevel(block, at), EwSave.ItemRarity(block, at));
         AddShards(price);
+        if (storage != null) storage._Sold(block, at, price);
         EwSave.ClearItem(block, at);
         if (combat != null) combat._Say("Sold for " + price.ToString() + " Shards");
         Touch();
@@ -561,6 +582,7 @@ public class EwInventory : UdonSharpBehaviour
             int at = i < EwSave.TRAYS * EwSave.TRAY_PLACES ? EwSave.IV_TRAYS + i * EwSave.ITEM_SIZE : EwSave.BoxAt(i - EwSave.TRAYS * EwSave.TRAY_PLACES);
             if (EwSave.ItemId(block, at) == 0 || EwSave.ItemRarity(block, at) != EwItem.COMMON) continue;
             gained += EwItem.Price(EwSave.ItemLevel(block, at), EwItem.COMMON);
+            if (storage != null) storage._Sold(block, at, EwItem.Price(EwSave.ItemLevel(block, at), EwItem.COMMON));
             EwSave.ClearItem(block, at);
             sold++;
         }
@@ -597,6 +619,216 @@ public class EwInventory : UdonSharpBehaviour
         }
         EwSave.SwapItems(block, at, EwSave.TrayAt(tray, free));
         Touch();
+    }
+
+    // =====================================================================================
+    // what the supplies, the stations and the character board ask for
+    // =====================================================================================
+
+    /// <summary>Something outside changed the block (supplies, the bank, the vendor): count again and save soon.</summary>
+    public void _Touched()
+    {
+        Init();
+        Touch();
+    }
+
+    /// <summary>Adds Shards, or takes them with a negative amount; never below 0 or above the cap.</summary>
+    public void _AddShards(int amount)
+    {
+        Init();
+        AddShards(amount);
+        Touch();
+    }
+
+    /// <summary>Sells what is at a place of the block, as the vendor's Sell tab does.</summary>
+    public void _SellAt(int at)
+    {
+        Init();
+        if (at < 0 || at + EwSave.ITEM_SIZE > EwSave.INVENTORY_SIZE) return;
+        SellAt(at);
+    }
+
+    /// <summary>
+    /// Copies the item at a place of another block (the bank, the postmaster, the vendor) into its
+    /// tray, or the box when the tray is full. Nothing is sold and nothing goes to the postmaster: it
+    /// returns false when there is no room, and says so when say is on.
+    /// </summary>
+    public bool _Place(byte[] from, int at, bool say)
+    {
+        Init();
+        int id = EwSave.ItemId(from, at);
+        if (!EwItem.Valid(id)) return false;
+        int kind = EwItem.Kind(id);
+        int tray = EwItem.TrayOfKind(kind);
+        int same = 0;
+        int free = -1;
+        for (int place = 0; place < EwSave.TRAY_PLACES; place++)
+        {
+            int held = EwSave.ItemId(block, EwSave.TrayAt(tray, place));
+            if (held == 0)
+            {
+                if (free < 0) free = place;
+            }
+            else if (EwItem.Kind(held) == kind) same++;
+        }
+        int to = -1;
+        if (free >= 0 && !(tray == EwItem.TRAY_WEAPON && same >= 2)) to = EwSave.TrayAt(tray, free);
+        else
+        {
+            for (int place = 0; place < EwSave.BOX_PLACES; place++)
+            {
+                if (EwSave.ItemId(block, EwSave.BoxAt(place)) != 0) continue;
+                to = EwSave.BoxAt(place);
+                break;
+            }
+        }
+        if (to < 0)
+        {
+            if (say && combat != null) combat._Say("No room: its tray and the box are full");
+            return false;
+        }
+        for (int i = 0; i < EwSave.ITEM_SIZE; i++) block[to + i] = from[at + i];
+        // in the bank an item carries its owner in bits 3 and 4 of its flags; carried, it does not
+        EwBytes.PutU8(block, to + EwSave.IT_FLAGS, EwBytes.GetU8(block, to + EwSave.IT_FLAGS) & 7);
+        Touch();
+        return true;
+    }
+
+    /// <summary>A supplies place that holds anything but a known kind with a count of 1 to the stack size is emptied.</summary>
+    private void CleanSupplies()
+    {
+        int stack = Mathf.RoundToInt(EwTuning.SUPPLY_STACK);
+        for (int p = 0; p < EwSave.SUPPLY_PLACES; p++)
+        {
+            int at = EwSave.IV_SUPPLIES + p * EwSave.ITEM_SIZE;
+            int kind = EwBytes.GetU16(block, at);
+            int n = EwBytes.GetU8(block, at + EwSave.IT_LEVEL);
+            if (kind == 0 && n == 0) continue;
+            if (kind <= 0 || kind >= EwSupplies.KINDS || n < 1 || n > stack) EwBytes.Clear(block, at, EwSave.ITEM_SIZE);
+        }
+    }
+
+    private string SlotKey(string key)
+    {
+        return slot == 0 ? key : key.Replace("ew_pg_", "ew_pg" + slot.ToString() + "_");
+    }
+
+    /// <summary>Before the character board switches characters: a save that is waiting is written now, under this character's key.</summary>
+    public void _Flush()
+    {
+        Init();
+        if (saveAt < 0f) return;
+        saveAt = -1f;
+        PlayerData.SetBytes(SlotKey(Key), block);
+    }
+
+    /// <summary>The character board picked another character: its own gear and Shards come back, or a new character's kit.</summary>
+    public void _LoadSlot()
+    {
+        Init();
+        EwBytes.Clear(block, 0, EwSave.INVENTORY_SIZE);
+        byte[] saved = null;
+        bool found = false;
+        if (Utilities.IsValid(me) && PlayerData.TryGetBytes(me, SlotKey(Key), out saved)) found = saved != null && saved.Length == EwSave.INVENTORY_SIZE;
+        if (found)
+        {
+            for (int i = 0; i < EwSave.INVENTORY_SIZE; i++) block[i] = saved[i];
+            EwSave.CleanInventory(block, 0);
+            CleanSupplies();
+        }
+        else if (starterKit) GiveStarter();
+        shieldShown = -1;
+        lastClass = -1;
+        saveAt = -1f;
+        Recount();
+        if (page != null) page._Changed();
+    }
+
+    // ---- gear loadouts (design section 12: a row of loadout buttons beside the gear) ----
+
+    /// <summary>Whether a loadout has been saved, and its class, or -1.</summary>
+    public int _LoadoutClass(int n)
+    {
+        byte[] lo;
+        if (!Utilities.IsValid(me) || !PlayerData.TryGetBytes(me, SlotKey(KeyLoadout) + n.ToString(), out lo) || lo == null || lo.Length != LoadoutBytes) return -1;
+        return lo[0] < EwClassData.Count ? lo[0] : -1;
+    }
+
+    /// <summary>Keeps the class in play and every worn item under a loadout's number.</summary>
+    public void _SaveLoadout(int n)
+    {
+        Init();
+        if (combat == null || n < 0 || n > 3) return;
+        byte[] lo = new byte[LoadoutBytes];
+        lo[0] = (byte)combat.playerClass;
+        for (int s = 0; s < EwSave.WORN; s++)
+        {
+            int at = EwSave.WornAt(s);
+            EwBytes.PutU16(lo, 1 + s * 5, EwSave.ItemId(block, at));
+            EwBytes.PutU8(lo, 3 + s * 5, EwSave.ItemLevel(block, at));
+            EwBytes.PutU16(lo, 4 + s * 5, EwSave.ItemRoll(block, at));
+        }
+        PlayerData.SetBytes(SlotKey(KeyLoadout) + n.ToString(), lo);
+        combat._Say("Loadout " + (n + 1).ToString() + " saved: " + EwClassData.Name()[combat.playerClass]);
+    }
+
+    /// <summary>
+    /// Wears a loadout's items, found in the trays by id, level and roll, and switches to its class and
+    /// to the grid's split of the same number. What cannot be found stays as it is, and is named.
+    /// </summary>
+    public bool _UseLoadout(int n)
+    {
+        Init();
+        if (combat == null || n < 0 || n > 3) return false;
+        if (combat._InFight())
+        {
+            combat._Say("Loadouts change out of combat");
+            return false;
+        }
+        byte[] lo;
+        if (!Utilities.IsValid(me) || !PlayerData.TryGetBytes(me, SlotKey(KeyLoadout) + n.ToString(), out lo) || lo == null || lo.Length != LoadoutBytes)
+        {
+            combat._Say("Loadout " + (n + 1).ToString() + " is empty: turn on SAVE and click it to keep what you wear");
+            return false;
+        }
+        int missing = 0;
+        for (int s = 0; s < EwSave.WORN; s++)
+        {
+            int id = EwBytes.GetU16(lo, 1 + s * 5);
+            int level = EwBytes.GetU8(lo, 3 + s * 5);
+            int roll = EwBytes.GetU16(lo, 4 + s * 5);
+            int worn = EwSave.WornAt(s);
+            if (id == 0) continue;
+            if (EwSave.ItemId(block, worn) == id && EwSave.ItemLevel(block, worn) == level && EwSave.ItemRoll(block, worn) == roll) continue;
+            int tray = EwItem.TrayOfSlot(s);
+            int found = -1;
+            for (int place = 0; place < EwSave.TRAY_PLACES; place++)
+            {
+                int at = EwSave.TrayAt(tray, place);
+                if (EwSave.ItemId(block, at) == id && EwSave.ItemLevel(block, at) == level && EwSave.ItemRoll(block, at) == roll)
+                {
+                    found = at;
+                    break;
+                }
+            }
+            if (found < 0)
+            {
+                missing++;
+                continue;
+            }
+            EwSave.SwapItems(block, found, worn);
+            if (s == EwItem.SLOT_SHIELD) shieldFresh = true;
+        }
+        int cls = lo[0];
+        if (cls != combat.playerClass && cls < EwClassData.Count)
+        {
+            lastClass = cls;
+            combat._SetClass(cls);
+        }
+        if (tablet != null) tablet._SetGridLoadout(cls, n);
+        Touch();
+        combat._Say("Loadout " + (n + 1).ToString() + ": " + EwClassData.Name()[cls] + (missing > 0 ? ", " + missing.ToString() + " item(s) not found in the trays" : ""));
+        return true;
     }
 
     /// <summary>The proving ground's kit again, for testing: everything else is thrown away.</summary>
@@ -645,5 +877,15 @@ public class EwInventory : UdonSharpBehaviour
         EwSave.PutItem(block, EwSave.TrayAt(EwItem.TRAY_SHIELD, 1), EwItem.Id(EwItemTable.KIND_ENERGY, EwItemTable.MAGPIE), level, EwItem.FINE, true, 3005);
         EwSave.PutItem(block, EwSave.TrayAt(EwItem.TRAY_MODULE, 0), EwItem.Id(EwItemTable.KIND_MODULE, EwItemTable.TIDEWRIGHT), level, EwItem.FINE, true, 3006);
         EwSave.PutItem(block, EwSave.TrayAt(EwItem.TRAY_MODULE, 1), EwItem.Id(EwItemTable.KIND_MODULE, EwItemTable.MAGPIE), level, EwItem.EPIC, true, 3007);
+        // and a few of each consumable, so the quick slots and the Supplies page can be tried at once (code drop 45)
+        int[] kinds = new int[] { EwSupplies.TONIC, EwSupplies.SPARK, EwSupplies.RATION };
+        int[] counts = new int[] { 5, 5, 3 };
+        for (int k = 0; k < kinds.Length; k++)
+        {
+            int at = EwSave.IV_SUPPLIES + k * EwSave.ITEM_SIZE;
+            EwBytes.Clear(block, at, EwSave.ITEM_SIZE);
+            EwBytes.PutU16(block, at, kinds[k]);
+            EwBytes.PutU8(block, at + EwSave.IT_LEVEL, counts[k]);
+        }
     }
 }

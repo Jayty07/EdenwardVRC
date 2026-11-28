@@ -38,6 +38,12 @@ public class EwTablet : UdonSharpBehaviour
     public EwHudEdit hudEdit;
     [Tooltip("The Inventory page: it draws itself and is told what is pointed at and clicked.")]
     public EwGearPage gear;
+    [Tooltip("The pages added in code drop 45, each of which draws itself the same way: Supplies, the vendor, bank and postmaster, the quests, the map, and the character board with its kiosks.")]
+    public EwSupplies supplies;
+    public EwStorage storage;
+    public EwQuests quests;
+    public EwMapPage map;
+    public EwCharacters characters;
     [Header("The hologram, set by the builder")]
     [Tooltip("The glass the board's pictures are drawn in, the text's own material, and the projector's light. With the photosensitivity setting on, nothing on them moves.")]
     public Material holoPanel;
@@ -267,6 +273,16 @@ public class EwTablet : UdonSharpBehaviour
     public const int KindGearTray = 18;
     public const int KindGearBox = 19;
     public const int KindGearButton = 20;
+    public const int KindSupply = 21;         // the Supplies page: a place, or 100 and 101 for the quick slots
+    public const int KindSupplyButton = 22;
+    public const int KindStore = 23;          // the vendor, bank and postmaster: a place or a row (EwStorage's bases)
+    public const int KindStoreButton = 24;
+    public const int KindQuest = 25;          // the Quests page: a row of the log
+    public const int KindQuestButton = 26;
+    public const int KindMap = 27;            // the Map page: a tab
+    public const int KindChar = 28;           // the character board and the kiosks: a slot or a choice
+    public const int KindCharButton = 29;
+    public const int KindStation = 30;        // a post in the world that opens one of these pages: the value is the page
 
     public const int PageCharacter = 0;
     public const int PageAbilities = 1;
@@ -274,11 +290,18 @@ public class EwTablet : UdonSharpBehaviour
     public const int PageInventory = 3;
     public const int PageQuests = 4;
     public const int PageMap = 5;
+    public const int PageGroup = 6;
     public const int PageSettings = 7;
     public const int PageEffects = 8;
+    public const int PageSupplies = 9;        // the second page of Inventory, which keeps the Inventory tab lit
+    public const int PageVendor = 10;         // these five open from posts in the world and have no tab
+    public const int PageBank = 11;
+    public const int PagePost = 12;
+    public const int PageBoard = 13;
+    public const int PageKiosk = 14;
 
     /// <summary>Raised whenever the builder has to make the tablet differently.</summary>
-    public const int Version = 36;
+    public const int Version = 37;
 
     private const string KeyMainArm = "ew_main_arm_right";
     private const string KeyPhoto = "ew_photosensitive";
@@ -360,6 +383,8 @@ public class EwTablet : UdonSharpBehaviour
 
     private string[] names;
     private string[] pageNames;
+    private Vector3 stationAt;              // where a station's page was opened: walking away closes it
+    private int[] startPlaces;              // every class's wheels as the builder set them, for a new character
     private string[] placeKeys;
     private Color cream;
     private Color ink;
@@ -408,7 +433,8 @@ public class EwTablet : UdonSharpBehaviour
         green = new Color(0.482f, 0.894f, 0.541f, 1f);
         abCooldown = EwAbilityTable.Cooldown();
         names = EwAbilityTable.Name();
-        pageNames = new string[] { "CHARACTER", "ABILITIES", "GRID", "INVENTORY", "QUESTS", "MAP", "GROUP", "SETTINGS", "EFFECTS" };
+        pageNames = new string[] { "CHARACTER", "ABILITIES", "GRID", "INVENTORY", "QUESTS", "MAP", "GROUP", "SETTINGS", "EFFECTS",
+            "SUPPLIES", "VENDOR", "BANK", "POSTMASTER", "CHARACTERS", "NEW CHARACTER" };
         fxNames = new string[EffectRows];
         fxWords = new string[EffectRows];
         fxLeft = new float[EffectRows];
@@ -516,6 +542,8 @@ public class EwTablet : UdonSharpBehaviour
     private void Update()
     {
         if (!Utilities.IsValid(me) || root == null) return;
+        // a station's page closes when the player walks away from where it was opened
+        if (open && page >= PageVendor && (me.GetPosition() - stationAt).sqrMagnitude > EwTuning.STATION_REACH * EwTuning.STATION_REACH) Close();
         if (folding)
         {
             float shut = (Time.time - foldAt) / FoldSeconds;
@@ -666,14 +694,18 @@ public class EwTablet : UdonSharpBehaviour
             }
         }
         if (title != null) title.text = stale ? "REBUILD NEEDED" : pageNames[which];
+        int lit = which == PageSupplies ? PageInventory : which;
         if (tabFrames != null)
         {
             for (int i = 0; i < tabFrames.Length; i++)
             {
-                if (tabFrames[i] != null) tabFrames[i].color = i == which ? cream : inkDeep;
-                if (tabTexts != null && i < tabTexts.Length && tabTexts[i] != null) tabTexts[i].color = i == which ? ink : cream;
+                if (tabFrames[i] != null) tabFrames[i].color = i == lit ? cream : inkDeep;
+                if (tabTexts != null && i < tabTexts.Length && tabTexts[i] != null) tabTexts[i].color = i == lit ? ink : cream;
             }
         }
+        if ((which == PageVendor || which == PageBank || which == PagePost) && storage != null) storage._Opened(which);
+        if ((which == PageBoard || which == PageKiosk) && characters != null) characters._Opened(which);
+        if (which == PageQuests && quests != null) quests._Opened();
         Refresh();
     }
 
@@ -720,6 +752,10 @@ public class EwTablet : UdonSharpBehaviour
         if (pick >= 0 && page == PageAbilities) ShowAbilities();      // the place under a carried ability lights at once
         if (page == PageGrid) ShowGridTip();
         if (page == PageInventory && gear != null) gear._Hover(kind, value);
+        if (page == PageSupplies && supplies != null) supplies._Hover(kind, value);
+        if ((page == PageVendor || page == PageBank || page == PagePost) && storage != null) storage._Hover(kind, value);
+        if (page == PageQuests && quests != null) quests._Hover(kind, value);
+        if ((page == PageBoard || page == PageKiosk) && characters != null) characters._Hover(kind, value);
     }
 
     /// <summary>VR: the laser came onto, or left, a button. VRChat can send each twice; a repeat changes nothing.</summary>
@@ -749,6 +785,58 @@ public class EwTablet : UdonSharpBehaviour
     public void _Clicked(int kind, int value)
     {
         if (kind == KindToggle) Toggle();
+        else if (kind == KindStation && value >= PageVendor && value <= PageKiosk && Utilities.IsValid(me))
+        {
+            stationAt = me.GetPosition();
+            if (open && page == value) Close();
+            else Open(value);
+        }
+    }
+
+    /// <summary>Whether a button is held down with the pointer still on it: the character board's Delete is held for three seconds.</summary>
+    public bool _Holding(int kind, int value)
+    {
+        return open && pressed && pressKind == kind && pressValue == value && hoverKind == kind && hoverValue == value;
+    }
+
+    /// <summary>Whether the tablet is open on that page: the page scripts draw only then.</summary>
+    public bool _ShowingPage(int which)
+    {
+        return open && !stale && page == which;
+    }
+
+    /// <summary>A page script's button that goes to another page: Supplies and back to the gear, or the board to its kiosks.</summary>
+    public void _OpenPage(int which)
+    {
+        if (which == PageBoard || which == PageKiosk)
+        {
+            if (Utilities.IsValid(me) && !open) stationAt = me.GetPosition();
+        }
+        Open(which);
+    }
+
+    /// <summary>A gear loadout switches its class's grid to the split of the same number.</summary>
+    public void _SetGridLoadout(int cls, int which)
+    {
+        if (cls < 0 || cls >= EwGridData.Classes || which < 0 || which > 3) return;
+        loadouts[cls] = which;
+        PlayerData.SetInt(S(KeyAmpLoadout) + cls.ToString(), which);
+        ApplyGridOf(cls);
+        if (open) Refresh();
+    }
+
+    /// <summary>A key of the character in play: the first character keeps the old keys, the others put their number after ew_pg.</summary>
+    private string S(string key)
+    {
+        return slot == 0 ? key : key.Replace("ew_pg_", "ew_pg" + slot.ToString() + "_");
+    }
+
+    /// <summary>The character board picked another character: its tiers, grid and wheels come back, or the starting ones.</summary>
+    public void _LoadSlot()
+    {
+        if (!Utilities.IsValid(me)) return;
+        LoadCharacter(me);
+        if (open) Refresh();
     }
 
     private bool Locked()
@@ -855,6 +943,7 @@ public class EwTablet : UdonSharpBehaviour
         carrying = false;
         pressKind = kind;
         pressValue = value;
+        if (kind == KindCharButton && characters != null) characters._Pressed(kind, value);
         pickBefore = pick;
         pressPoint = pointerAt;
         grabOffset = Vector3.zero;
@@ -1016,6 +1105,11 @@ public class EwTablet : UdonSharpBehaviour
             else if (kind == KindGridReset) ResetGrid();
             else if (kind == KindClass) ClassClicked(value);
             else if (kind >= KindGearSlot && kind <= KindGearButton && gear != null) gear._Click(kind, value);
+            else if ((kind == KindSupply || kind == KindSupplyButton) && supplies != null) supplies._Click(kind, value);
+            else if ((kind == KindStore || kind == KindStoreButton) && storage != null) storage._Click(kind, value);
+            else if ((kind == KindQuest || kind == KindQuestButton) && quests != null) quests._Click(kind, value);
+            else if (kind == KindMap && map != null) map._Click(kind, value);
+            else if ((kind == KindChar || kind == KindCharButton) && characters != null) characters._Click(kind, value);
         }
         if (open) Refresh();
     }
@@ -1259,7 +1353,7 @@ public class EwTablet : UdonSharpBehaviour
     {
         rowTier[row] = tier;
         if (combat != null && rowAbility[row] > 0) combat._SetTier(rowAbility[row], tier);
-        PlayerData.SetInt(KeyTier + rowKey[row], tier);
+        PlayerData.SetInt(S(KeyTier) + rowKey[row], tier);
     }
 
     /// <summary>The foot of the hover card: what the next tier does, or that all four are bought.</summary>
@@ -1565,7 +1659,7 @@ public class EwTablet : UdonSharpBehaviour
         if (Locked() || which < 0 || which > 3) return;
         int cls = ClassNow();
         loadouts[cls] = which;
-        PlayerData.SetInt(KeyAmpLoadout + cls.ToString(), which);
+        PlayerData.SetInt(S(KeyAmpLoadout) + cls.ToString(), which);
         ApplyGrid();
     }
 
@@ -1592,7 +1686,7 @@ public class EwTablet : UdonSharpBehaviour
                 packed += ranks[at + k * 15 + i] * place;
                 place *= 4;
             }
-            PlayerData.SetInt(KeyAmp + cls.ToString() + "_" + lo.ToString() + "_" + k.ToString(), packed);
+            PlayerData.SetInt(S(KeyAmp) + cls.ToString() + "_" + lo.ToString() + "_" + k.ToString(), packed);
         }
     }
 
@@ -1603,7 +1697,7 @@ public class EwTablet : UdonSharpBehaviour
         for (int k = 0; k < 3; k++)
         {
             int packed;
-            if (!PlayerData.TryGetInt(player, KeyAmp + cls.ToString() + "_" + lo.ToString() + "_" + k.ToString(), out packed)) packed = 0;
+            if (!PlayerData.TryGetInt(player, S(KeyAmp) + cls.ToString() + "_" + lo.ToString() + "_" + k.ToString(), out packed)) packed = 0;
             for (int i = 0; i < 15; i++)
             {
                 int n = k * 15 + i;
@@ -1991,7 +2085,7 @@ public class EwTablet : UdonSharpBehaviour
     private void SaveLoadout()
     {
         if (combat == null || combat.wheels == null) return;
-        string key = PlaceKey(ClassNow()) + KeyPlaceFour;
+        string key = S(PlaceKey(ClassNow())) + KeyPlaceFour;
         for (int i = 0; i < combat.wheels.Length && i < Places; i++)
         {
             PlayerData.SetInt(key + i.ToString(), combat.wheels[i]);
@@ -2015,13 +2109,37 @@ public class EwTablet : UdonSharpBehaviour
             if (ChoiceWaits(k, choice[k])) choice[k] = settingDefault[k];
             ApplySetting(k);
         }
+        LoadCharacter(player);
+    }
+
+    /// <summary>
+    /// The character's own build: tiers, the grid's splits and every class's wheels, from the keys of
+    /// the character in play. What has no saved key starts from nothing, and wheels from the builder's.
+    /// </summary>
+    private void LoadCharacter(VRCPlayerApi player)
+    {
+        if (combat != null && startPlaces == null)
+        {
+            startPlaces = new int[EwClassData.Count * Places];
+            for (int c = 0; c < EwClassData.Count; c++)
+            {
+                for (int i = 0; i < Places; i++) startPlaces[c * Places + i] = combat._ClassPlace(c, i);
+            }
+        }
+        else if (combat != null)
+        {
+            for (int c = 0; c < EwClassData.Count; c++)
+            {
+                for (int i = 0; i < Places; i++) combat._SetClassPlace(c, i, startPlaces[c * Places + i]);
+            }
+        }
         // tiers: each class's taken only if its saved total fits the points this character has
         int[] saved = new int[rows];
         int[] total = new int[EwClassData.Count];
         for (int row = 0; row < rows; row++)
         {
             int tier;
-            if (rowAbility[row] > 0 && PlayerData.TryGetInt(player, KeyTier + rowKey[row], out tier)) saved[row] = Mathf.Clamp(tier, 0, 4);
+            if (rowAbility[row] > 0 && PlayerData.TryGetInt(player, S(KeyTier) + rowKey[row], out tier)) saved[row] = Mathf.Clamp(tier, 0, 4);
             total[rowClass[row]] += saved[row];
         }
         for (int row = 0; row < rows; row++)
@@ -2035,7 +2153,8 @@ public class EwTablet : UdonSharpBehaviour
         {
             for (int lo = 0; lo < 4; lo++) LoadGrid(player, gc, lo);
             int savedLoadout;
-            if (PlayerData.TryGetInt(player, KeyAmpLoadout + gc.ToString(), out savedLoadout)) loadouts[gc] = Mathf.Clamp(savedLoadout, 0, 3);
+            loadouts[gc] = 0;
+            if (PlayerData.TryGetInt(player, S(KeyAmpLoadout) + gc.ToString(), out savedLoadout)) loadouts[gc] = Mathf.Clamp(savedLoadout, 0, 3);
             ApplyGridOf(gc);
         }
         if (combat != null && combat.wheels != null)
@@ -2043,7 +2162,7 @@ public class EwTablet : UdonSharpBehaviour
             int[] slots = EwAbilityTable.Slot();
             for (int cls = 0; cls < EwClassData.Count; cls++)
             {
-                string key = PlaceKey(cls);
+                string key = S(PlaceKey(cls));
                 // the wheels are saved four places an arm; an older save of five an arm keeps its first four
                 int probe;
                 bool four = PlayerData.TryGetInt(player, key + KeyPlaceFour + "0", out probe);
@@ -2090,6 +2209,11 @@ public class EwTablet : UdonSharpBehaviour
         else if (page == PageSettings) ShowSettings();
         else if (page == PageEffects) ShowEffects();
         else if (page == PageInventory && gear != null) gear._Show();
+        else if (page == PageSupplies && supplies != null) supplies._Show();
+        else if ((page == PageVendor || page == PageBank || page == PagePost) && storage != null) storage._Show();
+        else if (page == PageQuests && quests != null) quests._Show();
+        else if (page == PageMap && map != null) map._Show();
+        else if ((page == PageBoard || page == PageKiosk) && characters != null) characters._Show();
     }
 
     /// <summary>

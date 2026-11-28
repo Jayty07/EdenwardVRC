@@ -208,3 +208,25 @@ FX_OTHERS_VOLUME,0.5,Another player's ability sounds are this share as loud as t
 FX_WEAPON_DIM,0.5,The weapon attack fires too often to flash: its effects are drawn at this share of full brightness
 FX_FLASH_DIM,0.35,A fourth flash inside one second is drawn at this share of full brightness: nothing flashes more than three times a second
 FX_PHOTO_DIM,0.35,With the photosensitivity setting on every ability effect is drawn at this share of full brightness
+SUPPLY_STACK,20,Design section 12: each kind of consumable stacks to this many in one supplies place
+SUPPLY_COOLDOWN,60,Design section 12: the Tonic and the Spark cell share a cooldown of this many seconds
+TONIC_HEAL,0.3,Design section 12: a Tonic restores this share of full health ...
+TONIC_SECONDS,5,... over this many seconds
+SPARK_SHARE,0.3,Design section 12: a Spark cell adds this share of the class resource's top
+RATION_POWER,0.05,Design section 12: a Trail ration gives this much more Power ...
+RATION_MINUTES,30,... for this many minutes; eaten out of combat, one at a time
+TONIC_PRICE,25,Shards a vendor asks for a Tonic (first answer)
+SPARK_PRICE,25,Shards a vendor asks for a Spark cell (first answer)
+RATION_PRICE,15,Shards a vendor asks for a Trail ration (first answer)
+SUPPLY_SELL_SHARE,0.25,A consumable sells back for this share of its price (first answer)
+VENDOR_MARKUP,4,A vendor sells gear for this many times what the same item would sell for (first answer)
+BUYBACK_PLACES,10,Design canvas: Buy back holds the last this many things sold until the player leaves the instance
+BANK_PLACES,700,Owner's request for a bank as big as is reasonable: Destiny 2's vault size; 4.9 KB of PlayerData at 7 bytes an item
+BANK_TAB,50,Bank places shown on one tab of the bank page
+POST_PLACES,21,The postmaster holds this many lost items for each character; when full the oldest is sold for its Shards (after Destiny 2)
+STATION_REACH,8,A vendor's bank's or postmaster's page closes when the player walks this many metres from where it was opened
+CHAR_DELETE_HOLD,3,Design canvas: Delete on the character board is held this many seconds
+CHAR_RESTORE_DAYS,7,Design canvas: a deleted character can be brought back within this many days (first answer)
+QUEST_ACTIVE,10,Design section 13: up to this many active quests
+QUEST_SHARE_METRES,60,Design section 13: party members within this many metres share quest credit
+MAP_CELL,8,Metres on a side of one map cell that the Map page marks as walked

@@ -38,6 +38,8 @@ public class EwEnemies : UdonSharpBehaviour
     public EwCombat combat;
     [Tooltip("The local player's inventory: told when an enemy this player earned falls, so it can roll their loot.")]
     public EwInventory inventory;
+    [Tooltip("The quests, told when an enemy this player had a hand in falls (design section 13, defeat).")]
+    public EwQuests quests;
     public EwTelegraphs telegraphs;
     [Tooltip("One for each enemy: its body, its plate, and what the combat manager's hit tests see.")]
     public EwDummy[] views;
@@ -1691,7 +1693,11 @@ public class EwEnemies : UdonSharpBehaviour
             if (st == EwNet.DEAD && shownState[i] >= 0 && shownState[i] != EwNet.RESET && health[i] <= 0f && inventory != null)
             {
                 bool near = combat._InFight() && (combat._Feet() - pos[i]).sqrMagnitude < EwTuning.LOOT_RANGE * EwTuning.LOOT_RANGE;
-                if (tagged[i] || near) inventory._Fallen(i, EwLoot.Rank(tRank[kinds[i]], tParty[kinds[i]]), tLevel[kinds[i]], grounded[i], lootSeed, tLootSet[kinds[i]]);
+                if (tagged[i] || near)
+                {
+                    inventory._Fallen(i, EwLoot.Rank(tRank[kinds[i]], tParty[kinds[i]]), tLevel[kinds[i]], grounded[i], lootSeed, tLootSet[kinds[i]]);
+                    if (quests != null) quests._Defeated(kinds[i]);
+                }
             }
             if (st == EwNet.DEAD || st == EwNet.IDLE) tagged[i] = false;
             if (st != EwNet.COMBAT) myThreat[i] = 0f;

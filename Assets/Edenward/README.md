@@ -1012,6 +1012,72 @@ COVER while you stand in one. Everything new has its own look and sound, and a p
 - A mark is sent as the foe's place in the arena's dummy list, so it relies on every client having the same list.
 - The simulator counts a mark's bonus on your own damage only, and leaves out barriers and cover.
 
+## Test 14: the menus (code drop 45)
+
+Pull, then build the proving ground again (the tablet's Version is 37). Nothing new needs importing. None of
+this has been compiled, run in Unity or tried in a headset.
+
+Four posts with gold caps now stand in a row behind the tablet post: VENDOR, BANK, POSTMASTER and CHARACTER
+BOARD. Drillmaster Oro (green) and the TASK BOARD stand just north of them, and three supply crates sit by
+the dummy field. A station's page opens on the tablet and closes if you walk 8 m away.
+
+### Supplies and quick slots
+
+- Inventory has a SUPPLIES button (and Supplies a BACK TO GEAR button). Fifteen places, stacks of up to 20.
+  The test kit now starts with 5 Tonics, 5 Spark cells and 3 Trail rations.
+- Tonic: 30% of health over 5 s. Spark cell: 30% of your resource. They share a 60 s cooldown. Trail ration:
+  5% more Power for 30 minutes, out of combat only.
+- Quick slots: **9** and **0** on desktop (the design left the two keys open; these sit beside the action
+  bar's 1 to 8). In VR, touch a slot on your **outer wrist** with your main hand's index finger. Pick a stack
+  on the page, then click a quick slot to put that kind there. The display has a new QUICK SLOTS part beside
+  the action bar, with the shared cooldown draining over it.
+
+### Vendor, bank and postmaster
+
+- **Vendor:** Buy, Sell and Buy back tabs. Buy has the three consumables and starter gear for your class at
+  your level band; prices turn red when you cannot pay. LESS, MORE and FILL A STACK set how many consumables.
+  Buy back keeps the last 10 things sold anywhere, for what they sold for, until you leave.
+- **Bank:** 700 places in 14 tabs of 50, Destiny 2's vault size. Click something you carry (right) to put it
+  in, and something in the bank to take it out. The bank belongs to the account; anything Soulbound (all
+  Release 1 loot) can only be taken out by the character who put it in, and shows greyed for the others.
+- **Postmaster:** when an item's tray and the overflow box are both full, it now goes here instead of being
+  sold. 21 places for each character, oldest first; when full, the oldest is sold for its Shards. Consumables
+  that do not fit go here too. Click one, or COLLECT ALL.
+
+### Quests
+
+- Talk to Drillmaster Oro to take **The Proving Ground**, a five-step story: talk to her, land ten abilities
+  on dummies, reach the Warden yard's gate, defeat five Wardens, then hand in to her.
+- The task board gives three tasks that complete where you are: collect three supply crates, land five heals
+  on allies, and hold the dummy field for 30 s in a fight.
+- Walking into the dummy field offers the challenge **Dummy rush**: accept it on the Quests page (L), then
+  land 15 abilities on dummies within 30 s.
+- The Quests page lists up to ten, with Next page, Skip, Track and Abandon, and the zone's bars. Tracked
+  quests show on a new QUEST TRACKER part on the display and, in VR, when you turn your palm up.
+- Walking into the dummy field, the hill, the slope and the two gates counts as a discovery.
+
+### Map, loadouts and characters
+
+- **Map (M):** the first tab draws the proving ground to scale, lighter where this character has walked, with
+  you, the stations, the giver, the raid gates and the discoveries found. The Landing and zone tabs say they
+  come with their zones.
+- **Gear loadouts:** four buttons under the worn gear. Turn on SAVE and click one to keep your class and worn
+  items under it; click it later to wear them again. It also switches the grid to its split of the same number.
+- **Character board:** three slots. The first is the character you have always had. CREATE on an empty slot
+  opens the kiosks: faction, origin, then class (all six), and CREATE plays the new character. PLAY switches
+  characters: each has its own gear, Shards, supplies, quick slots, tiers, grid, wheels, quests, postmaster and
+  map. The bank is shared. DELETE is held for 3 s and cannot delete the character in play; RESTORE brings a
+  deleted one back within 7 days.
+
+### What this drop leaves out
+
+- The Group page, the gate board, the run summary and the trade window wait for synced parties, the next drop.
+- Edit mode's VR view (anchors and follow modes) is not built.
+- Every character is the proving ground's level 6, and the board's summary is kept under its own key rather
+  than in the sealed save records, which the proving ground's systems do not use yet.
+- A Trail ration's time is not saved: leaving the world ends it. A challenge in progress is given up on leaving.
+- Quest givers have no text panel in the world; talking to one opens the Quests page instead.
+
 ## The save layout
 
 Four fixed-size records, each in its own PlayerData key as a byte array. Each starts with a 12-byte header (kind, version, write counter, time of the last write) and ends with a 16-byte seal.

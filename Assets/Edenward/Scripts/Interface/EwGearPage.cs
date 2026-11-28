@@ -64,10 +64,21 @@ public class EwGearPage : UdonSharpBehaviour
     public const int ButtonSellCommons = 0;
     public const int ButtonSellMode = 1;
     public const int ButtonResetKit = 2;
+    public const int ButtonLoadout = 3;          // 3 to 6: the four gear loadouts
+    public const int ButtonSaveLoadout = 7;
+    public const int ButtonSupplies = 8;
+
+    [Header("Loadouts (design section 12: a row of loadout buttons beside the gear)")]
+    public Image[] loadoutFrames;
+    public Text[] loadoutTexts;
+    public Image saveFrame;
+    public Text saveText;
+    public EwTablet tablet;
 
     private bool started;
     private int picked;                    // the worn slot whose tray is open
     private bool sellMode;
+    private bool saveMode;                 // SAVE is on: a click on a loadout keeps what is worn under it
     private bool dirty = true;
     private int hoverKind = -1;
     private int hoverValue = -1;
@@ -129,6 +140,22 @@ public class EwGearPage : UdonSharpBehaviour
             DrawCard();
         }
         DrawTotals();
+        DrawLoadouts();
+    }
+
+    private void DrawLoadouts()
+    {
+        if (loadoutFrames == null) return;
+        string[] names = EwClassData.Name();
+        for (int n = 0; n < loadoutFrames.Length && n < 4; n++)
+        {
+            int cls = inventory._LoadoutClass(n);
+            if (loadoutTexts != null && n < loadoutTexts.Length && loadoutTexts[n] != null)
+                loadoutTexts[n].text = (n + 1).ToString() + "  " + (cls < 0 ? "EMPTY" : names[cls].ToUpper());
+            if (loadoutFrames[n] != null) loadoutFrames[n].color = saveMode ? new Color(1f, 0.77f, 0.18f, 1f) : new Color(0.271f, 0.243f, 0.302f, 1f);
+        }
+        if (saveFrame != null) saveFrame.color = saveMode ? new Color(1f, 0.77f, 0.18f, 1f) : new Color(0.271f, 0.243f, 0.302f, 1f);
+        if (saveText != null) saveText.text = saveMode ? "CLICK A LOADOUT TO SAVE" : "SAVE";
     }
 
     public void _Hover(int kind, int value)
@@ -164,6 +191,21 @@ public class EwGearPage : UdonSharpBehaviour
             if (value == ButtonSellCommons) inventory._SellCommons();
             else if (value == ButtonSellMode) sellMode = !sellMode;
             else if (value == ButtonResetKit) inventory._ResetKit();
+            else if (value >= ButtonLoadout && value < ButtonLoadout + 4)
+            {
+                if (saveMode)
+                {
+                    inventory._SaveLoadout(value - ButtonLoadout);
+                    saveMode = false;
+                }
+                else inventory._UseLoadout(value - ButtonLoadout);
+            }
+            else if (value == ButtonSaveLoadout) saveMode = !saveMode;
+            else if (value == ButtonSupplies && tablet != null)
+            {
+                tablet._OpenPage(EwTablet.PageSupplies);
+                return;
+            }
         }
         dirty = true;
         _Show();

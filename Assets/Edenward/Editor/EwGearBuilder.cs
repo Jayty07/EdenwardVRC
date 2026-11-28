@@ -24,6 +24,10 @@ public static partial class EwProvingGroundBuilder
         public GameObject card;
         public Image[] cardSwatches = new Image[3];
         public Text cardMaker, cardName, cardLine, cardMotto, cardStats, cardTrait, cardCompare, cardHint;
+        public Image[] loadoutFrames = new Image[4];
+        public Text[] loadoutTexts = new Text[4];
+        public Image saveFrame;
+        public Text saveText;
     }
 
     private const int LootBeams = 16;
@@ -70,12 +74,26 @@ public static partial class EwProvingGroundBuilder
             g.slotFrames[slot] = frame;
             Hot(tp, frame, EwTablet.KindGearSlot, slot, true);
         }
-        Head(page, font, white, c0, 560f, 420f, "TOTALS");
-        g.totals = Plain("Totals", page, font, c0, 604f, 420f, 100f, 18, TextAnchor.UpperLeft, Cream);
+        // four loadout buttons under the gear, and SAVE, which makes the next click on one keep what is worn (code drop 45)
+        for (int n = 0; n < 4; n++)
+        {
+            g.loadoutFrames[n] = Edged("Loadout" + n, page, white, c0 + n * 82f, 548f, 76f, 44f, Ink3, Ink, out inside);
+            g.loadoutTexts[n] = Plain("Text", g.loadoutFrames[n].transform, font, 4f, 0f, 68f, 46f, 12, TextAnchor.MiddleCenter, Cream);
+            g.loadoutTexts[n].horizontalOverflow = HorizontalWrapMode.Wrap;
+            g.loadoutTexts[n].text = (n + 1).ToString();
+            Hot(tp, g.loadoutFrames[n], EwTablet.KindGearButton, EwGearPage.ButtonLoadout + n, true);
+        }
+        g.saveFrame = Edged("SaveLoadout", page, white, c0 + 328f, 548f, 92f, 44f, Ink3, Ink, out inside);
+        g.saveText = Plain("Text", g.saveFrame.transform, font, 4f, 0f, 84f, 46f, 12, TextAnchor.MiddleCenter, Cream);
+        g.saveText.horizontalOverflow = HorizontalWrapMode.Wrap;
+        g.saveText.text = "SAVE";
+        Hot(tp, g.saveFrame, EwTablet.KindGearButton, EwGearPage.ButtonSaveLoadout, true);
+        Head(page, font, white, c0, 610f, 420f, "TOTALS");
+        g.totals = Plain("Totals", page, font, c0, 654f, 420f, 100f, 18, TextAnchor.UpperLeft, Cream);
         g.totals.lineSpacing = 1.15f;
-        g.shards = Plain("Shards", page, font, c0, 712f, 420f, 30f, 24, TextAnchor.UpperLeft, ChargeGold);
-        Plain("HousesWord", page, font, c0, 756f, 420f, 18f, 15, TextAnchor.UpperLeft, Mute).text = "HOUSE TRAITS";
-        g.houses = Plain("Houses", page, font, c0, 778f, 420f, 140f, 15, TextAnchor.UpperLeft, Cream);
+        g.shards = Plain("Shards", page, font, c0, 762f, 420f, 30f, 24, TextAnchor.UpperLeft, ChargeGold);
+        Plain("HousesWord", page, font, c0, 806f, 420f, 18f, 15, TextAnchor.UpperLeft, Mute).text = "HOUSE TRAITS";
+        g.houses = Plain("Houses", page, font, c0, 828f, 420f, 130f, 15, TextAnchor.UpperLeft, Cream);
         g.houses.lineSpacing = 1.15f;
 
         // ---- the tray of the picked slot, three by three ----
@@ -111,11 +129,14 @@ public static partial class EwProvingGroundBuilder
         Hot(tp, g.sellFrame, EwTablet.KindGearButton, EwGearPage.ButtonSellMode, true);
         Wrapped("Help", page, body, c1, 716f, 420f, 110f, 15, TextAnchor.UpperLeft, Mute).text =
             "Pick a worn slot to open its tray. Click a tray item to wear it; what you wore takes its place. "
-            + "Loot falls as a beam that only you see: walk through it. What does not fit its tray goes to the box, and a full box sells its lowest-rarity item.";
+            + "Loot falls as a beam that only you see: walk through it. What does not fit its tray goes to the box, and when the box is full it goes to the postmaster.";
         Image reset = Edged("ResetKit", page, white, c1, 846f, 204f, 40f, Ink3, Ink, out inside);
         Plain("Text", reset.transform, font, 0f, 0f, 204f, 42f, 16, TextAnchor.MiddleCenter, Mute).text = "RESET TEST KIT";
         Hot(tp, reset, EwTablet.KindGearButton, EwGearPage.ButtonResetKit, true);
-        Plain("ResetNote", page, font, c1 + 216f, 846f, 204f, 40f, 13, TextAnchor.MiddleLeft, Mute).text = "PROVING GROUND ONLY";
+        Plain("ResetNote", page, font, c1, 890f, 204f, 20f, 13, TextAnchor.MiddleLeft, Mute).text = "PROVING GROUND ONLY";
+        Image suppliesButton = Edged("Supplies", page, white, c1 + 216f, 846f, 204f, 40f, Ink3, Ink, out inside);
+        Plain("Text", suppliesButton.transform, font, 0f, 0f, 204f, 42f, 17, TextAnchor.MiddleCenter, Cream).text = "SUPPLIES";
+        Hot(tp, suppliesButton, EwTablet.KindGearButton, EwGearPage.ButtonSupplies, true);
 
         // ---- the card ----
         Image cardFrame = Edged("Card", page, white, c2, 150f, 424f, 790f, Ink3, Ink2, out inside);

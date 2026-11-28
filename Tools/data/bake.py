@@ -604,5 +604,7 @@ if __name__ == '__main__':
     print('enemies: %d kinds with %d attacks -> EwEnemyTable.cs' % enemies())
     import bake_items
     print('items: %d manufacturers and %d base items -> EwItemTable.cs' % bake_items.items())
+    import bake_quests
+    print('quests: %d quests with %d steps, %d places -> EwQuestTable.cs' % bake_quests.quests())
     import bake_fx
     print('effects: %d abilities, %d looks (%d particle systems), %d layers, %d clips, %d cues -> EwFxTable.cs, EwFxLookTable.cs' % bake_fx.fx())
