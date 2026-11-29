@@ -636,7 +636,7 @@ public class EwQuests : UdonSharpBehaviour
         else if (value == ButtonTrack)
         {
             int f = EwBytes.GetU8(block, picked * ActiveBytes + 4);
-            EwBytes.PutU8(block, picked * ActiveBytes + 4, f ^ 1);
+            EwBytes.PutU8(block, picked * ActiveBytes + 4, (f & 1) != 0 ? f & 254 : f | 1);
             Changed();
         }
         else if (value == ButtonAbandon)

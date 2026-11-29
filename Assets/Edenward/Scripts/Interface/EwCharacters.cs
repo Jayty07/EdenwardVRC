@@ -155,17 +155,33 @@ public class EwCharacters : UdonSharpBehaviour
 
     private bool Deleted(int s)
     {
-        return EwBytes.GetU32(chars, At(s) + DeletedAt) != 0;
+        return Read(At(s) + DeletedAt) != 0L;
+    }
+
+    // Udon exposes few operators on uint, so the four-byte numbers are read and written as long
+    private long Read(int at)
+    {
+        int v = EwBytes.GetI32(chars, at);
+        long r = v;
+        if (v < 0) r += 4294967296L;           // the top bit set: past 2038 as seconds
+        return r;
+    }
+
+    private void Write(int at, long v)
+    {
+        if (v < 0L) v = 0L;
+        if (v > 4294967295L) v = 4294967295L;
+        EwBytes.PutU32(chars, at, (uint)v);
     }
 
     /// <summary>Seconds since 1970 (UTC), from VRChat's network clock, as the save store counts them.</summary>
-    private uint Now()
+    private long Now()
     {
         System.DateTime now = Networking.GetNetworkDateTime();
         long seconds = (now.Ticks - 621355968000000000L) / 10000000L;
         if (seconds < 0L) seconds = 0L;
         if (seconds > 4294967295L) seconds = 4294967295L;
-        return (uint)seconds;
+        return seconds;
     }
 
     private void MakeCharacter(int s, int fac, int ori, int cls)
@@ -175,7 +191,7 @@ public class EwCharacters : UdonSharpBehaviour
         chars[At(s) + EwSave.CC_FACTION] = (byte)fac;
         chars[At(s) + EwSave.CC_ORIGIN] = (byte)ori;
         chars[At(s) + EwSave.CC_ACTIVE_CLASS] = (byte)cls;
-        EwBytes.PutU32(chars, At(s) + EwSave.CC_CREATED, Now());
+        Write(At(s) + EwSave.CC_CREATED, Now());
     }
 
     private void Save()
@@ -195,7 +211,7 @@ public class EwCharacters : UdonSharpBehaviour
             if (!first)
             {
                 int at = At(slot) + EwSave.CC_PLAY_MINUTES;
-                EwBytes.PutU32(chars, at, EwBytes.GetU32(chars, at) + 1);
+                Write(at, Read(at) + 1L);
                 if (combat != null) chars[At(slot) + EwSave.CC_ACTIVE_CLASS] = (byte)combat.playerClass;
                 Save();
             }
@@ -212,7 +228,7 @@ public class EwCharacters : UdonSharpBehaviour
             {
                 int s = holdSlot;
                 holdSlot = -1;
-                EwBytes.PutU32(chars, At(s) + DeletedAt, Now());
+                Write(At(s) + DeletedAt, Now());
                 Save();
                 if (combat != null) combat._Say("Character " + (s + 1).ToString() + " deleted. It can be brought back for " + Mathf.RoundToInt(EwTuning.CHAR_RESTORE_DAYS).ToString() + " days");
                 Show();
@@ -324,7 +340,7 @@ public class EwCharacters : UdonSharpBehaviour
             }
             if (what == SlotRestore && Deleted(s))
             {
-                EwBytes.PutU32(chars, At(s) + DeletedAt, 0);
+                Write(At(s) + DeletedAt, 0L);
                 Save();
                 if (combat != null) combat._Say("Character " + (s + 1).ToString() + " is back");
             }
@@ -434,7 +450,7 @@ public class EwCharacters : UdonSharpBehaviour
     {
         if (slotFrames == null) return;
         string[] classNames = EwClassData.Name();
-        uint now = Now();
+        long now = Now();
         for (int s = 0; s < 3 && s < slotFrames.Length; s++)
         {
             bool used = InUse(s);
@@ -455,7 +471,7 @@ public class EwCharacters : UdonSharpBehaviour
                 if (!used) slotLines[s].text = "Make a character: choose a faction, an origin and a class at the kiosks.";
                 else
                 {
-                    uint minutes = EwBytes.GetU32(chars, At(s) + EwSave.CC_PLAY_MINUTES);
+                    int minutes = (int)Read(At(s) + EwSave.CC_PLAY_MINUTES);
                     int ori = chars[At(s) + EwSave.CC_ORIGIN];
                     slotLines[s].text = (ori > 0 && ori < originNames.Length ? originNames[ori].ToUpper() + ", " + (fac == EwSave.FACTION_ASHCLOAK ? "ASHCLOAK" : "OUTLAWS") + "\n" : "")
                         + "Zone: the proving ground\nItem level " + ItemLevel(s).ToString()
@@ -469,9 +485,10 @@ public class EwCharacters : UdonSharpBehaviour
                 string state = "";
                 if (gone)
                 {
-                    uint left = (uint)Mathf.RoundToInt(EwTuning.CHAR_RESTORE_DAYS * 86400f);
-                    uint since = now - EwBytes.GetU32(chars, At(s) + DeletedAt);
-                    state = since < left ? "DELETED: RESTORE WITHIN " + ((left - since) / 86400 + 1).ToString() + " DAYS" : "DELETED";
+                    long left = Mathf.RoundToInt(EwTuning.CHAR_RESTORE_DAYS * 86400f);
+                    long since = now - Read(At(s) + DeletedAt);
+                    int days = (int)((left - since) / 86400L) + 1;
+                    state = since < left ? "DELETED: RESTORE WITHIN " + days.ToString() + " DAYS" : "DELETED";
                 }
                 else if (used && s == slot) state = "IN PLAY";
                 slotStates[s].text = state;
