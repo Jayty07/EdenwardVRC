@@ -466,4 +466,24 @@ public static class EwTuning
     public const float QUEST_SHARE_METRES = 60f;
     // Metres on a side of one map cell that the Map page marks as walked
     public const float MAP_CELL = 8f;
+    // Section 14: a character that skips the starting battlefield arrives in the Landing at this level with its weapon and the six steps done
+    public const float START_SKIP_LEVEL = 3f;
+    // Starting battlefield: metres past the ridge wall or the outer wall at which the client itself returns a player to their own side
+    public const float START_BACKSTOP = 6f;
+    // An enemy this many levels below the player gives no experience. A first answer: World of Warcraft greys out enemies at about this gap in the early levels
+    public const float XP_GREY_LEVELS = 5f;
+    // Experience from a minion as a multiple of a standard enemy's (0.1 minutes of the level's target time): the rank's health multiple
+    public const float XP_RANK_MINION = 0.3f;
+    // Experience from an elite as a multiple of a standard enemy's
+    public const float XP_RANK_ELITE = 4f;
+    // Experience from a champion as a multiple of a standard enemy's
+    public const float XP_RANK_CHAMPION = 12f;
+    // Experience from a boss as a multiple of a standard enemy's
+    public const float XP_RANK_BOSS = 8f;
+    // An enemy shape that lands within this many metres and misses counts as a telegraph dodged for a quest
+    public const float DODGE_NEAR = 14f;
+    // Section 17: seconds for the view to go to black when leaving the title area
+    public const float TITLE_FADE_OUT = 0.5f;
+    // Section 17: seconds for the view to come back
+    public const float TITLE_FADE_IN = 1f;
 }

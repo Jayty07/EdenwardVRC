@@ -41,6 +41,7 @@ public class EwInventory : UdonSharpBehaviour
     [Tooltip("The tablet, told when a gear loadout switches the grid's split.")]
     public EwTablet tablet;
     [HideInInspector] public int slot;           // the character in play, set by the character board
+    [HideInInspector] public bool freshKit;      // a character made at the title area: no proving-ground kit, only what a new Arrival carries (code drop 46)
 
     private const string Key = "ew_pg_inventory";
     private const string KeyLoadout = "ew_pg_gearlo_";     // a gear loadout: the class, then each worn item's id, level and roll
@@ -105,6 +106,7 @@ public class EwInventory : UdonSharpBehaviour
         for (int i = 0; i < EwSave.INVENTORY_SIZE; i++) block[i] = saved[i];
         EwSave.CleanInventory(block, 0);
         CleanSupplies();
+        // a new Arrival's kit has a Core and no weapon, so only a block with neither is the old test character's
         if (starterKit && EwSave.ItemId(block, EwSave.WornAt(EwItem.SLOT_WEAPON)) == 0 && EwSave.ItemId(block, EwSave.WornAt(EwItem.SLOT_CORE)) == 0) GiveStarter();
         shieldShown = -1;
         Recount();
@@ -736,11 +738,30 @@ public class EwInventory : UdonSharpBehaviour
             EwSave.CleanInventory(block, 0);
             CleanSupplies();
         }
+        else if (freshKit) GiveArrival();
         else if (starterKit) GiveStarter();
         shieldShown = -1;
         lastClass = -1;
         saveAt = -1f;
         Recount();
+        if (page != null) page._Changed();
+    }
+
+    /// <summary>
+    /// A character has just been made in this slot at the title area. Whatever an earlier character left
+    /// under the slot's key is thrown away, and the new one starts with an Arrival's kit, saved at once.
+    /// </summary>
+    public void _NewArrival()
+    {
+        Init();
+        EwBytes.Clear(block, 0, EwSave.INVENTORY_SIZE);
+        GiveArrival();
+        shieldShown = -1;
+        lastClass = -1;
+        Recount();
+        if (combat != null && combat._IsReady()) Push();
+        PlayerData.SetBytes(SlotKey(Key), block);
+        saveAt = -1f;
         if (page != null) page._Changed();
     }
 
@@ -847,6 +868,42 @@ public class EwInventory : UdonSharpBehaviour
     /// The proving ground's kit: Rare gear at the test character's level with something from every
     /// manufacturer, a weapon for each of the six classes, and a few things in the trays to compare.
     /// </summary>
+    /// <summary>
+    /// What a new Arrival is printed with (design document, section 12: every new character starts with a
+    /// Common Energy shield). A Common Core and Plating stand in with it so that it has health and Armor;
+    /// the class weapon comes at the Rally Camp.
+    /// </summary>
+    private void GiveArrival()
+    {
+        EwSave.PutItem(block, EwSave.WornAt(EwItem.SLOT_CORE), EwItem.Id(EwItemTable.KIND_CORE, EwItemTable.INITIATIVE), 1, EwItem.COMMON, true, 4001);
+        EwSave.PutItem(block, EwSave.WornAt(EwItem.SLOT_PLATING), EwItem.Id(EwItemTable.KIND_PLATING, EwItemTable.INITIATIVE), 1, EwItem.COMMON, true, 4002);
+        EwSave.PutItem(block, EwSave.WornAt(EwItem.SLOT_SHIELD), EwItem.Id(EwItemTable.KIND_ENERGY, EwItemTable.INITIATIVE), 1, EwItem.COMMON, true, 4003);
+        saveAt = Time.time + 1f;
+    }
+
+    /// <summary>Whether a weapon for the class in play is worn.</summary>
+    public bool _HasWeapon()
+    {
+        Init();
+        int id = EwSave.ItemId(block, EwSave.WornAt(EwItem.SLOT_WEAPON));
+        return id != 0 && combat != null && EwItem.Kind(id) == combat.playerClass;
+    }
+
+    /// <summary>
+    /// The Rally Camp, or the skip: the class in play's weapon, Common, at this item level, straight into the
+    /// weapon slot. Each faction arms its Arrivals from its own stores, so the maker follows the faction.
+    /// </summary>
+    public void _GiveClassWeapon(int itemLevel, int faction)
+    {
+        Init();
+        if (combat == null || _HasWeapon()) return;
+        int cls = Mathf.Clamp(combat.playerClass, 0, EwItemTable.WEAPON_KINDS - 1);
+        int maker = faction == EwSave.FACTION_ASHCLOAK ? EwItemTable.STONEBRAKE : EwItemTable.MAGPIE;
+        EwSave.PutItem(block, EwSave.WornAt(EwItem.SLOT_WEAPON), EwItem.Id(cls, maker), Mathf.Max(1, itemLevel), EwItem.COMMON, true, 4100 + cls);
+        lastClass = -1;
+        Touch();
+    }
+
     private void GiveStarter()
     {
         int level = starterLevel;

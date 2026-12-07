@@ -40,6 +40,10 @@ public class EwEnemies : UdonSharpBehaviour
     public EwInventory inventory;
     [Tooltip("The quests, told when an enemy this player had a hand in falls (design section 13, defeat).")]
     public EwQuests quests;
+    [Tooltip("Experience for what falls (code drop 46).")]
+    public EwLevels levels;
+    [Tooltip("The starting battlefield has no loot of its own (design document, section 14): its enemies give experience and count for quests, and drop nothing.")]
+    public bool noLoot = false;
     public EwTelegraphs telegraphs;
     [Tooltip("One for each enemy: its body, its plate, and what the combat manager's hit tests see.")]
     public EwDummy[] views;
@@ -1509,7 +1513,12 @@ public class EwEnemies : UdonSharpBehaviour
             combat.fx._Enemy(aShape[row], shapeAt[slot], castYaw[i], aA[row], aB[row], tRank[kind] == EwEnemyTable.RANK_BOSS);
         }
         if (down || aPower[row] <= 0f || aShape[row] < 0) return;
-        if (!EwGeo.Contains(aShape[row], feet, shapeAt[slot], drawnYaw[i], aA[row], aB[row], EwTuning.BODY_RADIUS)) return;
+        if (!EwGeo.Contains(aShape[row], feet, shapeAt[slot], drawnYaw[i], aA[row], aB[row], EwTuning.BODY_RADIUS))
+        {
+            // it landed close by and missed: a quest that teaches the dodge counts it
+            if (quests != null && (feet - shapeAt[slot]).sqrMagnitude < EwTuning.DODGE_NEAR * EwTuning.DODGE_NEAR) quests._Dodged();
+            return;
+        }
         float raw = EwCombatMath.HitSize(EwCombatMath.FixedValue(tLevel[kind], 2), 0f, aPower[row]) * (1f + drawnEnrage[i] * EwTuning.ENRAGE_STEP);
         combat._EnemyHit(Sundered(row, raw), tLevel[kind], tName[kind], pos[i]);
     }
@@ -1690,13 +1699,14 @@ public class EwEnemies : UdonSharpBehaviour
         if (st != shownState[i])
         {
             // it fell in a fight: a player who hit it, or who is fighting close by, rolls their own loot
-            if (st == EwNet.DEAD && shownState[i] >= 0 && shownState[i] != EwNet.RESET && health[i] <= 0f && inventory != null)
+            if (st == EwNet.DEAD && shownState[i] >= 0 && shownState[i] != EwNet.RESET && health[i] <= 0f && (inventory != null || noLoot))
             {
                 bool near = combat._InFight() && (combat._Feet() - pos[i]).sqrMagnitude < EwTuning.LOOT_RANGE * EwTuning.LOOT_RANGE;
                 if (tagged[i] || near)
                 {
-                    inventory._Fallen(i, EwLoot.Rank(tRank[kinds[i]], tParty[kinds[i]]), tLevel[kinds[i]], grounded[i], lootSeed, tLootSet[kinds[i]]);
+                    if (!noLoot && inventory != null) inventory._Fallen(i, EwLoot.Rank(tRank[kinds[i]], tParty[kinds[i]]), tLevel[kinds[i]], grounded[i], lootSeed, tLootSet[kinds[i]]);
                     if (quests != null) quests._Defeated(kinds[i]);
+                    if (levels != null) levels._Kill(tRank[kinds[i]], tLevel[kinds[i]]);
                 }
             }
             if (st == EwNet.DEAD || st == EwNet.IDLE) tagged[i] = false;
@@ -1869,6 +1879,8 @@ public class EwEnemies : UdonSharpBehaviour
             feedbackAt = Time.time;
             combat._Say("Feedback x" + feedback.ToString() + ": you take " + (feedback * EwTuning.FEEDBACK_STEP * 100f).ToString("0") + "% more. " + (feedbackFades > 0f ? "Let someone else break the next one" : "The Print Floor clears it"));
         }
+        // an interrupt that reaches a casting enemy counts for a quest that teaches it, whether it takes a pip or breaks the cast
+        if (quests != null && i >= 0 && i < n && cast[i] != 0 && state[i] == EwNet.COMBAT) quests._Interrupted();
         if (Networking.IsOwner(gameObject)) ApplyInterrupt(i);
         else SendCustomNetworkEvent(NetworkEventTarget.Owner, nameof(NetInterrupt), i);
     }

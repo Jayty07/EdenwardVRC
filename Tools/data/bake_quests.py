@@ -4,6 +4,18 @@ Design document, section 13: quests are data, with no new code per quest. A ques
 and each step has an objective type, a target and a count. Text is 40 words a page and three pages at
 most, with pages split by |. Story steps hand in at their giver; tasks complete remotely; a challenge is
 offered on entering its place and runs against a clock.
+
+Code drop 46, the starting battlefield:
+  places.csv   zone: blank for the proving ground, start for the starting battlefield, which is built and
+               mapped by its own builder
+  quests.csv   faction: blank for both, outlaws or ashcloak for one side's own chain
+               after: a quest that must be finished before this one can be taken
+               auto: 1 when it is taken by itself the moment the quest in after is finished
+               reward_xp: experience, in tenths of a minute of the level's target time (section 11: a story
+               step is 50, a task 25)
+  Three targets are not rows of a table: use weapons (a weapon attack from either hand), use interrupt
+  (an interrupt that reaches a casting enemy) and survive telegraph (an enemy shape that lands close by
+  and misses), which counts shapes and not seconds.
 """
 import csv
 import os
@@ -17,6 +29,12 @@ OBJECTIVES = ['defeat', 'collect', 'interact', 'reach', 'defend', 'survive', 'us
 KINDS = ['station', 'giver', 'board', 'crate', 'place', 'gate']
 SUPPLIES = ['', 'tonic', 'spark', 'ration']                 # EwSupplies' kinds: 0 is none
 ONS = ['', 'foe', 'ally']
+ZONES = ['', 'start']
+FACTIONS = ['', 'outlaws', 'ashcloak']
+# targets that are not a row of any table
+T_WEAPONS = -10
+T_INTERRUPT = -11
+T_TELEGRAPH = -12
 
 
 def fail(message):
@@ -46,6 +64,8 @@ def quests():
     for n, p in enumerate(places):
         if p['kind'] not in KINDS:
             fail('places.csv row %d: kind must be one of %s' % (n + 2, ', '.join(KINDS)))
+        if p.get('zone', '') not in ZONES:
+            fail('places.csv row %d: zone must be blank or start' % (n + 2))
         if p['key'] in place_index:
             fail('places.csv row %d: key %s twice' % (n + 2, p['key']))
         place_index[p['key']] = n
@@ -71,7 +91,19 @@ def quests():
                 fail('%s: a challenge needs offered_at, the place where it is offered' % where)
             if r['reward_supply'] not in SUPPLIES:
                 fail('%s: reward_supply must be blank, tonic, spark or ration' % where)
+            if r.get('faction', '') not in FACTIONS:
+                fail('%s: faction must be blank, outlaws or ashcloak' % where)
+            after = -1
+            if r.get('after', ''):
+                found = [i for i, x in enumerate(quests_out) if x['key'] == r['after']]
+                if not found:
+                    fail('%s: after names %s, which must be a quest above this one' % (where, r['after']))
+                after = found[0]
+            if r.get('auto', '') == '1' and after < 0:
+                fail('%s: auto needs after, the quest whose end starts this one' % where)
             quests_out.append(dict(key=r['quest'], name=r['name'], type=TYPES.index(r['type']), giver=giver, offered=offered,
+                                   faction=FACTIONS.index(r.get('faction', '')), after=after, auto=r.get('auto', '') == '1',
+                                   xp=int(r.get('reward_xp', '') or 0),
                                    shards=int(r['reward_shards'] or 0), supply=SUPPLIES.index(r['reward_supply']),
                                    count=int(r['reward_count'] or 0), first=len(steps), steps=0))
         else:
@@ -84,7 +116,14 @@ def quests():
         if obj == 'defeat':
             t = -1 if target == 'any' else (enemies.index(target) if target in enemies else -2)
         elif obj == 'use':
-            t = -1 if target == 'any' else (abilities.index(target) if target in abilities else -2)
+            if target == 'weapons':
+                t = T_WEAPONS
+            elif target == 'interrupt':
+                t = T_INTERRUPT
+            else:
+                t = -1 if target == 'any' else (abilities.index(target) if target in abilities else -2)
+        elif obj == 'survive' and target == 'telegraph':
+            t = T_TELEGRAPH
         elif obj == 'collect':
             if target not in [p['kind'] for p in places]:
                 fail('%s: collect takes a kind of pickup from places.csv, such as crate' % where)
@@ -125,11 +164,16 @@ def quests():
         L.append('    public const int OB_%s = %d;' % (o.upper(), i))
     for i, k in enumerate(KINDS):
         L.append('    public const int PK_%s = %d;' % (k.upper(), i))
+    L.append('    public const int T_WEAPONS = %d;      // use: a weapon attack from either hand' % T_WEAPONS)
+    L.append('    public const int T_INTERRUPT = %d;    // use: an interrupt that reaches a casting enemy' % T_INTERRUPT)
+    L.append('    public const int T_TELEGRAPH = %d;    // survive: an enemy shape that lands close by and misses' % T_TELEGRAPH)
     L.append('    public const int ON_ANY = 0;')
     L.append('    public const int ON_FOE = 1;')
     L.append('    public const int ON_ALLY = 2;')
     for i, p in enumerate(places):
         L.append('    public const int P_%s = %d;' % (p['key'].upper(), i))
+    for i, x in enumerate(quests_out):
+        L.append('    public const int Q_%s = %d;' % (x['key'].upper(), i))
     L.append('')
     L += array('string', 'Key', [q(x['key']) for x in quests_out], 'each quest\'s key')
     L += array('string', 'Name', [q(x['name']) for x in quests_out], 'its name')
@@ -139,6 +183,10 @@ def quests():
     L += array('int', 'RewardShards', [str(x['shards']) for x in quests_out], 'Shards on completion')
     L += array('int', 'RewardSupply', [str(x['supply']) for x in quests_out], 'a consumable on completion: EwSupplies kind, 0 none')
     L += array('int', 'RewardCount', [str(x['count']) for x in quests_out], 'how many of it')
+    L += array('int', 'Faction', [str(x['faction']) for x in quests_out], 'whose it is: 0 both, 1 the Outlaws, 2 the Ashcloak (EwSave.FACTION_)')
+    L += array('int', 'After', [str(x['after']) for x in quests_out], 'the quest that must be finished first, or -1')
+    L += array('bool', 'Auto', ['true' if x['auto'] else 'false' for x in quests_out], 'taken by itself when the quest in After is finished')
+    L += array('int', 'RewardXp', [str(x['xp']) for x in quests_out], 'experience, in tenths of a minute of the level\'s target time (EwXp.SRC_)')
     L += array('int', 'First', [str(x['first']) for x in quests_out], 'its first step in the step arrays')
     L += array('int', 'Steps', [str(x['steps']) for x in quests_out], 'how many steps it has')
     L += array('int', 'Objective', [str(s['objective']) for s in steps], 'each step: OB_ constant')
@@ -150,6 +198,7 @@ def quests():
     L += array('string', 'PlaceKey', [q(p['key']) for p in places], 'each place\'s key')
     L += array('string', 'PlaceName', [q(p['name']) for p in places], 'its name')
     L += array('int', 'PlaceKind', [str(KINDS.index(p['kind'])) for p in places], 'PK_ constant')
+    L += array('int', 'PlaceZone', [str(ZONES.index(p.get('zone', ''))) for p in places], '0 the proving ground, 1 the starting battlefield')
     L += array('float', 'PlaceX', [f(p['x']) for p in places], 'where it is in the proving ground: x')
     L += array('float', 'PlaceZ', [f(p['z']) for p in places], 'and z')
     L += array('float', 'PlaceRadius', [f(p['radius']) for p in places], 'metres from its middle that count as there')

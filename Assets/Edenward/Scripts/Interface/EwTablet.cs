@@ -302,7 +302,7 @@ public class EwTablet : UdonSharpBehaviour
     public const int PageKiosk = 14;
 
     /// <summary>Raised whenever the builder has to make the tablet differently.</summary>
-    public const int Version = 37;
+    public const int Version = 38;
 
     private const string KeyMainArm = "ew_main_arm_right";
     private const string KeyPhoto = "ew_photosensitive";
@@ -324,6 +324,7 @@ public class EwTablet : UdonSharpBehaviour
     private bool inVR;
     private bool stale;                   // built by an older version: say so and do nothing else
     private bool open;
+    [HideInInspector] public bool sealedShut;    // set by the title area (code drop 46)
     private int page = PageAbilities;
     private float refreshAt;
     private Vector3 baseScale;
@@ -626,6 +627,7 @@ public class EwTablet : UdonSharpBehaviour
 
     private void Open(int which)
     {
+        if (sealedShut) return;                 // the title area: nothing opens until a character is in the world
         if (root == null || !Utilities.IsValid(me)) return;
         if (!open)
         {
@@ -804,6 +806,18 @@ public class EwTablet : UdonSharpBehaviour
     public bool _ShowingPage(int which)
     {
         return open && !stale && page == which;
+    }
+
+    /// <summary>Puts the tablet away, for a script that is about to move the player (code drop 46).</summary>
+    public void _Close()
+    {
+        if (open) Close();
+    }
+
+    /// <summary>Whether the tablet is open.</summary>
+    public bool _IsOpen()
+    {
+        return open;
     }
 
     /// <summary>A page script's button that goes to another page: Supplies and back to the gear, or the board to its kiosks.</summary>

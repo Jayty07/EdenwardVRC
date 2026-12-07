@@ -35,6 +35,10 @@ public class EwCharacters : UdonSharpBehaviour
     public EwStorage storage;
     public EwQuests quests;
     public EwMapPage map;
+    [Tooltip("Levels and experience, a set for each character (code drop 46).")]
+    public EwLevels levels;
+    [Tooltip("The title area. With one in the scene nothing is played until a save is picked there.")]
+    public EwTitle title;
     public Sprite[] crests;
 
     [Header("The board: three slots")]
@@ -69,6 +73,9 @@ public class EwCharacters : UdonSharpBehaviour
 
     private const string KeyChars = "ew_pg_chars";
     private const string KeyLast = "ew_pg_lastslot";
+    private const string KeyAccount = "ew_start_done";       // one bit for the account: the starting battlefield has been finished once
+    private const int FlagFinished = 2;            // the starting battlefield is finished or was skipped
+    private const int FlagArrival = 8;             // made at the title area, code drop 46 on: it has levels and starts on the battlefield
     private const int Bytes = 40;                  // EwSave's character block
     private const int DeletedAt = 16;              // 4 bytes after the block's own fields: when it was deleted, 0 if not
 
@@ -79,6 +86,8 @@ public class EwCharacters : UdonSharpBehaviour
     private float minuteAt;
     private float holdStart = -1f;
     private int holdSlot = -1;
+    private int lastPlayed;
+    private bool played;                           // a character has been picked since joining
     private int creating = -1;                     // the slot the kiosks are filling
     private int step;                              // 0 faction, 1 origin, 2 class
     private int faction;
@@ -127,16 +136,156 @@ public class EwCharacters : UdonSharpBehaviour
         {
             for (int i = 0; i < chars.Length; i++) chars[i] = saved[i];
         }
-        // the proving ground's test character is the first slot, so everything saved before has a character to belong to
-        if (!InUse(0))
+        // What was saved before characters existed belongs to the proving ground's test character, in the first
+        // slot. A player with nothing saved has no character until they make one at the title area.
+        byte[] old;
+        bool hadGear = PlayerData.TryGetBytes(player, "ew_pg_inventory", out old) && old != null && old.Length > 0;
+        if (!InUse(0) && (hadGear || title == null))
         {
-            MakeCharacter(0, EwSave.FACTION_OUTLAWS, EwSave.ORIGIN_ROOTBORN, combat != null ? combat.playerClass : 0);
+            MakeCharacter(0, EwSave.FACTION_OUTLAWS, EwSave.ORIGIN_ROOTBORN, combat != null ? combat.playerClass : 0, false);
             Save();
         }
         int last;
         if (!PlayerData.TryGetInt(player, KeyLast, out last) || last < 0 || last > 2 || !InUse(last) || Deleted(last)) last = 0;
+        lastPlayed = last;
         restored = true;
-        if (last != 0) Switch(last);
+        // with a title area the player picks; without one the last character played comes back as before
+        if (title == null) Switch(last);
+    }
+
+    // =====================================================================================
+    // for the title area and the starting battlefield
+    // =====================================================================================
+
+    /// <summary>Whether the saved characters have arrived.</summary>
+    public bool _Ready()
+    {
+        return restored;
+    }
+
+    public int _Slot()
+    {
+        return slot;
+    }
+
+    public int _LastPlayed()
+    {
+        return lastPlayed;
+    }
+
+    public bool _InUse(int s)
+    {
+        Init();
+        return s >= 0 && s < 3 && InUse(s);
+    }
+
+    public bool _Deleted(int s)
+    {
+        Init();
+        return s >= 0 && s < 3 && InUse(s) && Deleted(s);
+    }
+
+    /// <summary>Whether a character has finished or skipped the starting battlefield. One from before the battlefield existed has.</summary>
+    public bool _Finished(int s)
+    {
+        Init();
+        if (s < 0 || s > 2 || !InUse(s)) return false;
+        int flags = chars[At(s) + EwSave.CC_FLAGS];
+        return (flags & FlagFinished) != 0 || (flags & FlagArrival) == 0;
+    }
+
+    public int _FactionOf(int s)
+    {
+        Init();
+        return s >= 0 && s < 3 ? chars[At(s) + EwSave.CC_FACTION] : 0;
+    }
+
+    public int _ClassOf(int s)
+    {
+        Init();
+        return s >= 0 && s < 3 ? chars[At(s) + EwSave.CC_ACTIVE_CLASS] : 0;
+    }
+
+    public string _Describe(int s)
+    {
+        Init();
+        return s >= 0 && s < 3 ? Describe(s) : "";
+    }
+
+    /// <summary>The level of a character's class in play, read from its own saved levels.</summary>
+    public int _LevelOf(int s)
+    {
+        Init();
+        if (s < 0 || s > 2 || !InUse(s)) return 0;
+        bool arrival = (chars[At(s) + EwSave.CC_FLAGS] & FlagArrival) != 0;
+        int saved = levels != null ? levels._SavedLevel(s, chars[At(s) + EwSave.CC_ACTIVE_CLASS]) : 0;
+        if (s == slot && played && combat != null) return combat.level;
+        if (saved > 0) return saved;
+        return arrival ? 1 : (levels != null ? levels.testLevel : (combat != null ? combat.level : 1));
+    }
+
+    /// <summary>The title area's Play: this character's gear, build, quests and levels come back, even when it was the last one played.</summary>
+    public void _Play(int s)
+    {
+        Init();
+        if (s < 0 || s > 2 || !InUse(s) || Deleted(s)) return;
+        Switch(s);
+    }
+
+    /// <summary>The title area's creation screen: makes the character and plays it. Nothing an earlier character left in the slot is kept.</summary>
+    public bool _Create(int s, int fac, int ori, int cls)
+    {
+        Init();
+        if (s < 0 || s > 2 || InUse(s) || fac < 1 || fac > 2 || ori < 1 || ori > 6 || cls < 0 || cls >= EwClassData.Count) return false;
+        MakeCharacter(s, fac, ori, cls, true);
+        Save();
+        Switch(s);
+        if (inventory != null) inventory._NewArrival();
+        if (quests != null) quests._NewArrival();
+        if (levels != null) levels._NewArrival();
+        return true;
+    }
+
+    /// <summary>The creation screen's words: a faction's, 1 or 2.</summary>
+    public string _FactionWords(int f)
+    {
+        Init();
+        return f >= 1 && f < factionWords.Length ? factionWords[f] : "";
+    }
+
+    public string _OriginName(int o)
+    {
+        Init();
+        return o >= 1 && o < originNames.Length ? originNames[o] : "";
+    }
+
+    public string _OriginWords(int o)
+    {
+        Init();
+        return o >= 1 && o < originWords.Length ? originWords[o] : "";
+    }
+
+    /// <summary>The character in play has finished or skipped the starting battlefield, and so has the account.</summary>
+    public void _MarkFinished()
+    {
+        Init();
+        int at = At(slot) + EwSave.CC_FLAGS;
+        chars[at] = (byte)(chars[at] | FlagFinished);
+        Save();
+        PlayerData.SetBool(KeyAccount, true);
+    }
+
+    /// <summary>Whether any character of this account has finished the starting battlefield: the skip is offered only then.</summary>
+    public bool _AccountFinished()
+    {
+        Init();
+        bool done;
+        if (Utilities.IsValid(me) && PlayerData.TryGetBool(me, KeyAccount, out done) && done) return true;
+        for (int s = 0; s < 3; s++)
+        {
+            if (InUse(s) && (chars[At(s) + EwSave.CC_FLAGS] & FlagFinished) != 0) return true;
+        }
+        return false;
     }
 
     // =====================================================================================
@@ -184,10 +333,10 @@ public class EwCharacters : UdonSharpBehaviour
         return seconds;
     }
 
-    private void MakeCharacter(int s, int fac, int ori, int cls)
+    private void MakeCharacter(int s, int fac, int ori, int cls, bool arrival)
     {
         EwBytes.Clear(chars, At(s), Bytes);
-        chars[At(s) + EwSave.CC_FLAGS] = 1;
+        chars[At(s) + EwSave.CC_FLAGS] = (byte)(arrival ? 1 + FlagArrival : 1 + FlagFinished);
         chars[At(s) + EwSave.CC_FACTION] = (byte)fac;
         chars[At(s) + EwSave.CC_ORIGIN] = (byte)ori;
         chars[At(s) + EwSave.CC_ACTIVE_CLASS] = (byte)cls;
@@ -248,6 +397,7 @@ public class EwCharacters : UdonSharpBehaviour
     {
         if (s < 0 || s > 2) return;
         if (inventory != null) inventory._Flush();
+        if (levels != null) levels._Flush();
         if (storage != null) storage._Flush();
         if (quests != null) quests._Flush();
         if (map != null) map._Flush();
@@ -258,6 +408,16 @@ public class EwCharacters : UdonSharpBehaviour
         if (storage != null) storage.slot = s;
         if (quests != null) quests.slot = s;
         if (map != null) map.slot = s;
+        // a character made at the title area has levels of its own and an Arrival's kit; an older one is the test character
+        bool arrival = (chars[At(s) + EwSave.CC_FLAGS] & FlagArrival) != 0;
+        played = true;
+        if (levels != null)
+        {
+            levels.slot = s;
+            levels.veteran = !arrival;
+        }
+        if (inventory != null) inventory.freshKit = arrival;
+        if (quests != null) quests.faction = chars[At(s) + EwSave.CC_FACTION];
         if (tablet != null) tablet._LoadSlot();
         if (inventory != null) inventory._LoadSlot();
         if (supplies != null) supplies._LoadSlot();
@@ -266,6 +426,8 @@ public class EwCharacters : UdonSharpBehaviour
         if (map != null) map._LoadSlot();
         int cls = chars[At(s) + EwSave.CC_ACTIVE_CLASS];
         if (combat != null && cls < EwClassData.Count && cls != combat.playerClass) combat._SetClass(cls);
+        if (levels != null) levels._LoadSlot();
+        lastPlayed = s;
         PlayerData.SetInt(KeyLast, s);
     }
 
@@ -330,10 +492,17 @@ public class EwCharacters : UdonSharpBehaviour
                     combat._Say("Characters change out of combat");
                     return;
                 }
-                if (s != slot)
+                if (s != slot || !played)
                 {
                     Switch(s);
                     if (combat != null) combat._Say("Playing character " + (s + 1).ToString() + ": " + Describe(s));
+                    // the title area puts the character where it belongs: the battlefield stop it had reached, or the Landing
+                    if (title != null)
+                    {
+                        if (tablet != null) tablet._Close();
+                        title._Arrive();
+                        return;
+                    }
                 }
                 if (tablet != null) tablet._OpenPage(EwTablet.PageCharacter);
                 return;
@@ -398,10 +567,19 @@ public class EwCharacters : UdonSharpBehaviour
             return;
         }
         int s = creating;
-        MakeCharacter(s, faction, origin, chosenClass);
-        Save();
         creating = -1;
         step = 0;
+        if (title != null)
+        {
+            // made as at the title area: an Arrival, who starts on the battlefield
+            _Create(s, faction, origin, chosenClass);
+            if (combat != null) combat._Say("Character " + (s + 1).ToString() + " made: " + Describe(s));
+            if (tablet != null) tablet._Close();
+            title._Arrive();
+            return;
+        }
+        MakeCharacter(s, faction, origin, chosenClass, false);
+        Save();
         if (combat != null) combat._Say("Character " + (s + 1).ToString() + " made: " + Describe(s));
         Switch(s);
         if (tablet != null) tablet._OpenPage(EwTablet.PageCharacter);
@@ -465,7 +643,7 @@ public class EwCharacters : UdonSharpBehaviour
                 slotCrests[s].color = gone ? new Color(1f, 1f, 1f, 0.3f) : Color.white;
             }
             if (slotTitles != null && slotTitles[s] != null)
-                slotTitles[s].text = !used ? "EMPTY SLOT" : (classNames[Mathf.Min(cls, classNames.Length - 1)].ToUpper() + "  LEVEL " + (combat != null ? combat.level : 1).ToString());
+                slotTitles[s].text = !used ? "EMPTY SLOT" : (classNames[Mathf.Min(cls, classNames.Length - 1)].ToUpper() + "  LEVEL " + _LevelOf(s).ToString());
             if (slotLines != null && slotLines[s] != null)
             {
                 if (!used) slotLines[s].text = "Make a character: choose a faction, an origin and a class at the kiosks.";

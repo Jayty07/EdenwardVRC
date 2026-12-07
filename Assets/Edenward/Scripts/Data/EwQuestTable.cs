@@ -4,9 +4,9 @@
 
 public static class EwQuestTable
 {
-    public const int COUNT = 5;
-    public const int STEPS = 9;
-    public const int PLACES = 16;
+    public const int COUNT = 17;
+    public const int STEPS = 39;
+    public const int PLACES = 34;
     public const int STORY = 0;
     public const int TASK = 1;
     public const int CHALLENGE = 2;
@@ -23,6 +23,9 @@ public static class EwQuestTable
     public const int PK_CRATE = 3;
     public const int PK_PLACE = 4;
     public const int PK_GATE = 5;
+    public const int T_WEAPONS = -10;      // use: a weapon attack from either hand
+    public const int T_INTERRUPT = -11;    // use: an interrupt that reaches a casting enemy
+    public const int T_TELEGRAPH = -12;    // survive: an enemy shape that lands close by and misses
     public const int ON_ANY = 0;
     public const int ON_FOE = 1;
     public const int ON_ALLY = 2;
@@ -42,13 +45,49 @@ public static class EwQuestTable
     public const int P_GRANARY_GATE = 13;
     public const int P_PATTERN_GATE = 14;
     public const int P_DEEP_GATE = 15;
+    public const int P_O_CRATER = 16;
+    public const int P_O_RALLY = 17;
+    public const int P_O_COMMANDER = 18;
+    public const int P_O_TRAINING = 19;
+    public const int P_O_DRILL = 20;
+    public const int P_O_FRONT = 21;
+    public const int P_O_BREACH = 22;
+    public const int P_O_OVERLOOK = 23;
+    public const int P_O_GATEKEEPER = 24;
+    public const int P_A_CRATER = 25;
+    public const int P_A_RALLY = 26;
+    public const int P_A_COMMANDER = 27;
+    public const int P_A_TRAINING = 28;
+    public const int P_A_DRILL = 29;
+    public const int P_A_FRONT = 30;
+    public const int P_A_BREACH = 31;
+    public const int P_A_OVERLOOK = 32;
+    public const int P_A_GATEKEEPER = 33;
+    public const int Q_PROVING_STORY = 0;
+    public const int Q_SUPPLY_RUN = 1;
+    public const int Q_MENDING_DRILL = 2;
+    public const int Q_HOLD_GROUND = 3;
+    public const int Q_DUMMY_RUSH = 4;
+    public const int Q_O_ARRIVAL = 5;
+    public const int Q_O_REPORT = 6;
+    public const int Q_O_TRAINING = 7;
+    public const int Q_O_FRONT = 8;
+    public const int Q_O_BREACH = 9;
+    public const int Q_O_GATE = 10;
+    public const int Q_A_ARRIVAL = 11;
+    public const int Q_A_REPORT = 12;
+    public const int Q_A_TRAINING = 13;
+    public const int Q_A_FRONT = 14;
+    public const int Q_A_BREACH = 15;
+    public const int Q_A_GATE = 16;
 
     // each quest's key
     public static string[] Key()
     {
         return new string[]
         {
-            "proving_story", "supply_run", "mending_drill", "hold_ground", "dummy_rush"
+            "proving_story", "supply_run", "mending_drill", "hold_ground", "dummy_rush", "o_arrival", "o_report", "o_training", "o_front", "o_breach",
+            "o_gate", "a_arrival", "a_report", "a_training", "a_front", "a_breach", "a_gate"
         };
     }
 
@@ -57,7 +96,8 @@ public static class EwQuestTable
     {
         return new string[]
         {
-            "The Proving Ground", "Supply run", "Mending drill", "Hold the field", "Dummy rush"
+            "The Proving Ground", "Supply run", "Mending drill", "Hold the field", "Dummy rush", "A Rude Awakening", "Report In", "Both Hands", "The Shattered Front", "Hold the Breach",
+            "Still Occupied", "Ashes of Arrival", "Acquire Your Equipment", "Discipline of Arms", "The Shattered Front", "Close the Breach", "Still Occupied"
         };
     }
 
@@ -66,7 +106,8 @@ public static class EwQuestTable
     {
         return new int[]
         {
-            0, 1, 1, 1, 2
+            0, 1, 1, 1, 2, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0
         };
     }
 
@@ -75,7 +116,8 @@ public static class EwQuestTable
     {
         return new int[]
         {
-            4, 5, 5, 5, -1
+            4, 5, 5, 5, -1, -1, -1, -1, -1, -1,
+            -1, -1, -1, -1, -1, -1, -1
         };
     }
 
@@ -84,7 +126,8 @@ public static class EwQuestTable
     {
         return new int[]
         {
-            -1, -1, -1, -1, 9
+            -1, -1, -1, -1, 9, -1, -1, -1, -1, -1,
+            -1, -1, -1, -1, -1, -1, -1
         };
     }
 
@@ -93,7 +136,8 @@ public static class EwQuestTable
     {
         return new int[]
         {
-            150, 50, 50, 60, 75
+            150, 50, 50, 60, 75, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0
         };
     }
 
@@ -102,7 +146,8 @@ public static class EwQuestTable
     {
         return new int[]
         {
-            1, 3, 1, 2, 0
+            1, 3, 1, 2, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0
         };
     }
 
@@ -111,7 +156,48 @@ public static class EwQuestTable
     {
         return new int[]
         {
-            2, 2, 1, 2, 0
+            2, 2, 1, 2, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0
+        };
+    }
+
+    // whose it is: 0 both, 1 the Outlaws, 2 the Ashcloak (EwSave.FACTION_)
+    public static int[] Faction()
+    {
+        return new int[]
+        {
+            0, 0, 0, 0, 0, 1, 1, 1, 1, 1,
+            1, 2, 2, 2, 2, 2, 2
+        };
+    }
+
+    // the quest that must be finished first, or -1
+    public static int[] After()
+    {
+        return new int[]
+        {
+            -1, -1, -1, -1, -1, -1, 5, 6, 7, 8,
+            9, -1, 11, 12, 13, 14, 15
+        };
+    }
+
+    // taken by itself when the quest in After is finished
+    public static bool[] Auto()
+    {
+        return new bool[]
+        {
+            false, false, false, false, false, false, true, true, true, true,
+            true, false, true, true, true, true, true
+        };
+    }
+
+    // experience, in tenths of a minute of the level's target time (EwXp.SRC_)
+    public static int[] RewardXp()
+    {
+        return new int[]
+        {
+            0, 0, 0, 0, 0, 50, 50, 50, 50, 50,
+            50, 50, 50, 50, 50, 50, 50
         };
     }
 
@@ -120,7 +206,8 @@ public static class EwQuestTable
     {
         return new int[]
         {
-            0, 5, 6, 7, 8
+            0, 5, 6, 7, 8, 9, 11, 12, 16, 20,
+            22, 24, 26, 27, 31, 35, 37
         };
     }
 
@@ -129,7 +216,8 @@ public static class EwQuestTable
     {
         return new int[]
         {
-            5, 1, 1, 1, 1
+            5, 1, 1, 1, 1, 2, 1, 4, 4, 2,
+            2, 2, 1, 4, 4, 2, 2
         };
     }
 
@@ -138,7 +226,10 @@ public static class EwQuestTable
     {
         return new int[]
         {
-            2, 6, 3, 0, 2, 1, 6, 4, 6
+            2, 6, 3, 0, 2, 1, 6, 4, 6, 5,
+            3, 2, 3, 6, 2, 6, 3, 0, 6, 0,
+            3, 0, 3, 2, 5, 3, 2, 3, 6, 2,
+            6, 3, 0, 6, 0, 3, 0, 3, 2
         };
     }
 
@@ -147,7 +238,10 @@ public static class EwQuestTable
     {
         return new int[]
         {
-            4, -1, 12, -1, 4, 3, -1, 9, -1
+            4, -1, 12, -1, 4, 3, -1, 9, -1, -12,
+            17, 18, 19, -10, 20, -1, 21, -1, -11, 39,
+            22, 40, 23, 24, -12, 26, 27, 28, -10, 29,
+            -1, 30, -1, -11, 39, 31, 40, 32, 33
         };
     }
 
@@ -156,7 +250,10 @@ public static class EwQuestTable
     {
         return new int[]
         {
-            0, 1, 0, 0, 0, 0, 2, 0, 1
+            0, 1, 0, 0, 0, 0, 2, 0, 1, 0,
+            0, 0, 0, 1, 0, 1, 0, 0, 1, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 1, 0,
+            1, 0, 0, 1, 0, 0, 0, 0, 0
         };
     }
 
@@ -165,7 +262,10 @@ public static class EwQuestTable
     {
         return new int[]
         {
-            1, 10, 1, 5, 1, 3, 5, 30, 15
+            1, 10, 1, 5, 1, 3, 5, 30, 15, 1,
+            1, 1, 1, 8, 1, 3, 1, 4, 1, 1,
+            1, 1, 1, 1, 1, 1, 1, 1, 8, 1,
+            3, 1, 4, 1, 1, 1, 1, 1, 1
         };
     }
 
@@ -174,7 +274,10 @@ public static class EwQuestTable
     {
         return new float[]
         {
-            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 30f
+            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 30f, 0f,
+            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
+            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
+            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f
         };
     }
 
@@ -191,7 +294,37 @@ public static class EwQuestTable
             "Three supply crates fell off a cart near the dummy field. Bring them in. Each player has their own crates.",
             "A healer's drill: land five healing abilities on the wounded allies by the dummies.",
             "Hold the dummy field for thirty seconds while you are in a fight. Leaving the field pauses the count.",
-            "A challenge: land fifteen abilities on the sparring dummies within thirty seconds of accepting."
+            "A challenge: land fifteen abilities on the sparring dummies within thirty seconds of accepting.",
+            "A damaged Warden has your pattern in its eye. When the ground starts glowing, don't stand there. Step out of its telegraph before the shape fills.|Shift dashes on desktop. In VR, flick the stick twice the same way. A dash out of a telegraph before it fills is a dodge.",
+            "Rook's people are regrouping at the rally camp up the slope, under the indigo banners. Your hands are empty, so leave the Warden where it is and go.",
+            "Find Rook at the rally camp and report in. Nobody fights the garden's machines bare-handed, not even an Arrival. Rook has a weapon for you.",
+            "Rook sends you up to the training ground. The drill hand keeps a row of targets there, cut from Warden plating.",
+            "Put the weapon to work. Land eight weapon attacks on the targets, and use both hands: each one has its own attack. Pull a trigger, or click.",
+            "Good enough. Talk to the drill hand about the wheels.",
+            "Now the wheels. Land three abilities on the targets.|On desktop the number keys use an ability at once. In VR, squeeze a grip, move that hand to an ability, let go to pick it, then pull the trigger.",
+            "The front broke where the blast came down, and the Wardens are picking through what is left. Go up and see it for yourself.",
+            "Clear four of the damaged machines. A Mower charges down a line. A Pruner sweeps a cone, then sweeps again. Every shape on the ground can be walked out of.",
+            "The big one is a Groundskeeper. When it starts Restore, break the cast with an interrupt, or its Mowers stand back up.|Your interrupt is the ability marked Interrupt on the Abilities page. Put it on a wheel.",
+            "A broken cast leaves a machine Exposed, and it takes more from every hit. Finish the Groundskeeper.",
+            "Something bigger is coming through the breach above the front. Everyone who can stand is heading there. So are you.",
+            "Bring down the Field Warden. Anyone near joins the same fight, and it grows tougher for each of you.|Its lanes cross the ground in two passes. Stand where the first pass left the ground clear.",
+            "The way to the gate is open. Climb the lookout by the gate first. Rook wants every Arrival to see what the fight was for.",
+            "The relic lies in the crater below, dark. Then one light blinks. Once. Twice. A voice that belongs to nobody says: Sixth garden. Still occupied.|Tell the gate warden what you heard, then take the gate to the Landing.",
+            "The enemy will announce its intentions. Do not allow it to finish them. A damaged Warden has marked you: leave its telegraph before the shape fills.|Shift dashes on desktop. In VR, flick the stick twice the same way. A dash out of a telegraph before it fills is a dodge.",
+            "Our forces are regrouping beyond the ridge, under the crimson banner. You are unarmed. Leave the machine and report there.",
+            "Report to Marshal Voss at the rally camp and acquire your equipment. An unarmed soldier is a casualty that has not been counted yet.",
+            "The Marshal orders you to the training ground. The drill sergeant has set out targets of captured Warden plate.",
+            "Demonstrate your weapon. Land eight weapon attacks on the targets, with both hands: each has its own attack. Pull a trigger, or click.",
+            "Adequate. Report to the drill sergeant for instruction on the wheels.",
+            "The wheels hold your abilities. Land three of them on the targets.|On desktop the number keys use an ability at once. In VR, squeeze a grip, move that hand to an ability, let go to pick it, then pull the trigger.",
+            "Our forward position stood here until the blast. The machines now sort through what remains of it. Advance and observe.",
+            "Destroy four damaged machines. A Mower charges along a line. A Pruner sweeps a cone, twice. Each attack is announced on the ground, and each can be left.",
+            "The Groundskeeper repairs what you destroy. When it begins Restore, break the cast with your interrupt.|Your interrupt is the ability marked Interrupt on the Abilities page. Place it on a wheel.",
+            "A machine whose cast is broken stands Exposed, and every hit on it counts for more. Destroy the Groundskeeper.",
+            "A larger machine is forcing the breach above the front. Every soldier able to stand is ordered there. That includes you.",
+            "Destroy the Field Warden. Soldiers near you join the same engagement, and it hardens for each of you.|Its lanes cross the ground in two passes. Stand where the first pass left the ground clear.",
+            "The road to the gate is secured. Proceed to the lookout by the gate first. The Marshal requires every Arrival to see what was paid for.",
+            "The relic lies in the crater below, dark. Then one light blinks. Once. Twice. A voice that belongs to nobody says: Sixth garden. Still occupied.|Report what you heard to the gate officer, then take the gate to the Landing."
         };
     }
 
@@ -201,7 +334,9 @@ public static class EwQuestTable
         return new string[]
         {
             "vendor", "bank", "postmaster", "characters", "drillmaster", "task_board", "crate_1", "crate_2", "crate_3", "dummy_field",
-            "hill", "slope", "yard_gate", "granary_gate", "pattern_gate", "deep_gate"
+            "hill", "slope", "yard_gate", "granary_gate", "pattern_gate", "deep_gate", "o_crater", "o_rally", "o_commander", "o_training",
+            "o_drill", "o_front", "o_breach", "o_overlook", "o_gatekeeper", "a_crater", "a_rally", "a_commander", "a_training", "a_drill",
+            "a_front", "a_breach", "a_overlook", "a_gatekeeper"
         };
     }
 
@@ -211,7 +346,9 @@ public static class EwQuestTable
         return new string[]
         {
             "Vendor", "Bank", "Postmaster", "Character board", "Drillmaster Oro", "Task board", "Supply crate", "Supply crate", "Supply crate", "The dummy field",
-            "The hill", "The slope", "The Warden yard", "The Granary's gate", "The Pattern Store's gate", "The Deep Lattice's gate"
+            "The hill", "The slope", "The Warden yard", "The Granary's gate", "The Pattern Store's gate", "The Deep Lattice's gate", "Arrival Crater", "Rally Camp", "Rook", "Training Ground",
+            "Outlaw drill hand", "Shattered Front", "The Breach", "The Lookout", "Outlaw gate warden", "Arrival Crater", "Rally Camp", "Marshal Voss", "Training Ground", "Ashcloak drill sergeant",
+            "Shattered Front", "The Breach", "The Lookout", "Ashcloak gate officer"
         };
     }
 
@@ -221,7 +358,21 @@ public static class EwQuestTable
         return new int[]
         {
             0, 0, 0, 0, 1, 2, 3, 3, 3, 4,
-            4, 4, 4, 4, 5, 5
+            4, 4, 4, 4, 5, 5, 4, 4, 1, 4,
+            1, 4, 4, 4, 1, 4, 4, 1, 4, 1,
+            4, 4, 4, 1
+        };
+    }
+
+    // 0 the proving ground, 1 the starting battlefield
+    public static int[] PlaceZone()
+    {
+        return new int[]
+        {
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 1, 1, 1, 1,
+            1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+            1, 1, 1, 1
         };
     }
 
@@ -231,7 +382,9 @@ public static class EwQuestTable
         return new float[]
         {
             8f, 11f, 14f, 17f, 9f, 12f, -15f, -7f, -22f, -12f,
-            14f, -10f, 0f, 0f, 18f, -18f
+            14f, -10f, 0f, 0f, 18f, -18f, -150f, -200f, -203f, -130f,
+            -126f, -190f, -170f, -137f, -146f, 150f, 200f, 203f, 130f, 126f,
+            190f, 170f, 137f, 146f
         };
     }
 
@@ -241,7 +394,9 @@ public static class EwQuestTable
         return new float[]
         {
             -6f, -6f, -6f, -6f, 3f, 3f, 6f, 15f, 9f, 12f,
-            10f, 33f, -34f, -172f, -172f, -172f
+            10f, 33f, -34f, -172f, -172f, -172f, 560f, 615f, 620f, 655f,
+            661f, 735f, 797f, 846f, 858f, 560f, 615f, 620f, 655f, 661f,
+            735f, 797f, 846f, 858f
         };
     }
 
@@ -251,7 +406,9 @@ public static class EwQuestTable
         return new float[]
         {
             2.5f, 2.5f, 2.5f, 2.5f, 3f, 3f, 1.6f, 1.6f, 1.6f, 10f,
-            6f, 8f, 10f, 10f, 6f, 6f
+            6f, 8f, 10f, 10f, 6f, 6f, 16f, 18f, 3f, 18f,
+            3f, 22f, 18f, 4f, 3f, 16f, 18f, 3f, 18f, 3f,
+            22f, 18f, 4f, 3f
         };
     }
 
@@ -261,7 +418,9 @@ public static class EwQuestTable
         return new bool[]
         {
             false, false, false, false, false, false, false, false, false, true,
-            true, true, true, true, false, false
+            true, true, true, true, false, false, false, false, false, false,
+            false, false, false, false, false, false, false, false, false, false,
+            false, false, false, false
         };
     }
 

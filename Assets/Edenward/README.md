@@ -1078,6 +1078,51 @@ the dummy field. A station's page opens on the tablet and closes if you walk 8 m
 - A Trail ration's time is not saved: leaving the world ends it. A challenge in progress is given up on leaving.
 - Quest givers have no text panel in the world; talking to one opens the Quests page instead.
 
+## Test 15: the title area and the starting battlefield (code drop 46)
+
+Pull, let Unity compile, then run **Edenward > Build proving ground** again: the tablet's Version line reads 38. If the opening cinematic is not in the scene yet, run **Edenward > Build opening cinematic prototype** first, then build the proving ground, so the title area can find it. The build moves the world's spawn to `PrintingBay/TitleSpawn` and says so in the Console.
+
+None of this has been compiled, run in Unity or tried in VR. Read the Console after the build before anything else.
+
+### The title area
+
+1. Press Play. You stand on the print pad in the printing bay, facing the title board: EDENWARD, one button, CONTINUE. The display is put away, no weapon shows, and the tablet key does nothing.
+2. Look round. Gears turn on the Printer, over the board and on the crane; the gauge needle wavers; steam turns over the three stacks; the weather vane turns. Nothing flashes.
+3. Point at CONTINUE and use it (the mouse on desktop, the hand in VR). The board shows three saves.
+4. **A save from before this drop** shows as your test character at level 6, "in the Landing". Choose PLAY, read "Enter the world as ...?", choose ENTER THE WORLD. The view fades to black over half a second and comes back in a second at the start of the proving ground, with the display back and your gear as you left it.
+5. BACK on each panel returns one step.
+
+### A new character
+
+1. From the saves, choose CREATE CHARACTER on an empty slot. The view fades and the opening cinematic plays in its black room. Let it run once; on another slot skip it with the Skip button beside you or by pressing jump twice.
+2. When it ends you stand in front of the creation screen. Pick a faction, an origin, then one of Gunslinger, Vanguard and Mender. BACK undoes one pick.
+3. TAKE THE GATE TO THE BATTLEFIELD makes the character and fades to its side's Arrival Crater. SKIP TO THE LANDING shows only once a character of this account has taken the battlefield's gate: it makes the character at level 3 with its weapon and sends it to the proving ground.
+
+### The starting battlefield
+
+Play it once as each faction. The Outlaws' side is the west, slate and canvas under indigo; the Ashcloak's is the east, dark rust and black iron under crimson.
+
+1. **Arrival Crater.** Hands are empty: triggers and number keys do nothing, the class's movement ability still works. The tracker reads "Step out of a telegraph 0 / 1". Walk up the path; the Damaged Mower on the way charges down a line. Step out of it and the step counts. Reach the rally camp.
+2. **Rally Camp.** Talk to Rook (Outlaws) or Marshal Voss (Ashcloak). The quest completes with +250 XP, and "Weapon issued" follows within a quarter of a second. A second 250 XP was the first step's: you are level 2 here, and the bar under the display restarts.
+3. **Training Ground.** Eight weapon attacks on the targets, talk to the drill hand, then three wheel abilities.
+4. **Shattered Front.** Three packs: Mowers, two Pruners, and a Damaged Groundskeeper with two Mowers. Defeat four machines, then interrupt the Groundskeeper's Restore (it casts once one of its Mowers has fallen), then defeat it. Nothing here drops loot.
+5. **The breach.** The Field Warden. Bring a second client: its health is set for the players near it when it is first hit.
+6. **The lookout and the gate.** Climb the deck by the gate: the relic lies in the crater below and the last text plays as the quest's words. Talk to the gate warden, then use the gate. You arrive at the proving ground, and the save shows "in the Landing". You should be level 3.
+
+Also try: walk at the ridge and the outer cliffs (an invisible wall stops you; past it, the game returns you to your stop); leave the world at stop 3 and come back (PLAY puts you at the Training Ground); go down in a fight (you are reprinted at the nearest stop); press VRChat's Respawn (you come back where the character belongs, not at the title board).
+
+The post marked STARTING BATTLEFIELD, TEST VISIT beside the stations sends the character in play to its faction's side without making a new one. A test character keeps level 6 there and earns no experience.
+
+### What this drop leaves out
+
+- The level-up stinger: a level shows as words and a full heal, with no sound of its own.
+- The tutorial pop-ups are one line of text at each stop, not the titled cards with a picture and a Help list that section 14 describes, and there is no setting to turn them off.
+- Rested experience, and experience shared by a party.
+- Abilities are not locked by level: every wheel place is open at level 1, as in the proving ground.
+- The Arrival scenes with Rook and Voss are still not built, so the crater begins with one line from the Warden.
+- The battlefield does not yet run only for the players inside it, and its two enemy managers send whenever anything on their side fights.
+- The Field Warden is a working name on a stand-in body.
+
 ## The save layout
 
 Four fixed-size records, each in its own PlayerData key as a byte array. Each starts with a 12-byte header (kind, version, write counter, time of the last write) and ends with a 16-byte seal.

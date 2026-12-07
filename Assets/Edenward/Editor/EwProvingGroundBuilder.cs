@@ -592,6 +592,8 @@ public static partial class EwProvingGroundBuilder
                 deepLattice[i].inventory = inventory;
                 EditorUtility.SetDirty(deepLattice[i]);
             }
+            // code drop 46: the printing bay with the title area, levels, and the starting battlefield
+            BuildStartAreas(root.transform, font, body, telegraphs, combat, ui, inventory, tabletObject.GetComponent<EwTablet>(), yard);
         }
         catch (System.Exception e)
         {

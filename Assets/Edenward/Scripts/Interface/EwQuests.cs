@@ -60,6 +60,9 @@ public class EwQuests : UdonSharpBehaviour
     public Text wristTracker;
 
     [HideInInspector] public int slot;
+    [HideInInspector] public int faction;      // the character in play's: 1 the Outlaws, 2 the Ashcloak. A quest of the other side is never offered
+    [Tooltip("Experience for finished quests (code drop 46).")]
+    public EwLevels levels;
 
     public const int ButtonNext = 0;
     public const int ButtonSkip = 1;
@@ -281,7 +284,9 @@ public class EwQuests : UdonSharpBehaviour
             if (q < 0) continue;
             int s = first[q] + StepAt(r);
             if (obj[s] != objective) continue;
-            if (tgt[s] >= 0 && tgt[s] != target) continue;
+            // -1 is any target of a table; the targets below it (weapons, interrupt, telegraph) are their own
+            if (tgt[s] != -1 && tgt[s] != target) continue;
+            if (tgt[s] == -1 && target < -1) continue;
             if (on > 0 && ons[s] > 0 && ons[s] != on) continue;
             SetCounter(r, CounterAt(r) + amount);
             any = true;
@@ -319,6 +324,86 @@ public class EwQuests : UdonSharpBehaviour
         if (kind > 0 && n > 0 && supplies != null) supplies._Add(kind, n, true);
         if (picked == row) picked = -1;
         if (combat != null) combat._Say("Quest complete: " + EwQuestTable.Name()[q] + RewardWords(q));
+        int xp = EwQuestTable.RewardXp()[q];
+        if (xp > 0 && levels != null) levels._Quest(xp);
+        // a chain: the next quest starts by itself
+        int[] after = EwQuestTable.After();
+        bool[] auto = EwQuestTable.Auto();
+        for (int next = 0; next < EwQuestTable.COUNT; next++)
+        {
+            if (after[next] == q && auto[next] && Fits(next)) Take(next);
+        }
+        // a story step saves at once (design document, section 11)
+        saveAt = Time.time;
+    }
+
+    /// <summary>Whether this character may take a quest: it is their faction's, and what comes before it is done.</summary>
+    private bool Fits(int q)
+    {
+        int f = EwQuestTable.Faction()[q];
+        if (f != 0 && f != faction) return false;
+        int before = EwQuestTable.After()[q];
+        return before < 0 || Done(before);
+    }
+
+    /// <summary>The starting battlefield hands a new Arrival its first quest. Returns whether it is now active or done.</summary>
+    public bool _Give(int q)
+    {
+        Init();
+        if (q < 0 || q >= EwQuestTable.COUNT) return false;
+        if (Done(q) || RowOf(q) >= 0) return true;
+        if (!Fits(q)) return false;
+        return Take(q);
+    }
+
+    public bool _Done(int q)
+    {
+        Init();
+        return Done(q);
+    }
+
+    public bool _Active(int q)
+    {
+        Init();
+        return RowOf(q) >= 0;
+    }
+
+    /// <summary>The skip: a quest is marked finished with no reward.</summary>
+    public void _MarkDone(int q)
+    {
+        Init();
+        if (q < 0 || q >= EwQuestTable.COUNT) return;
+        int row = RowOf(q);
+        if (row >= 0) EwBytes.Clear(block, row * ActiveBytes, ActiveBytes);
+        block[DoneAt + q / 8] = (byte)(block[DoneAt + q / 8] | (1 << (q % 8)));
+        Changed();
+    }
+
+    /// <summary>A character has just been made in this slot: nothing an earlier one did is kept.</summary>
+    public void _NewArrival()
+    {
+        Init();
+        EwBytes.Clear(block, 0, BlockSize);
+        picked = -1;
+        offered = -1;
+        PlayerData.SetBytes(SlotKey(Key), block);
+        saveAt = -1f;
+        Show();
+        Track();
+    }
+
+    /// <summary>An enemy's shape landed close by and missed this player.</summary>
+    public void _Dodged()
+    {
+        Init();
+        Count(EwQuestTable.OB_SURVIVE, EwQuestTable.T_TELEGRAPH, 0, 1);
+    }
+
+    /// <summary>This player's interrupt reached an enemy in the middle of a cast.</summary>
+    public void _Interrupted()
+    {
+        Init();
+        Count(EwQuestTable.OB_USE, EwQuestTable.T_INTERRUPT, EwQuestTable.ON_FOE, 1);
     }
 
     private string RewardWords(int q)
@@ -349,8 +434,19 @@ public class EwQuests : UdonSharpBehaviour
         Init();
         if (ab <= 0 || ab >= lastUse.Length) return;
         int[] slots = EwAbilityTable.Slot();
-        if (slots[ab] != EwAbilityTable.SLOT_WHEEL) return;
         float now = Time.time;
+        if (slots[ab] != EwAbilityTable.SLOT_WHEEL)
+        {
+            // a weapon attack from either hand, for the step that teaches them
+            if (combat == null) return;
+            int[] weapons = EwClassData.WeaponAttacks();
+            int cls = combat.playerClass;
+            if (cls < 0 || cls * 2 + 1 >= weapons.Length || (ab != weapons[cls * 2] && ab != weapons[cls * 2 + 1])) return;
+            if (now - lastUse[ab] < 0.3f) return;
+            lastUse[ab] = now;
+            Count(EwQuestTable.OB_USE, EwQuestTable.T_WEAPONS, foe ? EwQuestTable.ON_FOE : EwQuestTable.ON_ALLY, 1);
+            return;
+        }
         if (now - lastUse[ab] < 0.6f) return;
         lastUse[ab] = now;
         Count(EwQuestTable.OB_USE, ab, foe ? EwQuestTable.ON_FOE : EwQuestTable.ON_ALLY, 1);
@@ -379,7 +475,7 @@ public class EwQuests : UdonSharpBehaviour
         int[] giver = EwQuestTable.Giver();
         for (int q = 0; q < EwQuestTable.COUNT; q++)
         {
-            if (giver[q] != place || Done(q) || RowOf(q) >= 0) continue;
+            if (giver[q] != place || Done(q) || RowOf(q) >= 0 || !Fits(q)) continue;
             if (Take(q))
             {
                 if (tablet != null) tablet._OpenPage(EwTablet.PageQuests);
@@ -529,13 +625,15 @@ public class EwQuests : UdonSharpBehaviour
         }
         if (obj == EwQuestTable.OB_USE)
         {
-            string what = target < 0 ? "abilities" : EwAbilityTable.Name()[target];
+            if (target == EwQuestTable.T_INTERRUPT) return "Interrupt a cast  " + Mathf.Min(counter, n).ToString() + " / " + n.ToString();
+            string what = target == EwQuestTable.T_WEAPONS ? "weapon attacks" : (target < 0 ? "abilities" : EwAbilityTable.Name()[target]);
             string on = EwQuestTable.On()[s] == EwQuestTable.ON_ALLY ? "allies" : "foes";
             return "Land " + what + " on " + on + "  " + Mathf.Min(counter, n).ToString() + " / " + n.ToString();
         }
         if (obj == EwQuestTable.OB_COLLECT) return "Collect supply crates  " + Mathf.Min(counter, n).ToString() + " / " + n.ToString();
         if (obj == EwQuestTable.OB_INTERACT) return "Speak to " + EwQuestTable.PlaceName()[target];
         if (obj == EwQuestTable.OB_REACH) return "Reach " + EwQuestTable.PlaceName()[target];
+        if (obj == EwQuestTable.OB_SURVIVE && target == EwQuestTable.T_TELEGRAPH) return "Step out of a telegraph  " + Mathf.Min(counter, n).ToString() + " / " + n.ToString();
         string held = (Mathf.Min(counter, n * 10) / 10).ToString() + " / " + n.ToString() + " s";
         if (obj == EwQuestTable.OB_DEFEND) return "Hold " + EwQuestTable.PlaceName()[target] + " in a fight  " + held;
         return "Survive in " + EwQuestTable.PlaceName()[target] + "  " + held;

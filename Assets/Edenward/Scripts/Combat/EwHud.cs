@@ -208,6 +208,7 @@ public class EwHud : UdonSharpBehaviour
     private float fitFov;
     private float fitAspect;
     private bool hidden;
+    private bool veiled;                  // the title area and the fades hide the whole display
     private bool raidNear;            // a raid boss is near and has told the display so
     private bool editPreview;         // edit mode shows the raid bar so it can be placed
     private bool raidNear2;           // the second of two bosses is near
@@ -576,6 +577,13 @@ public class EwHud : UdonSharpBehaviour
         fitFov = -1f;       // the next fit sets the size again
     }
 
+    /// <summary>The title area: the display is put away whatever else asks for it, until the character enters the world.</summary>
+    public void _Veil(bool veil)
+    {
+        veiled = veil;
+        fitFov = -1f;
+    }
+
     public void _Fit(float fov, float aspect, float distance)
     {
         if (canvasRect == null) return;
@@ -590,7 +598,7 @@ public class EwHud : UdonSharpBehaviour
             layoutWide = 1920f;
             layoutHigh = 1920f / aspect;
         }
-        float scale = hidden ? 0f : tall / layoutHigh;
+        float scale = (hidden || veiled) ? 0f : tall / layoutHigh;
         canvasRect.sizeDelta = new Vector2(layoutWide, layoutHigh);
         canvasRect.localScale = new Vector3(scale, scale, scale);
     }

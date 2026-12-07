@@ -73,6 +73,9 @@ public class EwCombat : UdonSharpBehaviour
     [Tooltip("The class in play: 0 Gunslinger, 1 Vanguard. The sword's stand changes it.")]
     public int playerClass = 0;
     [HideInInspector] public bool uiOpen;      // the tablet or edit mode is open: the triggers and the mouse buttons point at it and do not fire
+    [HideInInspector] public bool locked;      // the title area and the fades: nothing fires and no weapon shows (code drop 46)
+    [HideInInspector] public bool unarmed;     // the starting battlefield before the Rally Camp: empty hands, but the class's movement still works
+    [HideInInspector] public float xpShare;    // how far through the level, 0 to 1, from EwLevels, for the display's bar
     [HideInInspector] public bool hudFrozen;   // edit mode: the display stays where it is, so the reticle can move across it
     [Tooltip("Each ability's tier, 0 to 4, by its number in the ability table. The tablet sets these.")]
     public int[] tiers;
@@ -694,7 +697,7 @@ public class EwCombat : UdonSharpBehaviour
             }
             ui._MeterHead(headDps, headHps, inFight);
             FeedScreen();
-            ui._Experience(0f, level);
+            ui._Experience(xpShare, level);
         }
         TickMeter();
         if (now >= hudAt)
@@ -713,8 +716,8 @@ public class EwCombat : UdonSharpBehaviour
         bool handsFull = HoldsPickup(true) || HoldsPickup(false);
         // the Vanguard reads its own mouse buttons; the number keys, Shift and R are the same for every class
         bool gun = playerClass != 1;
-        Button(0, gun && !uiOpen && !handsFull && Input.GetMouseButton(0));
-        Button(1, gun && !uiOpen && !handsFull && Input.GetMouseButton(1));
+        Button(0, gun && !_HandsBusy() && !handsFull && Input.GetMouseButton(0));
+        Button(1, gun && !_HandsBusy() && !handsFull && Input.GetMouseButton(1));
         Button(BtnHotbar, Input.GetKey(hotbarKey1));
         Button(BtnHotbar + 1, Input.GetKey(hotbarKey2));
         Button(BtnHotbar + 2, Input.GetKey(hotbarKey3));
@@ -729,6 +732,8 @@ public class EwCombat : UdonSharpBehaviour
 
     private void Button(int button, bool down)
     {
+        // at the title nothing answers; with empty hands only the class's movement ability does
+        if (down && (locked || (unarmed && button != BtnMobility))) down = false;
         if (down == held[button]) return;
         if (down) Press(button); else Release(button);
     }
@@ -804,7 +809,7 @@ public class EwCombat : UdonSharpBehaviour
         mobility = EwClassData.Mobility()[next];
         signature = EwClassData.Signature()[next];
         charge = EwClassData.StartFull()[next] ? resourceMax[next] : 0f;
-        if (vanguard != null) vanguard._Equip(next == EwClassData.VANGUARD);
+        if (vanguard != null) vanguard._Equip(next == EwClassData.VANGUARD && !locked && !unarmed);
         ApplyGrid();                                       // each class has its own grid
         float[] colours = EwClassData.ResourceColour();
         Color barColour = new Color(colours[next * 3], colours[next * 3 + 1], colours[next * 3 + 2], 1f);
@@ -1133,6 +1138,36 @@ public class EwCombat : UdonSharpBehaviour
         return charge;
     }
 
+    /// <summary>Whether the triggers and the mouse buttons are spoken for: a page is open, the title area holds the player, or their hands are empty.</summary>
+    public bool _HandsBusy()
+    {
+        return uiOpen || locked || unarmed;
+    }
+
+    /// <summary>
+    /// Code drop 46. The title area locks everything; the starting battlefield leaves a new character's
+    /// hands empty until the Rally Camp gives them their weapon. Weapons are put away for both.
+    /// </summary>
+    public void _SetHands(bool lockAll, bool emptyHands)
+    {
+        bool was = locked || unarmed;
+        locked = lockAll;
+        unarmed = emptyHands;
+        bool busy = locked || unarmed;
+        if (!ready || busy == was) return;
+        if (busy)
+        {
+            CancelHold();
+            CloseWheel(0, false);
+            CloseWheel(1, false);
+            Disarm(0);
+            Disarm(1);
+            held[0] = false;
+            held[1] = false;
+        }
+        if (vanguard != null) vanguard._Equip(playerClass == EwClassData.VANGUARD && !busy);
+    }
+
     /// <summary>Whether a fight is running. The tablet locks the action set while one is.</summary>
     public bool _InFight()
     {
@@ -1292,7 +1327,7 @@ public class EwCombat : UdonSharpBehaviour
     public override void InputUse(bool value, UdonInputEventArgs args)
     {
         if (!ready || !inVR) return;
-        if (uiOpen && value) return;
+        if (_HandsBusy() && value) return;
         bool right = args.handType == HandType.RIGHT;
         if (HoldsPickup(right) && value) return;          // that hand's trigger belongs to what it holds
         int arm = (right == rightHanded) ? 0 : 1;
@@ -3275,7 +3310,7 @@ public class EwCombat : UdonSharpBehaviour
     {
         for (int arm = 0; arm < Arms; arm++)
         {
-            bool on = playerClass == EwClassData.MENDER && held[arm] && armed[arm] == 0 && !downed && !uiOpen
+            bool on = playerClass == EwClassData.MENDER && held[arm] && armed[arm] == 0 && !downed && !_HandsBusy()
                 && weaponAttack[arm] > 0 && channelButton != arm;
             int ab = weaponAttack[arm];
             if (fx != null && ab > 0)
@@ -4765,7 +4800,7 @@ public class EwCombat : UdonSharpBehaviour
     private int FxBits()
     {
         int bits = auraBits << 2;
-        if (downed || uiOpen) return bits;
+        if (downed || _HandsBusy()) return bits;
         if (ArmFires(0) || (emitterOn != null && emitterOn[0])) bits |= 1;
         if (ArmFires(1) || (emitterOn != null && emitterOn[1])) bits |= 2;
         return bits;
@@ -4816,7 +4851,7 @@ public class EwCombat : UdonSharpBehaviour
                 if (arm == 0 && classMainGear != null && c < classMainGear.Length) gear = classMainGear[c];
                 if (arm == 1 && classOffGear != null && c < classOffGear.Length) gear = classOffGear[c];
                 if (gear == null) continue;
-                bool show = c == playerClass;
+                bool show = c == playerClass && !locked && !unarmed;
                 if (gear.gameObject.activeSelf != show) gear.gameObject.SetActive(show);
                 if (!show) continue;
                 if (inVR)
@@ -4849,7 +4884,7 @@ public class EwCombat : UdonSharpBehaviour
             if (gun == null) continue;
             // a hand that holds a pickup puts its revolver away; on desktop both go
             bool away = inVR ? HoldsPickup(HandOfArm(arm) == 1) : (HoldsPickup(true) || HoldsPickup(false));
-            if (playerClass != 0) away = true;            // every other class has its own weapon
+            if (playerClass != 0 || locked || unarmed) away = true;            // every other class has its own weapon, and empty hands show none
             if (gun.gameObject.activeSelf == away) gun.gameObject.SetActive(!away);
             if (away) continue;
             float k = kick[arm] - dt * 8f;

@@ -321,6 +321,7 @@ public static partial class EwProvingGroundBuilder
         for (int p = 0; p < EwQuestTable.PLACES; p++)
         {
             if (kind[p] == EwQuestTable.PK_CRATE) continue;
+            if (EwQuestTable.PlaceZone()[p] != 0) continue;       // the starting battlefield is not on the proving ground's map
             Color c = kind[p] == EwQuestTable.PK_STATION ? ChargeGold : (kind[p] == EwQuestTable.PK_GATE ? new Color(0.62f, 0.45f, 0.95f, 1f)
                 : (kind[p] == EwQuestTable.PK_PLACE ? Cream : HealthGreen));
             float x = corner.x + (px[p] - EwMapPage.X0) * MapScale;
@@ -473,6 +474,7 @@ public static partial class EwProvingGroundBuilder
         for (int p = 0; p < EwQuestTable.PLACES; p++)
         {
             int k = kind[p];
+            if (EwQuestTable.PlaceZone()[p] != 0) continue;       // the starting battlefield's builder makes its own
             if (k != EwQuestTable.PK_STATION && k != EwQuestTable.PK_GIVER && k != EwQuestTable.PK_BOARD && k != EwQuestTable.PK_CRATE) continue;
             GameObject go = new GameObject("Place_" + EwQuestTable.PlaceKey()[p]);
             go.transform.SetParent(holder.transform, false);

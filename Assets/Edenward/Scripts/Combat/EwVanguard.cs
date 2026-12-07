@@ -192,7 +192,7 @@ public class EwVanguard : UdonSharpBehaviour
             muzzleFlash.localScale = new Vector3(0.09f * f, 0.09f * f, 0.09f * f);
         }
         // the cannon: a held off trigger keeps firing at its rate
-        if (offTrigger && !combat.uiOpen && now >= arcShotAt) ArcShot();
+        if (offTrigger && !combat._HandsBusy() && now >= arcShotAt) ArcShot();
         // the swing's later bites
         if (sawLeft > 0 && now >= sawNext)
         {
@@ -370,7 +370,7 @@ public class EwVanguard : UdonSharpBehaviour
 
     private void ReadDesktop()
     {
-        if (combat.uiOpen) return;
+        if (combat._HandsBusy()) return;
 
         guarding = Input.GetMouseButton(1);
         if (Input.GetMouseButtonDown(0)) pressAt = now;

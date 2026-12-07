@@ -230,3 +230,13 @@ CHAR_RESTORE_DAYS,7,Design canvas: a deleted character can be brought back withi
 QUEST_ACTIVE,10,Design section 13: up to this many active quests
 QUEST_SHARE_METRES,60,Design section 13: party members within this many metres share quest credit
 MAP_CELL,8,Metres on a side of one map cell that the Map page marks as walked
+START_SKIP_LEVEL,3,Section 14: a character that skips the starting battlefield arrives in the Landing at this level with its weapon and the six steps done
+START_BACKSTOP,6,Starting battlefield: metres past the ridge wall or the outer wall at which the client itself returns a player to their own side
+XP_GREY_LEVELS,5,An enemy this many levels below the player gives no experience. A first answer: World of Warcraft greys out enemies at about this gap in the early levels
+XP_RANK_MINION,0.3,Experience from a minion as a multiple of a standard enemy's (0.1 minutes of the level's target time): the rank's health multiple
+XP_RANK_ELITE,4,Experience from an elite as a multiple of a standard enemy's
+XP_RANK_CHAMPION,12,Experience from a champion as a multiple of a standard enemy's
+XP_RANK_BOSS,8,Experience from a boss as a multiple of a standard enemy's
+DODGE_NEAR,14,An enemy shape that lands within this many metres and misses counts as a telegraph dodged for a quest
+TITLE_FADE_OUT,0.5,Section 17: seconds for the view to go to black when leaving the title area
+TITLE_FADE_IN,1,Section 17: seconds for the view to come back
