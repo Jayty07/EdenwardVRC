@@ -35,15 +35,22 @@ public static partial class EwProvingGroundBuilder
     private const float StartHalfDeep = 175f;
     private const float StartCell = 5f;              // metres between the field's vertices
     private const float StartRidgeWall = 42f;        // each side's invisible wall stands this far from the middle line
-    private const float StartClimb = 50f;
+    private const float StartClimb = 40f;
+    private const float RelicV = -64f;               // the relic lies south of the field's middle, level with the first three stops
+    private const float RelicRim = 80f;              // the radius of its crater
+    private const float ArenaA = 86f;                // the Warden Fight's ground: toward the ridge from the fifth stop, as the map rings it
+    private const float ArenaV = 108f;
+    private const float ArenaFlat = 22f;
 
     // the six stops of one side, as distance from the middle line (west for the Outlaws, east for the Ashcloak) and north
-    private static readonly float[] StopA = { 150f, 200f, 130f, 190f, 170f, 150f };
-    private static readonly float[] StopV = { -140f, -85f, -45f, 35f, 97f, 155f };
+    // read off the owner's paper map v0.1 (7 December 2026): the route bows away from the ridge to the Training
+    // Ground, then back toward it, and both sides' positions are averaged so that one layout serves both
+    private static readonly float[] StopA = { 125f, 155f, 171f, 152f, 116f, 94f };
+    private static readonly float[] StopV = { -140f, -84f, -24f, 46f, 100f, 150f };
     // the paper map's heights, +0 +30 +60 +120 +150 (its "+20" read as a slip) and +180, scaled to the climb
-    private static readonly float[] StopH = { 0f, 8.33f, 16.67f, 33.33f, 41.67f, 50f };
+    private static readonly float[] StopH = { 0f, 6.67f, 13.33f, 26.67f, 33.33f, 40f };
     // how far from each stop's middle the ground is level: the Shattered Front and the breach are fought on
-    private static readonly float[] StopFlat = { 16f, 16f, 16f, 20f, 16f, 14f };
+    private static readonly float[] StopFlat = { 14f, 14f, 12f, 18f, 16f, 12f };
 
     private static List<Transform> spinParts;
     private static List<Vector3> spinAxes;
@@ -225,7 +232,7 @@ public static partial class EwProvingGroundBuilder
             float d = (new Vector2(a, v) - (p + pq * t)).magnitude;
             if (d < away) away = d;
             float u = Mathf.Clamp01((t * length - StopFlat[i]) / (length - StopFlat[i] - StopFlat[i + 1]));
-            float height = Mathf.Lerp(StopH[i], StopH[i + 1], 0.5f * (u + Ease01(u)));
+            float height = Mathf.Lerp(StopH[i], StopH[i + 1], 0.75f * u + 0.25f * Ease01(u));
             float w = 1f / Mathf.Pow(d + 2f, 4f);
             weights += w;
             sum += w * height;
@@ -234,16 +241,16 @@ public static partial class EwProvingGroundBuilder
     }
 
     /// <summary>
-    /// The height of the battlefield at a point, in its own coordinates: u east and v north of the relic.
-    /// Both sides are the same ground, mirrored about the middle line. Tools are not needed to check it: the
-    /// numbers were fitted so that no leg of the route is steeper than 20 degrees, the fight grounds are
-    /// level, and the lookout at the sixth stop sees the relic.
+    /// The height of the battlefield at a point, in its own coordinates: u east and v north of the field's
+    /// middle. Both sides are the same ground, mirrored about the middle line. The numbers were fitted so
+    /// that no leg of the route is steeper than 23 degrees but for the Arrival Crater's lip, and the fight
+    /// grounds are level.
     /// </summary>
     private static float StartHeight(float u, float v)
     {
         float a = Mathf.Abs(u);
         // away from the route: terraces that climb to the north, rough ground, a fall toward the foot of the
-        // ridge, and the whole field leaning toward the relic
+        // ridge, and the whole field leaning toward the relic's crater
         float far = StopH[StopH.Length - 1];
         if (v <= StopV[0]) far = StopH[0];
         else
@@ -257,21 +264,25 @@ public static partial class EwProvingGroundBuilder
         }
         float away;
         float near = StartRouteHeight(a, v, out away);
-        float fromRelic = Mathf.Sqrt(a * a + v * v);
+        float fromRelic = Mathf.Sqrt(a * a + (v - RelicV) * (v - RelicV));
         float hills = 2.2f * Mathf.Sin(0.045f * a + 1.3f) * Mathf.Cos(0.05f * v) + 1.2f * Mathf.Sin(0.11f * a + 0.07f * v) + 0.6f * Mathf.Cos(0.23f * v - 0.17f * a);
         far += (hills + 3f) * Ease01((away - 14f) / 40f);
-        far -= 16f * Ease01((175f - a) / 110f);
-        far -= 14f * (1f - Ease01((fromRelic - 60f) / 110f));
+        far -= 12f * Ease01((150f - a) / 100f);
+        far -= 10f * (1f - Ease01((fromRelic - RelicRim) / 110f));
         // within 24 m of the route the ground is the route's own, which is level round each stop
         float h = Mathf.Lerp(far, near, 1f - Ease01((away - 24f) / 30f));
+        // the Warden Fight's ground, level with the fifth stop
+        float fromArena = Mathf.Sqrt((a - ArenaA) * (a - ArenaA) + (v - ArenaV) * (v - ArenaV));
+        float onArena = 1f - Ease01((fromArena - ArenaFlat) / 12f);
+        if (onArena > 0f) h = Mathf.Lerp(h, StopH[4], onArena);
         // the Arrival Crater: a bowl with a raised lip
         float d0 = Mathf.Sqrt((a - StopA[0]) * (a - StopA[0]) + (v - StopV[0]) * (v - StopV[0]));
-        h += -3.5f * (1f - Ease01(d0 / 18f)) + 1.2f * Mathf.Max(0f, 1f - Mathf.Abs(d0 - 21f) / 7f);
-        // the ridge down the middle, which stops at the relic's crater
-        float open = Ease01((fromRelic - 48f) / 30f);
+        h += -3.5f * (1f - Ease01(d0 / 16f)) + 1.2f * Mathf.Max(0f, 1f - Mathf.Abs(d0 - 19f) / 7f);
+        // the ridge down the middle, which stops at the relic's crater to the north and the south of it
+        float open = Ease01((fromRelic - (RelicRim - 2f)) / 30f);
         h += 46f * Ease01((52f - a) / 34f) * open;
         // the relic's crater: both sides slope into it
-        h += -10f * (1f - Ease01(fromRelic / 60f));
+        h += -16f * (1f - Ease01(fromRelic / (RelicRim + 5f)));
         // the cliffs that wall the field
         float past = Mathf.Max(a - (StartHalfWide - 25f), Mathf.Abs(v) - (StartHalfDeep - 15f));
         h += 30f * Ease01(past / 22f);
@@ -313,7 +324,7 @@ public static partial class EwProvingGroundBuilder
                     Vector3 normal = Vector3.Cross(q - p, r - p).normalized;
                     int kind;
                     float a = Mathf.Abs(middle.x);
-                    if (Mathf.Sqrt(a * a + middle.z * middle.z) < 62f) kind = 6;
+                    if (Mathf.Sqrt(a * a + (middle.z - RelicV) * (middle.z - RelicV)) < RelicRim + 2f) kind = 6;
                     else
                     {
                         int side = middle.x < 0f ? 0 : 3;
@@ -367,8 +378,34 @@ public static partial class EwProvingGroundBuilder
         // the walls nobody sees: one each side of the ridge and the relic's crater, and four round the field
         GameObject walls = new GameObject("Walls");
         walls.transform.SetParent(zone, false);
-        StartWall(walls.transform, "RidgeWall_Outlaws", new Vector3(-StartRidgeWall, 60f, 0f), new Vector3(2f, 320f, StartHalfDeep * 2f + 40f));
-        StartWall(walls.transform, "RidgeWall_Ashcloak", new Vector3(StartRidgeWall, 60f, 0f), new Vector3(2f, 320f, StartHalfDeep * 2f + 40f));
+        // each side's wall runs straight along the ridge and bows out round the relic's crater, so both sides can
+        // stand on its rim and see across, and neither can go down into it (section 14)
+        const float rimWall = 76f;
+        float reach = Mathf.Sqrt(rimWall * rimWall - StartRidgeWall * StartRidgeWall);     // where the rim wall meets the straight one
+        float north = RelicV + reach;
+        float south = RelicV - reach;
+        float top = StartHalfDeep + 20f;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            string who = side < 0 ? "Outlaws" : "Ashcloak";
+            StartWall(walls.transform, "RidgeWall_" + who + "_North", new Vector3(side * StartRidgeWall, 60f, (north + top) * 0.5f), new Vector3(2f, 320f, top - north + 2f));
+            StartWall(walls.transform, "RidgeWall_" + who + "_South", new Vector3(side * StartRidgeWall, 60f, (south - top) * 0.5f), new Vector3(2f, 320f, south + top + 2f));
+            float half = Mathf.Atan2(reach, StartRidgeWall);
+            const int pieces = 10;
+            for (int k = 0; k < pieces; k++)
+            {
+                float t0 = -half + 2f * half * k / pieces;
+                float t1 = -half + 2f * half * (k + 1) / pieces;
+                Vector3 from = new Vector3(side * rimWall * Mathf.Cos(t0), 60f, RelicV + rimWall * Mathf.Sin(t0));
+                Vector3 to = new Vector3(side * rimWall * Mathf.Cos(t1), 60f, RelicV + rimWall * Mathf.Sin(t1));
+                GameObject piece = new GameObject("RimWall_" + who + "_" + k);
+                piece.transform.SetParent(walls.transform, false);
+                piece.transform.localPosition = (from + to) * 0.5f;
+                piece.transform.localRotation = Quaternion.LookRotation((to - from).normalized, Vector3.up);
+                piece.layer = 0;
+                piece.AddComponent<BoxCollider>().size = new Vector3(2f, 320f, (to - from).magnitude + 1.5f);
+            }
+        }
         StartWall(walls.transform, "Wall_West", new Vector3(-StartHalfWide - 1f, 60f, 0f), new Vector3(2f, 320f, StartHalfDeep * 2f + 40f));
         StartWall(walls.transform, "Wall_East", new Vector3(StartHalfWide + 1f, 60f, 0f), new Vector3(2f, 320f, StartHalfDeep * 2f + 40f));
         StartWall(walls.transform, "Wall_South", new Vector3(0f, 60f, -StartHalfDeep - 1f), new Vector3(StartHalfWide * 2f + 40f, 320f, 2f));
@@ -507,9 +544,9 @@ public static partial class EwProvingGroundBuilder
         // ---- stop 2, the Rally Camp: tents in a ring, a table, banners, a watch post ----
         float ra = StopA[1];
         float rv = StopV[1];
-        StartTent(s, "Tent_Rally1", StartAt(sign, ra + 9f, rv + 6f), 20f * face, 1.5f, cloth, frame);
+        StartTent(s, "Tent_Rally1", StartAt(sign, ra + 9f, rv + 6f), 20f * face, 1.5f, colour, frame);
         StartTent(s, "Tent_Rally2", StartAt(sign, ra + 11f, rv - 6f), -25f * face, 1.3f, cloth, frame);
-        StartTent(s, "Tent_Rally3", StartAt(sign, ra - 2f, rv + 13f), 80f * face, 1.7f, cloth, frame);
+        StartTent(s, "Tent_Rally3", StartAt(sign, ra - 2f, rv + 13f), 80f * face, 1.7f, colour, frame);
         StartTent(s, "Tent_Rally4", StartAt(sign, ra - 12f, rv + 3f), 140f * face, 1.2f, cloth, frame);
         StartBanner(s, "Banner_Rally1", StartAt(sign, ra - 8f, rv - 10f), 10f * face, 7f, colour, frame);
         StartBanner(s, "Banner_Rally2", StartAt(sign, ra + 6f, rv - 12f), -15f * face, 6f, colour, frame);
@@ -562,88 +599,96 @@ public static partial class EwProvingGroundBuilder
         StartBanner(s, "Front_Banner", StartAt(sign, fa - 4f, fv - 8f), 30f * face, 5f, colour, frame);
         StartCrates(s, "Front_Crates", StartAt(sign, fa + 8f, fv - 9f), 70f * face, frame, scrap);
 
-        // ---- stop 5, the breach: a gap in a wall of stone that the Field Warden came through ----
+        // ---- stop 5, the Warden Fight: a banner and a barricade where the path meets the machine's ground, and
+        // the ruins that ring it. The map draws the ground toward the ridge from the stop, inside a hazard ring ----
         float ba = StopA[4];
         float bv = StopV[4];
         Material stone = Flat("Warden_Stone", new Color(0.78f, 0.75f, 0.66f));
         Material moss = Flat("Warden_Moss", new Color(0.36f, 0.48f, 0.28f));
-        for (int k = 0; k < 7; k++)
-        {
-            if (k == 3) continue;               // the breach itself
-            float along = (k - 3) * 6.5f;
-            float tall = 4.5f + (k * 37 % 5) * 0.6f;
-            Vector3 at = StartAt(sign, ba + along * 0.3f, bv + 22f + Mathf.Abs(along) * 0.15f) + new Vector3(sign * along * 0.95f, 0f, 0f);
-            at.y = StartHeight(Mathf.Abs(at.x), at.z);
-            StartPart(s, PrimitiveType.Cube, "Breach_Wall" + k, stone, at + new Vector3(0f, tall * 0.5f - 0.3f, 0f), new Vector3(6f, tall, 1.6f), new Vector3(0f, (k * 13 % 9 - 4) * face, (k * 7 % 5 - 2) * 0.8f));
-            StartPart(s, PrimitiveType.Cube, "Breach_Moss" + k, moss, at + new Vector3(0f, tall - 0.25f, 0f), new Vector3(6.2f, 0.25f, 1.8f), new Vector3(0f, (k * 13 % 9 - 4) * face, (k * 7 % 5 - 2) * 0.8f));
-        }
-        StartPart(s, PrimitiveType.Cube, "Breach_RubbleA", stone, StartAt(sign, ba + 3f, bv + 19f) + new Vector3(0f, 0.5f, 0f), new Vector3(2f, 1.2f, 1.6f), new Vector3(20f, 30f, 12f));
-        StartPart(s, PrimitiveType.Cube, "Breach_RubbleB", stone, StartAt(sign, ba - 4f, bv + 17f) + new Vector3(0f, 0.4f, 0f), new Vector3(1.5f, 0.9f, 1.3f), new Vector3(-14f, 60f, 22f));
-        StartPart(s, PrimitiveType.Cube, "Breach_RubbleC", stone, StartAt(sign, ba + 1f, bv + 15f) + new Vector3(0f, 0.3f, 0f), new Vector3(1.1f, 0.7f, 0.9f), new Vector3(33f, 10f, -18f));
-        StartBarricade(s, "Breach_Barricade1", StartAt(sign, ba - 10f, bv - 16f), 15f * face, frame, scrap);
-        StartBarricade(s, "Breach_Barricade2", StartAt(sign, ba + 8f, bv - 18f), -20f * face, frame, scrap);
-        StartBanner(s, "Breach_Banner", StartAt(sign, ba - 14f, bv - 12f), 0f, 6f, colour, frame);
+        StartBarricade(s, "Fight_Barricade1", StartAt(sign, ba + 4f, bv - 12f), 30f * face, frame, scrap);
+        StartBarricade(s, "Fight_Barricade2", StartAt(sign, ba + 9f, bv + 6f), 80f * face, frame, scrap);
+        StartBanner(s, "Fight_Banner", StartAt(sign, ba + 8f, bv - 4f), 0f, 6f, colour, frame);
+        StartRuin(s, "Fight_Ruin1", StartAt(sign, ArenaA - 4f, ArenaV + ArenaFlat + 4f), 10f * face, 1.3f, 0, stone, moss);
+        StartRuin(s, "Fight_Ruin2", StartAt(sign, ArenaA - ArenaFlat - 2f, ArenaV + 8f), 80f * face, 1.1f, 1, stone, moss);
+        StartRuin(s, "Fight_Ruin3", StartAt(sign, ArenaA + 10f, ArenaV - ArenaFlat - 3f), -20f * face, 1.2f, 2, stone, moss);
+        StartRuin(s, "Fight_Ruin4", StartAt(sign, ArenaA - 16f, ArenaV - 18f), 50f * face, 1f, 1, stone, moss);
 
-        // ---- stop 6, the overlook and the gate to the Landing ----
+        // ---- stop 6 and the gate to the Landing: a stone arch under two banners, as the map draws it ----
         float ga = StopA[5];
         float gv = StopV[5];
-        StartBanner(s, "Gate_BannerA", StartAt(sign, ga - 9f, gv + 4f), 0f, 7.5f, colour, frame);
-        StartBanner(s, "Gate_BannerB", StartAt(sign, ga + 9f, gv + 4f), 180f, 7.5f, colour, frame);
-        StartTent(s, "Tent_Gate", StartAt(sign, ga + 12f, gv - 8f), 30f * face, 1.3f, cloth, frame);
-        // the lookout: a deck on stilts at the edge of the high ground, with a ramp up from the gate side. From its
-        // top the relic is in view over everything between, for the relic's last signal (section 14)
-        GameObject lookout = new GameObject(who + "Lookout");
-        lookout.transform.SetParent(s, false);
-        lookout.transform.localPosition = StartAt(sign, ga - 13f, gv - 9f);
-        Transform lo = lookout.transform;
-        StartPart(lo, PrimitiveType.Cube, "Deck", frame, new Vector3(0f, 2.9f, 0f), new Vector3(6f, 0.2f, 6f), new Vector3(0f, 4f, 0f));
-        for (int k = 0; k < 4; k++)
-        {
-            float lx = k % 2 == 0 ? -2.6f : 2.6f;
-            float lz = k < 2 ? -2.6f : 2.6f;
-            StartPart(lo, PrimitiveType.Cube, "Stilt" + k, frame, new Vector3(lx, 1.4f, lz), new Vector3(0.24f, 3f, 0.24f), new Vector3(lz * 1.4f, 0f, -lx * 1.6f));
-        }
-        StartPart(lo, PrimitiveType.Cube, "RailInner", frame, new Vector3(-sign * 2.9f, 3.9f, 0f), new Vector3(0.1f, 0.1f, 6f), Vector3.zero);
-        StartPart(lo, PrimitiveType.Cube, "RailSouth", frame, new Vector3(0f, 3.9f, -2.9f), new Vector3(6f, 0.1f, 0.1f), Vector3.zero);
-        StartPart(lo, PrimitiveType.Cube, "RailPostA", frame, new Vector3(-sign * 2.9f, 3.45f, -2.9f), new Vector3(0.14f, 1f, 0.14f), new Vector3(0f, 0f, 3f));
-        StartPart(lo, PrimitiveType.Cube, "RailPostB", frame, new Vector3(-sign * 2.9f, 3.45f, 2.9f), new Vector3(0.14f, 1f, 0.14f), new Vector3(0f, 0f, -4f));
-        StartPart(lo, PrimitiveType.Cube, "Pennant", colour, new Vector3(-sign * 2.9f, 4.9f, 2.9f), new Vector3(0.9f, 0.6f, 0.04f), new Vector3(0f, 0f, -4f));
-        StartPart(lo, PrimitiveType.Cube, "PennantPole", frame, new Vector3(-sign * 2.9f, 4.5f, 2.9f), new Vector3(0.08f, 1.6f, 0.08f), Vector3.zero);
-        // the ramp climbs 3 m over 9 m toward the middle of the field, from the side the gate is on
-        StartPart(lo, PrimitiveType.Cube, "Ramp", frame, new Vector3(sign * 7.2f, 1.45f, 0f), new Vector3(9.5f, 0.16f, 2.4f), new Vector3(0f, 0f, -sign * 18f));
-        // what the feet stand on: the planks are only for the eyes
-        GameObject deckBox = new GameObject("DeckCollider");
-        deckBox.transform.SetParent(lo, false);
-        deckBox.transform.localPosition = new Vector3(0f, 2.85f, 0f);
-        deckBox.layer = 0;
-        deckBox.AddComponent<BoxCollider>().size = new Vector3(6f, 0.3f, 6f);
-        GameObject rampBox = new GameObject("RampCollider");
-        rampBox.transform.SetParent(lo, false);
-        rampBox.transform.localPosition = new Vector3(sign * 7.2f, 1.4f, 0f);
-        rampBox.transform.localRotation = Quaternion.Euler(0f, 0f, -sign * 18f);
-        rampBox.layer = 0;
-        rampBox.AddComponent<BoxCollider>().size = new Vector3(9.6f, 0.3f, 2.4f);
-        GameObject railBox = new GameObject("RailCollider");
-        railBox.transform.SetParent(lo, false);
-        railBox.transform.localPosition = new Vector3(-sign * 3.05f, 3.6f, 0f);
-        railBox.layer = 0;
-        railBox.AddComponent<BoxCollider>().size = new Vector3(0.2f, 1.4f, 6.2f);
+        StartBanner(s, "Gate_BannerA", StartAt(sign, ga + 4f, gv + 13f), 0f, 8f, colour, frame);
+        StartBanner(s, "Gate_BannerB", StartAt(sign, ga + 16f, gv + 13f), 180f, 8f, colour, frame);
+        StartTent(s, "Tent_Gate", StartAt(sign, ga + 16f, gv - 6f), 30f * face, 1.3f, cloth, frame);
+        StartCrates(s, "Crates_Gate", StartAt(sign, ga - 8f, gv + 2f), 15f * face, frame, scrap);
         partsStatic = false;
-        // the gate: an arch with a lit field in it
         gate = new GameObject(who + "Gate");
         gate.transform.SetParent(s, false);
-        gate.transform.localPosition = StartAt(sign, ga, gv + 6f);
+        gate.transform.localPosition = StartAt(sign, ga + 10f, gv + 11f);
         BoxCollider gateBox = gate.AddComponent<BoxCollider>();
-        gateBox.center = new Vector3(0f, 1.6f, 0f);
-        gateBox.size = new Vector3(2.8f, 3.2f, 0.8f);
+        gateBox.center = new Vector3(0f, 2f, 0f);
+        gateBox.size = new Vector3(3.6f, 4f, 0.8f);
         partsStatic = true;
-        StartPart(gate.transform, PrimitiveType.Cube, "PillarA", frame, new Vector3(-1.8f, 2f, 0f), new Vector3(0.7f, 4.2f, 0.9f), new Vector3(0f, 0f, 2f));
-        StartPart(gate.transform, PrimitiveType.Cube, "PillarB", frame, new Vector3(1.8f, 2f, 0f), new Vector3(0.7f, 4.2f, 0.9f), new Vector3(0f, 0f, -1.5f));
-        StartPart(gate.transform, PrimitiveType.Cube, "Lintel", frame, new Vector3(0f, 4.2f, 0f), new Vector3(4.8f, 0.6f, 1.0f), new Vector3(0f, 0f, 1f));
-        StartPart(gate.transform, PrimitiveType.Cube, "Crest", colour, new Vector3(0f, 4.9f, -0.1f), new Vector3(1.2f, 0.9f, 0.3f), new Vector3(0f, 0f, 45f));
-        StartPart(gate.transform, PrimitiveType.Cube, "Field", Unlit("Start_GateField", new Color(0.62f, 0.45f, 0.95f)), new Vector3(0f, 1.9f, 0f), new Vector3(2.9f, 3.8f, 0.08f), Vector3.zero);
+        Material gateFrame = ashcloak ? frame : stone;
+        StartPart(gate.transform, PrimitiveType.Cube, "PillarA", gateFrame, new Vector3(-2.4f, 2.6f, 0f), new Vector3(1f, 5.4f, 1.2f), new Vector3(0f, 0f, 1.5f));
+        StartPart(gate.transform, PrimitiveType.Cube, "PillarB", gateFrame, new Vector3(2.4f, 2.6f, 0f), new Vector3(1f, 5.4f, 1.2f), new Vector3(0f, 0f, -1f));
+        StartPart(gate.transform, PrimitiveType.Cube, "Lintel", gateFrame, new Vector3(0f, 5.5f, 0f), new Vector3(6.4f, 0.9f, 1.3f), new Vector3(0f, 0f, 0.8f));
+        StartPart(gate.transform, PrimitiveType.Cube, "CapA", gateFrame, new Vector3(-2.4f, 6.3f, 0f), new Vector3(1.3f, 0.7f, 1.4f), Vector3.zero);
+        StartPart(gate.transform, PrimitiveType.Cube, "CapB", gateFrame, new Vector3(2.4f, 6.3f, 0f), new Vector3(1.3f, 0.7f, 1.4f), Vector3.zero);
+        StartPart(gate.transform, PrimitiveType.Cube, "Crest", colour, new Vector3(0f, 6.5f, -0.1f), new Vector3(1.2f, 0.9f, 0.3f), new Vector3(0f, 0f, 45f));
+        // the lit field: blue for the Outlaws' gate and red for the Ashcloak's, as the map paints them
+        Material gateField = ashcloak ? Unlit("Start_GateField_Ashcloak", new Color(0.95f, 0.3f, 0.26f)) : Unlit("Start_GateField_Outlaws", new Color(0.36f, 0.62f, 1f));
+        StartPart(gate.transform, PrimitiveType.Cube, "Field", gateField, new Vector3(0f, 2.5f, 0f), new Vector3(3.8f, 5f, 0.08f), Vector3.zero);
+        if (ashcloak)
+        {
+            // the Ashcloak's gate stands in a fortified wall
+            StartPart(gate.transform, PrimitiveType.Cube, "WallA", frame, new Vector3(-7f, 2.2f, 0.2f), new Vector3(8f, 4.4f, 1f), Vector3.zero);
+            StartPart(gate.transform, PrimitiveType.Cube, "WallB", frame, new Vector3(7f, 2.2f, 0.2f), new Vector3(8f, 4.4f, 1f), Vector3.zero);
+            StartPart(gate.transform, PrimitiveType.Cube, "TowerA", frame, new Vector3(-11.5f, 4f, 0.2f), new Vector3(2.4f, 8f, 2.4f), Vector3.zero);
+            StartPart(gate.transform, PrimitiveType.Cube, "TowerB", frame, new Vector3(11.5f, 4f, 0.2f), new Vector3(2.4f, 8f, 2.4f), Vector3.zero);
+        }
         partsStatic = false;
-        Sign(gate.transform, font, "GATE TO THE LANDING\nONE WAY", 5.9f, false);
+        Sign(gate.transform, font, "GATE TO THE LANDING\nONE WAY", 7.4f, false);
+
+        // ---- across the whole side: the ruins the map marks as cover, trees on the slate, works on the badlands ----
+        partsStatic = true;
+        float[] ruinA = { 150f, 196f, 120f, 176f, 134f, 100f, 92f, 86f, 84f, 110f, 70f, 66f };
+        float[] ruinV = { -108f, -52f, -40f, 12f, 74f, 66f, -10f, -112f, -64f, 138f, 20f, -150f };
+        for (int k = 0; k < ruinA.Length; k++)
+        {
+            Vector3 at = StartAt(sign, ruinA[k], ruinV[k]);
+            StartRuin(s, "Ruin" + k, at, (k * 47 % 180) * face, 0.9f + (k % 3) * 0.25f, k % 3, stone, moss);
+        }
+        if (!ashcloak)
+        {
+            // the slate ridge has trees on it; the map draws none on the badlands
+            Material trunk = Flat("Start_TreeTrunk", new Color(0.33f, 0.25f, 0.18f));
+            Material leaf = Flat("Start_TreeLeaf", new Color(0.3f, 0.47f, 0.27f));
+            float[] treeA = { 232f, 214f, 240f, 196f, 222f, 236f, 205f, 186f, 228f, 172f, 140f, 122f, 208f, 190f, 160f, 104f, 138f, 226f, 244f, 118f, 96f, 180f };
+            float[] treeV = { -150f, -118f, -92f, -128f, -44f, -8f, 10f, 82f, 44f, 118f, 132f, 66f, 96f, 140f, -150f, -116f, 22f, 132f, 78f, -78f, 28f, -100f };
+            for (int k = 0; k < treeA.Length; k++)
+            {
+                Vector3 at = StartAt(sign, treeA[k], treeV[k]);
+                float tall = 2.6f + (k * 31 % 7) * 0.4f;
+                StartPart(s, PrimitiveType.Cylinder, "Tree" + k + "_Trunk", trunk, at + new Vector3(0f, tall * 0.5f, 0f), new Vector3(0.36f, tall * 0.5f, 0.36f), new Vector3((k % 5 - 2) * 2f, 0f, (k % 3 - 1) * 3f));
+                StartPart(s, PrimitiveType.Sphere, "Tree" + k + "_CrownA", leaf, at + new Vector3(0.1f, tall + 0.7f, 0f), new Vector3(2.6f, 2.2f, 2.6f), Vector3.zero);
+                StartPart(s, PrimitiveType.Sphere, "Tree" + k + "_CrownB", leaf, at + new Vector3(-0.5f, tall + 1.9f, 0.3f), new Vector3(1.7f, 1.6f, 1.7f), Vector3.zero);
+            }
+        }
+        else
+        {
+            // "military works, fortified lines": runs of black wall with a tower, at the camp and behind the front
+            float[] wallA = { ra + 22f, StopA[3] + 20f, StopA[4] + 26f };
+            float[] wallV = { rv + 4f, StopV[3] + 10f, StopV[4] + 12f };
+            for (int k = 0; k < wallA.Length; k++)
+            {
+                Vector3 at = StartAt(sign, wallA[k], wallV[k]);
+                StartPart(s, PrimitiveType.Cube, "Works" + k + "_Wall", frame, at + new Vector3(0f, 1.8f, 0f), new Vector3(1f, 3.8f, 16f), new Vector3(0f, (k - 1) * 12f, 0f));
+                StartPart(s, PrimitiveType.Cube, "Works" + k + "_Tower", frame, at + new Vector3(0f, 3.4f, 9f), new Vector3(2.6f, 7f, 2.6f), Vector3.zero);
+                StartPart(s, PrimitiveType.Cube, "Works" + k + "_Flag", colour, at + new Vector3(-1.4f, 5.4f, 9f), new Vector3(0.06f, 2.4f, 1.4f), Vector3.zero);
+                StartPart(s, PrimitiveType.Cube, "Works" + k + "_Merlon", scrap, at + new Vector3(0f, 3.9f, -4f), new Vector3(1.1f, 0.5f, 2f), Vector3.zero);
+            }
+        }
+        partsStatic = false;
 
         // ---- the people, at the places the quests name ----
         string prefix = ashcloak ? "a_" : "o_";
@@ -662,25 +707,96 @@ public static partial class EwProvingGroundBuilder
         }
     }
 
-    /// <summary>The Old-Eden Relic, half buried in the crater at the centre. It is dark, but for one small light.</summary>
+    /// <summary>A ruin of Warden stone, which the map marks as cover: an arch, an arch with one leg fallen, or a lone pillar.</summary>
+    private static void StartRuin(Transform under, string name, Vector3 at, float yaw, float size, int kind, Material stone, Material moss)
+    {
+        GameObject root = new GameObject(name);
+        root.transform.SetParent(under, false);
+        root.transform.localPosition = at;
+        root.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+        Transform r = root.transform;
+        StartPart(r, PrimitiveType.Cube, "PillarA", stone, new Vector3(-2f * size, 2.2f * size, 0f), new Vector3(1f * size, 4.6f * size, 1f * size), new Vector3(0f, 0f, 1.5f));
+        StartPart(r, PrimitiveType.Cube, "FootA", stone, new Vector3(-2f * size, 0.25f * size, 0f), new Vector3(1.4f * size, 0.6f * size, 1.4f * size), Vector3.zero);
+        if (kind == 0)
+        {
+            StartPart(r, PrimitiveType.Cube, "PillarB", stone, new Vector3(2f * size, 2.2f * size, 0f), new Vector3(1f * size, 4.6f * size, 1f * size), new Vector3(0f, 0f, -1f));
+            StartPart(r, PrimitiveType.Cube, "Lintel", stone, new Vector3(0f, 4.8f * size, 0f), new Vector3(5.6f * size, 0.9f * size, 1.1f * size), new Vector3(0f, 0f, 0.8f));
+            StartPart(r, PrimitiveType.Cube, "Moss", moss, new Vector3(0f, 5.3f * size, 0f), new Vector3(5.8f * size, 0.2f * size, 1.2f * size), new Vector3(0f, 0f, 0.8f));
+        }
+        else if (kind == 1)
+        {
+            // one leg stands with half the lintel; the other lies where it fell
+            StartPart(r, PrimitiveType.Cube, "Lintel", stone, new Vector3(-0.7f * size, 4.8f * size, 0f), new Vector3(3.2f * size, 0.9f * size, 1.1f * size), new Vector3(0f, 0f, -6f));
+            StartPart(r, PrimitiveType.Cube, "Fallen", stone, new Vector3(2.6f * size, 0.5f * size, 0.8f * size), new Vector3(1f * size, 4.2f * size, 1f * size), new Vector3(84f, 25f, 10f));
+            StartPart(r, PrimitiveType.Cube, "Block", stone, new Vector3(1.2f * size, 0.4f * size, -1.4f * size), new Vector3(1.3f * size, 0.8f * size, 1f * size), new Vector3(8f, 40f, 12f));
+            StartPart(r, PrimitiveType.Cube, "Moss", moss, new Vector3(2.6f * size, 1.05f * size, 0.8f * size), new Vector3(0.9f * size, 0.14f * size, 2.6f * size), new Vector3(-6f, 25f, 0f));
+        }
+        else
+        {
+            StartPart(r, PrimitiveType.Cube, "Cap", stone, new Vector3(-2f * size, 4.7f * size, 0f), new Vector3(1.5f * size, 0.5f * size, 1.5f * size), new Vector3(0f, 12f, 3f));
+            StartPart(r, PrimitiveType.Cube, "Moss", moss, new Vector3(-2f * size, 5f * size, 0f), new Vector3(1.6f * size, 0.14f * size, 1.6f * size), new Vector3(0f, 12f, 3f));
+            StartPart(r, PrimitiveType.Cube, "Block", stone, new Vector3(0.6f * size, 0.45f * size, 0.5f * size), new Vector3(1.6f * size, 0.9f * size, 1.1f * size), new Vector3(0f, 30f, 6f));
+        }
+    }
+
+    /// <summary>
+    /// The Old-Eden Relic, as the paper map draws it: a round machine of ringed stone in the floor of its crater,
+    /// lit turquoise at its heart, with lines of light running out across the floor and broken lengths of a
+    /// curved wall still standing round it. A thin column of the same light rises from its heart, so the relic
+    /// can be found from either side's gate over the ridge. Nothing here flashes or moves.
+    /// </summary>
     private static void BuildRelic(Transform zone)
     {
         GameObject relic = new GameObject("Relic");
         relic.transform.SetParent(zone, false);
-        relic.transform.localPosition = new Vector3(0f, StartHeight(0f, 0f), 0f);
+        relic.transform.localPosition = new Vector3(0f, StartHeight(0f, RelicV), RelicV);
+        Transform r = relic.transform;
         Material shell = Flat("Relic_Shell", new Color(0.82f, 0.8f, 0.72f));
         Material band = Flat("Warden_Bronze", new Color(0.33f, 0.5f, 0.46f));
         Material dark = Flat("Relic_Dark", new Color(0.07f, 0.08f, 0.1f));
+        Material glow = Unlit("Warden_Lattice", new Color(0.35f, 0.95f, 0.85f));
+        Material beam = Unlit("Relic_Beam", new Color(0.62f, 0.98f, 0.93f));
         partsStatic = true;
-        StartPart(relic.transform, PrimitiveType.Capsule, "Body", shell, new Vector3(0f, 3f, 0f), new Vector3(11f, 11f, 11f), new Vector3(62f, 25f, 8f));
-        StartPart(relic.transform, PrimitiveType.Cylinder, "BandA", band, new Vector3(1.2f, 5.6f, 2.6f), new Vector3(11.4f, 0.5f, 11.4f), new Vector3(62f, 25f, 8f));
-        StartPart(relic.transform, PrimitiveType.Cylinder, "BandB", band, new Vector3(-1.6f, 1.2f, -3.4f), new Vector3(11.4f, 0.4f, 11.4f), new Vector3(62f, 25f, 8f));
-        StartPart(relic.transform, PrimitiveType.Sphere, "Eye", dark, new Vector3(3.2f, 8.6f, 5.6f), new Vector3(3.6f, 3.6f, 1.2f), new Vector3(28f, 25f, 0f));
-        StartPart(relic.transform, PrimitiveType.Cube, "FinA", band, new Vector3(-5.4f, 4.2f, 1f), new Vector3(0.5f, 6f, 3f), new Vector3(20f, 25f, 38f));
-        StartPart(relic.transform, PrimitiveType.Cube, "FinB", band, new Vector3(4.6f, 2.6f, -4.4f), new Vector3(0.5f, 5f, 3f), new Vector3(-30f, 60f, -28f));
+        // the machine: rings set into the floor, each a little higher toward the middle
+        StartPart(r, PrimitiveType.Cylinder, "RingOuter", shell, new Vector3(0f, 0.3f, 0f), new Vector3(44f, 0.3f, 44f), Vector3.zero);
+        StartPart(r, PrimitiveType.Cylinder, "RingOuterLight", glow, new Vector3(0f, 0.62f, 0f), new Vector3(36f, 0.02f, 36f), Vector3.zero);
+        StartPart(r, PrimitiveType.Cylinder, "RingMid", band, new Vector3(0f, 0.7f, 0f), new Vector3(34f, 0.35f, 34f), Vector3.zero);
+        StartPart(r, PrimitiveType.Cylinder, "RingMidLight", glow, new Vector3(0f, 1.07f, 0f), new Vector3(24f, 0.02f, 24f), Vector3.zero);
+        StartPart(r, PrimitiveType.Cylinder, "RingInner", shell, new Vector3(0f, 1.2f, 0f), new Vector3(22f, 0.4f, 22f), Vector3.zero);
+        StartPart(r, PrimitiveType.Cylinder, "Heart", glow, new Vector3(0f, 1.65f, 0f), new Vector3(9f, 0.06f, 9f), Vector3.zero);
+        StartPart(r, PrimitiveType.Cylinder, "HeartRim", dark, new Vector3(0f, 1.62f, 0f), new Vector3(11f, 0.05f, 11f), Vector3.zero);
+        StartPart(r, PrimitiveType.Sphere, "Core", glow, new Vector3(0f, 2.4f, 0f), new Vector3(2.4f, 2.4f, 2.4f), Vector3.zero);
+        StartPart(r, PrimitiveType.Cylinder, "Beam", beam, new Vector3(0f, 92f, 0f), new Vector3(0.7f, 90f, 0.7f), Vector3.zero);
+        // lines of light out across the crater floor
+        for (int k = 0; k < 8; k++)
+        {
+            float angle = k * 45f + 11f;
+            float rad = angle * Mathf.Deg2Rad;
+            float far = 34f + (k * 13 % 5) * 3f;
+            Vector3 middle = new Vector3(Mathf.Sin(rad) * (22f + far) * 0.5f, 0f, Mathf.Cos(rad) * (22f + far) * 0.5f);
+            middle.y = StartHeight(middle.x, RelicV + middle.z) - relic.transform.localPosition.y + 0.12f;
+            StartPart(r, PrimitiveType.Cube, "Line" + k, glow, middle, new Vector3(0.35f, 0.05f, far - 22f), new Vector3(0f, angle, 0f));
+        }
+        // what is left of the curved wall round it: six lengths, two of them fallen
+        for (int k = 0; k < 6; k++)
+        {
+            float angle = k * 60f + 24f;
+            float rad = angle * Mathf.Deg2Rad;
+            Vector3 at = new Vector3(Mathf.Sin(rad) * 31f, 0f, Mathf.Cos(rad) * 31f);
+            at.y = StartHeight(at.x, RelicV + at.z) - relic.transform.localPosition.y;
+            bool fallen = k == 2 || k == 5;
+            float tall = fallen ? 3f : 9f + (k % 2) * 3f;
+            for (int piece = -1; piece <= 1; piece++)
+            {
+                float a2 = (angle + piece * 9f) * Mathf.Deg2Rad;
+                Vector3 p = new Vector3(Mathf.Sin(a2) * 31f, at.y + tall * 0.5f - 0.4f, Mathf.Cos(a2) * 31f);
+                Vector3 lean = fallen ? new Vector3(70f, angle + piece * 9f, piece * 8f) : new Vector3(-6f + k, angle + piece * 9f, piece * 2f);
+                if (fallen) p.y = at.y + 0.9f;
+                StartPart(r, PrimitiveType.Cube, "Wall" + k + "_" + (piece + 1), shell, p, new Vector3(5.2f, tall, 1.4f), lean);
+                if (!fallen) StartPart(r, PrimitiveType.Cube, "Wall" + k + "_Band" + (piece + 1), glow, p + new Vector3(-Mathf.Sin(a2) * 0.72f, tall * 0.18f, -Mathf.Cos(a2) * 0.72f), new Vector3(4.4f, 0.22f, 0.06f), lean);
+            }
+        }
         partsStatic = false;
-        // "A small indicator blinks. Once. Twice." It stays lit here: nothing in the world flashes without a reason to
-        StartPart(relic.transform, PrimitiveType.Sphere, "Indicator", Unlit("Warden_Lattice", new Color(0.35f, 0.95f, 0.85f)), new Vector3(2.2f, 7.5f, 6.6f), new Vector3(0.35f, 0.35f, 0.35f), Vector3.zero);
     }
 
     /// <summary>
@@ -710,8 +826,8 @@ public static partial class EwProvingGroundBuilder
         // the first stands on the way from the crater to the camp; packs stand more than a notice range apart
         float fa = StopA[3];
         float fv = StopV[3];
-        float[] ea = { 169f, fa - 16f, fa - 10f, fa - 19f, fa + 19f, fa + 22f, fa, fa + 5f, fa - 5f, StopA[4] };
-        float[] ev = { -119f, fv - 13f, fv - 15f, fv - 8f, fv - 3f, fv - 9f, fv + 22f, fv + 19f, fv + 19f, StopV[4] + 6f };
+        float[] ea = { 141f, fa - 12f, fa - 7f, fa - 14f, fa + 14f, fa + 16f, fa, fa + 4f, fa - 4f, ArenaA };
+        float[] ev = { -115f, fv - 10f, fv - 13f, fv - 5f, fv - 2f, fv - 8f, fv + 17f, fv + 14f, fv + 14f, ArenaV };
 
         string[] names = EwEnemyTable.Name();
         int[] ranks = EwEnemyTable.Rank();
@@ -733,15 +849,17 @@ public static partial class EwProvingGroundBuilder
             string name = who + " " + names[kind] + " " + (i + 1);
             GameObject go;
             if (kind == M) go = MowerBody(holder.transform, name, 0f, 0f, stone, bronze, steel, light);
-            else go = PrunerBody(holder.transform, name, 0f, 0f, kind == F ? 2.2f : (kind == G ? 1.5f : 1f), kind != P, stone, bronze, steel, light, moss);
+            else if (kind == F) go = WalkerBody(holder.transform, name, stone, bronze, steel, light);
+            else go = PrunerBody(holder.transform, name, 0f, 0f, kind == G ? 1.5f : 1f, kind != P, stone, bronze, steel, light, moss);
             go.transform.localPosition = StartAt(sign, ea[i], ev[i]);
             go.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);       // facing down the route, toward whoever climbs it
             // damaged: a dark patch where the plating is gone, and a list to one side
             Transform body = go.transform.Find("Body");
             if (body != null)
             {
-                float size = kind == F ? 2.2f : (kind == G ? 1.5f : 1f);
-                GearPart(PrimitiveType.Cube, "Dent", body, dent, new Vector3(0.42f * size, 0.72f * size, -0.2f * size), new Vector3(0.5f, 0.34f, 0.7f) * size, new Vector3(0f, 12f, 14f));
+                float size = kind == G ? 1.5f : 1f;
+                if (kind == F) GearPart(PrimitiveType.Cube, "Dent", body, dent, new Vector3(0.9f, 4.1f, -0.6f), new Vector3(1.2f, 0.7f, 1.3f), new Vector3(0f, 12f, 24f));
+                else GearPart(PrimitiveType.Cube, "Dent", body, dent, new Vector3(0.42f * size, 0.72f * size, -0.2f * size), new Vector3(0.5f, 0.34f, 0.7f) * size, new Vector3(0f, 12f, 14f));
                 body.localRotation = Quaternion.Euler(0f, 0f, kind == F ? 2f : 5f);
             }
             EwDummy d = go.AddUdonSharpComponent<EwDummy>();
@@ -775,6 +893,30 @@ public static partial class EwProvingGroundBuilder
         return manager;
     }
 
+    /// <summary>
+    /// The Field Warden, as the map draws the machine at the Warden Fight: a domed body carried high on four
+    /// jointed legs, with one eye. A stand-in built from blocks, like every other Warden here.
+    /// </summary>
+    private static GameObject WalkerBody(Transform under, string name, Material stone, Material bronze, Material steel, Material light)
+    {
+        Transform b = WardenRoot(under, name, 0f, 0f);
+        GearPart(PrimitiveType.Sphere, "Dome", b, stone, new Vector3(0f, 3.5f, 0f), new Vector3(3.4f, 2.4f, 3.4f), Vector3.zero);
+        GearPart(PrimitiveType.Cylinder, "Skirt", b, bronze, new Vector3(0f, 3f, 0f), new Vector3(3.7f, 0.3f, 3.7f), Vector3.zero);
+        GearPart(PrimitiveType.Cylinder, "Belly", b, steel, new Vector3(0f, 2.5f, 0f), new Vector3(2.2f, 0.4f, 2.2f), Vector3.zero);
+        GearPart(PrimitiveType.Sphere, "Eye", b, light, new Vector3(0f, 3.6f, 1.45f), new Vector3(0.9f, 0.9f, 0.5f), Vector3.zero);
+        for (int k = 0; k < 4; k++)
+        {
+            float lx = k % 2 == 0 ? -1f : 1f;
+            float lz = k < 2 ? 1f : -1f;
+            GearPart(PrimitiveType.Sphere, "Hip" + k, b, bronze, new Vector3(lx * 1.5f, 2.9f, lz * 1.5f), new Vector3(0.9f, 0.9f, 0.9f), Vector3.zero);
+            GearPart(PrimitiveType.Cube, "Thigh" + k, b, steel, new Vector3(lx * 2.2f, 3.3f, lz * 2.2f), new Vector3(0.45f, 2.2f, 0.45f), new Vector3(lz * 50f, 0f, -lx * 50f));
+            GearPart(PrimitiveType.Sphere, "Knee" + k, b, bronze, new Vector3(lx * 2.9f, 3.9f, lz * 2.9f), new Vector3(0.8f, 0.8f, 0.8f), Vector3.zero);
+            GearPart(PrimitiveType.Cube, "Shin" + k, b, stone, new Vector3(lx * 3.2f, 1.95f, lz * 3.2f), new Vector3(0.5f, 4f, 0.5f), new Vector3(-lz * 8f, 0f, lx * 8f));
+            GearPart(PrimitiveType.Cylinder, "Foot" + k, b, steel, new Vector3(lx * 3.45f, 0.1f, lz * 3.45f), new Vector3(1.2f, 0.1f, 1.2f), Vector3.zero);
+        }
+        return b.parent.gameObject;
+    }
+
     /// <summary>The Training Ground's targets: plates of Warden stone on posts. They never fight back.</summary>
     private static void BuildStartTargets(Transform zone, Font font, float sign, bool ashcloak, List<EwDummy> targets)
     {
@@ -784,12 +926,14 @@ public static partial class EwProvingGroundBuilder
         {
             GameObject go = new GameObject((ashcloak ? "Ashcloak" : "Outlaw") + " training target " + (k + 1));
             go.transform.SetParent(zone, false);
-            go.transform.localPosition = StartAt(sign, StopA[2] - 12f - (k % 2) * 2.5f, StopV[2] - 7f + k * 4.5f);
+            go.transform.localPosition = StartAt(sign, StopA[2] - 9f - (k % 2) * 2f, StopV[2] - 6f + k * 4f);
             GameObject body = new GameObject("Body");
             body.transform.SetParent(go.transform, false);
             body.layer = BodyLayer;
             GearPart(PrimitiveType.Cube, "Post", body.transform, wood, new Vector3(0f, 0.7f, 0f), new Vector3(0.16f, 1.4f, 0.16f), new Vector3(0f, 0f, k % 2 == 0 ? 3f : -4f));
-            GearPart(PrimitiveType.Cube, "Plate", body.transform, stone, new Vector3(0f, 1.35f, 0f), new Vector3(0.9f, 1.1f, 0.12f), new Vector3(0f, 0f, k % 2 == 0 ? -4f : 6f));
+            GearPart(PrimitiveType.Cylinder, "Plate", body.transform, stone, new Vector3(0f, 1.45f, 0f), new Vector3(1.1f, 0.07f, 1.1f), new Vector3(90f, 0f, 0f));
+            GearPart(PrimitiveType.Cylinder, "Ring", body.transform, wood, new Vector3(0f, 1.45f, -0.03f), new Vector3(0.7f, 0.06f, 0.7f), new Vector3(90f, 0f, 0f));
+            GearPart(PrimitiveType.Cylinder, "Bull", body.transform, stone, new Vector3(0f, 1.45f, -0.06f), new Vector3(0.3f, 0.06f, 0.3f), new Vector3(90f, 0f, 0f));
             GearPart(PrimitiveType.Cube, "Foot", body.transform, wood, new Vector3(0f, 0.06f, 0f), new Vector3(0.9f, 0.12f, 0.9f), new Vector3(0f, 20f, 0f));
             EwDummy d = go.AddUdonSharpComponent<EwDummy>();
             d.title = "Training target";
@@ -803,6 +947,129 @@ public static partial class EwProvingGroundBuilder
             EditorUtility.SetDirty(d);
             targets.Add(d);
         }
+    }
+
+    /// <summary>
+    /// The barrage (owner's direction, 7 December 2026): a battery of three guns on each side's outer cliff, the
+    /// shells that cross overhead between them, and the script that flies them. The Outlaws' guns are cobbled
+    /// from pipe and timber; the Ashcloak's are black iron mortars on steel beds.
+    /// </summary>
+    private static void BuildArtillery(Transform zone)
+    {
+        EwProgramAssets.Ensure(typeof(EwArtillery));
+        GameObject holder = new GameObject("Barrage");
+        holder.transform.SetParent(zone, false);
+        Transform h = holder.transform;
+        Material wood = Flat("Start_OutlawWood", new Color(0.42f, 0.31f, 0.2f));
+        Material rust = Flat("Start_OutlawRust", new Color(0.5f, 0.31f, 0.2f));
+        Material indigo = Flat("Start_OutlawIndigo", new Color(0.26f, 0.23f, 0.56f));
+        Material iron = Flat("Start_AshIron", new Color(0.13f, 0.13f, 0.15f));
+        Material steel = Flat("Start_AshSteel", new Color(0.3f, 0.3f, 0.32f));
+        Material crimson = Flat("Start_AshCrimson", new Color(0.6f, 0.1f, 0.13f));
+        Material flashMaterial = Unlit("Barrage_Flash", new Color(1f, 0.93f, 0.7f));
+        Material smoke = Unlit("Barrage_Smoke", new Color(0.62f, 0.62f, 0.62f));
+        Material[] shellMaterial = { Unlit("Barrage_ShellOutlaws", new Color(0.66f, 0.84f, 1f)), Unlit("Barrage_ShellAshcloak", new Color(1f, 0.56f, 0.36f)) };
+
+        float[] gunV = { -104f, -8f, 86f };
+        Transform[][] muzzles = { new Transform[gunV.Length], new Transform[gunV.Length] };
+        Transform[] flashes = new Transform[gunV.Length * 2];
+        for (int side = 0; side < 2; side++)
+        {
+            float sign = side == 0 ? -1f : 1f;
+            for (int k = 0; k < gunV.Length; k++)
+            {
+                GameObject gun = new GameObject((side == 0 ? "OutlawGun" : "AshcloakGun") + (k + 1));
+                gun.transform.SetParent(h, false);
+                gun.transform.localPosition = StartAt(sign, 257f, gunV[k]);
+                // a gun's forward is toward the other side
+                gun.transform.localRotation = Quaternion.Euler(0f, side == 0 ? 90f : -90f, 0f);
+                Transform g = gun.transform;
+                partsStatic = true;
+                if (side == 0)
+                {
+                    StartPart(g, PrimitiveType.Cube, "Bed", wood, new Vector3(0f, 0.5f, 0f), new Vector3(3.4f, 0.4f, 4.6f), new Vector3(0f, 6f, 2f));
+                    StartPart(g, PrimitiveType.Cube, "CheekA", wood, new Vector3(-1.1f, 1.6f, 0.2f), new Vector3(0.4f, 2.2f, 2.8f), new Vector3(-18f, 0f, 3f));
+                    StartPart(g, PrimitiveType.Cube, "CheekB", rust, new Vector3(1.1f, 1.5f, 0.2f), new Vector3(0.4f, 2f, 2.6f), new Vector3(-18f, 0f, -4f));
+                    StartPart(g, PrimitiveType.Cylinder, "Barrel", rust, new Vector3(0f, 3.4f, 1.6f), new Vector3(1.3f, 3.4f, 1.3f), new Vector3(38f, 0f, 0f));
+                    StartPart(g, PrimitiveType.Cylinder, "BarrelBandA", indigo, new Vector3(0f, 2.5f, 0.9f), new Vector3(1.5f, 0.2f, 1.5f), new Vector3(38f, 0f, 0f));
+                    StartPart(g, PrimitiveType.Cylinder, "BarrelBandB", wood, new Vector3(0f, 4.6f, 2.55f), new Vector3(1.45f, 0.16f, 1.45f), new Vector3(38f, 0f, 0f));
+                    StartPart(g, PrimitiveType.Cylinder, "WheelA", wood, new Vector3(-1.8f, 1.1f, -0.6f), new Vector3(2.2f, 0.15f, 2.2f), new Vector3(0f, 0f, 90f));
+                    StartPart(g, PrimitiveType.Cylinder, "WheelB", wood, new Vector3(1.8f, 1.0f, -0.6f), new Vector3(2f, 0.15f, 2f), new Vector3(0f, 0f, 86f));
+                }
+                else
+                {
+                    StartPart(g, PrimitiveType.Cube, "Bed", steel, new Vector3(0f, 0.4f, 0f), new Vector3(4f, 0.8f, 4.4f), Vector3.zero);
+                    StartPart(g, PrimitiveType.Cube, "Yoke", iron, new Vector3(0f, 1.6f, 0.2f), new Vector3(2.8f, 1.8f, 1.6f), Vector3.zero);
+                    StartPart(g, PrimitiveType.Cylinder, "Barrel", iron, new Vector3(0f, 3.4f, 1.6f), new Vector3(1.7f, 3.2f, 1.7f), new Vector3(38f, 0f, 0f));
+                    StartPart(g, PrimitiveType.Cylinder, "BarrelBand", crimson, new Vector3(0f, 4.8f, 2.7f), new Vector3(1.85f, 0.2f, 1.85f), new Vector3(38f, 0f, 0f));
+                    StartPart(g, PrimitiveType.Cube, "Shield", iron, new Vector3(0f, 2.2f, 2.4f), new Vector3(4.2f, 2.6f, 0.2f), new Vector3(-12f, 0f, 0f));
+                }
+                partsStatic = false;
+                GameObject muzzle = new GameObject("Muzzle");
+                muzzle.transform.SetParent(g, false);
+                muzzle.transform.localPosition = new Vector3(0f, 6.2f, 3.8f);
+                muzzles[side][k] = muzzle.transform;
+                GameObject flash = StartPart(muzzle.transform, PrimitiveType.Sphere, "Flash", flashMaterial, Vector3.zero, new Vector3(3.2f, 3.2f, 3.2f), Vector3.zero);
+                flash.SetActive(false);
+                flashes[side * gunV.Length + k] = flash.transform;
+            }
+        }
+
+        // six shells a side: a bright slug with a tail of smoke that thins behind it
+        const int perSide = 6;
+        Transform[] shells = new Transform[perSide * 2];
+        Transform[] bursts = new Transform[perSide * 2];
+        for (int i = 0; i < shells.Length; i++)
+        {
+            int side = i / perSide;
+            GameObject shell = new GameObject((side == 0 ? "OutlawShell" : "AshcloakShell") + (i % perSide + 1));
+            shell.transform.SetParent(h, false);
+            StartPart(shell.transform, PrimitiveType.Capsule, "Slug", shellMaterial[side], Vector3.zero, new Vector3(1f, 1.8f, 1f), new Vector3(90f, 0f, 0f));
+            float[] back = { 2.6f, 5.2f, 8.4f, 12.2f, 16.6f };
+            for (int t = 0; t < back.Length; t++)
+            {
+                float size = 1.5f - t * 0.24f;
+                StartPart(shell.transform, PrimitiveType.Sphere, "Smoke" + t, smoke, new Vector3((t % 2 == 0 ? 0.2f : -0.2f), (t % 3 - 1) * 0.2f, -back[t]), new Vector3(size, size, size), Vector3.zero);
+            }
+            shell.SetActive(false);
+            shells[i] = shell.transform;
+            GameObject burst = StartPart(h, PrimitiveType.Sphere, "Burst" + (i + 1), flashMaterial, Vector3.zero, Vector3.one, Vector3.zero);
+            burst.SetActive(false);
+            bursts[i] = burst.transform;
+        }
+
+        // two voices: a gun's report where it fired, and the far thump where a shell came down
+        AudioSource[] voices = new AudioSource[2];
+        for (int v = 0; v < 2; v++)
+        {
+            GameObject voice = new GameObject(v == 0 ? "FireVoice" : "HitVoice");
+            voice.transform.SetParent(h, false);
+            AudioSource source = voice.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.spatialBlend = 1f;
+            source.rolloffMode = AudioRolloffMode.Linear;
+            source.minDistance = 60f;
+            source.maxDistance = 800f;
+            source.volume = v == 0 ? 0.55f : 0.45f;
+            source.dopplerLevel = 0f;
+            voices[v] = source;
+        }
+
+        GameObject centre = new GameObject("BarrageCentre");
+        centre.transform.SetParent(h, false);
+        EwArtillery script = holder.AddUdonSharpComponent<EwArtillery>();
+        script.centre = centre.transform;
+        script.outlawGuns = muzzles[0];
+        script.ashcloakGuns = muzzles[1];
+        script.shells = shells;
+        script.bursts = bursts;
+        script.flashes = flashes;
+        script.fireVoice = voices[0];
+        script.hitVoice = voices[1];
+        script.fireClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Edenward/Audio/Ambient/EwAmb_artillery_fire.wav");
+        script.hitClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Edenward/Audio/Ambient/EwAmb_artillery_hit.wav");
+        if (script.fireClip == null || script.hitClip == null) Debug.LogWarning("[Edenward] The barrage's sounds were not found in Assets/Edenward/Audio/Ambient, so it is silent. Pull the repository again.");
+        EditorUtility.SetDirty(script);
     }
 
     // =====================================================================================
@@ -1322,6 +1589,7 @@ public static partial class EwProvingGroundBuilder
         zone.transform.localPosition = new Vector3(StartX, 0f, StartZ);
         BuildStartGround(zone.transform);
         BuildRelic(zone.transform);
+        BuildArtillery(zone.transform);
         GameObject[] places = new GameObject[EwQuestTable.PLACES];
         List<Transform> outlawStops = new List<Transform>();
         List<Transform> ashcloakStops = new List<Transform>();

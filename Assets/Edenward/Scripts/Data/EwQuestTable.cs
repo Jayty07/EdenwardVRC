@@ -96,8 +96,8 @@ public static class EwQuestTable
     {
         return new string[]
         {
-            "The Proving Ground", "Supply run", "Mending drill", "Hold the field", "Dummy rush", "A Rude Awakening", "Report In", "Both Hands", "The Shattered Front", "Hold the Breach",
-            "Still Occupied", "Ashes of Arrival", "Acquire Your Equipment", "Discipline of Arms", "The Shattered Front", "Close the Breach", "Still Occupied"
+            "The Proving Ground", "Supply run", "Mending drill", "Hold the field", "Dummy rush", "A Rude Awakening", "Report In", "Both Hands", "The Shattered Front", "Bring It Down",
+            "Still Occupied", "Ashes of Arrival", "Acquire Your Equipment", "Discipline of Arms", "The Shattered Front", "Remove the Machine", "Still Occupied"
         };
     }
 
@@ -296,7 +296,7 @@ public static class EwQuestTable
             "Hold the dummy field for thirty seconds while you are in a fight. Leaving the field pauses the count.",
             "A challenge: land fifteen abilities on the sparring dummies within thirty seconds of accepting.",
             "A damaged Warden has your pattern in its eye. When the ground starts glowing, don't stand there. Step out of its telegraph before the shape fills.|Shift dashes on desktop. In VR, flick the stick twice the same way. A dash out of a telegraph before it fills is a dodge.",
-            "Rook's people are regrouping at the rally camp up the slope, under the indigo banners. Your hands are empty, so leave the Warden where it is and go.",
+            "Those are our guns going over, and theirs coming back. Rook's people are regrouping at the rally camp up the slope, under the blue tents. Your hands are empty, so leave the Warden and go.",
             "Find Rook at the rally camp and report in. Nobody fights the garden's machines bare-handed, not even an Arrival. Rook has a weapon for you.",
             "Rook sends you up to the training ground. The drill hand keeps a row of targets there, cut from Warden plating.",
             "Put the weapon to work. Land eight weapon attacks on the targets, and use both hands: each one has its own attack. Pull a trigger, or click.",
@@ -306,12 +306,12 @@ public static class EwQuestTable
             "Clear four of the damaged machines. A Mower charges down a line. A Pruner sweeps a cone, then sweeps again. Every shape on the ground can be walked out of.",
             "The big one is a Groundskeeper. When it starts Restore, break the cast with an interrupt, or its Mowers stand back up.|Your interrupt is the ability marked Interrupt on the Abilities page. Put it on a wheel.",
             "A broken cast leaves a machine Exposed, and it takes more from every hit. Finish the Groundskeeper.",
-            "Something bigger is coming through the breach above the front. Everyone who can stand is heading there. So are you.",
+            "Something bigger walks the high ground above the front, toward the ridge. Everyone who can stand is heading there. So are you.",
             "Bring down the Field Warden. Anyone near joins the same fight, and it grows tougher for each of you.|Its lanes cross the ground in two passes. Stand where the first pass left the ground clear.",
-            "The way to the gate is open. Climb the lookout by the gate first. Rook wants every Arrival to see what the fight was for.",
-            "The relic lies in the crater below, dark. Then one light blinks. Once. Twice. A voice that belongs to nobody says: Sixth garden. Still occupied.|Tell the gate warden what you heard, then take the gate to the Landing.",
+            "The way to the gate is open. Go up to it. From the top, look south: the light over the ridge is the relic, and Rook wants every Arrival to know where it lies.",
+            "The relic's light stands over the ridge. Then it falters. Once. Twice. A voice that belongs to nobody says: Sixth garden. Still occupied.|Tell the gate warden what you heard, then take the gate to the Landing.",
             "The enemy will announce its intentions. Do not allow it to finish them. A damaged Warden has marked you: leave its telegraph before the shape fills.|Shift dashes on desktop. In VR, flick the stick twice the same way. A dash out of a telegraph before it fills is a dodge.",
-            "Our forces are regrouping beyond the ridge, under the crimson banner. You are unarmed. Leave the machine and report there.",
+            "Our batteries are answering theirs. Our forces are regrouping up the slope, under the crimson banner. You are unarmed. Leave the machine and report there.",
             "Report to Marshal Voss at the rally camp and acquire your equipment. An unarmed soldier is a casualty that has not been counted yet.",
             "The Marshal orders you to the training ground. The drill sergeant has set out targets of captured Warden plate.",
             "Demonstrate your weapon. Land eight weapon attacks on the targets, with both hands: each has its own attack. Pull a trigger, or click.",
@@ -321,10 +321,10 @@ public static class EwQuestTable
             "Destroy four damaged machines. A Mower charges along a line. A Pruner sweeps a cone, twice. Each attack is announced on the ground, and each can be left.",
             "The Groundskeeper repairs what you destroy. When it begins Restore, break the cast with your interrupt.|Your interrupt is the ability marked Interrupt on the Abilities page. Place it on a wheel.",
             "A machine whose cast is broken stands Exposed, and every hit on it counts for more. Destroy the Groundskeeper.",
-            "A larger machine is forcing the breach above the front. Every soldier able to stand is ordered there. That includes you.",
+            "A larger machine holds the high ground above the front, toward the ridge. Every soldier able to stand is ordered there. That includes you.",
             "Destroy the Field Warden. Soldiers near you join the same engagement, and it hardens for each of you.|Its lanes cross the ground in two passes. Stand where the first pass left the ground clear.",
-            "The road to the gate is secured. Proceed to the lookout by the gate first. The Marshal requires every Arrival to see what was paid for.",
-            "The relic lies in the crater below, dark. Then one light blinks. Once. Twice. A voice that belongs to nobody says: Sixth garden. Still occupied.|Report what you heard to the gate officer, then take the gate to the Landing."
+            "The road to the gate is secured. Proceed to it. From the top, look south: the light over the ridge is the relic. The Marshal requires every Arrival to know where it lies.",
+            "The relic's light stands over the ridge. Then it falters. Once. Twice. A voice that belongs to nobody says: Sixth garden. Still occupied.|Report what you heard to the gate officer, then take the gate to the Landing."
         };
     }
 
@@ -347,8 +347,8 @@ public static class EwQuestTable
         {
             "Vendor", "Bank", "Postmaster", "Character board", "Drillmaster Oro", "Task board", "Supply crate", "Supply crate", "Supply crate", "The dummy field",
             "The hill", "The slope", "The Warden yard", "The Granary's gate", "The Pattern Store's gate", "The Deep Lattice's gate", "Arrival Crater", "Rally Camp", "Rook", "Training Ground",
-            "Outlaw drill hand", "Shattered Front", "The Breach", "The Lookout", "Outlaw gate warden", "Arrival Crater", "Rally Camp", "Marshal Voss", "Training Ground", "Ashcloak drill sergeant",
-            "Shattered Front", "The Breach", "The Lookout", "Ashcloak gate officer"
+            "Outlaw drill hand", "Shattered Front", "Warden Fight", "Gate to the Landing", "Outlaw gate warden", "Arrival Crater", "Rally Camp", "Marshal Voss", "Training Ground", "Ashcloak drill sergeant",
+            "Shattered Front", "Warden Fight", "Gate to the Landing", "Ashcloak gate officer"
         };
     }
 
@@ -382,9 +382,9 @@ public static class EwQuestTable
         return new float[]
         {
             8f, 11f, 14f, 17f, 9f, 12f, -15f, -7f, -22f, -12f,
-            14f, -10f, 0f, 0f, 18f, -18f, -150f, -200f, -203f, -130f,
-            -126f, -190f, -170f, -137f, -146f, 150f, 200f, 203f, 130f, 126f,
-            190f, 170f, 137f, 146f
+            14f, -10f, 0f, 0f, 18f, -18f, -125f, -155f, -158f, -171f,
+            -175f, -152f, -86f, -94f, -99f, 125f, 155f, 158f, 171f, 175f,
+            152f, 86f, 94f, 99f
         };
     }
 
@@ -394,9 +394,9 @@ public static class EwQuestTable
         return new float[]
         {
             -6f, -6f, -6f, -6f, 3f, 3f, 6f, 15f, 9f, 12f,
-            10f, 33f, -34f, -172f, -172f, -172f, 560f, 615f, 620f, 655f,
-            661f, 735f, 797f, 846f, 858f, 560f, 615f, 620f, 655f, 661f,
-            735f, 797f, 846f, 858f
+            10f, 33f, -34f, -172f, -172f, -172f, 560f, 616f, 621f, 676f,
+            682f, 746f, 808f, 850f, 857f, 560f, 616f, 621f, 676f, 682f,
+            746f, 808f, 850f, 857f
         };
     }
 
@@ -406,9 +406,9 @@ public static class EwQuestTable
         return new float[]
         {
             2.5f, 2.5f, 2.5f, 2.5f, 3f, 3f, 1.6f, 1.6f, 1.6f, 10f,
-            6f, 8f, 10f, 10f, 6f, 6f, 16f, 18f, 3f, 18f,
-            3f, 22f, 18f, 4f, 3f, 16f, 18f, 3f, 18f, 3f,
-            22f, 18f, 4f, 3f
+            6f, 8f, 10f, 10f, 6f, 6f, 14f, 16f, 3f, 14f,
+            3f, 20f, 26f, 10f, 3f, 14f, 16f, 3f, 14f, 3f,
+            20f, 26f, 10f, 3f
         };
     }
 

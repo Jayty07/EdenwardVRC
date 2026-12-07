@@ -1106,8 +1106,8 @@ Play it once as each faction. The Outlaws' side is the west, slate and canvas un
 2. **Rally Camp.** Talk to Rook (Outlaws) or Marshal Voss (Ashcloak). The quest completes with +250 XP, and "Weapon issued" follows within a quarter of a second. A second 250 XP was the first step's: you are level 2 here, and the bar under the display restarts.
 3. **Training Ground.** Eight weapon attacks on the targets, talk to the drill hand, then three wheel abilities.
 4. **Shattered Front.** Three packs: Mowers, two Pruners, and a Damaged Groundskeeper with two Mowers. Defeat four machines, then interrupt the Groundskeeper's Restore (it casts once one of its Mowers has fallen), then defeat it. Nothing here drops loot.
-5. **The breach.** The Field Warden. Bring a second client: its health is set for the players near it when it is first hit.
-6. **The lookout and the gate.** Climb the deck by the gate: the relic lies in the crater below and the last text plays as the quest's words. Talk to the gate warden, then use the gate. You arrive at the proving ground, and the save shows "in the Landing". You should be level 3.
+5. **The Warden Fight.** The Field Warden walks its own ground toward the ridge from the fifth stop. Bring a second client: its health is set for the players near it when it is first hit.
+6. **The gate.** Go up to the gate: the relic's column of light stands over the ridge to the south, and the last text plays as the quest's words. Talk to the gate warden, then use the gate. You arrive at the proving ground, and the save shows "in the Landing". You should be level 3.
 
 Also try: walk at the ridge and the outer cliffs (an invisible wall stops you; past it, the game returns you to your stop); leave the world at stop 3 and come back (PLAY puts you at the Training Ground); go down in a fight (you are reprinted at the nearest stop); press VRChat's Respawn (you come back where the character belongs, not at the title board).
 
@@ -1162,6 +1162,20 @@ Each class's interrupt moved from level 4 to level 2 in this drop, so the starti
 - Experience from expedition, dungeon, world boss and zone event runs, the daily first-run bonus, experience shared by a party, and level sync.
 - The level-up stinger is a synthesised placeholder (`Tools/fx/make_levelup.py`).
 - Rested experience counts all time away. Section 11 does not ask for a rest area, so none is needed.
+
+## Test 17: the battlefield refitted to the paper map, and the barrage (code drop 48)
+
+Pull, let Unity compile, then run **Edenward > Build proving ground** again: the tablet's Version line reads 40. Not compiled, not run in Unity and not tried in VR.
+
+Hold the paper map beside the scene view, looking down on `StartingBattlefield`.
+
+1. **The route.** Each side's six stops bow away from the ridge to the Training Ground and back toward it at the gate, as the map's arrows do. The climb is 40 m.
+2. **The relic.** It lies south of the middle, level with the first three stops, in a crater 160 m across: rings of stone with a lit heart, lines of light across the floor, lengths of a curved wall round it, and a thin column of light that can be seen from both gates.
+3. **The crater's rim.** Walk to it from the Rally Camp. An invisible wall follows the rim, so you can look across to the other side and cannot go down.
+4. **The Warden Fight.** The Field Warden is a domed walker on four legs, on level ground toward the ridge from the fifth stop, ringed by ruins.
+5. **The gates.** The Outlaws' is a stone arch with a blue field under two indigo banners; the Ashcloak's a red field in a black wall with two towers.
+6. **Cover and dressing.** Ruined arches of Warden stone stand along both sides and round the crater. The Outlaws' side has trees and blue tents; the Ashcloak's has runs of black wall with towers.
+7. **The barrage.** From the moment you arrive, each side's three guns on its outer cliff fire in turn. A shell with a tail of smoke climbs over the ridge and comes down on the far cliff about six seconds later, with a report where it left and a thump where it lands. Stand anywhere on the route: none lands where a player can be, the view never shakes, and fewer than two fire each second. It stops when you take the gate.
 
 ## The save layout
 

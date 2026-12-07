@@ -15,21 +15,21 @@ yard_gate,The Warden yard,place,,0,-34,10,1,The gate into the Warden yard
 granary_gate,The Granary's gate,place,,0,-172,10,1,The end of the yard; the raid gates stand here
 pattern_gate,The Pattern Store's gate,gate,,18,-172,6,0,
 deep_gate,The Deep Lattice's gate,gate,,-18,-172,6,0,
-o_crater,Arrival Crater,place,start,-150,560,16,0,Stop 1: where a new character wakes
-o_rally,Rally Camp,place,start,-200,615,18,0,Stop 2: the rally point
-o_commander,Rook,giver,start,-203,620,3,0,The faction commander at the rally point: reports in here and hands over the class weapon
-o_training,Training Ground,place,start,-130,655,18,0,Stop 3: the targets
-o_drill,Outlaw drill hand,giver,start,-126,661,3,0,The instructor at the targets
-o_front,Shattered Front,place,start,-190,735,22,0,Stop 4: the first real fights
-o_breach,The Breach,place,start,-170,797,18,0,Stop 5: the Warden fight that nearby players share
-o_overlook,The Lookout,place,start,-137,846,4,0,Stop 6: the deck on stilts by the gate. The relic is in view from its top
-o_gatekeeper,Outlaw gate warden,giver,start,-146,858,3,0,Hands in the last step beside the gate to the Landing
-a_crater,Arrival Crater,place,start,150,560,16,0,Stop 1: where a new character wakes
-a_rally,Rally Camp,place,start,200,615,18,0,Stop 2: the rally point
-a_commander,Marshal Voss,giver,start,203,620,3,0,The faction commander at the rally point: reports in here and hands over the class weapon
-a_training,Training Ground,place,start,130,655,18,0,Stop 3: the targets
-a_drill,Ashcloak drill sergeant,giver,start,126,661,3,0,The instructor at the targets
-a_front,Shattered Front,place,start,190,735,22,0,Stop 4: the first real fights
-a_breach,The Breach,place,start,170,797,18,0,Stop 5: the Warden fight that nearby players share
-a_overlook,The Lookout,place,start,137,846,4,0,Stop 6: the deck on stilts by the gate. The relic is in view from its top
-a_gatekeeper,Ashcloak gate officer,giver,start,146,858,3,0,Hands in the last step beside the gate to the Landing
+o_crater,Arrival Crater,place,start,-125,560,14,0,Stop 1: where a new character wakes
+o_rally,Rally Camp,place,start,-155,616,16,0,Stop 2: the rally point
+o_commander,Rook,giver,start,-158,621,3,0,The faction commander at the rally point: reports in here and hands over the class weapon
+o_training,Training Ground,place,start,-171,676,14,0,Stop 3: the targets
+o_drill,Outlaw drill hand,giver,start,-175,682,3,0,The instructor at the targets
+o_front,Shattered Front,place,start,-152,746,20,0,Stop 4: the first real fights
+o_breach,Warden Fight,place,start,-86,808,26,0,"Stop 5: the ground toward the ridge where the Field Warden walks, which nearby players share"
+o_overlook,Gate to the Landing,place,start,-94,850,10,0,"Stop 6: the top of the route, in front of the gate"
+o_gatekeeper,Outlaw gate warden,giver,start,-99,857,3,0,Hands in the last step beside the gate to the Landing
+a_crater,Arrival Crater,place,start,125,560,14,0,Stop 1: where a new character wakes
+a_rally,Rally Camp,place,start,155,616,16,0,Stop 2: the rally point
+a_commander,Marshal Voss,giver,start,158,621,3,0,The faction commander at the rally point: reports in here and hands over the class weapon
+a_training,Training Ground,place,start,171,676,14,0,Stop 3: the targets
+a_drill,Ashcloak drill sergeant,giver,start,175,682,3,0,The instructor at the targets
+a_front,Shattered Front,place,start,152,746,20,0,Stop 4: the first real fights
+a_breach,Warden Fight,place,start,86,808,26,0,"Stop 5: the ground toward the ridge where the Field Warden walks, which nearby players share"
+a_overlook,Gate to the Landing,place,start,94,850,10,0,"Stop 6: the top of the route, in front of the gate"
+a_gatekeeper,Ashcloak gate officer,giver,start,99,857,3,0,Hands in the last step beside the gate to the Landing
