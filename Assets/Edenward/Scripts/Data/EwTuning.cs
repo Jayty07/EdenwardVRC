@@ -486,4 +486,24 @@ public static class EwTuning
     public const float TITLE_FADE_OUT = 0.5f;
     // Section 17: seconds for the view to come back
     public const float TITLE_FADE_IN = 1f;
+    // Section 11: the level cap of a class at Release 1. 20 at Release 2 and 30 at Release 3
+    public const float LEVEL_CAP_NOW = 10f;
+    // Section 19: an arm's wheel starts with this many places
+    public const float WHEEL_PLACES_START = 2f;
+    // The level at which each arm's third wheel place opens. Claude's first answer: a class has five wheel abilities at level 6
+    public const float WHEEL_THIRD_LEVEL = 5f;
+    // The level at which each arm's fourth wheel place opens. Claude's first answer: a class has eight wheel abilities at level 9
+    public const float WHEEL_FOURTH_LEVEL = 9f;
+    // Section 9: every other class opens once any class of the character reaches this level
+    public const float CLASS_UNLOCK_LEVEL = 5f;
+    // Section 9: a starter class learned later begins at this level because levels 1 and 2 are earned only on the starting battlefield
+    public const float CLASS_LATER_LEVEL = 3f;
+    // Section 11: thousandths of a level the rested pool gains for each RESTED_HOURS away. World of Warcraft's number
+    public const float RESTED_GAIN = 50f;
+    // Section 11: hours away for one RESTED_GAIN
+    public const float RESTED_HOURS = 8f;
+    // Section 11: the most the rested pool holds in thousandths of a level
+    public const float RESTED_CAP = 1500f;
+    // Section 11: a discovery is worth 2 minutes of the level's target time. In tenths of a minute
+    public const float XP_DISCOVERY = 20f;
 }

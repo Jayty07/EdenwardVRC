@@ -418,6 +418,8 @@ public class EwCharacters : UdonSharpBehaviour
         }
         if (inventory != null) inventory.freshKit = arrival;
         if (quests != null) quests.faction = chars[At(s) + EwSave.CC_FACTION];
+        // levels first: the tablet takes saved tiers only if they fit each class's own level
+        if (levels != null) levels._LoadSlot();
         if (tablet != null) tablet._LoadSlot();
         if (inventory != null) inventory._LoadSlot();
         if (supplies != null) supplies._LoadSlot();
@@ -426,7 +428,8 @@ public class EwCharacters : UdonSharpBehaviour
         if (map != null) map._LoadSlot();
         int cls = chars[At(s) + EwSave.CC_ACTIVE_CLASS];
         if (combat != null && cls < EwClassData.Count && cls != combat.playerClass) combat._SetClass(cls);
-        if (levels != null) levels._LoadSlot();
+        // the class is in play and its wheels are loaded: fit them to its level
+        if (levels != null) levels._Refresh();
         lastPlayed = s;
         PlayerData.SetInt(KeyLast, s);
     }

@@ -75,6 +75,7 @@ public class EwCombat : UdonSharpBehaviour
     [HideInInspector] public bool uiOpen;      // the tablet or edit mode is open: the triggers and the mouse buttons point at it and do not fire
     [HideInInspector] public bool locked;      // the title area and the fades: nothing fires and no weapon shows (code drop 46)
     [HideInInspector] public bool unarmed;     // the starting battlefield before the Rally Camp: empty hands, but the class's movement still works
+    [HideInInspector] public bool unlockAll = true;   // the test character: every ability whatever the level. EwLevels turns it off for a character with levels of its own
     [HideInInspector] public float xpShare;    // how far through the level, 0 to 1, from EwLevels, for the display's bar
     [HideInInspector] public bool hudFrozen;   // edit mode: the display stays where it is, so the reticle can move across it
     [Tooltip("Each ability's tier, 0 to 4, by its number in the ability table. The tablet sets these.")]
@@ -193,6 +194,7 @@ public class EwCombat : UdonSharpBehaviour
     private float[] abExtraSeconds;
     private int[] abHits;
     private int[] abFlags;
+    private int[] abNeed;                  // the level each ability is granted at
     private int[] abTierKind;                 // what tiers 1 and 3 raise: EwAbilityTable's TIER_ constants
     private const int GroupAssault = 1;       // the ability table's groups
     private const int GroupSupport = 2;
@@ -480,6 +482,7 @@ public class EwCombat : UdonSharpBehaviour
         abExtraSeconds = EwAbilityTable.ExtraSeconds();
         abHits = EwAbilityTable.Hits();
         abFlags = EwAbilityTable.Flags();
+        abNeed = EwAbilityTable.Level();
         abTierKind = EwAbilityTable.TierKind();
 
         if (weaponAttack == null || weaponAttack.Length != Arms)
@@ -1490,6 +1493,12 @@ public class EwCombat : UdonSharpBehaviour
     private bool UseNow(int ab, int arm, int button)
     {
         if (ab <= 0 || ab >= abilities) return false;
+        // abilities are granted by level (section 11): the signature at 5, the rest as their rows say
+        if (!unlockAll && abNeed != null && abNeed[ab] > level)
+        {
+            Say(EwAbilityTable.Name()[ab] + " unlocks at level " + abNeed[ab].ToString());
+            return false;
+        }
         if ((abFlags[ab] & EwAbilityTable.FLAG_CHANNEL) != 0) return BeginChannel(ab, arm, button);
         if (abHold[ab] > 0f) return BeginHold(button, arm, ab);
         if (ab == EwAbilityTable.MENDING_ROUNDS) return ToggleMending();

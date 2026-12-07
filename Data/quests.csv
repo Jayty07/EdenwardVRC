@@ -1,12 +1,12 @@
 quest,name,type,step,objective,target,on,count,seconds,giver,offered_at,reward_shards,reward_supply,reward_count,faction,after,auto,reward_xp,text
-proving_story,The Proving Ground,story,0,interact,drillmaster,,1,0,drillmaster,,150,tonic,2,,,,,Drillmaster Oro runs the proving ground. Report to her by the stations behind the tablet post.
+proving_story,The Proving Ground,story,0,interact,drillmaster,,1,0,drillmaster,,150,tonic,2,,,,50,Drillmaster Oro runs the proving ground. Report to her by the stations behind the tablet post.
 proving_story,,,1,use,any,foe,10,0,,,,,,,,,,Oro wants to see your hands work. Land ten abilities on the sparring dummies. Any of them will do.|Watch the telegraph on the ground before each one lands: that shape is the promise the ability makes.
 proving_story,,,2,reach,yard_gate,,1,0,,,,,,,,,,Good. Now walk to the gate of the Warden yard to the south. The Wardens inside fight back.
 proving_story,,,3,defeat,any,,5,0,,,,,,,,,,Defeat five Wardens in the yard. Step out of their telegraphs: every one of them can be dodged.
 proving_story,,,4,interact,drillmaster,,1,0,,,,,,,,,,Return to Drillmaster Oro and tell her the yard is quieter.
-supply_run,Supply run,task,0,collect,crate,,3,0,task_board,,50,ration,2,,,,,Three supply crates fell off a cart near the dummy field. Bring them in. Each player has their own crates.
-mending_drill,Mending drill,task,0,use,any,ally,5,0,task_board,,50,tonic,1,,,,,A healer's drill: land five healing abilities on the wounded allies by the dummies.
-hold_ground,Hold the field,task,0,defend,dummy_field,,30,0,task_board,,60,spark,2,,,,,Hold the dummy field for thirty seconds while you are in a fight. Leaving the field pauses the count.
+supply_run,Supply run,task,0,collect,crate,,3,0,task_board,,50,ration,2,,,,25,Three supply crates fell off a cart near the dummy field. Bring them in. Each player has their own crates.
+mending_drill,Mending drill,task,0,use,any,ally,5,0,task_board,,50,tonic,1,,,,25,A healer's drill: land five healing abilities on the wounded allies by the dummies.
+hold_ground,Hold the field,task,0,defend,dummy_field,,30,0,task_board,,60,spark,2,,,,25,Hold the dummy field for thirty seconds while you are in a fight. Leaving the field pauses the count.
 dummy_rush,Dummy rush,challenge,0,use,any,foe,15,30,,dummy_field,75,,0,,,,,A challenge: land fifteen abilities on the sparring dummies within thirty seconds of accepting.
 o_arrival,A Rude Awakening,story,0,survive,telegraph,,1,0,,,,,,outlaws,,,50,"A damaged Warden has your pattern in its eye. When the ground starts glowing, don't stand there. Step out of its telegraph before the shape fills.|Shift dashes on desktop. In VR, flick the stick twice the same way. A dash out of a telegraph before it fills is a dodge."
 o_arrival,,,1,reach,o_rally,,1,0,,,,,,,,,,"Rook's people are regrouping at the rally camp up the slope, under the indigo banners. Your hands are empty, so leave the Warden where it is and go."

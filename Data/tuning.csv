@@ -240,3 +240,13 @@ XP_RANK_BOSS,8,Experience from a boss as a multiple of a standard enemy's
 DODGE_NEAR,14,An enemy shape that lands within this many metres and misses counts as a telegraph dodged for a quest
 TITLE_FADE_OUT,0.5,Section 17: seconds for the view to go to black when leaving the title area
 TITLE_FADE_IN,1,Section 17: seconds for the view to come back
+LEVEL_CAP_NOW,10,Section 11: the level cap of a class at Release 1. 20 at Release 2 and 30 at Release 3
+WHEEL_PLACES_START,2,Section 19: an arm's wheel starts with this many places
+WHEEL_THIRD_LEVEL,5,The level at which each arm's third wheel place opens. Claude's first answer: a class has five wheel abilities at level 6
+WHEEL_FOURTH_LEVEL,9,The level at which each arm's fourth wheel place opens. Claude's first answer: a class has eight wheel abilities at level 9
+CLASS_UNLOCK_LEVEL,5,Section 9: every other class opens once any class of the character reaches this level
+CLASS_LATER_LEVEL,3,Section 9: a starter class learned later begins at this level because levels 1 and 2 are earned only on the starting battlefield
+RESTED_GAIN,50,Section 11: thousandths of a level the rested pool gains for each RESTED_HOURS away. World of Warcraft's number
+RESTED_HOURS,8,Section 11: hours away for one RESTED_GAIN
+RESTED_CAP,1500,Section 11: the most the rested pool holds in thousandths of a level
+XP_DISCOVERY,20,Section 11: a discovery is worth 2 minutes of the level's target time. In tenths of a minute

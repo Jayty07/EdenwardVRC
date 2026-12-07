@@ -302,7 +302,7 @@ public class EwTablet : UdonSharpBehaviour
     public const int PageKiosk = 14;
 
     /// <summary>Raised whenever the builder has to make the tablet differently.</summary>
-    public const int Version = 38;
+    public const int Version = 39;
 
     private const string KeyMainArm = "ew_main_arm_right";
     private const string KeyPhoto = "ew_photosensitive";
@@ -324,6 +324,8 @@ public class EwTablet : UdonSharpBehaviour
     private bool inVR;
     private bool stale;                   // built by an older version: say so and do nothing else
     private bool open;
+    [Tooltip("Levels: what each class's level opens (code drop 47).")]
+    public EwLevels levels;
     [HideInInspector] public bool sealedShut;    // set by the title area (code drop 46)
     private int page = PageAbilities;
     private float refreshAt;
@@ -884,6 +886,13 @@ public class EwTablet : UdonSharpBehaviour
             combat._Say("The class cannot change in combat");
             return;
         }
+        // another class opens once any class reaches level 5; its trainer is not built, so this list teaches it
+        string why = levels != null ? levels._WhyLocked(cls) : "";
+        if (why.Length > 0)
+        {
+            combat._Say(ClassName(cls).Substring(0, 1) + ClassName(cls).Substring(1).ToLower() + ": " + why.Substring(0, 1) + why.Substring(1).ToLower());
+            return;
+        }
         combat._SetClass(cls);
         pick = -1;
     }
@@ -912,7 +921,72 @@ public class EwTablet : UdonSharpBehaviour
         if (ab < 0 || ab >= rowOfAbility.Length) return false;
         int row = rowOfAbility[ab];
         if (row < 0) return false;
+        if (levels != null && !levels._Open() && rowLevel[row] > levels._LevelOfClass(cls)) return false;
         return rowClass[row] == cls && ArmAllows(row, place / PerArm);
+    }
+
+    /// <summary>Whether a row's ability is above the level of the class in play. Abilities are granted by level (section 11).</summary>
+    private bool TooNew(int row)
+    {
+        if (levels == null || levels._Open() || combat == null || row < 0 || row >= rows) return false;
+        return rowLevel[row] > combat.level;
+    }
+
+    /// <summary>A class's own level: each keeps its own (section 9).</summary>
+    private int LevelOfClass(int cls)
+    {
+        if (levels != null) return levels._LevelOfClass(cls);
+        return combat != null ? combat.level : 1;
+    }
+
+    /// <summary>
+    /// From EwLevels, for the class in play: the wheels have this many places an arm, an ability above the
+    /// level comes off them, and each ability granted since fromLevel goes into the first free place it may
+    /// have, up on each arm first. An ability the player took off stays off: only new ones are placed.
+    /// </summary>
+    public void _FitToLevel(int level, int perArm, int fromLevel, bool say)
+    {
+        if (combat == null || combat.wheels == null || rowOfAbility == null) return;
+        perArm = Mathf.Clamp(perArm, 1, PerArm);
+        combat.slotsPerArm = perArm;
+        int cls = ClassNow();
+        bool changed = false;
+        for (int i = 0; i < combat.wheels.Length && i < Places; i++)
+        {
+            int ab = combat.wheels[i];
+            if (ab <= 0) continue;
+            int row = ab < rowOfAbility.Length ? rowOfAbility[ab] : -1;
+            bool keep = row >= 0 && rowClass[row] == cls && rowLevel[row] <= level && i % PerArm < perArm;
+            if (keep) continue;
+            combat._SetPlace(i, 0);
+            changed = true;
+        }
+        string gained = "";
+        for (int need = fromLevel + 1; need <= level; need++)
+        {
+            for (int row = 0; row < rows; row++)
+            {
+                if (rowClass[row] != cls || rowAbility[row] <= 0 || rowLevel[row] != need) continue;
+                int ab = rowAbility[row];
+                gained += (gained.Length > 0 ? ", " : "") + rowNames[row];
+                if (PlaceOf(ab) >= 0) continue;
+                int free = -1;
+                for (int p = 0; p < perArm && free < 0; p++)
+                {
+                    for (int arm = 0; arm < 2 && free < 0; arm++)
+                    {
+                        int at = arm * PerArm + p;
+                        if (at < combat.wheels.Length && combat.wheels[at] == 0 && ArmAllows(row, arm)) free = at;
+                    }
+                }
+                if (free < 0) continue;
+                combat._SetPlace(free, ab);
+                changed = true;
+            }
+        }
+        if (changed) SaveLoadout();
+        if (say && gained.Length > 0) combat._Say("New: " + gained + ". The Abilities page has them");
+        if (open) ShowPage(page);
     }
 
     /// <summary>The page changes to the class in play: its rows show, the other class's hide, and nothing stays picked up.</summary>
@@ -1158,7 +1232,11 @@ public class EwTablet : UdonSharpBehaviour
             int ab = rowAbility[pick];
             int held = combat.wheels[place];
             int from = PlaceOf(ab);
-            if (!ArmAllows(pick, place / PerArm))
+            if (TooNew(pick))
+            {
+                notice = rowNames[pick] + " UNLOCKS AT LEVEL " + rowLevel[pick].ToString() + ".";
+            }
+            else if (!ArmAllows(pick, place / PerArm))
             {
                 // the Vanguard's sword abilities stay on the main arm and its cannon abilities on the off arm
                 bool tinkerer = rowClass[pick] == EwClassData.TINKERER;
@@ -1342,7 +1420,7 @@ public class EwTablet : UdonSharpBehaviour
 
     private bool CanBuy(int row)
     {
-        return row >= 0 && row < rows && rowClass[row] == ClassNow() && rowAbility[row] > 0 && rowTier[row] < 4 && PointsLeft() > 0 && !Locked();
+        return row >= 0 && row < rows && rowClass[row] == ClassNow() && rowAbility[row] > 0 && rowTier[row] < 4 && PointsLeft() > 0 && !Locked() && !TooNew(row);
     }
 
     private void BuyTier(int row)
@@ -2159,7 +2237,7 @@ public class EwTablet : UdonSharpBehaviour
         }
         for (int row = 0; row < rows; row++)
         {
-            bool fits = combat != null && total[rowClass[row]] <= combat.level;
+            bool fits = combat != null && total[rowClass[row]] <= LevelOfClass(rowClass[row]);
             rowTier[row] = fits ? saved[row] : 0;
             if (combat != null && rowAbility[row] > 0) combat._SetTier(rowAbility[row], rowTier[row]);
         }
@@ -2302,13 +2380,23 @@ public class EwTablet : UdonSharpBehaviour
             if (classRowNames != null && c < classRowNames.Length && classRowNames[c] != null) classRowNames[c].color = on ? cream : (locked ? mute : cream);
             if (classRowLevels != null && c < classRowLevels.Length && classRowLevels[c] != null)
             {
-                classRowLevels[c].text = on ? "" : (locked ? "IN COMBAT" : "LEVEL " + combat.level.ToString());
-                classRowLevels[c].color = locked ? mute : cream;
+                // each class keeps its own level; one not yet learned says what opens it, or the level it starts at
+                string why = levels != null ? levels._WhyLocked(c) : "";
+                bool learned = levels == null || levels._Learned(c);
+                string own = why.Length > 0 ? why : ((learned ? "LEVEL " : "LEARN AT LEVEL ") + LevelOfClass(c).ToString());
+                classRowLevels[c].text = on ? "" : (locked ? "IN COMBAT" : own);
+                classRowLevels[c].color = (locked || why.Length > 0) ? mute : cream;
             }
             if (classRowChips != null && c < classRowChips.Length && classRowChips[c] != null && classRowChips[c].activeSelf != on) classRowChips[c].SetActive(on);
         }
         if (charClassLevel != null) charClassLevel.text = "LEVEL " + combat.level.ToString();
-        if (charToLevel != null) charToLevel.text = "TO LEVEL " + (combat.level + 1).ToString();
+        if (charToLevel != null)
+        {
+            // experience into the level, and the rested pool under it
+            string xp = levels != null ? levels._XpWords() : "TO LEVEL " + (combat.level + 1).ToString();
+            string rested = levels != null ? levels._RestedWords() : "";
+            charToLevel.text = rested.Length > 0 ? xp + "\n" + rested : xp;
+        }
         if (statValues != null && statValues.Length >= 8)
         {
             // gear's numbers as typed in for the proving ground, with what tiers and the grid add; guard and shields are not built

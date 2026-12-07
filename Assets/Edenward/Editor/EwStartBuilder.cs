@@ -1346,7 +1346,21 @@ public static partial class EwProvingGroundBuilder
         levels.combat = combat;
         levels.inventory = inventory;
         levels.tablet = tablet;
+        levels.characters = characters;
+        // the level-up stinger, heard by the player alone: Tools/fx/make_levelup.py writes the clip
+        AudioSource stinger = holder.AddComponent<AudioSource>();
+        stinger.playOnAwake = false;
+        stinger.spatialBlend = 0f;
+        stinger.volume = 0.7f;
+        levels.stinger = stinger;
+        levels.levelUpClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Edenward/Audio/Ui/EwUi_levelup.wav");
+        if (levels.levelUpClip == null) Debug.LogWarning("[Edenward] Assets/Edenward/Audio/Ui/EwUi_levelup.wav was not found, so a level has no sound. Pull the repository again.");
         EditorUtility.SetDirty(levels);
+        if (tablet != null)
+        {
+            tablet.levels = levels;
+            EditorUtility.SetDirty(tablet);
+        }
 
         // ---- the battlefield's script ----
         GameObject centre = new GameObject("Centre");

@@ -899,6 +899,22 @@ public class EwInventory : UdonSharpBehaviour
         if (combat == null || _HasWeapon()) return;
         int cls = Mathf.Clamp(combat.playerClass, 0, EwItemTable.WEAPON_KINDS - 1);
         int maker = faction == EwSave.FACTION_ASHCLOAK ? EwItemTable.STONEBRAKE : EwItemTable.MAGPIE;
+        // another class's weapon in the slot goes to the weapon tray first; with no room the new one is not given
+        int wornAt = EwSave.WornAt(EwItem.SLOT_WEAPON);
+        if (EwSave.ItemId(block, wornAt) != 0)
+        {
+            int free = -1;
+            for (int place = 0; place < EwSave.TRAY_PLACES && free < 0; place++)
+            {
+                if (EwSave.ItemId(block, EwSave.TrayAt(EwItem.TRAY_WEAPON, place)) == 0) free = place;
+            }
+            if (free < 0)
+            {
+                combat._Say("The weapon tray is full: make room, then change class again for the starter weapon");
+                return;
+            }
+            EwSave.SwapItems(block, EwSave.TrayAt(EwItem.TRAY_WEAPON, free), wornAt);
+        }
         EwSave.PutItem(block, EwSave.WornAt(EwItem.SLOT_WEAPON), EwItem.Id(cls, maker), Mathf.Max(1, itemLevel), EwItem.COMMON, true, 4100 + cls);
         lastClass = -1;
         Touch();

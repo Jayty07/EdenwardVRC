@@ -539,6 +539,8 @@ public class EwQuests : UdonSharpBehaviour
             {
                 block[FoundAt + p / 8] = (byte)(block[FoundAt + p / 8] | (1 << (p % 8)));
                 combat._Say("Discovered: " + EwQuestTable.PlaceName()[p]);
+                // a discovery is worth 2 minutes of the level's target time (section 11)
+                if (levels != null) levels._Quest(Mathf.RoundToInt(EwTuning.XP_DISCOVERY));
                 changed = true;
             }
             if (Count(EwQuestTable.OB_REACH, p, 0, 1)) changed = true;

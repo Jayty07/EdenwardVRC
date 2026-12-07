@@ -1123,6 +1123,46 @@ The post marked STARTING BATTLEFIELD, TEST VISIT beside the stations sends the c
 - The battlefield does not yet run only for the players inside it, and its two enemy managers send whenever anything on their side fights.
 - The Field Warden is a working name on a stand-in body.
 
+## Test 16: level progression (code drop 47)
+
+Pull, let Unity compile, then run **Edenward > Build proving ground** again: the tablet's Version line reads 39. Not compiled, not run in Unity and not tried in VR.
+
+Everything here is for a character made at the title area. Your test character from before code drop 46 keeps level 6, every ability and all four wheel places, and earns nothing, so its fights play as they did.
+
+### What a level gives
+
+| Level | Experience to the next | Places a wheel | Gunslinger | Vanguard | Mender |
+|---|---|---|---|---|---|
+| 1 | 500 | 2 | Line Shot | Teeth In | Arc Discharge, Full Charge |
+| 2 | 900 | 2 | Jolt Round | Concussion Round | Paralyze Pulse |
+| 3 | 1,400 | 2 | Scatter Shot | Hold the Line | Mending Emission |
+| 4 | 2,000 | 2 | Mending Rounds | Sawtooth Arc | Static Lance |
+| 5 | 2,700 | 3 | Overdrive | Redline, Challenge Flare | Restorative Field |
+| 6 | 3,500 | 3 | Barrage | Overhead Rip | Field Burst |
+| 7 | 4,400 | 3 | Fan Fire | Brace | Triage Beam |
+| 8 | 5,400 | 3 | Field Dressing | Plasma Lance | Overload Field |
+| 9 | 6,500 | 4 | Smoke Shell | Skyfall Leap | Urgent Surge |
+| 10 | the cap | 4 | Perimeter | Bury the Blade | Collider |
+
+Each class's interrupt moved from level 4 to level 2 in this drop, so the starting battlefield's interrupt lesson can be done at the level it is met.
+
+### Steps
+
+1. Make a new character and play the starting battlefield. At the Rally Camp the second quest takes you to level 2: the stinger plays, the words LEVEL 2 rise, health fills, and a line names what the level gave. "New: Jolt Round" (or your class's interrupt) follows, and it is already on a wheel.
+2. Open the tablet's Abilities page. Abilities above your level cannot be put on a wheel ("UNLOCKS AT LEVEL n") and cannot take tier points. Points left equals your level less what is spent.
+3. Open the Character page. Under the level it reads the experience into the level, and a second line when the rested pool holds anything. The class list shows each other class as "OPENS WHEN A CLASS REACHES LEVEL 5", and the three later classes as "ITS TRAINER IS NOT IN THIS BUILD".
+4. Each wheel has two places until level 5, three until level 9, then four. A third and fourth place cannot be filled or used before then.
+5. Reach level 5 (the proving ground's quests and yard give experience to a new character). The signature works from here, and the class list lets you take up another starter class: it begins at level 3 with a starter weapon, the first class's weapon moves to the weapon tray, and changing back returns you to the first class at its own level.
+6. Leave the world for a day and come back: the Character page shows "RESTED 15% OF A LEVEL" (5% for each 8 hours, up to 150%). Kills then show "+5 XP +5 RESTED" until the pool is used; quests do not use it.
+7. At level 10 the bar empties and the page reads LEVEL CAP.
+
+### What this drop leaves out
+
+- Trainers: section 9 sends a player to a class's trainer for a short quest. The class list teaches the class directly until the zones that hold the trainers exist.
+- Experience from expedition, dungeon, world boss and zone event runs, the daily first-run bonus, experience shared by a party, and level sync.
+- The level-up stinger is a synthesised placeholder (`Tools/fx/make_levelup.py`).
+- Rested experience counts all time away. Section 11 does not ask for a rest area, so none is needed.
+
 ## The save layout
 
 Four fixed-size records, each in its own PlayerData key as a byte array. Each starts with a 12-byte header (kind, version, write counter, time of the last write) and ends with a 16-byte seal.
