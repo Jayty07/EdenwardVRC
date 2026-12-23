@@ -127,7 +127,8 @@ class Tile:
         return self
 
     def save(self, name):
-        rgb = np.round(np.clip(self.rgb, 0, 255) / 255 * 31) / 31 * 255
+        # not rounded to 15 bits as the models' textures are: tones this close would shift in hue
+        rgb = np.clip(self.rgb, 0, 255)
         img = np.dstack([rgb, self.glow * 255])
         save(np.clip(np.round(img), 0, 255).astype(np.uint8), os.path.join(OUT, 'EwTile_%s.png' % name))
         return name, np.clip(np.round(rgb), 0, 255).astype(np.uint8)
@@ -164,11 +165,11 @@ def all_tiles():
     for k, name in enumerate('AB'):
         t = Tile(20 + k, *tones('earth', 0.20, 0.26, 1 if k == 0 else 1, (120, 92, 62), 0.25 * k)).patches(0.2)
         made.append(t.lines(16, True, mix(t.shade, t.ink, 0.35), 1.5).strokes(16, 5, 80, RAMPS['straw'][2]).save('Earth' + name))
-        t = Tile(30 + k, *tones('inkwell', 0.16, 0.30, 1, (48, 56, 74), 0.4 + 0.3 * k)).patches(0.18)
+        t = Tile(30 + k, *tones('inkwell', 0.09, 0.16, 1, (48, 56, 74), 0.4 + 0.3 * k)).patches(0.18)
         made.append(t.slabs(2, 2, False, True).circuit(mix(t.light, RAMPS['lattice'][2], 0.35), 3).save('Slate' + name))
-        t = Tile(40 + k, *tones('inkwell', 0.14 + 0.12 * k, 0.30, 1)).patches(0.18)
+        t = Tile(40 + k, *tones('inkwell', 0.08 + 0.05 * k, 0.16, 1)).patches(0.18)
         made.append(t.slabs(1, 1, False, True).lines(32, True, t.shade, 0, False).circuit(mix(t.light, RAMPS['arc'][3], 0.35), 2).save('Ink' + name))
-        t = Tile(50 + k, *tones('basalt', 0.20, 0.30, 1, (52, 48, 52), 0.35 * (1 - k))).patches(0.26)
+        t = Tile(50 + k, *tones('basalt', 0.12, 0.18, 1, (50, 44, 53), 0.6 * (1 - k))).patches(0.26)
         made.append(t.slabs(2, 2, True).cracks(4, 18).save('Basalt' + name))
         t = Tile(60 + k, *tones('ice', 0.28, 0.24, 1, (136, 180, 214), 0.5 * k)).patches(0.26)
         made.append(t.cracks(5, 24, True).strokes(16, 12, 35, t.light).save('Ice' + name))
@@ -176,9 +177,9 @@ def all_tiles():
         made.append(t.tufts(18, t.shade, t.light).save('Turf' + name))
         t = Tile(80 + k, *tones('loam', 0.18, 0.30, 1, (56, 44, 38), 0.25 + 0.4 * k)).patches(0.28)
         made.append(t.lines(32, False, t.shade, 3.0).stones(4, 3).strokes(12, 6, 60, mix(t.shade, RAMPS['rot'][2], 0.5)).save('Loam' + name))
-        t = Tile(90 + k, *tones('glass', 0.20, 0.22, 1, (112, 138, 172), 0.6 * k)).patches(0.16)
+        t = Tile(90 + k, *tones('glass', 0.14, 0.14, 1, (112, 138, 172), 0.6 * k)).patches(0.16)
         made.append(t.slabs(1, 1, False, True).strokes(8, 22, 45, t.light).save('Glass' + name))
-        t = Tile(100 + k, *tones('paper', 0.25, 0.26, 1, (198, 186, 158), 0.6 * k)).patches(0.14)
+        t = Tile(100 + k, *tones('paper', 0.18, 0.13, 1, (198, 186, 158), 0.6 * k)).patches(0.14)
         made.append(t.slabs(2, 2, False, True).lines(64, False, t.ink).strokes(5, 20, 0, t.shade).save('Paper' + name))
         t = Tile(110 + k, *tones('sand', 0.22, 0.22, 1, (204, 172, 110), 0.6 * k)).patches(0.24)
         made.append(t.lines(16, False, t.shade, 3.5).stones(2, 3).save('Sand' + name))

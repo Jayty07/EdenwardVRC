@@ -6,7 +6,8 @@ The owner's rule for a raid boss's arena: it is built around its boss, 128 m acr
 of the room. Each arena is a kit: a wall that is one sixteenth of the round (22.5 degrees, built about the room's own
 middle, so sixteen of them turned in place close it), a roof the same way, and the props that stand at the wall.
 Props face the middle: their inner side is -z, as EwEnemyBuilder's Prop() turns them. Floors are painted tiles
-(make_tiles.py), because telegraphs are drawn on them and nothing may stand there.
+(make_tiles.py), because telegraphs are drawn on them and nothing may stand there. No mark on a floor is red, orange
+or amber: section 6 of the design document keeps those for an enemy's telegraph.
 """
 import math
 import os
@@ -129,11 +130,14 @@ def granary():
 
     # ---- Scatter Seed: a hopper, its chute, and the heap under it. Its own place is on the floor under the hopper ----
     m.at('Hopper')
-    m.block('hop', (0, 16.4, 0), (4.6, 4.0, 3.6), rust, decor=both(panel(0.08, 'steel'), corrugate(6), rect(0.36, 0.3, 0.64, 0.7, 'lattice', (0, 1, 2))), wide=(0.6, 0.6))
-    m.block('hopband', (0, 18.3, 0), (4.9, 0.6, 3.9), 'gunmetal', decor=rivets(0.5, 6, 'brass'))
-    m.blob('hopgrain', (0, 18.6, 0), (2.0, 0.7, 1.5), 'straw', seed=3, sides=7, levels=((-1, 1.0), (0.2, 0.8), (1, 0.3)), decor=hatch(0, 0, 1, 1, 4))
-    m.tube('chute', [(0, 14.6, 0), (0, 12.6, -0.6), (0, 4.4, -5.0)], [0.9, 0.75, 0.62], 'gunmetal', 6, decor=both(rivets(0.08, 1, 'brass'), rivets(0.92, 1, 'brass'), hatch(0, 0, 1, 0.3)), caps=False)
-    m.tube('spill', [(0, 4.5, -4.95), (0, 1.4, -5.4)], [0.34, 0.6], 'straw', 5, decor=hatch(0, 0, 1, 1, 4), caps=False)
+    m.block('hop', (0, 16.2, 0.2), (7.4, 5.0, 4.4), rust, decor=dict(z=both(panel(0.06, 'steel'), corrugate(8), rect(0.30, 0.16, 0.70, 0.62, 'straw', (0, 1, 2)), line([(0.43, 0.16), (0.43, 0.62)]), line([(0.57, 0.16), (0.57, 0.62)])), x=both(panel(0.08, 'steel'), corrugate(5))), wide=(0.46, 0.5))
+    m.block('hopband', (0, 18.9, 0.2), (7.9, 0.7, 4.8), 'gunmetal', decor=rivets(0.5, 8, 'brass'))
+    m.blob('hopgrain', (0, 19.2, 0.2), (3.3, 1.0, 1.9), 'straw', seed=3, sides=8, levels=((-1, 1.0), (0.2, 0.8), (1, 0.3)), decor=hatch(0, 0, 1, 1, 4))
+    for s in (-1, 1):
+        # it hangs off the drum on two brackets
+        m.prism('hopbracket', [(1.9, 13.2), (2.1, 18.4), (-0.6, 18.4), (-0.6, 17.6), (1.3, 17.4)], 0.22, 'gunmetal', x=s * 3.4, decor=rivets(0.6, 3, 'brass'))
+    m.tube('chute', [(0, 14.0, 0.2), (0, 12.2, -0.4), (0, 4.6, -4.2)], [1.5, 1.15, 0.9], 'gunmetal', 7, decor=both(rivets(0.08, 1, 'brass'), rivets(0.92, 1, 'brass'), bands(rust, (0.4, 0.5), upright=True), hatch(0, 0, 1, 0.3)), caps=False)
+    m.tube('spill', [(0, 4.8, -4.1), (0, 1.0, -4.5)], [0.55, 1.0], 'straw', 6, decor=hatch(0, 0, 1, 1, 4), caps=False)
     m.at('Heap')
     m.blob('heap', (0, 0.1, 0), (2.9, 1.2, 2.9), 'straw', seed=8, sides=10, levels=((-0.2, 1.0), (0.25, 0.72), (0.7, 0.35), (1.0, 0.08)), jitter=0.07, decor=hatch(0, 0, 1, 0.6, 4))
 
@@ -243,11 +247,11 @@ def store():
     m.at('Well')
     m.arc('well', 0, 360, 0.0, 0.02, 8.0, 0.02, 16, 'bore', both(line([(0, 0.5), (1, 0.5)], 'inkwell', 1, 0), line([(0, 0.75), (1, 0.75)], 'inkwell', 1, 0), line([(0.5, 0.2), (0.5, 1)], 'arc', 1, 3)), repeat=16, wear=0)
     m.arc('wellrim', 0, 360, 8.0, 0.02, 8.6, 0.02, 16, 'arc', line([(0, 0.5), (1, 0.5)], 'arc', k=0), repeat=16, wear=0)
-    for name, glow, art in (('DaisLedger', 'ledger', shape([(0.42, 0.55), (0.58, 0.55), (0.62, 0.8), (0.38, 0.8)], 'ledger', (1, 2))), ('DaisLapse', 'alarm', line([(0.40, 0.55), (0.60, 0.82)], 'alarm', 2))):
+    for name, glow, art in (('DaisLedger', 'lattice', shape([(0.42, 0.55), (0.58, 0.55), (0.62, 0.8), (0.38, 0.8)], 'cream', (0, 1))), ('DaisLapse', 'pearl', both(shape([(0.42, 0.55), (0.58, 0.55), (0.62, 0.8), (0.38, 0.8)], 'cream', (0, 1)), line([(0.36, 0.52), (0.64, 0.84)], None, 3)))):
         m.at(name)
         m.arc(name, 0, 360, 0.0, 0.02, 6.0, 0.02, 8, stone, both(blocks(4, 1), cracks(1), art), repeat=8, tone='flat')
         m.arc(name + 'rim', 0, 360, 6.0, 0.02, 6.6, 0.02, 8, glow, line([(0, 0.5), (1, 0.5)], glow, k=0), repeat=8, wear=0)
-    for name, glow in (('SocketLedger', 'ledger'), ('SocketLapse', 'alarm')):
+    for name, glow in (('SocketLedger', 'lattice'), ('SocketLapse', 'pearl')):
         m.at(name)
         m.arc('sockring', 0, 360, 0.7, 0.10, 1.6, 0.02, 10, steel, both(rivets(0.5, 1, 'brass'), hatch(0, 0, 1, 0.3)), repeat=10, tone='flat')
         m.arc(name, 0, 360, 0.0, 0.08, 0.7, 0.10, 10, glow, None, repeat=10, wear=0)
@@ -348,7 +352,7 @@ def ember():
     m = kit('Ember')
     lava = both(cracks(5, 0.6), line([(0.1, 0.0), (0.22, 0.3), (0.14, 0.5), (0.3, 0.8)], 'ember'), line([(0.7, 0.1), (0.62, 0.35), (0.78, 0.6)], 'ember'), hatch(0, 0, 1, 0.4), blocks(5, 2))
     shell(m, R, 26.0, 'basalt', lava, 'gunmetal', 'gunmetal', 'basalt', both(blocks(7, 1), cracks(2), line([(0.5, 0.05), (0.4, 0.5), (0.55, 0.9)], 'ember')), 'basalt', both(cracks(4), blocks(6, 2)), 'ember', wide=2.6, deep=1.8)
-    tracks(m, 'ember', (19.2, 19.6), (44.8, 45.2), (61.7, 62.1))
+    tracks(m, 'mirage', (19.2, 19.6), (44.8, 45.2), (61.7, 62.1))
     m.at('Menhir')
     m.block('menhir', (0, 6.0, 0), (3.6, 12.0, 2.6), 'basalt', turn=(3, 0, 2), decor=both(cracks(3), spiral('limestone', 1.6, 0.26), drip('limestone', 0.2, 0.05), hatch(0, 0, 1, 0.3)), top=(0.6, 0.7), lean=(0.3, 0))
     m.block('mfoot', (1.6, 0.5, -1.2), (1.4, 1.1, 1.2), 'basalt', turn=(8, 30, 6), decor=cracks(2), top=(0.7, 0.7))
@@ -357,7 +361,7 @@ def ember():
     for k, (a, h) in enumerate(((0, 2.4), (75, 1.7), (150, 2.1), (225, 1.5), (300, 1.9))):
         m.blob('flame', (math.sin(math.radians(a)) * 0.6, 2.4 + h * 0.45, math.cos(math.radians(a)) * 0.6), (0.5, h * 0.6, 0.5), 'ember', seed=k % 2, sides=5, levels=((-1, 0.6), (-0.3, 1), (1, 0.04)), wear=0)
     m.at('Hearth')
-    m.arc('hearth', 0, 360, 0.0, 0.02, 3.0, 0.02, 12, 'ember', cracks(2), repeat=6, wear=0)
+    m.arc('hearth', 0, 360, 0.0, 0.02, 3.0, 0.02, 12, 'bore', both(cracks(2), line([(0.2, 0.95), (0.4, 0.6), (0.35, 0.3)], 'mirage'), line([(0.8, 0.9), (0.62, 0.5)], 'mirage')), repeat=6, wear=0)
     m.at('Cairn')
     m.arc('cairn', 0, 360, 0.0, 0.02, 3.0, 0.02, 6, 'limestone', both(spiral(None, 1.4, 0.3), cracks(1)), repeat=6, tone='flat')
     hall_wall(m, 'basalt', both(*[rect(0.06, 0.18 + 0.2 * k, 0.94, 0.21 + 0.2 * k, 'bark', (1, 2)) for k in range(4)], *[rect(0.08 + 0.11 * ((k * 7) % 8), 0.21 + 0.2 * (k % 4), 0.13 + 0.11 * ((k * 7) % 8), 0.32 + 0.2 * (k % 4) - 0.02 * (k % 3), 'bark' if k % 3 else 'rust', (1, 2)) for k in range(22)], cracks(2)), 'gunmetal', 'ember', 'gunmetal')
@@ -487,7 +491,7 @@ def unfiling():
     tracks(m, 'arc', (19.2, 19.6), (44.8, 45.2), (61.7, 62.1))
     m.at('Well')
     m.arc('well', 0, 360, 0.0, 0.02, 6.0, 0.02, 16, 'bore', both(line([(0, 0.4), (1, 0.4)], 'inkwell', 1, 0), line([(0, 0.7), (1, 0.7)], 'inkwell', 1, 0)), repeat=16, wear=0)
-    m.arc('wellrim', 0, 360, 6.0, 0.02, 6.5, 0.02, 16, 'alarm', stripes(3, 'bore', 0.5, 0.4), repeat=16, wear=0)
+    m.arc('wellrim', 0, 360, 6.0, 0.02, 6.5, 0.02, 16, 'arc', stripes(3, 'bore', 0.5, 0.4), repeat=16, wear=0)
     m.at('Cabinet')
     front = both(*[drawer(0.06, 0.03 + 0.19 * j, 0.94, 0.20 + 0.19 * j) for j in range(5)])
     m.block('cab', (0, 5.0, 0), (6.0, 10.0, 3.0), 'steel', decor=dict(back=front, x=both(panel(0.1), hatch(0, 0, 1, 0.4))), skip=('front', 'bottom'), wear=0)
@@ -564,7 +568,7 @@ def exam():
     m.arc('mzwall', -a, a, 20, 0, 20, 12, 1, 'inkwell', both(*[line([(0.1 + 0.2 * k, 0.05), (0.1 + 0.2 * k, 0.95)], 'inkwell', 1, 0) for k in range(5)], eye('alarm', 0.5, 0.6, 0.12, 'steel'), cracks(2)))
     m.arc('mzroof', -a, a, 20, 12, 2.4, 20, 1, 'bore', line([(0.5, 0), (0.5, 1)], 'alarm', 1, 3), scale=0.5)
     m.block('mzpost', (0, 6, 19.8), (0.9, 12, 0.7), 'steel', decor=dict(back=both(rivets(0.1, 1, 'brass'), rivets(0.9, 1, 'brass'), line([(0.5, 0.2), (0.5, 0.8)], 'alarm')), x=None), skip=('front', 'top', 'bottom'))
-    tracks(m, 'alarm', (6.0, 6.3), (14.0, 14.3), (17.8, 18.1), name='MazeTracks')
+    tracks(m, 'pearl', (6.0, 6.3), (14.0, 14.3), (17.8, 18.1), name='MazeTracks')
     m.at('Baffle')
     m.block('baf', (0, 2.5, 0), (7.0, 5.0, 0.6), 'inkwell', decor=dict(z=both(panel(0.06, 'steel'), shape([(0.40, 0.44), (0.60, 0.44), (0.60, 0.34), (0.74, 0.5), (0.60, 0.66), (0.60, 0.56), (0.40, 0.56)], 'alarm', (1, 2)))), top=(0.98, 0.8))
     hall_wall(m, 'inkwell', wall, 'steel', 'arc', 'paper')

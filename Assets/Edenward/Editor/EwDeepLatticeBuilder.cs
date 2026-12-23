@@ -29,34 +29,6 @@ public static partial class EwProvingGroundBuilder
     private const float DeepGateX = -18f;            // its gate stands beside the Granary's, on the other side from the Pattern Store's
     private static List<Transform> DeepOutposts;
 
-    /// <summary>A Steward: a tall column with a lit heart, a tilted halo and a crown. The six differ in colour.</summary>
-    private static GameObject StewardBody(Transform under, string name, float x, float z, Material shell, Material trim, Material glow)
-    {
-        Transform b = WardenRoot(under, name, x, z);
-        GearPart(PrimitiveType.Cube, "Column", b, shell, new Vector3(0f, 3.2f, 0f), new Vector3(1.7f, 5.4f, 1.7f), new Vector3(0f, 45f, 0f));
-        GearPart(PrimitiveType.Cube, "Heart", b, glow, new Vector3(0f, 3.9f, 0f), new Vector3(1.9f, 1.3f, 1.9f), new Vector3(0f, 45f, 0f));
-        GearPart(PrimitiveType.Cube, "Skirt", b, trim, new Vector3(0f, 0.8f, 0f), new Vector3(2.8f, 0.4f, 2.8f), Vector3.zero);
-        GearPart(PrimitiveType.Cube, "Halo", b, trim, new Vector3(0f, 6.4f, 0f), new Vector3(3.6f, 0.18f, 3.6f), new Vector3(14f, 45f, 0f));
-        GearPart(PrimitiveType.Cube, "Crown", b, glow, new Vector3(0f, 7.3f, 0f), new Vector3(0.8f, 0.8f, 0.8f), new Vector3(45f, 0f, 45f));
-        b.parent.localPosition = new Vector3(x, 0f, z);
-        return b.parent.gameObject;
-    }
-
-    /// <summary>An eye: a dark frame round a lit lens on a mast. PROCTOR, the Unfiling and the Forecaster are eyes of different sizes and colours.</summary>
-    private static GameObject EyeBody(Transform under, string name, float x, float z, float scale, Material shell, Material trim, Material glow)
-    {
-        Transform b = WardenRoot(under, name, x, z);
-        GearPart(PrimitiveType.Cube, "Mast", b, trim, new Vector3(0f, 1.6f, 0f), new Vector3(0.7f, 3.2f, 0.7f), Vector3.zero);
-        GearPart(PrimitiveType.Cube, "Frame", b, shell, new Vector3(0f, 4.6f, 0f), new Vector3(4.2f, 4.2f, 1.0f), new Vector3(0f, 0f, 45f));
-        GearPart(PrimitiveType.Cube, "Lens", b, glow, new Vector3(0f, 4.6f, 0.52f), new Vector3(2.0f, 2.0f, 0.1f), new Vector3(0f, 0f, 45f));
-        GearPart(PrimitiveType.Cube, "LensBack", b, glow, new Vector3(0f, 4.6f, -0.52f), new Vector3(1.0f, 1.0f, 0.1f), new Vector3(0f, 0f, 45f));
-        GearPart(PrimitiveType.Cube, "Brow", b, trim, new Vector3(0f, 7.4f, 0f), new Vector3(5.0f, 0.3f, 1.4f), Vector3.zero);
-        GearPart(PrimitiveType.Cube, "Foot", b, glow, new Vector3(0f, 0.3f, 0f), new Vector3(1.8f, 0.12f, 1.8f), new Vector3(0f, 45f, 0f));
-        b.localScale = new Vector3(scale, scale, scale);
-        b.parent.localPosition = new Vector3(x, 0f, z);
-        return b.parent.gameObject;
-    }
-
     /// <summary>Words on the wall over a door, read from inside the room.</summary>
     private static void DoorSign(Transform under, Font font, float angle, float radius, float y, string words)
     {
@@ -80,57 +52,34 @@ public static partial class EwProvingGroundBuilder
     }
 
     /// <summary>
-    /// A round room: a slab to stand on, 8 m floor tiles in two colours that take telegraphs, three
-    /// lit tracks, a wall with a foot and a crown, a roof unless it is open to the sky, and an
-    /// unseen wall that keeps players in. Returns the room; its middle is its own origin.
+    /// A round room from its kit: painted floor tiles that take telegraphs, lit tracks, sixteen pieces of
+    /// wall, a roof unless it is open to the sky, and an unseen wall that keeps players in. Returns the
+    /// room; its middle is its own origin. high is the height of the wall in the kit's model.
     /// </summary>
-    private static Transform DeepRoom(Transform under, string name, float x, float z, float radius, float high, bool roofed,
-        Material tileA, Material tileB, Material wallMat, Material footMat, Material roofMat, Material line)
+    private static Transform DeepRoom(Transform under, string name, string kit, float x, float z, float radius, float high, bool roofed, string tileA, string tileB)
     {
         GameObject room = new GameObject(name);
         room.transform.SetParent(under, false);
         room.transform.localPosition = new Vector3(x, 0f, z);
         Transform a = room.transform;
-
-        GameObject slab = new GameObject("FloorCollider");
-        slab.transform.SetParent(a, false);
-        slab.layer = 0;
-        BoxCollider slabBox = slab.AddComponent<BoxCollider>();
-        slabBox.center = new Vector3(0f, -1f, 0f);
-        slabBox.size = new Vector3(radius * 2f + 24f, 2f, radius * 2f + 24f);
-        GameObject floor = new GameObject("Floor");
-        floor.transform.SetParent(a, false);
-        int reach = Mathf.CeilToInt(radius / 8f);
-        for (int iz = -reach; iz <= reach; iz++)
-        {
-            for (int ix = -reach; ix <= reach; ix++)
-            {
-                float nearX = Mathf.Max(Mathf.Abs(ix * 8f) - 4f, 0f);
-                float nearZ = Mathf.Max(Mathf.Abs(iz * 8f) - 4f, 0f);
-                if (nearX * nearX + nearZ * nearZ >= (radius + 0.6f) * (radius + 0.6f)) continue;
-                GameObject tile = Body(PrimitiveType.Quad, "Tile_" + (ix + reach).ToString("00") + "_" + (iz + reach).ToString("00"), floor.transform, ((ix + iz) & 1) == 0 ? tileA : tileB);
-                tile.layer = 0;
-                tile.transform.localPosition = new Vector3(ix * 8f, 0f, iz * 8f);
-                tile.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                tile.transform.localScale = new Vector3(8f, 8f, 1f);
-            }
-        }
-        FloorMark(a, "Track_Inner", line, radius * 0.3f, radius * 0.3f + 0.25f, 32, 0f, 0f);
-        FloorMark(a, "Track_Mid", line, radius * 0.7f, radius * 0.7f + 0.25f, 48, 0f, 0f);
-        FloorMark(a, "Track_Outer", line, radius - 2.2f, radius - 1.95f, 48, 0f, 0f);
-
-        ShellPart(a, "WallFoot", footMat, radius - 0.5f, 0f, radius - 0.5f, 2f, 32);
-        ShellPart(a, "FootLedge", footMat, radius - 0.5f, 2f, radius, 2f, 32);
-        ShellPart(a, "Wall", wallMat, radius, 2f, radius, high, 32);
-        ShellPart(a, "Crown", footMat, radius, high, radius, high + 2f, 32);
-        if (roofed) ShellPart(a, "Roof", roofMat, radius, high + 2f, radius * 0.12f, high + 2f + radius * 0.4f, 32);
-        GameObject keep = new GameObject("WallCollider");
-        keep.transform.SetParent(a, false);
-        keep.layer = 0;
-        Mesh keepMesh = Shell("WallCollider_" + name, radius - 0.5f, -1f, radius - 0.5f, high + 4f, 32);
-        AssetDatabase.AddObjectToAsset(keepMesh, ShellAsset);
-        keep.AddComponent<MeshCollider>().sharedMesh = keepMesh;
+        bool maze = name == "Maze";
+        RoundFloor(a, radius, tileA, tileB, false);
+        partsStatic = true;
+        Put(a, kit, maze ? "MazeTracks" : "Tracks", "Tracks", Vector3.zero, 0f, 1f).layer = 0;
+        RoundWall(a, kit, maze ? "MazeWall" : "Wall");
+        if (roofed && !maze) RoundWall(a, kit, "Roof");
+        partsStatic = false;
+        KeepIn(a, "WallCollider_" + name, radius - 0.5f, high + 4f);
         return a;
+    }
+
+    /// <summary>The frame a doorway of the raid stands in.</summary>
+    private static void Portal(Transform room, float angle, float radius, float wide = 1f)
+    {
+        bool was = partsStatic;
+        partsStatic = true;
+        Prop(room, "Exam", "Portal", "DoorFrame", angle, radius, 0f, new Vector3(wide, 1f, 1f));
+        partsStatic = was;
     }
 
     /// <summary>The way into a room and out of it: where players arrive, an outpost beside it, and a door back to the Index on the south wall.</summary>
@@ -144,11 +93,10 @@ public static partial class EwProvingGroundBuilder
         post.transform.SetParent(room, false);
         post.transform.localPosition = new Vector3(5f, 0.1f, -(radius - 5f));
         post.transform.localRotation = Quaternion.identity;
-        GameObject pad = Body(PrimitiveType.Cylinder, "Pad", post.transform, Unlit("Outpost_Pad", new Color(0.35f, 0.95f, 0.85f)));
-        pad.transform.localPosition = new Vector3(0f, 0.02f, 0f);
-        pad.transform.localScale = new Vector3(1.6f, 0.02f, 1.6f);
+        ReprintPad(post.transform, 0f);
         DeepOutposts.Add(post.transform);
-        Prop(room, "DoorFrame", glow, 180f, radius - 0.7f, 5.2f, new Vector3(7f, 0.5f, 1.5f));
+        Portal(room, 180f, radius - 0.7f);
+        Portal(room, 0f, radius - 0.7f);
         if (hubArrive != null) Doorway(room, "DoorwayBack", new Vector3(0f, 0f, -(radius - 0.9f)), 180f, glow, hubArrive, "Leave for the Index");
         return arrive.transform;
     }
@@ -167,18 +115,13 @@ public static partial class EwProvingGroundBuilder
         float R = DeepRadius;
         float S = DeepStep;
 
-        // the raid's own palette: ink, ledger paper and the Lattice's cyan, with one colour for each room
-        Material ink = Flat("Deep_Ink", new Color(0.07f, 0.08f, 0.12f));
-        Material ink2 = Flat("Deep_Ink2", new Color(0.11f, 0.13f, 0.19f));
-        Material paper = Flat("Deep_Paper", new Color(0.86f, 0.82f, 0.72f));
-        Material paper2 = Flat("Deep_Paper2", new Color(0.78f, 0.74f, 0.64f));
-        Material steel = Flat("Warden_Steel", new Color(0.5f, 0.52f, 0.55f));
-        Material cyan = Unlit("Deep_Cyan", new Color(0.44f, 0.89f, 1f));
-        Material tick = Unlit("Deep_Tick", new Color(0.94f, 0.3f, 0.26f));
-        Material amber = Unlit("Store_Amber", new Color(1f, 0.77f, 0.18f));
+        // the doors' colours: open, sealed, and the way out
+        Material cyan = DoorLight("Open", new Color(0.44f, 0.89f, 1f));
+        Material tick = DoorLight("Sealed", new Color(0.94f, 0.3f, 0.26f));
+        Material amber = DoorLight("Amber", new Color(1f, 0.77f, 0.18f));
 
         // ---- the Index: the hub. A small round reading room with a door to every room of the raid ----
-        Transform hub = DeepRoom(d, "Index", 0f, 0f, 26f, 12f, true, ink, ink2, ink2, steel, ink, cyan);
+        Transform hub = DeepRoom(d, "Index", "Index", 0f, 0f, 26f, 12f, true, "InkA", "InkB");
         GameObject hubArrive = new GameObject("Arrive");
         hubArrive.transform.SetParent(hub, false);
         hubArrive.transform.localPosition = new Vector3(0f, 0.1f, 0f);
@@ -186,13 +129,17 @@ public static partial class EwProvingGroundBuilder
         GameObject hubPost = new GameObject("Outpost");
         hubPost.transform.SetParent(hub, false);
         hubPost.transform.localPosition = new Vector3(4f, 0.1f, -4f);
-        GameObject hubPad = Body(PrimitiveType.Cylinder, "Pad", hubPost.transform, Unlit("Outpost_Pad", new Color(0.35f, 0.95f, 0.85f)));
-        hubPad.transform.localPosition = new Vector3(0f, 0.02f, 0f);
-        hubPad.transform.localScale = new Vector3(1.6f, 0.02f, 1.6f);
+        ReprintPad(hubPost.transform, -0.08f);
         DeepOutposts.Add(hubPost.transform);
         // a card catalogue round the wall, and the index desk in the middle
-        for (int k = 0; k < 16; k++) Prop(hub, "Catalogue_" + k.ToString("00"), k % 2 == 0 ? paper : paper2, k * 22.5f + 11.25f, 24.6f, 3.2f, new Vector3(4.2f, 5.6f, 1.2f));
-        FloorMark(hub, "Desk", paper, 3f, 4.2f, 16, 0f, 0f);
+        partsStatic = true;
+        for (int k = 0; k < 16; k++)
+        {
+            float angle = k * 22.5f + 11.25f;
+            Prop(hub, "Index", "Catalogue", "Catalogue_" + k.ToString("00"), angle, 24.4f, 0f, new Vector3(0.8f, 1f, 1f));       // narrow enough to clear the doors' frames
+        }
+        Put(hub, "Index", "Desk", "Desk", Vector3.zero, 0f, 1f).layer = 0;
+        partsStatic = false;
 
         // ---- the rooms: where each stands from the Index, and what its door says ----
         // the raid is laid out on a grid of cells, five by five, with the Index in the middle. Rooms and halls are
@@ -203,132 +150,107 @@ public static partial class EwProvingGroundBuilder
         Transform[] rooms = new Transform[roomNames.Length];
         Transform[] arrives = new Transform[roomNames.Length];
 
+        // every room is a kit of its own from Tools/art/make_arenas.py. Its props stand at the wall, none where the way in is
         // 0: Stone and Ember. Basalt and standing stones on Stone's side, braziers and a burnt floor on Ember's
-        Material basalt = Flat("Deep_Basalt", new Color(0.2f, 0.19f, 0.2f));
-        Material basalt2 = Flat("Deep_Basalt2", new Color(0.26f, 0.23f, 0.22f));
-        Material emberGlow = Unlit("Deep_Ember", new Color(1f, 0.45f, 0.12f));
-        rooms[0] = DeepRoom(d, roomNames[0], roomX[0], roomZ[0], R, 26f, true, basalt, basalt2, basalt, steel, ink, emberGlow);
-        for (int k = 0; k < 9; k++) if (k != 4) Prop(rooms[0], "Stone_" + k, basalt2, -70f + k * 17.5f, R - 9f - (k % 2) * 4f, 5f, new Vector3(3.4f, 10f + (k % 3) * 3f, 2.6f));
-        for (int k = 0; k < 9; k++)
-        {
-            if (k == 4) continue;          // the way in is here
-            Prop(rooms[0], "Brazier_" + k, steel, 110f + k * 17.5f, R - 8f, 1.2f, new Vector3(2.2f, 2.4f, 2.2f));
-            Prop(rooms[0], "Flame_" + k, emberGlow, 110f + k * 17.5f, R - 8f, 3.2f, new Vector3(1.4f, 1.8f, 1.4f));
-        }
-        FloorMark(rooms[0], "Hearth", emberGlow, 0f, 3f, 12, 0f, -24f);
-        FloorMark(rooms[0], "Cairn", basalt2, 0f, 3f, 6, 0f, 24f);
-
-        // 1: Tide and Gale. A frozen pool, pillars of ice on Tide's side and wind vanes on Gale's
-        Material ice = Flat("Deep_Ice", new Color(0.62f, 0.78f, 0.88f));
-        Material ice2 = Flat("Deep_Ice2", new Color(0.52f, 0.7f, 0.83f));
-        Material frost = Unlit("Deep_Frost", new Color(0.8f, 0.95f, 1f));
-        rooms[1] = DeepRoom(d, roomNames[1], roomX[1], roomZ[1], R, 26f, false, ice, ice2, ice2, steel, ink, frost);
-        FloorMark(rooms[1], "Pool", frost, 8f, 8.4f, 24, 0f, 0f);
-        for (int k = 0; k < 9; k++) if (k != 4) Prop(rooms[1], "IcePillar_" + k, frost, -70f + k * 17.5f, R - 7f - (k % 2) * 5f, 6f, new Vector3(2.2f, 12f + (k % 3) * 4f, 2.2f));
+        rooms[0] = DeepRoom(d, roomNames[0], "Ember", roomX[0], roomZ[0], R, 26f, true, "BasaltA", "BasaltB");
+        partsStatic = true;
         for (int k = 0; k < 9; k++)
         {
             if (k == 4) continue;
-            Prop(rooms[1], "VanePole_" + k, steel, 110f + k * 17.5f, R - 6f, 6f, new Vector3(0.3f, 12f, 0.3f));
-            Prop(rooms[1], "VaneArm_" + k, paper, 110f + k * 17.5f + 2f, R - 6f, 12.2f, new Vector3(3.6f, 0.25f, 0.8f));
+            Prop(rooms[0], "Ember", "Menhir", "Stone_" + k, -70f + k * 17.5f, R - 9f - (k % 2) * 4f, 0f, new Vector3(1f, 0.8f + (k % 3) * 0.25f, 1f));
+            Prop(rooms[0], "Ember", "Brazier", "Brazier_" + k, 110f + k * 17.5f, R - 8f);
+        }
+        Put(rooms[0], "Ember", "Hearth", "Hearth", new Vector3(0f, 0f, -24f), 0f, 1f).layer = 0;
+        Put(rooms[0], "Ember", "Cairn", "Cairn", new Vector3(0f, 0f, 24f), 0f, 1f).layer = 0;
+
+        // 1: Tide and Gale. A frozen pool, pillars of ice on Tide's side and wind vanes on Gale's
+        rooms[1] = DeepRoom(d, roomNames[1], "Tide", roomX[1], roomZ[1], R, 26f, false, "IceA", "IceB");
+        partsStatic = true;
+        for (int k = 0; k < 9; k++)
+        {
+            if (k == 4) continue;
+            Prop(rooms[1], "Tide", "IcePillar", "IcePillar_" + k, -70f + k * 17.5f, R - 7f - (k % 2) * 5f, 0f, new Vector3(1f, 0.9f + (k % 3) * 0.3f, 1f));
+            Prop(rooms[1], "Tide", "Vane", "Vane_" + k, 110f + k * 17.5f, R - 6f);
         }
 
         // 2: Bloom and Reason. An orchard on Bloom's side and logic pylons on Reason's
-        Material turf = Flat("Deep_Turf", new Color(0.2f, 0.34f, 0.2f));
-        Material turf2 = Flat("Deep_Turf2", new Color(0.16f, 0.29f, 0.18f));
-        Material leaf = Flat("Deep_Leaf", new Color(0.36f, 0.62f, 0.3f));
-        Material bark = Flat("Deep_Bark", new Color(0.33f, 0.24f, 0.17f));
-        Material bloomGlow = Unlit("Deep_Bloom", new Color(0.55f, 1f, 0.5f));
-        rooms[2] = DeepRoom(d, roomNames[2], roomX[2], roomZ[2], R, 26f, true, turf, turf2, turf2, steel, ink, bloomGlow);
+        rooms[2] = DeepRoom(d, roomNames[2], "Bloom", roomX[2], roomZ[2], R, 26f, true, "TurfA", "TurfB");
+        partsStatic = true;
         for (int k = 0; k < 9; k++)
         {
             if (k == 4) continue;
-            Prop(rooms[2], "Trunk_" + k, bark, -70f + k * 17.5f, R - 9f, 3.5f, new Vector3(1.2f, 7f, 1.2f));
-            Prop(rooms[2], "Canopy_" + k, leaf, -70f + k * 17.5f, R - 9f, 8.5f, new Vector3(5.5f, 4.5f, 5.5f));
-        }
-        for (int k = 0; k < 9; k++)
-        {
-            if (k == 4) continue;
-            Prop(rooms[2], "Pylon_" + k, ink, 110f + k * 17.5f, R - 8f, 6f, new Vector3(1.6f, 12f, 1.6f));
-            Prop(rooms[2], "PylonLine_" + k, cyan, 110f + k * 17.5f, R - 8.85f, 6f, new Vector3(0.25f, 10f, 0.08f));
+            Prop(rooms[2], "Bloom", "Tree", "Tree_" + k, -70f + k * 17.5f, R - 9f, 0f, new Vector3(1f, 0.92f + (k % 3) * 0.1f, 1f));
+            Prop(rooms[2], "Bloom", "Pylon", "Pylon_" + k, 110f + k * 17.5f, R - 8f);
         }
 
         // 3: the Rotten Hall. Five rings, each with two seed cores, and rot creeping in from the door
-        Material loam = Flat("Deep_Loam", new Color(0.21f, 0.17f, 0.14f));
-        Material loam2 = Flat("Deep_Loam2", new Color(0.25f, 0.2f, 0.15f));
-        Material rot = Flat("Deep_Rot", new Color(0.3f, 0.14f, 0.34f));
-        Material rotGlow = Unlit("Deep_RotGlow", new Color(0.78f, 0.36f, 1f));
-        rooms[3] = DeepRoom(d, roomNames[3], roomX[3], roomZ[3], R, 22f, true, loam, loam2, loam2, steel, rot, rotGlow);
+        rooms[3] = DeepRoom(d, roomNames[3], "Rot", roomX[3], roomZ[3], R, 22f, true, "LoamA", "LoamB");
+        partsStatic = true;
+        Put(rooms[3], "Rot", "Rings", "Rings", Vector3.zero, 0f, 1f).layer = 0;
         for (int ring = 0; ring < 5; ring++)
         {
-            float rr = 12f + ring * 11f;
-            FloorMark(rooms[3], "Ring_" + ring, bloomGlow, rr, rr + 0.3f, 48, 0f, 0f);
-            for (int side = 0; side < 2; side++)
-            {
-                Prop(rooms[3], "SeedCore_" + ring + "_" + side, bloomGlow, 90f + side * 180f, rr, 1.1f, new Vector3(1.4f, 2.2f, 1.4f));
-                Prop(rooms[3], "SeedBed_" + ring + "_" + side, bark, 90f + side * 180f, rr, 0.2f, new Vector3(3f, 0.4f, 3f));
-            }
+            for (int side = 0; side < 2; side++) Prop(rooms[3], "Rot", "SeedCore", "SeedCore_" + ring + "_" + side, 90f + side * 180f, 12f + ring * 11f);
         }
-        for (int k = 0; k < 14; k++) Prop(rooms[3], "Rot_" + k.ToString("00"), rot, 150f + k * 4.6f, R - 3f - (k % 3) * 2.5f, 1.5f + (k % 4), new Vector3(4f + (k % 3), 3f + (k % 4) * 2f, 3f));
+        for (int k = 0; k < 14; k++)
+        {
+            float grown = 0.85f + (k % 4) * 0.25f;
+            // none across the door itself
+            float angle = 150f + k * 4.6f;
+            if (Mathf.Abs(angle - 180f) < 5f) continue;
+            Prop(rooms[3], "Rot", "Growth", "Rot_" + k.ToString("00"), angle, R - 3f - (k % 3) * 2.5f, 0f, new Vector3(grown, grown, grown));
+        }
 
         // 4: the Weather Office. Open to a storm: five round glass floors, weather vanes on the wall and a barometer as tall as it
-        Material sky = Flat("Deep_Glass", new Color(0.5f, 0.6f, 0.72f));
-        Material sky2 = Flat("Deep_Glass2", new Color(0.44f, 0.54f, 0.67f));
-        Material cloud = Unlit("Deep_Cloud", new Color(0.86f, 0.9f, 0.96f));
-        Material bolt = Unlit("Deep_Bolt", new Color(1f, 0.95f, 0.5f));
-        rooms[4] = DeepRoom(d, roomNames[4], roomX[4], roomZ[4], R, 14f, false, sky, sky2, sky2, steel, ink, bolt);
-        FloorMark(rooms[4], "Floor_Mid", cloud, 15.6f, 16f, 32, 0f, 0f);
-        for (int k = 0; k < 4; k++) FloorMark(rooms[4], "Floor_" + k, cloud, 15.6f, 16f, 32, Mathf.Sin(k * Mathf.PI * 0.5f + 0.785f) * 38f, Mathf.Cos(k * Mathf.PI * 0.5f + 0.785f) * 38f);
-        for (int k = 0; k < 16; k++)
-        {
-            Prop(rooms[4], "VanePole_" + k.ToString("00"), steel, k * 22.5f + 11.25f, R - 1.5f, 9f, new Vector3(0.35f, 18f, 0.35f));
-            Prop(rooms[4], "VaneArm_" + k.ToString("00"), k % 2 == 0 ? bolt : paper, k * 22.5f + 12.5f, R - 1.5f, 18.4f, new Vector3(4f, 0.3f, 1f));
-        }
-        Prop(rooms[4], "Barometer", ink, 33.75f, R - 1.2f, 12f, new Vector3(5f, 24f, 1.2f));
-        Prop(rooms[4], "BarometerGlass", cloud, 33.75f, R - 1.9f, 12f, new Vector3(1.2f, 20f, 0.2f));
-        for (int k = 0; k < 10; k++) Prop(rooms[4], "Cloud_" + k, cloud, k * 36f, R + 14f + (k % 3) * 9f, 30f + (k % 4) * 8f, new Vector3(26f, 6f, 12f));
+        rooms[4] = DeepRoom(d, roomNames[4], "Weather", roomX[4], roomZ[4], R, 14f, false, "GlassA", "GlassB");
+        partsStatic = true;
+        Put(rooms[4], "Weather", "Dial", "Floor_Mid", Vector3.zero, 0f, 1f).layer = 0;
+        for (int k = 0; k < 4; k++) Put(rooms[4], "Weather", "Dial", "Floor_" + k, new Vector3(Mathf.Sin(k * Mathf.PI * 0.5f + 0.785f) * 38f, 0f, Mathf.Cos(k * Mathf.PI * 0.5f + 0.785f) * 38f), 0f, 1f).layer = 0;
+        for (int k = 0; k < 16; k++) Prop(rooms[4], "Weather", "Mast", "Vane_" + k.ToString("00"), k * 22.5f + 11.25f, R - 2.4f);
+        Prop(rooms[4], "Weather", "Barometer", "Barometer", 45f, R - 1.4f);
+        for (int k = 0; k < 10; k++) Prop(rooms[4], "Weather", "Cloud", "Cloud_" + k, k * 36f, R + 14f + (k % 3) * 9f, 30f + (k % 4) * 8f, Vector3.one * (0.9f + (k % 3) * 0.2f));
 
         // 5: the Unfiling. A floor of drawers over a dark well, filing cabinets round the wall and a shelter wall on the east side
-        rooms[5] = DeepRoom(d, roomNames[5], roomX[5], roomZ[5], R, 24f, true, paper, paper2, ink2, steel, ink, cyan);
-        FloorMark(rooms[5], "Well", ink, 0f, 6f, 16, 0f, 0f);
-        FloorMark(rooms[5], "WellRim", tick, 6f, 6.4f, 16, 0f, 0f);
-        for (int k = 0; k < 24; k++) Prop(rooms[5], "Cabinet_" + k.ToString("00"), k % 3 == 0 ? paper2 : ink2, k * 15f + 7.5f, R - 2.2f, 5f + (k % 2) * 2f, new Vector3(6f, 10f + (k % 2) * 4f, 3f));
-        for (int k = -2; k <= 2; k++) Prop(rooms[5], "Shelter_" + (k + 2), steel, 90f + k * 7f, R - 14f, 3f, new Vector3(7f, 6f, 1f));
+        rooms[5] = DeepRoom(d, roomNames[5], "Files", roomX[5], roomZ[5], R, 24f, true, "PaperA", "PaperB");
+        partsStatic = true;
+        Put(rooms[5], "Files", "Well", "Well", Vector3.zero, 0f, 1f).layer = 0;
+        for (int k = 0; k < 24; k++) Prop(rooms[5], "Files", "Cabinet", "Cabinet_" + k.ToString("00"), k * 15f + 7.5f, R - 2.2f, 0f, new Vector3(1f, 1f + (k % 2) * 0.4f, 1f));
+        for (int k = -2; k <= 2; k++) Prop(rooms[5], "Files", "Shelter", "Shelter_" + (k + 2), 90f + k * 8.4f, R - 14f);
 
         // 6: the Dry Garden. Sand under a white sky, dead irrigation rings, dry wells, dunes and the mirage walls that hid the way
-        Material sand = Flat("Deep_Sand", new Color(0.84f, 0.73f, 0.5f));
-        Material sand2 = Flat("Deep_Sand2", new Color(0.79f, 0.67f, 0.44f));
-        Material mirage = Unlit("Deep_Mirage", new Color(0.98f, 0.94f, 0.82f));
-        rooms[6] = DeepRoom(d, roomNames[6], roomX[6], roomZ[6], R, 10f, false, sand, sand2, sand2, steel, ink, mirage);
-        FloorMark(rooms[6], "Irrigation_1", steel, 22f, 22.5f, 40, 0f, 0f);
-        FloorMark(rooms[6], "Irrigation_2", steel, 42f, 42.5f, 48, 0f, 0f);
+        rooms[6] = DeepRoom(d, roomNames[6], "Garden", roomX[6], roomZ[6], R, 10f, false, "SandA", "SandB");
+        partsStatic = true;
+        Put(rooms[6], "Garden", "Irrigation", "Irrigation", Vector3.zero, 0f, 1f).layer = 0;
         for (int k = 0; k < 6; k++)
         {
-            Prop(rooms[6], "Well_" + k, steel, k * 60f + 30f, 32f, 0.6f, new Vector3(3f, 1.2f, 3f));
-            Prop(rooms[6], "WellDry_" + k, ink, k * 60f + 30f, 32f, 1.22f, new Vector3(2.2f, 0.05f, 2.2f));
-            Prop(rooms[6], "Mirage_" + k, mirage, k * 60f, 50f, 4f, new Vector3(14f, 8f, 0.2f));
+            Prop(rooms[6], "Garden", "Well", "Well_" + k, k * 60f + 30f, 32f);
+            Prop(rooms[6], "Garden", "Mirage", "Mirage_" + k, k * 60f, 50f);
         }
-        for (int k = 0; k < 12; k++) Prop(rooms[6], "Dune_" + k.ToString("00"), sand2, k * 30f + 15f, R - 5f, 1.5f + (k % 3), new Vector3(16f, 3f + (k % 3) * 2f, 7f));
+        for (int k = 0; k < 12; k++) Prop(rooms[6], "Garden", "Dune", "Dune_" + k.ToString("00"), k * 30f + 15f, R - 5f, 0f, new Vector3(1f, 0.8f + (k % 3) * 0.35f, 1f));
 
         // 7: the Examination Hall. PROCTOR's round desk, rows of exam desks, a lamp over the middle and four sealed side rooms
-        rooms[7] = DeepRoom(d, roomNames[7], roomX[7], roomZ[7], R, 28f, true, ink, ink2, ink2, steel, ink, cyan);
-        ShellPart(rooms[7], "RoundDesk", paper, R - 6f, 1.3f, R - 2f, 1.3f, 48);
-        ShellPart(rooms[7], "RoundDeskFront", paper2, R - 6f, 0f, R - 6f, 1.3f, 48);
-        for (int k = 0; k < 24; k++) Prop(rooms[7], "ExamDesk_" + k.ToString("00"), paper2, k * 15f + 7.5f, 44f, 0.5f, new Vector3(2.4f, 1f, 1.4f));
-        Prop(rooms[7], "LampArm", steel, 0f, 0f, 44f, new Vector3(0.5f, 12f, 0.5f));
-        Prop(rooms[7], "Lamp", amber, 0f, 0f, 37f, new Vector3(9f, 1f, 9f));
-        Material[] roomGlow = { Unlit("Deep_RoomGreen", new Color(0.4f, 0.95f, 0.45f)), Unlit("Deep_RoomBlue", new Color(0.35f, 0.6f, 1f)), Unlit("Deep_RoomYellow", new Color(1f, 0.9f, 0.3f)), tick };
-        float[] roomAt = { 45f, 135f, 225f, 315f };
-        for (int k = 0; k < 4; k++)
+        rooms[7] = DeepRoom(d, roomNames[7], "Exam", roomX[7], roomZ[7], R, 28f, true, "InkA", "InkB");
+        partsStatic = true;
+        for (int k = 0; k < 16; k++)
         {
-            Prop(rooms[7], "SideRoomFrame_" + k, ink, roomAt[k], R - 0.8f, 5f, new Vector3(9f, 10f, 1.2f));
-            Prop(rooms[7], "SideRoomSeal_" + k, roomGlow[k], roomAt[k], R - 1.45f, 4.6f, new Vector3(6f, 8f, 0.12f));
+            // the desk has a gap at the way in and at the way on, and one in front of each side room
+            if (k % 8 == 0 || k == 2 || k == 6 || k == 10 || k == 14) continue;
+            Put(rooms[7], "Exam", "RoundDesk", "RoundDesk_" + k.ToString("00"), Vector3.zero, k * 22.5f, 1f);
         }
+        for (int k = 0; k < 24; k++) Prop(rooms[7], "Exam", "ExamDesk", "ExamDesk_" + k.ToString("00"), k * 15f + 7.5f, 44f);
+        Put(rooms[7], "Exam", "Lamp", "Lamp", Vector3.zero, 0f, 1f);
+        string[] seals = { "SealGreen", "SealBlue", "SealYellow", "SealRed" };
+        float[] roomAt = { 45f, 135f, 225f, 315f };
+        for (int k = 0; k < 4; k++) Prop(rooms[7], "Exam", seals[k], "SideRoom_" + k, roomAt[k], R - 0.9f);
+        partsStatic = false;
 
         for (int k = 0; k < rooms.Length; k++) arrives[k] = RoomEntry(rooms[k], R, cyan, hubArrive.transform);
 
         // ---- the Maze: where PROCTOR's Phase Punch sends its target. A small dark room with one way back to the hall ----
-        Transform maze = DeepRoom(d, "Maze", 2f * S, -2f * S, 20f, 10f, true, ink, ink2, ink, steel, ink, tick);
-        for (int k = 0; k < 8; k++) Prop(maze, "Baffle_" + k, ink2, k * 45f, 9f + (k % 2) * 5f, 2.5f, new Vector3(7f, 5f, 0.6f));
+        Transform maze = DeepRoom(d, "Maze", "Exam", 2f * S, -2f * S, 20f, 10f, true, "InkA", "InkB");
+        partsStatic = true;
+        for (int k = 0; k < 8; k++) Prop(maze, "Exam", "Baffle", "Baffle_" + k, k * 45f, 9f + (k % 2) * 5f);
+        Portal(maze, 0f, 19.3f);
+        partsStatic = false;
         GameObject mazeArrive = new GameObject("Arrive");
         mazeArrive.transform.SetParent(maze, false);
         mazeArrive.transform.localPosition = new Vector3(0f, 0.1f, 0f);
@@ -339,28 +261,28 @@ public static partial class EwProvingGroundBuilder
         string[] hallNames = { "Dunes", "FrozenStacks", "Stormwalk", "CardRows", "CinderShelves", "SeedTerraces", "TiltedRooms", "UpperRing" };
         float[] hallX = { -S, -2f * S, -S, S, 2f * S, 0f, -S, S };
         float[] hallZ = { 0f, S, 2f * S, 0f, S, -S, -2f * S, -S };
-        Material[] hallTileA = { sand, ice, sky, paper, basalt, turf, ink, ink };
-        Material[] hallTileB = { sand2, ice2, sky2, paper2, basalt2, turf2, ink2, ink2 };
-        Material[] hallWall = { sand2, ice2, sky2, ink2, basalt, bark, ink2, ink };
-        Material[] hallLine = { mirage, frost, bolt, cyan, emberGlow, bloomGlow, tick, cyan };
-        Material[] hallProp = { sand2, frost, cloud, paper2, basalt2, leaf, paper, ink2 };
+        string[] hallKit = { "Garden", "Tide", "Weather", "Files", "Ember", "Bloom", "Exam", "Exam" };
+        string[] hallTile = { "Sand", "Ice", "Glass", "Paper", "Basalt", "Turf", "Ink", "Ink" };
+        string[] hallProp = { "HallProp", "HallProp", "HallProp", "HallProp", "HallProp", "HallProp", "HallTilt", "HallStack" };
         Transform[] halls = new Transform[hallNames.Length];
         Transform[] hallArrives = new Transform[hallNames.Length];
         for (int h = 0; h < halls.Length; h++)
         {
-            halls[h] = DeepHall(d, hallNames[h], hallX[h], hallZ[h], hallTileA[h], hallTileB[h], hallWall[h], hallLine[h]);
-            // what lines its walls: dunes, frozen shelves, weather masts, card cabinets, burnt shelves, planting beds, tilted frames, index stacks
+            halls[h] = DeepHall(d, hallNames[h], hallKit[h], hallX[h], hallZ[h], hallTile[h]);
+            // what lines its walls: dunes, frozen shelves, storm coils, card cabinets, burnt shelves, planting beds, tilted frames, index stacks
+            partsStatic = true;
             for (int k = 0; k < 7; k++)
             {
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    GameObject prop = Body(PrimitiveType.Cube, "Prop_" + k + (side < 0 ? "_West" : "_East"), halls[h], hallProp[h]);
-                    float tall = 3f + ((k + h) % 3) * 2.5f;
-                    prop.transform.localPosition = new Vector3(side * (HallWide - 2.2f), tall * 0.5f, -48f + k * 16f);
-                    prop.transform.localScale = new Vector3(3.2f, tall, 9f);
-                    if (h == 6) prop.transform.localRotation = Quaternion.Euler(0f, 0f, side * (8f + k * 3f));       // the Tilted Rooms: nothing stands straight
+                    float tall = (3f + ((k + h) % 3) * 2.5f) / 5.5f;               // the model is 5.5 m tall
+                    // the painted side of a west prop faces east, and an east one's is turned to face west
+                    Vector3 turn = new Vector3(0f, side < 0 ? 0f : 180f, 0f);
+                    if (h == 6) turn.z = -8f - k * 3f;                               // the Tilted Rooms: nothing stands straight
+                    Put(halls[h], hallKit[h], hallProp[h], "Prop_" + k + (side < 0 ? "_West" : "_East"), new Vector3(side * (HallWide - 2.2f), h == 6 ? 0.4f : 0f, -48f + k * 16f), turn, new Vector3(1f, tall, 1f));
                 }
             }
+            partsStatic = false;
             hallArrives[h] = HallEntry(halls[h], cyan, hubArrive.transform);
         }
 
@@ -457,10 +379,6 @@ public static partial class EwProvingGroundBuilder
         int[] pips = EwEnemyTable.Pips();
         int[] phases = EwEnemyTable.Phases();
         // each Steward's own colours: shell and light
-        Color[] stewardShell = { new Color(0.3f, 0.28f, 0.27f), new Color(0.3f, 0.12f, 0.08f), new Color(0.3f, 0.5f, 0.62f), new Color(0.8f, 0.84f, 0.88f), new Color(0.18f, 0.36f, 0.2f), new Color(0.1f, 0.12f, 0.2f) };
-        Color[] stewardGlow = { new Color(0.85f, 0.8f, 0.7f), new Color(1f, 0.45f, 0.12f), new Color(0.5f, 0.85f, 1f), new Color(0.9f, 1f, 1f), new Color(0.55f, 1f, 0.5f), new Color(0.44f, 0.89f, 1f) };
-        string[] stewardKey = { "Stone", "Ember", "Tide", "Gale", "Bloom", "Reason" };
-
         EwEnemies[] managers = new EwEnemies[4];
         List<EwDummy> everyView = new List<EwDummy>();
         for (int w = 0; w < 4; w++)
@@ -488,30 +406,7 @@ public static partial class EwProvingGroundBuilder
                 float x = xsOf[w][i];
                 float z = zsOf[w][i];
                 string name = names[kind] + " " + (w + 1) + "-" + (i + 1);
-                GameObject go;
-                if (kind >= ST && kind <= RE)
-                {
-                    int s = kind - ST;
-                    go = StewardBody(wardens.transform, name, x, z, Flat("Deep_Steward_" + stewardKey[s], stewardShell[s]), steel, Unlit("Deep_StewardGlow_" + stewardKey[s], stewardGlow[s]));
-                }
-                else if (kind == FR) go = StewardBody(wardens.transform, name, x, z, ice2, steel, frost);
-                else if (kind == PR) go = EyeBody(wardens.transform, name, x, z, 1.5f, ink, paper, tick);
-                else if (kind == UN) go = EyeBody(wardens.transform, name, x, z, 1.8f, ink, steel, cyan);
-                else if (kind == FO) go = EyeBody(wardens.transform, name, x, z, 1.3f, sky2, steel, bolt);
-                else if (kind == MP) go = EyeBody(wardens.transform, name, x, z, 1f, ink, steel, cyan);
-                else if (kind == RO) go = PrunerBody(wardens.transform, name, x, z, 2.8f, true, rot, bark, steel, rotGlow, leaf);
-                else if (kind == WK) go = PrunerBody(wardens.transform, name, x, z, 2.4f, true, sand2, steel, steel, mirage, sand);
-                else if (kind == GR) go = PrunerBody(wardens.transform, name, x, z, 1.9f, true, ink, steel, steel, tick, paper);
-                else if (kind == BM) go = PrunerBody(wardens.transform, name, x, z, 1.9f, true, rot, bark, steel, rotGlow, leaf);
-                else if (kind == RA) go = PrunerBody(wardens.transform, name, x, z, 1.3f, false, ink2, steel, steel, rotGlow, rot);
-                else if (kind == HH || kind == RD || kind == TC) go = PrunerBody(wardens.transform, name, x, z, 1.3f, false, kind == RD ? basalt2 : ink2, steel, steel, kind == RD ? emberGlow : tick, ink);
-                else if (kind == SR) go = PrunerBody(wardens.transform, name, x, z, 1.3f, false, sand2, steel, steel, mirage, sand);
-                else if (kind == FB) go = PrunerBody(wardens.transform, name, x, z, 1.3f, false, ice2, steel, steel, frost, ice);
-                else if (kind == WS || kind == FP) go = SprinklerBody(wardens.transform, name, x, z, kind == WS ? sky2 : paper2, steel, steel, kind == WS ? bolt : tick);
-                else if (kind == ES || kind == SH) go = MowerBody(wardens.transform, name, x, z, leaf, steel, steel, bloomGlow);
-                else if (kind == DD || kind == IX) go = MowerBody(wardens.transform, name, x, z, ink2, steel, steel, cyan);
-                else if (kind == DS) go = MowerBody(wardens.transform, name, x, z, sand2, steel, steel, mirage);
-                else go = MowerBody(wardens.transform, name, x, z, rot, steel, steel, rotGlow);
+                GameObject go = EnemyBody(wardens.transform, name, kind, x, z);
                 go.transform.localPosition = new Vector3(x, 0f, z);
 
                 EwDummy view = go.AddUdonSharpComponent<EwDummy>();
@@ -556,21 +451,9 @@ public static partial class EwProvingGroundBuilder
         gate.transform.SetParent(root, false);
         gate.transform.localPosition = new Vector3(DeepGateX, Height(DeepGateX, GateZ), GateZ);
         Transform g = gate.transform;
-        for (int side = -1; side <= 1; side += 2)
-        {
-            GameObject pillar = Body(PrimitiveType.Cube, side < 0 ? "Pillar_West" : "Pillar_East", g, ink);
-            pillar.transform.localPosition = new Vector3(side * 3.6f, 3.2f, 0f);
-            pillar.transform.localScale = new Vector3(1.6f, 6.4f, 1.6f);
-            GameObject strip = Body(PrimitiveType.Cube, side < 0 ? "Strip_West" : "Strip_East", g, cyan);
-            strip.transform.localPosition = new Vector3(side * 3.6f, 3.2f, 0.82f);
-            strip.transform.localScale = new Vector3(0.2f, 5.6f, 0.06f);
-        }
-        GameObject beam = Body(PrimitiveType.Cube, "Beam", g, ink);
-        beam.transform.localPosition = new Vector3(0f, 5.6f, 0f);
-        beam.transform.localScale = new Vector3(8.8f, 1.4f, 1.6f);
-        GameObject back = Body(PrimitiveType.Cube, "Back", g, paper);
-        back.transform.localPosition = new Vector3(0f, 2.5f, -0.6f);
-        back.transform.localScale = new Vector3(5.4f, 5f, 0.3f);
+        partsStatic = true;
+        Put(g, "Exam", "Gate", "Gate", Vector3.zero, 0f, 1f);
+        partsStatic = false;
         GameObject returned = new GameObject("Return");
         returned.transform.SetParent(g, false);
         returned.transform.localPosition = new Vector3(0f, 0.1f, 5f);
@@ -598,12 +481,7 @@ public static partial class EwProvingGroundBuilder
         BoxCollider keyBox = keyPost.AddComponent<BoxCollider>();
         keyBox.center = new Vector3(0f, 0.55f, 0f);
         keyBox.size = new Vector3(0.36f, 1.1f, 0.36f);
-        GameObject keyStem = Body(PrimitiveType.Cube, "Post", keyPost.transform, Flat("Switch_Post", new Color(0.2f, 0.2f, 0.24f)));
-        keyStem.transform.localPosition = new Vector3(0f, 0.5f, 0f);
-        keyStem.transform.localScale = new Vector3(0.3f, 1.0f, 0.3f);
-        GameObject keyCap = Body(PrimitiveType.Cylinder, "Cap", keyPost.transform, amber);
-        keyCap.transform.localPosition = new Vector3(0f, 1.03f, 0f);
-        keyCap.transform.localScale = new Vector3(0.22f, 0.03f, 0.22f);
+        LandingPost(keyPost.transform, "PostKey");
         EwTeleporter key = keyPost.AddUdonSharpComponent<EwTeleporter>();
         key.isKey = true;
         EditorUtility.SetDirty(key);
@@ -617,8 +495,9 @@ public static partial class EwProvingGroundBuilder
         SealedDoor(g, font, "Doorway", new Vector3(0f, 0f, 0.2f), 0f, cyan, tick, hubArrive.transform, "Enter the Deep Lattice", after + "Ledger and Lapse are dead", "",
             0f, 0f, new EwEnemies[] { yard }, new int[] { 5 }, key);
         Doorway(hub, "DoorHome", new Vector3(Mathf.Sin(45f * Mathf.Deg2Rad) * 25.1f, 0f, Mathf.Cos(45f * Mathf.Deg2Rad) * 25.1f), 45f, amber, returned.transform, "Leave for the Warden yard");
-        DoorSign(hub, font, 45f, 25.2f, 3.2f, "<size=30>THE WAY OUT</size>");
+        DoorSign(hub, font, 45f, 25.2f, 6.6f, "THE WAY OUT");
         // the Index: a door to each wing, and the door to PROCTOR that waits for all three pairs of Stewards
+        for (int k = 0; k < 5; k++) Portal(hub, k < 4 ? k * 90f : 45f, 25.3f, 0.88f);
         SealedDoor(hub, font, "Door_StoneWing", new Vector3(-25.1f, 0f, 0f), 270f, cyan, tick, hallArrives[0], "Enter the Stone wing", "", "THE STONE WING\n<size=26>THE WELLKEEPER - THE FORECASTER - STONE AND EMBER</size>",
             270f, 25.2f, null, null, key);
         SealedDoor(hub, font, "Door_TideWing", new Vector3(25.1f, 0f, 0f), 90f, cyan, tick, hallArrives[3], "Enter the Tide wing", "", "THE TIDE WING\n<size=26>THE UNFILING - TIDE AND GALE</size>",
@@ -656,12 +535,7 @@ public static partial class EwProvingGroundBuilder
         BoxCollider resetBox = reset.AddComponent<BoxCollider>();
         resetBox.center = new Vector3(0f, 0.55f, 0f);
         resetBox.size = new Vector3(0.36f, 1.1f, 0.36f);
-        GameObject resetPost = Body(PrimitiveType.Cube, "Post", reset.transform, Flat("Switch_Post", new Color(0.2f, 0.2f, 0.24f)));
-        resetPost.transform.localPosition = new Vector3(0f, 0.5f, 0f);
-        resetPost.transform.localScale = new Vector3(0.3f, 1.0f, 0.3f);
-        GameObject resetCap = Body(PrimitiveType.Cylinder, "Cap", reset.transform, tick);
-        resetCap.transform.localPosition = new Vector3(0f, 1.03f, 0f);
-        resetCap.transform.localScale = new Vector3(0.22f, 0.03f, 0.22f);
+        LandingPost(reset.transform, "PostReset");
         EwYardReset resetScript = reset.AddUdonSharpComponent<EwYardReset>();
         resetScript.enemies = managers[0];
         resetScript.more = new EwEnemies[] { managers[1], managers[2], managers[3] };
@@ -676,10 +550,10 @@ public static partial class EwProvingGroundBuilder
 
     /// <summary>
     /// A trash hall: 32 m wide and 112 m long, running north. A slab to stand on, floor tiles that
-    /// take telegraphs, four walls with unseen copies that keep players in, and a lit strip down
-    /// each side. Its middle is its own origin.
+    /// take telegraphs, four walls with unseen copies that keep players in, and a lit line along their
+    /// foot. Its middle is its own origin.
     /// </summary>
-    private static Transform DeepHall(Transform under, string name, float x, float z, Material tileA, Material tileB, Material wallMat, Material line)
+    private static Transform DeepHall(Transform under, string name, string kit, float x, float z, string tile)
     {
         GameObject hall = new GameObject(name);
         hall.transform.SetParent(under, false);
@@ -695,36 +569,36 @@ public static partial class EwProvingGroundBuilder
         floor.transform.SetParent(a, false);
         for (int iz = -7; iz < 7; iz++)
         {
-            for (int ix = -2; ix < 2; ix++)
-            {
-                GameObject tile = Body(PrimitiveType.Quad, "Tile_" + (ix + 2) + "_" + (iz + 7).ToString("00"), floor.transform, ((ix + iz) & 1) == 0 ? tileA : tileB);
-                tile.layer = 0;
-                tile.transform.localPosition = new Vector3(ix * 8f + 4f, 0f, iz * 8f + 4f);
-                tile.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                tile.transform.localScale = new Vector3(8f, 8f, 1f);
-            }
+            for (int ix = -2; ix < 2; ix++) FloorTile(floor.transform, "Tile_" + (ix + 2) + "_" + (iz + 7).ToString("00"), tile + (((ix + iz) & 1) == 0 ? "A" : "B"), new Vector3(ix * 8f + 4f, 0f, iz * 8f + 4f));
         }
-        // the walls: west, east, south, north. Each is a box to see and an unseen box to stop at
+        // the walls: west, east, south, north. Each is pieces of eight metres to see, with a lit line along its foot, and an unseen box to stop at
+        partsStatic = true;
+        for (int k = 0; k < 14; k++)
+        {
+            float at = -HallLong + 4f + k * 8f;
+            Put(a, kit, "HallWall", "Wall_West_" + k.ToString("00"), new Vector3(-HallWide, 0f, at), 270f, 1f);
+            Put(a, kit, "HallWall", "Wall_East_" + k.ToString("00"), new Vector3(HallWide, 0f, at), 90f, 1f);
+        }
+        for (int k = 0; k < 4; k++)
+        {
+            float at = -HallWide + 4f + k * 8f;
+            Put(a, kit, "HallWall", "Wall_South_" + k, new Vector3(at, 0f, -HallLong), 180f, 1f);
+            Put(a, kit, "HallWall", "Wall_North_" + k, new Vector3(at, 0f, HallLong), 0f, 1f);
+        }
+        partsStatic = false;
         Vector3[] wallAt = { new Vector3(-(HallWide + 0.5f), 5f, 0f), new Vector3(HallWide + 0.5f, 5f, 0f), new Vector3(0f, 5f, -(HallLong + 0.5f)), new Vector3(0f, 5f, HallLong + 0.5f) };
-        Vector3[] wallSize = { new Vector3(1f, 10f, HallLong * 2f + 2f), new Vector3(1f, 10f, HallLong * 2f + 2f), new Vector3(HallWide * 2f + 2f, 10f, 1f), new Vector3(HallWide * 2f + 2f, 10f, 1f) };
+        Vector3[] wallSize = { new Vector3(1f, 20f, HallLong * 2f + 2f), new Vector3(1f, 20f, HallLong * 2f + 2f), new Vector3(HallWide * 2f + 2f, 20f, 1f), new Vector3(HallWide * 2f + 2f, 20f, 1f) };
         string[] wallName = { "West", "East", "South", "North" };
         for (int k = 0; k < 4; k++)
         {
-            GameObject seen = Body(PrimitiveType.Cube, "Wall_" + wallName[k], a, wallMat);
-            seen.transform.localPosition = wallAt[k];
-            seen.transform.localScale = wallSize[k];
             GameObject keep = new GameObject("WallCollider_" + wallName[k]);
             keep.transform.SetParent(a, false);
             keep.layer = 0;
             keep.transform.localPosition = wallAt[k];
-            keep.AddComponent<BoxCollider>().size = new Vector3(wallSize[k].x, 20f, wallSize[k].z);
+            keep.AddComponent<BoxCollider>().size = wallSize[k];
         }
-        for (int side = -1; side <= 1; side += 2)
-        {
-            GameObject strip = Body(PrimitiveType.Cube, side < 0 ? "Strip_West" : "Strip_East", a, line);
-            strip.transform.localPosition = new Vector3(side * (HallWide - 0.4f), 0.03f, 0f);
-            strip.transform.localScale = new Vector3(0.25f, 0.05f, HallLong * 2f);
-        }
+        Portal(a, 180f, HallLong - 0.7f);
+        Portal(a, 0f, HallLong - 0.7f);
         return a;
     }
 
@@ -738,9 +612,7 @@ public static partial class EwProvingGroundBuilder
         GameObject post = new GameObject("Outpost");
         post.transform.SetParent(hall, false);
         post.transform.localPosition = new Vector3(5f, 0.1f, -(HallLong - 5f));
-        GameObject pad = Body(PrimitiveType.Cylinder, "Pad", post.transform, Unlit("Outpost_Pad", new Color(0.35f, 0.95f, 0.85f)));
-        pad.transform.localPosition = new Vector3(0f, 0.02f, 0f);
-        pad.transform.localScale = new Vector3(1.6f, 0.02f, 1.6f);
+        ReprintPad(post.transform, 0f);
         DeepOutposts.Add(post.transform);
         Doorway(hall, "DoorwayBack", new Vector3(0f, 0f, -(HallLong - 0.9f)), 180f, glow, hubArrive, "Leave for the Index");
         return arrive.transform;

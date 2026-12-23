@@ -181,13 +181,8 @@ public static partial class EwProvingGroundBuilder
         {
             GameObject beam = new GameObject("Beam" + i);
             beam.transform.SetParent(holder.transform, false);
-            GameObject column = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            column.name = "Column";
-            Object.DestroyImmediate(column.GetComponent<Collider>());
-            column.transform.SetParent(beam.transform, false);
-            column.transform.localPosition = new Vector3(0f, 3f, 0f);
-            column.transform.localScale = new Vector3(0.1f, 3f, 0.1f);
-            column.layer = BodyLayer;
+            // a light that narrows as it rises, 6 m tall; the script gives it its rarity's colour
+            GameObject column = Put(beam.transform, "Landing", "Column", "Column", new Vector3(0f, 3f, 0f), Vector3.zero, new Vector3(0.12f, 3f, 0.12f));
             MeshRenderer renderer = column.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = materials[0];
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

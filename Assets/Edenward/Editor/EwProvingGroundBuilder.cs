@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 /// <summary>
-/// Builds the first slice of the proving ground in the open scene: a grey-box field, the
+/// Builds the first slice of the proving ground in the open scene: a painted field, the
 /// telegraph pool with its projectors and materials, six training dummies, the display and
 /// the combat manager.
 ///
@@ -120,6 +120,7 @@ public static partial class EwProvingGroundBuilder
         if (display != null) font = display;        // names, plates and the display use Edenward Display
         if (strike == null) strike = font;
 
+        ForgetArt();                                // models and textures pulled since the last build are read again
         BuildGround(root.transform);
 
         // ---- the telegraph pool ----
@@ -174,9 +175,10 @@ public static partial class EwProvingGroundBuilder
         // ---- the dummies ----
         GameObject dummyRoot = new GameObject("Dummies");
         dummyRoot.transform.SetParent(root.transform, false);
-        Material foe = Flat("Dummy_Foe", new Color(0.55f, 0.5f, 0.48f));
-        Material friend = Flat("Dummy_Friend", new Color(0.46f, 0.6f, 0.5f));
-        Material wary = Flat("Dummy_Neutral", new Color(0.62f, 0.58f, 0.36f));
+        // a dummy's barrel is painted for how it treats the player, as the words over it are coloured
+        const string foe = "Foe";
+        const string friend = "";
+        const string wary = "Wary";
         GameObject[] dummyObjects = new GameObject[28];
         dummyObjects[0] = Dummy(dummyRoot.transform, font, wary, "Training dummy", -4f, 8f);
         dummyObjects[1] = Dummy(dummyRoot.transform, font, foe, "Sparring dummy", -12f, 12f);
@@ -665,7 +667,17 @@ public static partial class EwProvingGroundBuilder
         }
         Mesh mesh = new Mesh();
         mesh.name = name;
+        // the painting lies flat over the hills and repeats every 12 m
+        Vector2[] uv = new Vector2[vertices.Length];
+        Color[] white = new Color[vertices.Length];
+        for (int i = 0; i < vertices.Length; i++)
+        {
+            uv[i] = GroundUv(vertices[i], false);
+            white[i] = Color.white;
+        }
         mesh.vertices = vertices;
+        mesh.uv = uv;
+        mesh.colors = white;
         mesh.triangles = triangles;
         mesh.RecalculateNormals();
         mesh.RecalculateBounds();
@@ -685,20 +697,7 @@ public static partial class EwProvingGroundBuilder
         Mesh whole = GroundMesh("ProvingGround", CellsX0, CellsX1, CellsZ0, CellsZ1);
         AssetDatabase.CreateAsset(whole, path);
 
-        string matPath = Folder + "/Ground.mat";
-        Material m = AssetDatabase.LoadAssetAtPath<Material>(matPath);
-        Shader standard = Shader.Find("Standard");
-        if (m == null)
-        {
-            m = new Material(standard);
-            AssetDatabase.CreateAsset(m, matPath);
-        }
-        m.shader = standard;
-        m.color = new Color(0.36f, 0.43f, 0.33f);
-        m.SetFloat("_Glossiness", 0f);
-        m.SetFloat("_Metallic", 0f);
-        EditorUtility.SetDirty(m);
-
+        Material m = Ground("Meadow");
         // the collider: nothing draws it
         GameObject go = new GameObject("Ground");
         go.transform.SetParent(root, false);
@@ -756,24 +755,6 @@ public static partial class EwProvingGroundBuilder
         return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
     }
 
-    private static Material Flat(string name, Color colour)
-    {
-        string path = Folder + "/" + name + ".mat";
-        Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
-        Shader shader = Shader.Find("Standard");
-        if (m == null)
-        {
-            m = new Material(shader);
-            AssetDatabase.CreateAsset(m, path);
-        }
-        m.shader = shader;
-        m.color = colour;
-        m.SetFloat("_Glossiness", 0f);
-        m.SetFloat("_Metallic", 0f);
-        EditorUtility.SetDirty(m);
-        return m;
-    }
-
     private static Material Unlit(string name, Color colour)
     {
         string path = Folder + "/" + name + ".mat";
@@ -797,19 +778,20 @@ public static partial class EwProvingGroundBuilder
     }
 
     // ---- a dummy -------------------------------------------------------------------
-    /// <summary>A post with a head, standing on the ground at (x, z), with a plate of words above it. Its body has no collider.</summary>
-    private static GameObject Dummy(Transform under, Font font, Material material, string name, float x, float z)
+    /// <summary>A practice dummy, standing on the ground at (x, z), with a plate of words above it. Its body has no collider. paint is a skin of the model: nothing, Wary or Foe.</summary>
+    private static GameObject Dummy(Transform under, Font font, string paint, string name, float x, float z)
     {
         GameObject go = new GameObject(name);
         go.transform.SetParent(under, false);
         go.transform.localPosition = new Vector3(x, Height(x, z), z);
 
-        GameObject body = Body(PrimitiveType.Capsule, "Body", go.transform, material);
-        body.transform.localPosition = new Vector3(0f, 0.9f, 0f);
-        body.transform.localScale = new Vector3(1.1f, 0.9f, 1.1f);
-        GameObject foot = Body(PrimitiveType.Cylinder, "Foot", go.transform, material);
-        foot.transform.localPosition = new Vector3(0f, 0.05f, 0f);
-        foot.transform.localScale = new Vector3(1.2f, 0.05f, 1.2f);
+        WeaponModel w = Character("Wardens", "EwWarden_", "Dummy", paint);
+        foreach (string part in new[] { "Body", "Foot" })
+        {
+            Mesh mesh;
+            w.meshes.TryGetValue(part, out mesh);
+            Shown(go.transform, part, mesh, w.material);
+        }
 
         // its plate is made later by BuildPlate, once its rank and how it treats the player are set
         return go;
@@ -832,12 +814,7 @@ public static partial class EwProvingGroundBuilder
         box.center = new Vector3(0f, 0.55f, 0f);
         box.size = new Vector3(0.36f, 1.1f, 0.36f);
 
-        GameObject post = Body(PrimitiveType.Cube, "Post", go.transform, Flat("Switch_Post", new Color(0.2f, 0.2f, 0.24f)));
-        post.transform.localPosition = new Vector3(0f, 0.5f, 0f);
-        post.transform.localScale = new Vector3(0.3f, 1.0f, 0.3f);
-        GameObject cap = Body(PrimitiveType.Cylinder, "Cap", go.transform, Unlit("Switch_Cap", new Color(0.96f, 0.93f, 0.86f)));
-        cap.transform.localPosition = new Vector3(0f, 1.03f, 0f);
-        cap.transform.localScale = new Vector3(0.22f, 0.03f, 0.22f);
+        LandingPost(go.transform, "PostSwitch");
 
         // the words: a UI Text on a small world-space canvas, 1.5 m wide, that EwMainArmSwitch turns to the player
         GameObject plate = new GameObject("Plate", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
@@ -849,7 +826,7 @@ public static partial class EwProvingGroundBuilder
         plateRect.sizeDelta = new Vector2(600f, 200f);
         plateRect.pivot = new Vector2(0.5f, 0f);
         plateRect.localScale = new Vector3(0.0025f, 0.0025f, 0.0025f);
-        plateRect.localPosition = new Vector3(0f, 1.2f, 0f);
+        plateRect.localPosition = new Vector3(0f, 1.45f, 0f);
         Vector2 bottom = new Vector2(0.5f, 0f);
         words = Label("Words", plateRect, font, bottom, bottom, Vector2.zero, new Vector2(600f, 200f), 40, TextAnchor.LowerCenter);
         words.gameObject.layer = BodyLayer;

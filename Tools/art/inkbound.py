@@ -544,8 +544,10 @@ class Model:
             own = isinstance(decor, dict) and name in decor or isinstance(mats, dict) and name in mats
             ck = '%s_%s' % (key, name if own or family == 'y' else family)
             self.chart(ck, uv, m, decor=d, wear=wear, scale=scale, tone='light' if name == 'top' else ('dark' if name == 'bottom' else tone))
-            faces.append((list(corners), ck, uv))
-        self.part(verts, faces, shade)
+            # those corners run anticlockwise; a front face in Unity runs clockwise. Left as wound, because a block
+            # with most of its faces left out gives Blender nothing to tell its outside by
+            faces.append((list(corners)[::-1], ck, uv[::-1]))
+        self.part(verts, faces, shade, raw=True)
 
     def plate(self, key, outline, half, mat, centre=(0, 0, 0), turn=(0, 0, 0), **kw):
         """An outline in (x, y) given a thickness along z: gears, signs, fins, cloth."""

@@ -388,10 +388,10 @@ def oldeden():
     m.arc('r_step', 0, 360, 17.0, 0.60, 17.0, 1.05, 32, metal, rivets(0.5, 4, 'brass'), out=True, repeat=16)
     m.arc('r_mid', 0, 360, 12.0, 1.05, 17.0, 1.05, 32, metal, both(panel(0.10, 'brass'), circuit(glow, 2), cracks(2)), repeat=16, tone='flat')
     m.arc('r_glow', 0, 360, 11.0, 1.07, 12.0, 1.07, 32, glow, None, repeat=32, wear=0)
-    m.arc('r_step2', 0, 360, 11.0, 1.05, 11.0, 1.60, 24, stone, blocks(1, 2), out=True, repeat=12)
-    m.arc('r_inner', 0, 360, 5.5, 1.60, 11.0, 1.60, 24, stone, both(blocks(2, 1), spiral(None, 1.5, 0.3), cracks(2), drip('moss', 0.2, 0.05)), repeat=12, tone='flat')
-    m.arc('r_rim', 0, 360, 4.5, 1.72, 5.5, 1.60, 16, 'bore', rivets(0.5, 2, 'brass'), repeat=16)
-    m.arc('r_heart', 0, 360, 0.0, 1.70, 4.5, 1.72, 16, glow, None, repeat=16, wear=0, tone='light')
+    m.arc('r_step2', 0, 360, 11.0, 1.05, 11.0, 1.60, 32, stone, blocks(1, 2), out=True, repeat=16)
+    m.arc('r_inner', 0, 360, 5.5, 1.60, 11.0, 1.60, 32, stone, both(blocks(2, 1), spiral(None, 1.5, 0.3), cracks(2), drip('moss', 0.2, 0.05)), repeat=16, tone='flat')
+    m.arc('r_rim', 0, 360, 4.5, 1.72, 5.5, 1.60, 32, 'bore', rivets(0.5, 2, 'brass'), repeat=16)
+    m.arc('r_heart', 0, 360, 0.0, 1.70, 4.5, 1.72, 32, glow, None, repeat=16, wear=0, tone='light')
     for k in range(8):
         with m.frame(turn=(0, 45 * k + 22.5, 0)):
             m.prism('claw', [(5.0, 1.6), (5.4, 3.2), (4.2, 4.6), (2.2, 5.2), (2.0, 4.8), (3.6, 4.0), (4.2, 3.0), (4.0, 1.6)], 0.40, stone if k % 2 else metal, decor=both(cracks(2), rivets(0.6, 3, 'brass'), line([(0.7, 0.05), (0.8, 0.5), (0.3, 0.85)], glow)), taper=lambda z, y: 0.4 if z < 2.4 else 1.0)

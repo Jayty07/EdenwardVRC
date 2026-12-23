@@ -1193,6 +1193,38 @@ Pull, let Unity import the new files, then run **Edenward > Build proving ground
 
 To change a weapon, edit its function in `Tools/art/make_weapons.py` and run it (`pip install bpy numpy pillow` first), then build again. To work by hand, open `ArtSource/Weapons/EwWeapons.blend` in Blender 5.3 or later, keep the object names and the empties called `Mark_`, select one weapon's objects and export them over its FBX. Running the script overwrites both.
 
+## Test 19: everything else modelled (code drop 50)
+
+Pull, let Unity import the new files (68 models, about 100 textures), then run **Edenward > Build proving ground** again: the tablet's Version line reads 42. The first build is slow, a few minutes perhaps, because it sets the import options of every new file once. Not compiled, not run in Unity and not tried in VR. The models were checked in Blender: every exported part matches its source to 0.02 mm, faces the right way, and five places were put together with the builder's own numbers.
+
+`ArtSource/Previews/Drop50_bodies.png` and `Drop50_places.png` show how things should look. Read the Console after the build: a missing file, piece, texture or shader says so by name.
+
+1. **The printing bay.** The title board, its buttons and the creation cards read clearly, and nothing covers the words. The gears, fan, needle, vane and steam turn as before. The three puffs sit over the three stacks.
+2. **The Landing.** Four stations that differ at a glance (a stall, a safe, a post box, a trophy case), the task board, three crates, Drillmaster Oro, and the posts for the main arm, the tablet and the tests. Each still answers where you point at it.
+3. **The dummies.** Barrels painted red for hostile, yellow for neutral and green for friendly, as their plates are. The boss and raid boss dummies are 1.7 and 2.5 times as big.
+4. **The yard's machines.** Mowers, Pruners, the Sprinkler and the Groundskeeper face where they attack, squash when hit, and stand on the ground.
+5. **The battlefield, both sides.** Each camp in its own kit, six people to talk to, ruins, trees on the slate, black works on the badlands, the relic, and guns whose shells leave the barrel's mouth. Walk the whole route once: nothing should float or be buried, because the ground is not flat under every prop.
+6. **The Field Warden** stands on four stone legs about 6 m apart. Melee it: its radius is still 1.6 m, round the body and not the feet.
+7. **The arenas.** The Granary, the Pattern Store with its Print Floor, and the Deep Lattice's eight rooms, eight halls, Index and Maze. No gaps in a wall or roof, every door in its frame, and a sealed door turns from red to blue when it opens.
+8. **Telegraphs on the painted floors.** This matters most. Fight on the ice, the paper, the sand and the Granary's earth, and check that each telegraph's fill and edge still read at once. No painted floor mark is red, orange or amber.
+9. **Ink.** Characters, enemies, weapons and things to use have an outline. Scenery has none: its ink is in the texture.
+10. **Frame rate.** Compare the display's frame time in the bay, at the rally camp and in the Granary with drop 49, on both machines.
+
+What is still made of plain shapes: the opening cinematic (Edenward > Build opening cinematic prototype), whose sets and people come from `Tools/cine`, and three effects: the rifle's sight, the dark sphere that fades the view, and a loot beam's colour.
+
+To change a model, edit its function and run its script (`pip install bpy numpy pillow` first), then build again. `--draft --sheet FILE.png` draws a picture without touching the project, and `--only Name,Name` does a few.
+
+| Script | Makes |
+| --- | --- |
+| `Tools/art/make_wardens.py` | The 41 enemies and the dummy |
+| `Tools/art/make_battlefield.py` | The Outlaw, Ashcloak and Old-Eden kits, and the seven people |
+| `Tools/art/make_bay.py` | The printing bay, the Landing's posts and stations, doors, small effects |
+| `Tools/art/make_arenas.py` | The Granary, the Pattern Store and the Deep Lattice's nine kits |
+| `Tools/art/make_tiles.py` | 28 painted floors and grounds |
+| `Tools/art/scenes.py` | Pictures of whole places, from the exported files |
+
+To work by hand, open the matching `.blend` in `ArtSource` in Blender 5.3 or later. Keep the object names and the empties called Mark, which tell Unity which way is up.
+
 ## The save layout
 
 Four fixed-size records, each in its own PlayerData key as a byte array. Each starts with a 12-byte header (kind, version, write counter, time of the last write) and ends with a 16-byte seal.

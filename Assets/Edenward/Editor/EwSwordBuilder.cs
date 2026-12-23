@@ -150,23 +150,10 @@ public static partial class EwProvingGroundBuilder
     {
         const float x = 4.2f;
         const float z = 1.8f;
-        Material wood = Flat("Stand_Wood", new Color(0.36f, 0.24f, 0.14f));
-        Material iron = Flat("Stand_Iron", new Color(0.2f, 0.2f, 0.24f));
         GameObject stand = new GameObject("SwordStand");
         stand.transform.SetParent(under, false);
         stand.transform.localPosition = new Vector3(x, Height(x, z), z);
-        GameObject foot = Body(PrimitiveType.Cube, "Foot", stand.transform, wood);
-        foot.transform.localPosition = new Vector3(0f, 0.04f, 0f);
-        foot.transform.localScale = new Vector3(0.5f, 0.08f, 0.32f);
-        for (int side = -1; side <= 1; side += 2)
-        {
-            GameObject post = Body(PrimitiveType.Cube, "Post" + side, stand.transform, iron);
-            post.transform.localPosition = new Vector3(side * 0.16f, 0.32f, 0f);
-            post.transform.localScale = new Vector3(0.04f, 0.5f, 0.04f);
-        }
-        GameObject cradle = Body(PrimitiveType.Cube, "Cradle", stand.transform, iron);
-        cradle.transform.localPosition = new Vector3(0f, 0.56f, 0f);
-        cradle.transform.localScale = new Vector3(0.36f, 0.03f, 0.05f);
+        Put(stand.transform, "Landing", "SwordStand", "Stand", Vector3.zero, 0f, 1f);
 
         EwChainBlade blade;
         GameObject sword = ChainGreatsword(stand.transform, false, false, out blade);
@@ -202,7 +189,7 @@ public static partial class EwProvingGroundBuilder
         cannon.transform.SetParent(holder.transform, false);
         cannon.layer = BodyLayer;
         WeaponPart(w, "Body", "Model", cannon.transform);
-        GameObject flash = Body(PrimitiveType.Sphere, "Flash", cannon.transform, glow);
+        GameObject flash = FlashShape(cannon.transform, glow);
         flash.transform.localPosition = w.marks.ContainsKey("Muzzle") ? w.marks["Muzzle"] : new Vector3(0f, 0.018f, 0.275f);
         flash.transform.localScale = Vector3.zero;
 

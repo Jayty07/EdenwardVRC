@@ -467,10 +467,6 @@ public static partial class EwProvingGroundBuilder
         float[] pz = EwQuestTable.PlaceZ();
         int[] kind = EwQuestTable.PlaceKind();
         string[] names = EwQuestTable.PlaceName();
-        Material post = Flat("Station_Post", new Color(0.2f, 0.2f, 0.24f));
-        Material gold = Unlit("Station_Cap", new Color(1f, 0.77f, 0.18f));
-        Material giver = Flat("Station_Giver", new Color(0.36f, 0.62f, 0.4f));
-        Material crate = Flat("Station_Crate", new Color(0.55f, 0.42f, 0.26f));
         for (int p = 0; p < EwQuestTable.PLACES; p++)
         {
             int k = kind[p];
@@ -484,42 +480,30 @@ public static partial class EwProvingGroundBuilder
             {
                 box.center = new Vector3(0f, 0.7f, 0f);
                 box.size = new Vector3(0.9f, 1.4f, 0.5f);
-                GameObject body = Body(PrimitiveType.Cube, "Post", go.transform, post);
-                body.transform.localPosition = new Vector3(0f, 0.65f, 0f);
-                body.transform.localScale = new Vector3(0.8f, 1.3f, 0.4f);
-                GameObject cap = Body(PrimitiveType.Cube, "Cap", go.transform, gold);
-                cap.transform.localPosition = new Vector3(0f, 1.32f, 0f);
-                cap.transform.localScale = new Vector3(0.84f, 0.04f, 0.44f);
-                Sign(go.transform, font, names[p].ToUpper(), 1.75f, true);
+                string key = EwQuestTable.PlaceKey()[p];
+                string piece = key == "vendor" ? "StationVendor" : key == "bank" ? "StationBank" : key == "postmaster" ? "StationMail" : "StationCharacters";
+                Put(go.transform, "Landing", piece, "Post", Vector3.zero, 0f, 1f);
+                Sign(go.transform, font, names[p].ToUpper(), piece == "StationVendor" ? 2.4f : 2.0f, true);
             }
             else if (k == EwQuestTable.PK_GIVER)
             {
                 box.center = new Vector3(0f, 0.9f, 0f);
                 box.size = new Vector3(0.8f, 1.8f, 0.8f);
-                GameObject body = Body(PrimitiveType.Capsule, "Body", go.transform, giver);
-                body.transform.localPosition = new Vector3(0f, 0.9f, 0f);
-                body.transform.localScale = new Vector3(0.6f, 0.9f, 0.6f);
-                Sign(go.transform, font, names[p].ToUpper() + "\nQUESTS", 2.2f, false);
+                PersonBody(go.transform, "DrillmasterOro");
+                Sign(go.transform, font, names[p].ToUpper() + "\nQUESTS", 2.6f, false);
             }
             else if (k == EwQuestTable.PK_BOARD)
             {
                 box.center = new Vector3(0f, 1f, 0f);
                 box.size = new Vector3(1.4f, 1.4f, 0.3f);
-                GameObject board = Body(PrimitiveType.Cube, "Board", go.transform, crate);
-                board.transform.localPosition = new Vector3(0f, 1.1f, 0f);
-                board.transform.localScale = new Vector3(1.3f, 0.9f, 0.08f);
-                GameObject leg = Body(PrimitiveType.Cube, "Leg", go.transform, post);
-                leg.transform.localPosition = new Vector3(0f, 0.35f, 0f);
-                leg.transform.localScale = new Vector3(0.1f, 0.7f, 0.1f);
-                Sign(go.transform, font, "TASK BOARD", 1.85f, false);
+                Put(go.transform, "Landing", "TaskBoard", "Board", Vector3.zero, 0f, 1f);
+                Sign(go.transform, font, "TASK BOARD", 2.15f, false);
             }
             else
             {
                 box.center = new Vector3(0f, 0.3f, 0f);
                 box.size = new Vector3(0.6f, 0.6f, 0.6f);
-                GameObject body = Body(PrimitiveType.Cube, "Crate", go.transform, crate);
-                body.transform.localPosition = new Vector3(0f, 0.3f, 0f);
-                body.transform.localScale = new Vector3(0.6f, 0.6f, 0.6f);
+                Put(go.transform, "Landing", "QuestCrate", "Crate", Vector3.zero, p * 40f, 1f);
             }
             made[p] = go;
         }

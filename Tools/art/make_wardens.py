@@ -627,7 +627,7 @@ def redactor(grand=False):
         # the author of the redactions wears the pages
         for s in (-1, 1):
             m.plate('wing', [(0, 0), (0.24, 0.16), (0.70, 0.86), (0.56, 0.90), (0.74, 1.22), (0.40, 1.02), (0.44, 1.30), (0.02, 0.70)], 0.03, 'paper', centre=(s * 0.40, 1.60, -0.30), turn=(0, 0 if s > 0 else 180, 0), decor=both(*[line([(0.15 + 0.05 * k, 0.2 + 0.1 * k), (0.5 + 0.05 * k, 0.3 + 0.1 * k)], None, 2) for k in range(6)]))
-        m.loft('crown', [(2.24, 0.24), (2.44, 0.32)], 6, 'brass', centre=(0, 0, 0.0), axis='y', spokes=None, decors=[rivets(0.3, 1, 'steel')])
+        m.loft('crown', [(2.24, 0.24), (2.44, 0.32)], 6, 'brass', centre=(0, 0, 0.0), axis='y', caps=(None, 'bore'), decors=[rivets(0.3, 1, 'steel')])
         for k in range(6):
             a = math.radians(60 * k + 30)
             m.block('point', (math.cos(a) * 0.28, 2.52, math.sin(a) * 0.28), (0.12, 0.26, 0.10), 'brass', turn=(0, -60 * k + 60, 0), top=(0.1, 0.4))

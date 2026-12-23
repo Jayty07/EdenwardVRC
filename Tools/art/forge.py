@@ -54,9 +54,11 @@ def material(bpy, name, image_path):
 def build(bpy, model, prefix, image_path, size=128, skins=None):
     """Paints the model, once for each skin, and makes its Blender objects in a collection of their own."""
     import bmesh
-    save(model.paint(size), image_path)
+    # two texels round each drawing on the big textures, because a place is seen from further off and its mipmaps show
+    pad = 1 if size < 256 else 2
+    save(model.paint(size, pad=pad), image_path)
     for skin, swap in (skins or {}).items():
-        save(model.paint(size, skin=swap), image_path.replace('.png', '_%s.png' % skin))
+        save(model.paint(size, pad=pad, skin=swap), image_path.replace('.png', '_%s.png' % skin))
     mat = material(bpy, prefix + model.name, image_path)
     collection = bpy.data.collections.new(model.name)
     bpy.context.scene.collection.children.link(collection)
@@ -71,12 +73,17 @@ def build(bpy, model, prefix, image_path, size=128, skins=None):
         uv_layer = bm.loops.layers.uv.new('UVMap')
         closed = []
         for f in o['faces']:
+            idx, uv = f['idx'], f['uv']
+            if f.get('raw'):
+                # wound for Unity, where the front runs clockwise. to_blender() only turns the model about, so in
+                # Blender, where the front runs anticlockwise, the same face has to be wound the other way
+                idx, uv = idx[::-1], uv[::-1]
             try:
-                face = bm.faces.new([verts[i] for i in f['idx']])
+                face = bm.faces.new([verts[i] for i in idx])
             except ValueError:
                 # the back of a sheet: the same corners the other way round need corners of their own
-                face = bm.faces.new([bm.verts.new(verts[i].co) for i in f['idx']])
-            for loop, p in zip(face.loops, f['uv']):
+                face = bm.faces.new([bm.verts.new(verts[i].co) for i in idx])
+            for loop, p in zip(face.loops, uv):
                 loop[uv_layer].uv = model.uv(f['key'], p)
             if not f.get('raw'):
                 closed.append(face)
@@ -86,6 +93,9 @@ def build(bpy, model, prefix, image_path, size=128, skins=None):
         flat = [f for f in bm.faces if f.calc_area() < 1e-9]
         if flat:
             bmesh.ops.delete(bm, geom=flat, context='FACES_ONLY')
+        loose = [v for v in bm.verts if not v.link_faces]        # the corners of faces a block left out
+        if loose:
+            bmesh.ops.delete(bm, geom=loose, context='VERTS')
         bm.normal_update()
         shade = bm.loops.layers.float_color.new('Shade')
         for face in bm.faces:

@@ -35,14 +35,14 @@ def yard():
     # ---- the ground: a round deck of plates that were never one floor ----
     m.at('Deck')
     plate = both(panel(0.05, 'steel'), cracks(1, 0.3), hatch(0, 0, 0.4, 0.3, 4))
-    m.arc('deckA', 0, 360, 0.0, 0, 7.0, 0, 12, 'gunmetal', both(line([(0.5, 0), (0.5, 1)]), hatch(0, 0, 1, 1, 5)), repeat=12, tone='flat')
-    m.arc('deckB', 0, 360, 7.0, 0, 16.0, 0, 24, 'gunmetal', both(plate, patch(0.55, 0.2, 0.85, 0.5, 'rust', 'steel')), repeat=12, tone='flat')
+    m.arc('deckA', 0, 360, 0.0, 0, 7.0, 0, 36, 'gunmetal', both(line([(0.5, 0), (0.5, 1)]), hatch(0, 0, 1, 1, 5)), repeat=12, tone='flat')
+    m.arc('deckB', 0, 360, 7.0, 0, 16.0, 0, 36, 'gunmetal', both(plate, patch(0.55, 0.2, 0.85, 0.5, 'steel', 'steel')), repeat=12, tone='flat')
     m.arc('deckC', 0, 360, 16.0, 0, 26.0, 0, 36, 'gunmetal', both(plate, grille(4, 0.55, 0.85), rect(0.1, 0.15, 0.4, 0.45, 'timber')), repeat=12, tone='flat')
     rng = random.Random(46)
     for k in range(22):
         a, far = rng.uniform(0, 6.28), rng.uniform(6.5, 21)
         kind = k % 4
-        mat = ('rust', 'steel', 'timber', 'limestone')[kind]
+        mat = ('ashsteel', 'steel', 'timber', 'limestone')[kind]       # no rust: orange on the ground means a telegraph
         m.block('loose%d' % kind, (math.sin(a) * far, 0.014 + k * 0.0012, math.cos(a) * far), (3.0, 0.04, 2.2), mat, turn=(0, rng.uniform(0, 180), 0),
                 decor=dict(top=(both(corrugate(9), rivets(0.9, 4)), panel(0.1), planks(4), both(blocks(2, 2), cracks(2), circuit('lattice', 1)))[kind]), skip=('bottom', 'x', 'z'), wear=0.8)
     m.at('PrintPad')

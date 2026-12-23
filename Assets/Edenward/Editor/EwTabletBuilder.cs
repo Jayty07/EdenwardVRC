@@ -1070,13 +1070,7 @@ public static partial class EwProvingGroundBuilder
         BoxCollider box = go.AddComponent<BoxCollider>();
         box.center = new Vector3(0f, 0.55f, 0f);
         box.size = new Vector3(0.36f, 1.1f, 0.36f);
-        GameObject post = Body(PrimitiveType.Cube, "Post", go.transform, Flat("Tablet_Post", new Color(0.2f, 0.2f, 0.24f)));
-        post.transform.localPosition = new Vector3(0f, 0.5f, 0f);
-        post.transform.localScale = new Vector3(0.3f, 1.0f, 0.3f);
-        GameObject cap = Body(PrimitiveType.Cube, "Cap", go.transform, Unlit("Tablet_Cap", new Color(1f, 0.77f, 0.18f)));
-        cap.transform.localPosition = new Vector3(0f, 1.06f, 0f);
-        cap.transform.localRotation = Quaternion.Euler(20f, 0f, 0f);
-        cap.transform.localScale = new Vector3(0.32f, 0.02f, 0.22f);
+        LandingPost(go.transform, "PostTablet");
         return go;
     }
 

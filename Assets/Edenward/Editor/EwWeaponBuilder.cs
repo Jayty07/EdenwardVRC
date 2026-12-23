@@ -30,110 +30,15 @@ public static partial class EwProvingGroundBuilder
 
     private static Material WeaponMaterial(string model, string name, Color tint)
     {
-        string path = WeaponArt + model + ".png";
-        TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
-        if (importer == null) Debug.LogWarning("[Edenward] " + path + " was not found, so that weapon has no texture. Pull the repository again.");
-        else if (importer.filterMode != FilterMode.Bilinear || importer.alphaIsTransparency || !importer.mipmapEnabled
-            || importer.textureCompression != TextureImporterCompression.Uncompressed || importer.wrapMode != TextureWrapMode.Clamp)
-        {
-            importer.textureType = TextureImporterType.Default;
-            importer.sRGBTexture = true;
-            importer.alphaSource = TextureImporterAlphaSource.FromInput;
-            importer.alphaIsTransparency = false;            // alpha is what glows
-            importer.mipmapEnabled = true;
-            importer.filterMode = FilterMode.Bilinear;       // the shader keeps the texels square and blends one pixel between them
-            importer.wrapMode = TextureWrapMode.Clamp;
-            importer.textureCompression = TextureImporterCompression.Uncompressed;
-            importer.npotScale = TextureImporterNPOTScale.None;
-            importer.SaveAndReimport();
-        }
-        Shader shader = Shader.Find("Edenward/Inked");
-        if (shader == null)
-        {
-            Debug.LogWarning("[Edenward] The shader Edenward/Inked was not found, so the weapons are plain. Pull the repository again.");
-            shader = Shader.Find("Unlit/Texture");
-        }
-        string file = Folder + "/Weapon_" + name + ".mat";
-        Material m = AssetDatabase.LoadAssetAtPath<Material>(file);
-        if (m == null)
-        {
-            m = new Material(shader);
-            AssetDatabase.CreateAsset(m, file);
-        }
-        m.shader = shader;
-        m.mainTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-        if (m.HasProperty("_GlowTint")) m.SetColor("_GlowTint", tint);
-        m.enableInstancing = true;                           // the chain's forty teeth are two meshes
-        EditorUtility.SetDirty(m);
-        return m;
+        return ArtMaterial("Weapon_" + name, "Edenward/Inked", ArtTexture(WeaponArt + model + ".png", TextureWrapMode.Clamp), tint);
     }
 
     /// <summary>Reads a weapon's FBX into the game's own axes. mirror makes the left-handed copy.</summary>
     private static WeaponModel LoadWeapon(string name, bool mirror)
     {
-        WeaponModel w = new WeaponModel();
+        WeaponModel w = ReadModel(WeaponArt + name + ".fbx", name, "Weapon_" + name, mirror, true);
         w.material = WeaponMaterial(name, name, new Color(1f, 1f, 1f, 0f));
-        string path = WeaponArt + name + ".fbx";
-        ModelImporter importer = AssetImporter.GetAtPath(path) as ModelImporter;
-        if (importer == null)
-        {
-            Debug.LogError("[Edenward] " + path + " was not found, so the " + name + " is empty. Pull the repository again.");
-            return w;
-        }
-        if (!importer.isReadable || importer.importAnimation || importer.materialImportMode != ModelImporterMaterialImportMode.None
-            || importer.meshCompression != ModelImporterMeshCompression.Off || !importer.preserveHierarchy)
-        {
-            importer.isReadable = true;
-            importer.importAnimation = false;
-            importer.animationType = ModelImporterAnimationType.None;
-            importer.materialImportMode = ModelImporterMaterialImportMode.None;
-            importer.meshCompression = ModelImporterMeshCompression.Off;
-            importer.importCameras = false;
-            importer.importLights = false;
-            importer.preserveHierarchy = true;
-            importer.SaveAndReimport();
-        }
-        GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-        if (model == null)
-        {
-            Debug.LogError("[Edenward] " + path + " could not be read. Send this line to Claude.");
-            return w;
-        }
-
-        // the markers give the model's own axes, wherever the import left them
-        Dictionary<string, Vector3> found = new Dictionary<string, Vector3>();
-        string mark = name + "_Mark_";
-        foreach (Transform t in model.GetComponentsInChildren<Transform>(true))
-        {
-            if (t.name.StartsWith(mark)) found[t.name.Substring(mark.Length)] = t.position;
-        }
-        Matrix4x4 toWeapon = Matrix4x4.identity;
-        if (found.ContainsKey("AxisO") && found.ContainsKey("AxisX") && found.ContainsKey("AxisY") && found.ContainsKey("AxisZ"))
-        {
-            Vector3 o = found["AxisO"];
-            Matrix4x4 axes = Matrix4x4.identity;
-            axes.SetColumn(0, (Vector4)(found["AxisX"] - o));
-            axes.SetColumn(1, (Vector4)(found["AxisY"] - o));
-            axes.SetColumn(2, (Vector4)(found["AxisZ"] - o));
-            axes.SetColumn(3, new Vector4(o.x, o.y, o.z, 1f));
-            toWeapon = axes.inverse;
-        }
-        else Debug.LogWarning("[Edenward] " + path + " has lost its axis markers, so the " + name + " may point the wrong way. Send this line to Claude.");
-        Matrix4x4 flip = mirror ? Matrix4x4.Scale(new Vector3(-1f, 1f, 1f)) : Matrix4x4.identity;
-        foreach (KeyValuePair<string, Vector3> pair in found) w.marks[pair.Key] = flip.MultiplyPoint3x4(toWeapon.MultiplyPoint3x4(pair.Value));
-
-        foreach (MeshFilter filter in model.GetComponentsInChildren<MeshFilter>(true))
-        {
-            Mesh source = filter.sharedMesh;
-            if (source == null || !filter.name.StartsWith(name + "_")) continue;
-            string part = filter.name.Substring(name.Length + 1);
-            Matrix4x4 place = flip * toWeapon * filter.transform.localToWorldMatrix;
-            Vector3 pivot = place.MultiplyPoint3x4(Vector3.zero);
-            string file = Folder + "/Weapon_" + name + "_" + part + (mirror ? "_Off" : "") + ".asset";
-            w.meshes[part] = InkedMesh(source, place, pivot, file);
-            w.pivots[part] = pivot;
-        }
-        if (!w.meshes.ContainsKey("Body")) Debug.LogError("[Edenward] " + path + " has no part called Body. Send this line to Claude.");
+        if (!w.meshes.ContainsKey("Body")) Debug.LogError("[Edenward] " + WeaponArt + name + ".fbx has no part called Body. Send this line to Claude.");
         return w;
     }
 
@@ -141,7 +46,7 @@ public static partial class EwProvingGroundBuilder
     /// A mesh moved into its weapon's axes round its pivot, with three corners to every triangle, flat
     /// normals, and in the fourth texture coordinate the average normal at each point for the outline.
     /// </summary>
-    private static Mesh InkedMesh(Mesh source, Matrix4x4 place, Vector3 pivot, string file)
+    private static Mesh InkedMesh(Mesh source, Matrix4x4 place, Vector3 pivot, string file, bool outlined)
     {
         Vector3[] points = source.vertices;
         Vector2[] uv = source.uv;
@@ -193,7 +98,7 @@ public static partial class EwProvingGroundBuilder
         mesh.uv = tex;
         mesh.colors = paint;
         mesh.normals = flat;
-        mesh.SetUVs(3, outward);
+        if (outlined) mesh.SetUVs(3, outward);               // scenery has no outline, so it does not carry them
         mesh.triangles = order;
         mesh.RecalculateBounds();
         if (made) AssetDatabase.CreateAsset(mesh, file);
@@ -249,7 +154,7 @@ public static partial class EwProvingGroundBuilder
         gun.layer = BodyLayer;
         WeaponPart(w, "Body", "Body", gun.transform);
         drum = WeaponPart(w, "Cylinder", "Cylinder", gun.transform).transform;
-        GameObject flashObject = Body(PrimitiveType.Sphere, "Flash", gun.transform, flashMaterial);
+        GameObject flashObject = FlashShape(gun.transform, flashMaterial);
         flashObject.transform.localPosition = w.marks.ContainsKey("Muzzle") ? w.marks["Muzzle"] : new Vector3(0f, 0.052f, 0.33f);
         flashObject.transform.localScale = Vector3.zero;
         flash = flashObject.transform;
