@@ -46,3 +46,6 @@ Thumbs.db
 # Python, for the reference scripts in Tools
 __pycache__/
 *.pyc
+
+# Blender backups
+*.blend[0-9]

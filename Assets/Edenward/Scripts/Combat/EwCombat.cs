@@ -4703,7 +4703,7 @@ public class EwCombat : UdonSharpBehaviour
         return ((side > 0f) == rightHanded) ? 0 : 1;
     }
 
-    /// <summary>Where an arm's weapon ends: the pistol's muzzle, or a little ahead of the hand.</summary>
+    /// <summary>Where an arm's weapon ends: the pistol's muzzle, or the muzzle its model marks.</summary>
     public Vector3 _FxHand(int arm)
     {
         if (arm < 0 || arm >= Arms) arm = 0;
@@ -4712,7 +4712,12 @@ public class EwCombat : UdonSharpBehaviour
         Transform gear = null;
         if (arm == 0 && classMainGear != null && playerClass < classMainGear.Length) gear = classMainGear[playerClass];
         if (arm == 1 && classOffGear != null && playerClass < classOffGear.Length) gear = classOffGear[playerClass];
-        if (gear != null && gear.gameObject.activeInHierarchy) return gear.position + gear.forward * 0.3f;
+        if (gear != null && gear.gameObject.activeInHierarchy)
+        {
+            // the models mark their own muzzles (code drop 49)
+            Transform mouth = gear.Find("Muzzle");
+            return mouth != null ? mouth.position : gear.position + gear.forward * 0.3f;
+        }
         int hand = HandOfArm(arm);
         if (hand == 0) return AimFrom(0) + AimRotation(0) * new Vector3(0.2f * SideOfArm(arm), -0.2f, 0.3f);
         return AimFrom(hand) + AimRotation(hand) * new Vector3(0f, 0f, 0.3f);

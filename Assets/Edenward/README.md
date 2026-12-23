@@ -1177,6 +1177,22 @@ Hold the paper map beside the scene view, looking down on `StartingBattlefield`.
 6. **Cover and dressing.** Ruined arches of Warden stone stand along both sides and round the crater. The Outlaws' side has trees and blue tents; the Ashcloak's has runs of black wall with towers.
 7. **The barrage.** From the moment you arrive, each side's three guns on its outer cliff fire in turn. A shell with a tail of smoke climbs over the ridge and comes down on the far cliff about six seconds later, with a report where it left and a thump where it lands. Stand anywhere on the route: none lands where a player can be, the view never shakes, and fewer than two fire each second. It stops when you take the gate.
 
+## Test 18: the modelled weapons (code drop 49)
+
+Pull, let Unity import the new files, then run **Edenward > Build proving ground** again: the tablet's Version line reads 41. The first build takes a little longer, because it sets the import options of eight models and textures. Not compiled, not run in Unity and not tried in VR.
+
+`ArtSource/Weapons/EwWeapons_lineup.png` shows how each should look. Read the Console after the build: a missing file, a lost axis marker or a missing shader each says so by name.
+
+1. **Each class.** Change class on the Character page (the test character has all six) and look at each weapon on desktop, then in VR. Grips sit in the hands, muzzles point where the arm aims.
+2. **Pairs.** The off hand's revolver, emitter, focus and claw are mirror images: the glass bottle, the bent aerial and the spur are on the outside of both.
+3. **Moving parts.** The revolver's cylinder turns one chamber a shot. The greatsword's drive wheel turns with the chain, and forty teeth run round the blade, every fourth one orange. The rifle's orange sight still grows when the off hand leaves the foregrip.
+4. **Effects leave the muzzle.** Fire an ability with each class: its flash and beam start at the model's own muzzle, not 30 cm ahead of the hand.
+5. **The ink.** Every weapon has an unbroken dark outline that stays about as thick on screen as you bring it near. If it splits open at corners, send a picture.
+6. **Fit in VR.** The focus and the claw have a cuff at the wrist, and the cannon has two straps at the forearm. Check that they sit round the arm and do not cover the wrist display or the tablet.
+7. **The bots.** The Spark Drone glows orange, the Ward Drone blue, the summoned bots gold.
+
+To change a weapon, edit its function in `Tools/art/make_weapons.py` and run it (`pip install bpy numpy pillow` first), then build again. To work by hand, open `ArtSource/Weapons/EwWeapons.blend` in Blender 5.3 or later, keep the object names and the empties called `Mark_`, select one weapon's objects and export them over its FBX. Running the script overwrites both.
+
 ## The save layout
 
 Four fixed-size records, each in its own PlayerData key as a byte array. Each starts with a 12-byte header (kind, version, write counter, time of the last write) and ends with a 16-byte seal.

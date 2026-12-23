@@ -3,11 +3,10 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// The part of Edenward > Build proving ground that makes the Vanguard's chain-greatsword, as a
-/// placeholder of blocks: a two-handed grip, a guard, a motor housing with a drive wheel and an
-/// exhaust, and a 1.1 m blade with a chain of teeth along its edge that EwChainBlade runs. One
-/// rests on a stand beside the tablet post, where taking it makes the player a Vanguard; the other
-/// is the one in the Vanguard's hands, with the arm cannon for the off forearm.
+/// The part of Edenward > Build proving ground that makes the Vanguard's weapons: the chain-greatsword,
+/// with a loop of teeth that EwChainBlade runs round its blade, and the arm cannon for the off forearm.
+/// The models are Blender's, brought in by EwWeaponBuilder. One sword rests on a stand beside the
+/// tablet post, where taking it makes the player a Vanguard; the other is the one in the Vanguard's hands.
 ///
 /// The sword's local +Z runs from the grip to the tip, as a revolver's barrel does, and its two
 /// edges face +Y and -Y.
@@ -19,14 +18,7 @@ public static partial class EwProvingGroundBuilder
     private static GameObject ChainGreatsword(Transform under, bool asPickup, bool withScript, out EwChainBlade blade)
     {
         blade = null;
-        Material steel = Flat("Sword_Steel", new Color(0.32f, 0.33f, 0.36f));
-        Material edge = Flat("Sword_Edge", new Color(0.62f, 0.64f, 0.68f));
-        Material chain = Flat("Sword_Chain", new Color(0.78f, 0.79f, 0.82f));
-        Material hot = Flat("Sword_ChainMark", new Color(1f, 0.46f, 0.12f));
-        Material housing = Flat("Sword_Housing", new Color(0.86f, 0.62f, 0.14f));
-        Material dark = Flat("Sword_Dark", new Color(0.12f, 0.11f, 0.13f));
-        Material leather = Flat("Sword_Grip", new Color(0.3f, 0.18f, 0.1f));
-
+        WeaponModel w = LoadWeapon("Greatsword", false);
         GameObject root = new GameObject("ChainGreatsword");
         root.transform.SetParent(under, false);
         root.layer = asPickup ? PickupLayer : BodyLayer;
@@ -37,94 +29,19 @@ public static partial class EwProvingGroundBuilder
         shake.layer = BodyLayer;
         Transform s = shake.transform;
 
-        // the grip, long enough for two hands, and the pommel
-        GameObject grip = Body(PrimitiveType.Cylinder, "Grip", s, leather);
-        grip.transform.localPosition = new Vector3(0f, 0f, -0.18f);
-        grip.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-        grip.transform.localScale = new Vector3(0.042f, 0.18f, 0.042f);
-        for (int w = 0; w < 4; w++)
-        {
-            GameObject wrap = Body(PrimitiveType.Cylinder, "Wrap" + w, s, dark);
-            wrap.transform.localPosition = new Vector3(0f, 0f, -0.31f + w * 0.085f);
-            wrap.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            wrap.transform.localScale = new Vector3(0.046f, 0.006f, 0.046f);
-        }
-        GameObject pommel = Body(PrimitiveType.Sphere, "Pommel", s, steel);
-        pommel.transform.localPosition = new Vector3(0f, 0f, -0.38f);
-        pommel.transform.localScale = new Vector3(0.07f, 0.07f, 0.06f);
+        WeaponPart(w, "Body", "Model", s);
+        // the drive wheel, on both faces of the housing, which EwChainBlade turns about X
+        GameObject wheel = WeaponPart(w, "Sprocket", "Sprocket", s);
 
-        // the guard and the motor housing that drives the chain
-        GameObject guard = Body(PrimitiveType.Cube, "Guard", s, steel);
-        guard.transform.localPosition = new Vector3(0f, 0f, 0.01f);
-        guard.transform.localScale = new Vector3(0.07f, 0.36f, 0.04f);
-        GameObject box = Body(PrimitiveType.Cube, "Housing", s, housing);
-        box.transform.localPosition = new Vector3(0f, 0f, 0.1f);
-        box.transform.localScale = new Vector3(0.09f, 0.25f, 0.15f);
-        GameObject stripe = Body(PrimitiveType.Cube, "Stripe", s, dark);
-        stripe.transform.localPosition = new Vector3(0f, 0f, 0.1f);
-        stripe.transform.localScale = new Vector3(0.094f, 0.254f, 0.03f);
-        GameObject exhaust = Body(PrimitiveType.Cylinder, "Exhaust", s, dark);
-        exhaust.transform.localPosition = new Vector3(0f, 0.14f, 0.06f);
-        exhaust.transform.localScale = new Vector3(0.03f, 0.05f, 0.03f);
-        GameObject pull = Body(PrimitiveType.Cube, "PullCord", s, dark);
-        pull.transform.localPosition = new Vector3(0f, -0.14f, 0.07f);
-        pull.transform.localScale = new Vector3(0.02f, 0.03f, 0.06f);
-
-        // the drive wheel on both faces of the housing, with spokes so its turn shows
-        GameObject wheel = new GameObject("Sprocket");
-        wheel.transform.SetParent(s, false);
-        wheel.transform.localPosition = new Vector3(0f, 0f, 0.13f);
-        wheel.layer = BodyLayer;
-        for (int side = -1; side <= 1; side += 2)
-        {
-            GameObject disc = Body(PrimitiveType.Cylinder, "Disc" + side, wheel.transform, steel);
-            disc.transform.localPosition = new Vector3(side * 0.048f, 0f, 0f);
-            disc.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-            disc.transform.localScale = new Vector3(0.1f, 0.004f, 0.1f);
-            for (int k = 0; k < 3; k++)
-            {
-                GameObject spoke = Body(PrimitiveType.Cube, "Spoke" + side + "_" + k, wheel.transform, hot);
-                spoke.transform.localPosition = new Vector3(side * 0.052f, 0f, 0f);
-                spoke.transform.localRotation = Quaternion.Euler(k * 60f, 0f, 0f);
-                spoke.transform.localScale = new Vector3(0.004f, 0.09f, 0.012f);
-            }
-        }
-
-        // the blade: a flat bar the chain runs round, with a lighter guide line and a rounded nose
+        // the chain runs up one edge of the blade, round the nose and back down the other. The model is made
+        // to these three numbers, and EwVanguard's TipReach of 1.24 m is the tip they give
         const float runStart = 0.16f;
         const float runEnd = 1.16f;
         const float radius = 0.088f;
-        GameObject bar = Body(PrimitiveType.Cube, "Blade", s, steel);
-        bar.transform.localPosition = new Vector3(0f, 0f, (runStart + runEnd) * 0.5f);
-        bar.transform.localScale = new Vector3(0.024f, 2f * radius - 0.02f, runEnd - runStart);
-        GameObject nose = Body(PrimitiveType.Cylinder, "Nose", s, steel);
-        nose.transform.localPosition = new Vector3(0f, 0f, runEnd);
-        nose.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-        nose.transform.localScale = new Vector3(2f * radius - 0.02f, 0.012f, 2f * radius - 0.02f);
-        for (int side = -1; side <= 1; side += 2)
-        {
-            GameObject line = Body(PrimitiveType.Cube, "Guide" + side, s, edge);
-            line.transform.localPosition = new Vector3(side * 0.0125f, 0f, (runStart + runEnd) * 0.5f);
-            line.transform.localScale = new Vector3(0.002f, 0.03f, runEnd - runStart - 0.06f);
-        }
-
-        // the chain: teeth round the loop, every fourth one orange so its running reads at a glance.
-        // EwChainBlade puts each in its place when the game starts.
-        const int count = 56;
+        // every fourth tooth is orange, so its running reads at a glance
+        const int count = 40;
         Transform[] teeth = new Transform[count];
-        for (int t = 0; t < count; t++)
-        {
-            GameObject tooth = new GameObject("Tooth" + t);
-            tooth.transform.SetParent(s, false);
-            tooth.layer = BodyLayer;
-            GameObject link = Body(PrimitiveType.Cube, "Link", tooth.transform, t % 4 == 0 ? hot : chain);
-            link.transform.localScale = new Vector3(0.034f, 0.016f, 0.03f);
-            GameObject cutter = Body(PrimitiveType.Cube, "Cutter", tooth.transform, t % 4 == 0 ? hot : chain);
-            cutter.transform.localPosition = new Vector3(t % 2 == 0 ? 0.008f : -0.008f, 0.011f, 0.004f);
-            cutter.transform.localRotation = Quaternion.Euler(-25f, 0f, 0f);
-            cutter.transform.localScale = new Vector3(0.012f, 0.012f, 0.02f);
-            teeth[t] = tooth.transform;
-        }
+        for (int t = 0; t < count; t++) teeth[t] = WeaponPart(w, t % 4 == 0 ? "ToothMark" : "Tooth", "Tooth" + t, s).transform;
 
         if (asPickup)
         {
@@ -139,7 +56,7 @@ public static partial class EwProvingGroundBuilder
             blade.runEnd = runEnd;
             blade.radius = radius;
             blade.sprocket = wheel.transform;
-            blade.sprocketRadius = 0.05f;
+            blade.sprocketRadius = 0.062f;
             blade.shaker = s;
             blade.scripted = !asPickup;
             EditorUtility.SetDirty(blade);
@@ -278,35 +195,15 @@ public static partial class EwProvingGroundBuilder
         EwChainBlade blade;
         GameObject sword = ChainGreatsword(holder.transform, false, true, out blade);
 
-        // the arm cannon: a housing strapped along the forearm and a short barrel past the wrist
-        Material body = Flat("Cannon_Body", new Color(0.26f, 0.27f, 0.3f));
-        Material trim = Flat("Cannon_Trim", new Color(0.86f, 0.62f, 0.14f));
+        // the arm cannon, strapped along the forearm with its mouth past the wrist
         Material glow = Unlit("Cannon_Flash", new Color(1f, 0.72f, 0.35f));
+        WeaponModel w = LoadWeapon("ArmCannon", true);
         GameObject cannon = new GameObject("ArmCannon");
         cannon.transform.SetParent(holder.transform, false);
         cannon.layer = BodyLayer;
-        GameObject housing = Body(PrimitiveType.Cube, "Housing", cannon.transform, body);
-        housing.transform.localPosition = new Vector3(0f, 0f, -0.02f);
-        housing.transform.localScale = new Vector3(0.085f, 0.075f, 0.24f);
-        for (int k = 0; k < 2; k++)
-        {
-            GameObject strap = Body(PrimitiveType.Cube, "Strap" + k, cannon.transform, trim);
-            strap.transform.localPosition = new Vector3(0f, -0.004f, -0.1f + k * 0.12f);
-            strap.transform.localScale = new Vector3(0.095f, 0.085f, 0.02f);
-        }
-        GameObject barrel = Body(PrimitiveType.Cylinder, "Barrel", cannon.transform, body);
-        barrel.transform.localPosition = new Vector3(0f, 0.01f, 0.17f);
-        barrel.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-        barrel.transform.localScale = new Vector3(0.045f, 0.08f, 0.045f);
-        GameObject ring = Body(PrimitiveType.Cylinder, "Ring", cannon.transform, trim);
-        ring.transform.localPosition = new Vector3(0f, 0.01f, 0.24f);
-        ring.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-        ring.transform.localScale = new Vector3(0.055f, 0.01f, 0.055f);
-        GameObject coil = Body(PrimitiveType.Cube, "Coil", cannon.transform, trim);
-        coil.transform.localPosition = new Vector3(0f, 0.045f, 0.0f);
-        coil.transform.localScale = new Vector3(0.03f, 0.02f, 0.16f);
+        WeaponPart(w, "Body", "Model", cannon.transform);
         GameObject flash = Body(PrimitiveType.Sphere, "Flash", cannon.transform, glow);
-        flash.transform.localPosition = new Vector3(0f, 0.01f, 0.27f);
+        flash.transform.localPosition = w.marks.ContainsKey("Muzzle") ? w.marks["Muzzle"] : new Vector3(0f, 0.018f, 0.275f);
         flash.transform.localScale = Vector3.zero;
 
         EwProgramAssets.Ensure(typeof(EwVanguard));
